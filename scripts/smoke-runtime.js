@@ -840,8 +840,10 @@ async function main() {
   // post count, checks the bio and display name in their own boxes and sends the
   // three counter events with ids only; the Chinese counter fills its script
   // tiles; the SMS counter drops to 70 and names the character that did it; the
-  // English hub, which does not opt in, sends no counter event and grows no tile.
-  console.log('\n/x/character-counter/, /character-counter/chinese/, /character-counter/sms/ and /character-counter/ (counter spokes)');
+  // sentence counter also ends sentences at the Chinese marks; the English hub,
+  // which opts in to none of it, keeps its counts, sends no counter event and
+  // grows no tile.
+  console.log('\n/x/character-counter/, /character-counter/chinese/, /character-counter/sms/, /character-counter/sentence-counter/ and /character-counter/ (counter spokes)');
   {
     const counterRows = async (page) => (await dl(page)).filter((e) => /^counter_/.test(e.event));
     const KEYS = ['counter_rule', 'counter_unit', 'counter_fix', 'counter_fit', 'counter_fit_via', 'locale'];
@@ -892,6 +894,22 @@ async function main() {
       check('a curly apostrophe drops the SMS to 70 and is named', (await page.textContent('#counterLiveCount')).trim() === '12 / 70' && note.includes('\u2019'), note);
       check('no page errors', !errors.length, errors.join(' | '));
       await ctx.close();
+    }
+    {
+      const sample = 'One. Two! \u4F60\u597D\u3002\u518D\u898B\uFF1F\n\nThird line';
+      const counts = async (url) => {
+        const { ctx, page, errors } = await open(url, 'desktop');
+        await page.fill('#counterInput', sample);
+        await page.waitForTimeout(300);
+        const out = await page.evaluate(() => ['statSentences', 'statParagraphs', 'statLines'].map((id) => document.getElementById(id).textContent));
+        check('no page errors', !errors.length, errors.join(' | '));
+        await ctx.close();
+        return out;
+      };
+      const sentencePage = await counts('/character-counter/sentence-counter/');
+      check('sentence counter ends sentences at . ! ? and the Chinese marks', JSON.stringify(sentencePage) === '["5","2","3"]', JSON.stringify(sentencePage));
+      const hubCounts = await counts('/character-counter/');
+      check('the English hub still ends sentences at . ! ? only', JSON.stringify(hubCounts) === '["3","2","3"]', JSON.stringify(hubCounts));
     }
     {
       const { ctx, page, errors } = await open('/character-counter/', 'desktop');

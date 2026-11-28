@@ -53,10 +53,18 @@
     return trimmed.split(/\s+/).length;
   }
 
-  function countSentences(str) {
+  /* A sentence ends at . ! ? and, on a page that opts in with
+     UTG_COUNTER_I18N.cjkSentenceEnds (the sentence counter, 2026-11-28), also
+     at the Chinese and Japanese full stop, exclamation and question marks,
+     which otherwise read a whole paragraph of Chinese as one sentence. Every
+     other page keeps the first pattern, unchanged. */
+  const SENTENCE_RE = /[^.!?]+[.!?]+/g;
+  const SENTENCE_RE_CJK = /[^.!?\u3002\uFF01\uFF1F]+[.!?\u3002\uFF01\uFF1F]+/g;
+
+  function countSentences(str, cjkEnds) {
     const trimmed = str.trim();
     if (!trimmed) return 0;
-    const matches = trimmed.match(/[^.!?]+[.!?]+/g) || [];
+    const matches = trimmed.match(cjkEnds ? SENTENCE_RE_CJK : SENTENCE_RE) || [];
     const consumed = matches.join("").length;
     const remainder = trimmed.slice(consumed).trim();
     return matches.length + (remainder ? 1 : 0);
@@ -98,6 +106,8 @@
     groups: null,
     units: null,
     selected: null,
+    /* true: sentences also end at 。！？ (see countSentences). */
+    cjkSentenceEnds: false,
     /* Fix-layer button copy. The reducers themselves live in
        counterReduce.js with English labels; a locale page overrides them by
        reducer id here (`reducers`/`reducerHints`) rather than forking the
@@ -622,7 +632,7 @@
       if (stat.chars) stat.chars.textContent = chars.toLocaleString();
       if (stat.charsNoSpaces) stat.charsNoSpaces.textContent = charsNoSpaces.toLocaleString();
       if (stat.words) stat.words.textContent = words.toLocaleString();
-      if (stat.sentences) stat.sentences.textContent = countSentences(val).toLocaleString();
+      if (stat.sentences) stat.sentences.textContent = countSentences(val, I18N.cjkSentenceEnds === true).toLocaleString();
       if (stat.paragraphs) stat.paragraphs.textContent = countParagraphs(val).toLocaleString();
       if (stat.readingTime) stat.readingTime.textContent = formatTime(words, READING_WPM);
       if (stat.speakingTime) stat.speakingTime.textContent = formatTime(words, SPEAKING_WPM);
