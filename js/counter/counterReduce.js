@@ -17,8 +17,9 @@
    back as plain text on one click.
 
    API: UltraTextGen.counterReduce
-     .TRANSFORMS            [{ id, label, hint, fn }]
-     .suggest(text, limitId)  -> [{ id, label, hint, result, saved }]
+     .TRANSFORMS            [{ id, label, hint, fn, always?, tag?, noEnglishFallback? }]
+     .suggest(text, limitId)  -> [{ id, label, hint, result, saved, tag?, noEnglishFallback? }]
+     .joinWrappedLines(text) -> text with hard-wrapped lines rejoined
      .trimToFit(text, limitId, opts) -> string
      .inspect(text)         -> { invisible, nonGsm, styled, combining }
      .listHidden(text)      -> [{ cp, code, name, kind, index, line, col }]
@@ -221,6 +222,87 @@
     return (str || "").replace(COMBINING_RE, "");
   }
 
+  /* ---------- hard-wrapped lines ----------
+     Text pasted from an email or a PDF arrives with a line break at the end of
+     every printed line. This rejoins those lines into paragraphs and keeps
+     everything the writer meant as structure:
+       - a run of two or more breaks (a paragraph break) stays exactly as it
+         was, and so does a break next to a line holding only whitespace;
+       - a break next to a list line (one starting with -, * or •, or with a
+         number followed by . or ) and a space) stays, on either side, so a
+         list item never merges into the prose around it;
+       - any other break becomes one space, taking the spaces and tabs around
+         it; between two letters of a script written without spaces (Chinese,
+         Japanese, Thai...) it becomes nothing, unless the writer had a space
+         there;
+       - a line ending in a letter and a hyphen joins the next line with no
+         space and the hyphen removed, but only when the next line starts with
+         a lowercase letter: "infor-/mation" is one word, "Well-/Known" keeps
+         its hyphen.
+     \r\n and a lone \r count as one break. When no line is joined, the input
+     comes back untouched (CR included), so the button is never offered for a
+     text that has nothing to join. Nothing is cut: the only characters removed
+     are line breaks, the spaces and tabs beside a joined break, and a hyphen
+     (each one UTF-16 unit), so no grapheme cluster can be split. */
+  const LIST_LINE_RE = /^[ \t]*(?:[-*•]|\d+[.)](?=[ \t]|$))/u;
+  const WRAP_HYPHEN_RE = /\p{L}\p{M}*[-‐­]$/u;
+  const LOWER_START_RE = /^\p{Ll}/u;
+  const UNSPACED_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}　-〿＀-￯]/u;
+  const LAST_CP_RE = /[\s\S]$/u;
+  const FIRST_CP_RE = /^[\s\S]/u;
+
+  function isBlankLine(line) {
+    return !/\S/.test(line);
+  }
+
+  function trimLineEnd(line) {
+    let end = line.length;
+    while (end > 0 && (line.charCodeAt(end - 1) === 32 || line.charCodeAt(end - 1) === 9)) end--;
+    return line.slice(0, end);
+  }
+
+  function trimLineStart(line) {
+    let start = 0;
+    while (start < line.length && (line.charCodeAt(start) === 32 || line.charCodeAt(start) === 9)) start++;
+    return line.slice(start);
+  }
+
+  function joinWrappedLines(str) {
+    const src = str || "";
+    if (src.indexOf("\n") === -1 && src.indexOf("\r") === -1) return src;
+    const lines = src.replace(/\r\n?/g, "\n").split("\n");
+    // glue[i] replaces the break before lines[i]: null keeps the break, "-"
+    // marks a hyphen join, any other value is the joining string (" " or "").
+    const glue = new Array(lines.length).fill(null);
+    let joins = 0;
+    for (let i = 1; i < lines.length; i++) {
+      const a = lines[i - 1];
+      const b = lines[i];
+      if (isBlankLine(a) || isBlankLine(b) || LIST_LINE_RE.test(a) || LIST_LINE_RE.test(b)) continue;
+      const head = trimLineEnd(a);
+      const tail = trimLineStart(b);
+      joins++;
+      if (WRAP_HYPHEN_RE.test(head) && LOWER_START_RE.test(tail)) { glue[i] = "-"; continue; }
+      const spaced = head.length !== a.length || tail.length !== b.length;
+      const last = (LAST_CP_RE.exec(head) || [""])[0];
+      const first = (FIRST_CP_RE.exec(tail) || [""])[0];
+      glue[i] = !spaced && UNSPACED_RE.test(last) && UNSPACED_RE.test(first) ? "" : " ";
+    }
+    if (!joins) return src;
+    let out = "";
+    for (let i = 0; i < lines.length; i++) {
+      let line = lines[i];
+      if (i > 0 && glue[i] !== null) line = trimLineStart(line);
+      if (i + 1 < lines.length && glue[i + 1] !== null) {
+        line = trimLineEnd(line);
+        if (glue[i + 1] === "-") line = line.slice(0, -1);
+      }
+      if (i > 0) out += glue[i] === null ? "\n" : glue[i] === "-" ? "" : glue[i];
+      out += line;
+    }
+    return out;
+  }
+
   /* ---------- hashtags ---------- */
   function stripHashtags(str) {
     if (!str) return "";
@@ -241,7 +323,13 @@
     { id: "quotes", label: "Straighten quotes and dashes", hint: "Curly quotes and em dashes are what usually breaks GSM-7 on SMS.", fn: straighten },
     { id: "spaces", label: "Collapse double spaces", hint: "Repeated spaces and trailing whitespace.", fn: collapseSpaces },
     { id: "blanklines", label: "Collapse blank lines", hint: "Three or more line breaks in a row.", fn: collapseBlankLines },
-    { id: "hashtags", label: "Remove hashtags", hint: "Move them to a comment instead.", fn: stripHashtags }
+    { id: "hashtags", label: "Remove hashtags", hint: "Move them to a comment instead.", fn: stripHashtags },
+    // Last, so on a tie it never pushes an older fix out of the four the bar
+    // shows. A join usually saves nothing (one break becomes one space), so it
+    // is offered whenever it changes the text, and `tag` is what its button
+    // shows at a saving of 0. `noEnglishFallback`: a translated page shows it
+    // only when it carries this id's label and hint (counterController.js).
+    { id: "joinlines", label: "Join wrapped lines", hint: "Rejoins lines broken by an email or PDF, keeping paragraph breaks.", fn: joinWrappedLines, always: true, tag: "\u21B5\u00A0\u2192\u00A0\u2423", noEnglishFallback: true }
   ];
 
   /* Letters with no GSM-7 form that fold to one that has: Polish ł, Czech ů,
@@ -341,7 +429,13 @@
       try { result = t.fn(text); } catch (e) { return; }
       if (result === text) return;
       const saved = base - measureFor(result, limitId);
-      if (saved > 0 || t.always) out.push({ id: t.id, label: t.label, hint: t.hint, result, saved: Math.max(0, saved) });
+      if (!(saved > 0 || t.always)) return;
+      const s = { id: t.id, label: t.label, hint: t.hint, result, saved: Math.max(0, saved) };
+      // Only the reducers that declare them carry these keys, so every other
+      // suggestion keeps exactly the shape it had.
+      if (t.tag) s.tag = t.tag;
+      if (t.noEnglishFallback) s.noEnglishFallback = true;
+      out.push(s);
     });
     return out.sort((a, b) => b.saved - a.saved);
   }
@@ -517,5 +611,5 @@
     return { invisible, combining, styled, nonGsm };
   }
 
-  ns.counterReduce = { TRANSFORMS, suggest, trimToFit, inspect, toPlain, gsmSafe, listHidden, cleanHidden };
+  ns.counterReduce = { TRANSFORMS, suggest, trimToFit, inspect, toPlain, gsmSafe, listHidden, cleanHidden, joinWrappedLines };
 })();
