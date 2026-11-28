@@ -91,6 +91,11 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       "@type": "WebPage",
       "name": "link extraction code",
       "url": "https://github.com/twitter/twitter-text/blob/master/js/src/extractUrlsWithIndices.js"
+    },
+    {
+      "@type": "WebPage",
+      "name": "data dictionary",
+      "url": "https://docs.x.com/x-api/fundamentals/data-dictionary"
     }
   ],
   "name": "X (Twitter) Character Counter",
@@ -289,7 +294,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
         <tr><td>Display name</td><td class="num">50</td><td>One per character</td></tr>
       </tbody>
     </table></div>
-    <p>X documents how it counts a post. It has no page we can cite for the bio and display-name limits, so the two boxes use the figures in wide use, 160 and 50, and count each character as one.</p>
+    <p>X documents how it counts a post, and its developer data dictionary puts a display name at 50 characters, a cap it calls typical and subject to change. It has no page we can cite for the bio, so that box uses 160, the figure in wide use. Both boxes count each character as one.</p>
   </section>
 
   <div class="section-divider"></div>
@@ -309,7 +314,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   <section class="editorial-section">
     <span class="article-section-label">Sources</span>
     <div class="source-note">
-      <p>The 280 limit, the 23 for every link, the 2 for every emoji and for every Chinese, Japanese or Korean character, and the rule for reply mentions are in X's developer page on <a href="https://docs.x.com/fundamentals/counting-characters" rel="nofollow noopener" target="_blank">counting characters</a>. The same page says the text is normalised before it is counted, which is why a letter and its separate accent cost 1. The ranges that cost 1 are in the <a href="https://github.com/twitter/twitter-text/blob/master/config/v3.json" rel="noopener" target="_blank">twitter-text configuration file</a> X publishes, and which addresses count as links, with the list of top-level domains, is in the library's <a href="https://github.com/twitter/twitter-text/blob/master/js/src/extractUrlsWithIndices.js" rel="noopener" target="_blank">link extraction code</a>. All three were read on November 28, 2026.</p>
+      <p>The 280 limit, the 23 for every link, the 2 for every emoji and for every Chinese, Japanese or Korean character, and the rule for reply mentions are in X's developer page on <a href="https://docs.x.com/fundamentals/counting-characters" rel="nofollow noopener" target="_blank">counting characters</a>. The same page says the text is normalised before it is counted, which is why a letter and its separate accent cost 1. The ranges that cost 1 are in the <a href="https://github.com/twitter/twitter-text/blob/master/config/v3.json" rel="noopener" target="_blank">twitter-text configuration file</a> X publishes, and which addresses count as links, with the list of top-level domains, is in the library's <a href="https://github.com/twitter/twitter-text/blob/master/js/src/extractUrlsWithIndices.js" rel="noopener" target="_blank">link extraction code</a>. The display-name cap of 50 is in X's API <a href="https://docs.x.com/x-api/fundamentals/data-dictionary" rel="nofollow noopener" target="_blank">data dictionary</a>, which says a name is typically capped at 50 characters but that this is subject to change. All four were read on November 28, 2026.</p>
     </div>
   </section>
 

@@ -468,8 +468,17 @@
        X normalises to NFC before weighing, and it weighs a bare address such as
        example.com as a 23-unit link. Both follow the twitter-text library. */
     { id: "x-post", platform: "x", field: "Post", label: "X / Twitter post", limit: 280, group: "posts", countMode: "x-weighted", source: "https://docs.x.com/fundamentals/counting-characters", verified: "2026-11-28" },
-    { id: "x-bio", platform: "x", field: "Bio", label: "X / Twitter bio", limit: 160, group: "bios", unsourced: "no platform page cited yet" },
-    { id: "x-name", platform: "x", field: "Display name", label: "X / Twitter display name", limit: 50, group: "usernames", unsourced: "no platform page cited yet" },
+    /* Bio 160 has no page to cite: help.x.com's profile article answers every
+       request with a bot check (HTTP 403 to a plain request and to a headless
+       browser, 2026-11-28), the data dictionary below gives `description` no
+       length, and docs.x.com's update-profile page renders no parameters
+       (the published OpenAPI file, v2.175, has no PUT /2/users/me).
+       Display name 50: docs.x.com/x-api/fundamentals/data-dictionary, user
+       object `name`: "Typically capped at 50 characters, but subject to
+       change." Read 2026-11-28. X hedges the figure itself, so a change on X's
+       side can make this one stale before the page does. */
+    { id: "x-bio", platform: "x", field: "Bio", label: "X / Twitter bio", limit: 160, group: "bios", unsourced: "help.x.com's profile article answers with a bot check (403, read 2026-11-28); X's developer data dictionary and update-profile reference state no bio length" },
+    { id: "x-name", platform: "x", field: "Display name", label: "X / Twitter display name", limit: 50, group: "usernames", source: "https://docs.x.com/x-api/fundamentals/data-dictionary", verified: "2026-11-28" },
 
     /* 2,200: Instagram's publishing API reference states "Maximum 2200 characters,
        30 hashtags, and 20 @ tags" for a caption, verified 2026-11-18. The 125 fold
@@ -496,23 +505,34 @@
     /* 2-24: tiktok.com/support/faq_detail?id=7581821550156962315, verified 2026-09-25. */
     { id: "tiktok-username", platform: "tiktok", field: "Username", label: "TikTok username", limit: 24, group: "usernames", source: "https://www.tiktok.com/support/faq_detail?id=7581821550156962315", verified: "2026-09-25" },
 
-    { id: "li-post", platform: "linkedin", field: "Post", label: "LinkedIn post", limit: 3000, group: "posts", visibleAt: 140, foldDesktop: 210, unsourced: "no platform page cited yet" },
-    { id: "li-headline", platform: "linkedin", field: "Headline", label: "LinkedIn headline", limit: 220, group: "bios", unsourced: "no platform page cited yet" },
-    { id: "li-about", platform: "linkedin", field: "About section", label: "LinkedIn About", limit: 2600, group: "bios", unsourced: "no platform page cited yet" },
-    { id: "li-comment", platform: "linkedin", field: "Comment", label: "LinkedIn comment", limit: 1250, group: "posts", unsourced: "no platform page cited yet" },
+    /* 3,000: linkedin.com/help/linkedin/answer/a528176 ("Posts can contain up
+       to 3,000 characters."), read 2026-11-28. The 140 mobile and 210 desktop
+       folds are measured display cuts; LinkedIn documents neither. */
+    { id: "li-post", platform: "linkedin", field: "Post", label: "LinkedIn post", limit: 3000, group: "posts", visibleAt: 140, foldDesktop: 210, source: "https://www.linkedin.com/help/linkedin/answer/a528176", verified: "2026-11-28" },
+    /* Headline, About and comment: no LinkedIn help or developer page states
+       them (searched 2026-11-28, including the Posts and Comments API
+       references). LinkedIn's Talent Blog post on profile summaries (2024)
+       says the About section is "2,600 characters max", a marketing post
+       rather than help or developer documentation, so it is not cited here. */
+    { id: "li-headline", platform: "linkedin", field: "Headline", label: "LinkedIn headline", limit: 220, group: "bios", unsourced: "no LinkedIn help or developer page states a headline length (searched 2026-11-28)" },
+    { id: "li-about", platform: "linkedin", field: "About section", label: "LinkedIn About", limit: 2600, group: "bios", unsourced: "no LinkedIn help or developer page states it (searched 2026-11-28); only LinkedIn's Talent Blog gives 2,600" },
+    { id: "li-comment", platform: "linkedin", field: "Comment", label: "LinkedIn comment", limit: 1250, group: "posts", unsourced: "LinkedIn's help gives comment limits for groups only, 1,250 (answer a544801) and 1,000 (answer a545818); no page states the feed comment limit (read 2026-11-28)" },
 
     /* Title 100, description 5,000: support.google.com/youtube/answer/57404, verified 2026-09-25. */
     { id: "yt-title", platform: "youtube", field: "Video title", label: "YouTube title", limit: 100, group: "titles", source: "https://support.google.com/youtube/answer/57404", verified: "2026-09-25" },
     { id: "yt-description", platform: "youtube", field: "Description", label: "YouTube description", limit: 5000, group: "posts", visibleAt: 157, source: "https://support.google.com/youtube/answer/57404", verified: "2026-09-25" },
-    { id: "yt-comment", platform: "youtube", field: "Comment", label: "YouTube comment", limit: 10000, group: "posts", unsourced: "no platform page cited yet" },
+    { id: "yt-comment", platform: "youtube", field: "Comment", label: "YouTube comment", limit: 10000, group: "posts", unsourced: "YouTube's comment help (answer 6000964) and the Data API comments.insert reference (error commentTextTooLong) give no number (read 2026-11-28)" },
 
-    { id: "fb-post", platform: "facebook", field: "Post", label: "Facebook post", limit: 63206, group: "posts", visibleAt: 477, unsourced: "no platform page cited yet" },
+    { id: "fb-post", platform: "facebook", field: "Post", label: "Facebook post", limit: 63206, group: "posts", visibleAt: 477, unsourced: "no Facebook help or developer page states a post length (searched 2026-11-28); 63,206 is a 2011 press figure" },
 
     /* 2,000 (4,000 with Nitro): support.discord.com/hc/en-us/articles/33694251638295
        and docs.discord.com/developers/resources/message, verified 2026-09-25. */
     { id: "discord-message", platform: "discord", field: "Message", label: "Discord message", limit: 2000, group: "posts", source: "https://support.discord.com/hc/en-us/articles/33694251638295", verified: "2026-09-25" },
-    { id: "discord-nick", platform: "discord", field: "Nickname", label: "Discord nickname", limit: 32, group: "usernames", unsourced: "no platform page cited yet" },
-    { id: "discord-status", platform: "discord", field: "Custom status", label: "Discord custom status", limit: 128, group: "bios", unsourced: "no platform page cited yet" },
+    /* 32: docs.discord.com/developers/resources/user, "Usernames and
+       Nicknames": "Nicknames must be between 1 and 32 characters long.",
+       read 2026-11-28. */
+    { id: "discord-nick", platform: "discord", field: "Nickname", label: "Discord nickname", limit: 32, group: "usernames", source: "https://docs.discord.com/developers/resources/user#usernames-and-nicknames", verified: "2026-11-28" },
+    { id: "discord-status", platform: "discord", field: "Custom status", label: "Discord custom status", limit: 128, group: "bios", unsourced: "Discord's Custom Status help article (360035407531) and the gateway Activity object's state field give no length (read 2026-11-28)" },
 
     /* Telegram is the one platform here where the message limit depends on
        what the sender pays. 4096 is still the number for everyone on a free
@@ -522,7 +542,12 @@
        listed rather than replacing one with the other, because a writer
        picking "Telegram message" needs to know which of the two they are
        actually writing against. */
-    { id: "telegram-message", platform: "telegram", field: "Message", label: "Telegram message", limit: 4096, group: "posts", unsourced: "no platform page cited yet" },
+    /* 4,096: core.telegram.org/bots/api, sendMessage: "Text of the message to
+       be sent, 1-4096 characters after entities parsing", read 2026-11-28.
+       That is the Bot API; the client API's config object names
+       message_length_max without printing a value, so this is the page
+       Telegram publishes the figure on. */
+    { id: "telegram-message", platform: "telegram", field: "Message", label: "Telegram message", limit: 4096, group: "posts", source: "https://core.telegram.org/bots/api#sendmessage", verified: "2026-11-28" },
     /* 32,768: telegram.org/blog/communities-editor-invisible-messages, verified 2026-09-25. */
     { id: "telegram-message-premium", platform: "telegram", field: "Message (Premium)", label: "Telegram message (Premium)", limit: 32768, group: "posts", source: "https://telegram.org/blog/communities-editor-invisible-messages", verified: "2026-09-25" },
     /* Caption 1,024 and bio 70 are the free-account defaults in
@@ -535,7 +560,7 @@
        Not modelled yet: this rule counts an emoji as 1 code point, so an
        emoji-heavy post can read as fitting when Threads would refuse it. */
     { id: "threads-post", platform: "threads", field: "Post", label: "Threads post", limit: 500, group: "posts", source: "https://developers.facebook.com/docs/threads/posts", verified: "2026-09-25" },
-    { id: "threads-bio", platform: "threads", field: "Bio", label: "Threads bio", limit: 150, group: "bios", unsourced: "no platform page cited yet" },
+    { id: "threads-bio", platform: "threads", field: "Bio", label: "Threads bio", limit: 150, group: "bios", unsourced: "Threads help and the Threads profiles API reference (threads_biography) state no bio length (read 2026-11-28)" },
 
     /* Bluesky is the one platform that counts what you actually see: the
        AT Protocol lexicon caps a post at 300 *graphemes* (and a profile
@@ -551,8 +576,13 @@
     { id: "bluesky-post", platform: "bluesky", field: "Post", label: "Bluesky post", limit: 300, maxBytes: 3000, group: "posts", countMode: "graphemes", source: "https://github.com/bluesky-social/atproto", verified: "2026-11-07" },
     { id: "bluesky-bio", platform: "bluesky", field: "Bio", label: "Bluesky bio", limit: 256, maxBytes: 2560, group: "bios", countMode: "graphemes", source: "https://github.com/bluesky-social/atproto", verified: "2026-11-07" },
 
-    { id: "reddit-title", platform: "reddit", field: "Post title", label: "Reddit post title", limit: 300, group: "posts", unsourced: "no platform page cited yet" },
-    { id: "reddit-comment", platform: "reddit", field: "Comment", label: "Reddit comment", limit: 10000, group: "posts", unsourced: "no platform page cited yet" },
+    /* 300: reddit.com/dev/api, POST /api/submit, parameter title: "title of
+       the submission. up to 300 characters long", read 2026-11-28. The same
+       reference gives /api/comment's text no length, and none of the 435
+       English articles in Reddit's help centre (read through its Help Center
+       API the same day) states a comment length. */
+    { id: "reddit-title", platform: "reddit", field: "Post title", label: "Reddit post title", limit: 300, group: "posts", source: "https://www.reddit.com/dev/api/#POST_api_submit", verified: "2026-11-28" },
+    { id: "reddit-comment", platform: "reddit", field: "Comment", label: "Reddit comment", limit: 10000, group: "posts", unsourced: "Reddit's API reference gives /api/comment no length, and none of the 435 English help-centre articles states one (read 2026-11-28)" },
 
     /* Description 800, title 100: help.pinterest.com/en/article/review-pin-specs
        ("Enter up to 800 characters.") and the v5 API schema (description
@@ -567,9 +597,9 @@
        separately, so 50 is the text field; 139 was the old About limit. */
     { id: "whatsapp-about", platform: "whatsapp", field: "About", label: "WhatsApp About", limit: 50, group: "bios", source: "https://faq.whatsapp.com/752120927696324", verified: "2026-11-15" },
 
-    { id: "vk-status", platform: "vk", field: "Status", label: "VK status", limit: 140, group: "bios", unsourced: "no platform page cited yet" },
+    { id: "vk-status", platform: "vk", field: "Status", label: "VK status", limit: 140, group: "bios", unsourced: "VK's developer docs no longer carry status.set (404 on 2026-11-28; the Status section lists status.get only), and a search of VK's own domains found user-written articles only, no VK help page" },
 
-    { id: "zalo-post", platform: "zalo", field: "Post/status", label: "Zalo post/status", limit: 2000, group: "posts", unsourced: "no platform page cited yet" },
+    { id: "zalo-post", platform: "zalo", field: "Post/status", label: "Zalo post/status", limit: 2000, group: "posts", unsourced: "Zalo's help article on diary posts states no length, and no other Zalo page found does (searched 2026-11-28)" },
 
     { id: "sms", platform: "sms", field: "Text message", label: "SMS text message", limit: 160, group: "titles", countMode: "gsm", unsourced: "GSM 03.38 segment sizes (160 GSM-7 / 70 UCS-2; 153 / 67 per part of a longer message), a telecom standard rather than a platform page" },
 
