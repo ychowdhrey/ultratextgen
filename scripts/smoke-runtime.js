@@ -168,6 +168,42 @@ async function main() {
     await ctx.close();
   }
 
+  // 1-formula. The "Chemical formula" card (window.UTG_FORMULA_MODE) follows the
+  // style card on the two English pages that opt in, and copies the formula as a
+  // formula; the style card beside it keeps its own output; a page of the same
+  // family that does not opt in shows no such card.
+  console.log('\nformula card (/category/subscript/, /category/superscript/, /de/tiefgestellt/)');
+  for (const [url, input, want, styleCard] of [
+    ['/category/subscript/', 'Ca2+', 'Ca²⁺', 'Cₐ₂₊'],
+    ['/category/superscript/', 'SO4 2-', 'SO₄²⁻', 'ˢᴼ⁴ ²⁻'],
+  ]) {
+    const { ctx, page, errors } = await open(url, 'narrow');
+    await page.fill('#mainInput', input);
+    await page.waitForTimeout(300);
+    const cards = await page.$$eval('#resultsGrid .style-card .copy-btn', (els) => els.map((b) => ({ s: b.dataset.style, t: b.getAttribute('data-text') })));
+    check(`${url}: style card, then the formula card`, cards.length === 2 && cards[1].s === 'Chemical formula', JSON.stringify(cards));
+    check(`${url}: the style card is unchanged`, cards.length === 2 && cards[0].t === styleCard, JSON.stringify(cards[0]));
+    await sentinel(page);
+    await page.locator('#resultsGrid .formula-card .copy-btn').click();
+    await page.waitForTimeout(300);
+    const got = await clip(page);
+    check(`${url}: the formula card copies ${want}`, got === want, got);
+    const ev = (await dl(page)).filter((e) => e.event === 'copy_text');
+    check(`${url}: its copy is counted as "Chemical formula"`, ev.length === 1 && ev[0].style_name === 'Chemical formula', JSON.stringify(ev));
+    check(`no page errors (${url}, formula card)`, !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    const { ctx, page, errors } = await open('/de/tiefgestellt/', 'narrow');
+    await page.fill('#mainInput', 'Ca2+');
+    await page.waitForTimeout(300);
+    const n = await page.$$eval('.formula-card', (els) => els.length);
+    const cards = await page.$$eval('#resultsGrid .copy-btn', (els) => els.length);
+    check('/de/tiefgestellt/ (no flag): no formula card', n === 0 && cards > 0, `${n} formula, ${cards} cards`);
+    check('no page errors (/de/tiefgestellt/, formula card)', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
   // 1a. A paste that overflows maxlength keeps whole graphemes (2026-11-15).
   // Chromium cuts an overflowing paste at a UTF-16 unit: a family emoji
   // pasted after "xy" with five units to spare left "xy" + man + joiner.
