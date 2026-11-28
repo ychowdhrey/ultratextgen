@@ -3277,6 +3277,8 @@ PAGES.update({
       P(m_typo, sample="280", weight="800", size=88, label="post · bio · display name"), K_USE),
 "character-counter-chinese": ("Chinese Character Counter", "Chinese characters apart from punctuation, and words",
       P(m_typo, sample="字", weight="800", size=96, label="characters · words", ff="Noto Sans CJK TC"), K_USE),
+"character-counter-sms": ("SMS Character Counter", "160 per text, or 70 once one emoji appears",
+      P(m_typo, sample="160", weight="800", size=88, label="GSM-7 · Unicode · segments"), K_USE),
 "ja-mojisu-kaunto": ("文字数カウント", "文字数・単語数をリアルタイムで数える無料ツール",
       P(m_typo, sample="字", weight="800", size=96, label="文字数 · 単語数", ff="Noto Sans CJK JP", lab_ff="Noto Sans CJK JP"), K_USE),
 "ko-geuljasu-segi": ("글자수세기", "공백 포함/제외 글자수를 실시간으로 세는 무료 도구",
