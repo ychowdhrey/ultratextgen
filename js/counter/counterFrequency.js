@@ -237,6 +237,17 @@
   const DEBOUNCE_LONG = 200;
   const LONG_TEXT = 20000;
   const FILES = { letters: "letter-frequency.csv", characters: "character-frequency.csv", words: "word-frequency.csv" };
+  /* Fixed ids for the two analytics rows, one per tab, written out in full so
+     no value is ever assembled at the call site. */
+  const COPY_METHODS = { letters: "frequency_letters", characters: "frequency_characters", words: "frequency_words" };
+
+  function trackCsv(kind) {
+    const ns = window.UltraTextGen;
+    if (!ns || typeof ns.trackOutputDownload !== "function") return;
+    if (kind === "letters") ns.trackOutputDownload("frequency_letters", "csv");
+    else if (kind === "characters") ns.trackOutputDownload("frequency_characters", "csv");
+    else if (kind === "words") ns.trackOutputDownload("frequency_words", "csv");
+  }
   const NOUNS = {
     letters: ["letter", "letters"],
     characters: ["character", "characters"],
@@ -430,7 +441,7 @@
           await navigator.clipboard.writeText(text);
           /* The method names the tab; header.js sends no copy_item for it. */
           const ns = window.UltraTextGen;
-          if (ns && typeof ns.trackCopy === "function") ns.trackCopy("frequency_" + kind, text);
+          if (ns && typeof ns.trackCopy === "function") ns.trackCopy(COPY_METHODS[kind], text);
           flash(copyBtn, "Copied");
         } catch (err) {
           console.error("Copy failed:", err);
@@ -450,8 +461,7 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        const ns = window.UltraTextGen;
-        if (ns && typeof ns.trackOutputDownload === "function") ns.trackOutputDownload("frequency_" + kind, "csv");
+        trackCsv(kind);
       });
     }
 
