@@ -16,8 +16,10 @@
                   or a letter with any number of combining marks is 1
      "utf16"      UTF-16 code units: a character outside the Basic
                   Multilingual Plane (emoji, mathematical bold letters) is 2
-     "x-weighted" X/Twitter's published algorithm (twitter-text v3):
-                  every URL = 23, weight-1 ranges below, everything else 2
+     "x-weighted" X/Twitter's published algorithm (twitter-text v3): the text
+                  normalised to NFC, every link its autolinker finds = 23
+                  (with or without https://), weight-1 ranges below,
+                  every emoji 2, everything else 2
      "gsm"        SMS segments — GSM-7 (160/153) until one character
                   outside the alphabet flips the whole message to UCS-2
                   (70/67), which is why one emoji can double an SMS bill
@@ -118,7 +120,143 @@
     [0x2010, 0x201f],
     [0x2032, 0x2037]
   ];
-  const URL_RE = /(?:https?:\/\/|www\.)[^\s]+/gi;
+
+  /* --- X link recognition: the twitter-text autolinker ---
+     X weighs every link its autolinker finds as 23, with or without a
+     protocol: "example.com", "www.example.com/path" and "t.co/abc" are links,
+     "file.txt" and "name@example.com" are not, and neither is "https://x.y",
+     because a link needs a top-level domain X knows. This is a port of the
+     open-source twitter-text library's extractUrlsWithIndices() and the
+     regexes it is built from (js/src/regexp/: extractUrl, validDomain,
+     validAsciiDomain, validUrlPath, validUrlQueryChars, validTcoUrl), and the
+     two TLD lists are its validGTLD and validCCTLD lists (1,259 generic and
+     315 country-code domains, the same set as its conformance/tld_lib.yml),
+     all read from the github.com/twitter/twitter-text master branch on
+     2026-11-28. counterRules.test.js runs the library's own conformance cases
+     against it. Added 2026-11-28; until then a link needed http or www. */
+  const X_GTLDS = "\uC0BC\uC131|\uB2F7\uCEF4|\uB2F7\uB137|\u9999\u683C\u91CC\u62C9|\u9910\u5385|\u98DF\u54C1|\u98DE\u5229\u6D66|\u96FB\u8A0A\u76C8\u79D1|\u96C6\u56E2|\u901A\u8CA9|\u8D2D\u7269|\u8C37\u6B4C|\u8BFA\u57FA\u4E9A|\u8054\u901A|\u7F51\u7EDC|\u7F51\u7AD9|\u7F51\u5E97|\u7F51\u5740|\u7EC4\u7EC7\u673A\u6784|\u79FB\u52A8|\u73E0\u5B9D|\u70B9\u770B|\u6E38\u620F|\u6DE1\u9A6C\u9521|\u673A\u6784|\u66F8\u7C4D|\u65F6\u5C1A|\u65B0\u95FB|\u653F\u5E9C|\u653F\u52A1|\u62DB\u8058|\u624B\u8868|\u624B\u673A|\u6211\u7231\u4F60|\u6148\u5584|\u5FAE\u535A|\u5E7F\u4E1C|\u5DE5\u884C|\u5BB6\u96FB|\u5A31\u4E50|\u5929\u4E3B\u6559|\u5927\u62FF|\u5927\u4F17\u6C7D\u8F66|\u5728\u7EBF|\u5609\u91CC\u5927\u9152\u5E97|\u5609\u91CC|\u5546\u6807|\u5546\u5E97|\u5546\u57CE|\u516C\u76CA|\u516C\u53F8|\u516B\u5366|\u5065\u5EB7|\u4FE1\u606F|\u4F5B\u5C71|\u4F01\u4E1A|\u4E2D\u6587\u7F51|\u4E2D\u4FE1|\u4E16\u754C|\u30DD\u30A4\u30F3\u30C8|\u30D5\u30A1\u30C3\u30B7\u30E7\u30F3|\u30BB\u30FC\u30EB|\u30B9\u30C8\u30A2|\u30B3\u30E0|\u30B0\u30FC\u30B0\u30EB|\u30AF\u30E9\u30A6\u30C9|\u307F\u3093\u306A|\u0E04\u0E2D\u0E21|\u0938\u0902\u0917\u0920\u0928|\u0928\u0947\u091F|\u0915\u0949\u092E|\u0647\u0645\u0631\u0627\u0647|\u0645\u0648\u0642\u0639|\u0645\u0648\u0628\u0627\u064A\u0644\u064A|\u0643\u0648\u0645|\u0643\u0627\u062B\u0648\u0644\u064A\u0643|\u0639\u0631\u0628|\u0634\u0628\u0643\u0629|\u0628\u064A\u062A\u0643|\u0628\u0627\u0632\u0627\u0631|\u0627\u0644\u0639\u0644\u064A\u0627\u0646|\u0627\u0631\u0627\u0645\u0643\u0648|\u0627\u062A\u0635\u0627\u0644\u0627\u062A|\u0627\u0628\u0648\u0638\u0628\u064A|\u05E7\u05D5\u05DD|\u0441\u0430\u0439\u0442|\u0440\u0443\u0441|\u043E\u0440\u0433|\u043E\u043D\u043B\u0430\u0439\u043D|\u043C\u043E\u0441\u043A\u0432\u0430|\u043A\u043E\u043C|\u043A\u0430\u0442\u043E\u043B\u0438\u043A|\u0434\u0435\u0442\u0438|zuerich|zone|zippo|zip|zero|zara|zappos|yun|youtube|you|yokohama|yoga|yodobashi|yandex|yamaxun|yahoo|yachts|xyz|xxx|xperia|xin|xihuan|xfinity|xerox|xbox|wtf|wtc|wow|world|works|work|woodside|wolterskluwer|wme|winners|wine|windows|win|williamhill|wiki|wien|whoswho|weir|weibo|wedding|wed|website|weber|webcam|weatherchannel|weather|watches|watch|warman|wanggou|wang|walter|walmart|wales|vuelos|voyage|voto|voting|vote|volvo|volkswagen|vodka|vlaanderen|vivo|viva|vistaprint|vista|vision|visa|virgin|vip|vin|villas|viking|vig|video|viajes|vet|versicherung|verm\u00F6gensberatung|verm\u00F6gensberater|verisign|ventures|vegas|vanguard|vana|vacations|ups|uol|uno|university|unicom|uconnect|ubs|ubank|tvs|tushu|tunes|tui|tube|trv|trust|travelersinsurance|travelers|travelchannel|travel|training|trading|trade|toys|toyota|town|tours|total|toshiba|toray|top|tools|tokyo|today|tmall|tkmaxx|tjx|tjmaxx|tirol|tires|tips|tiffany|tienda|tickets|tiaa|theatre|theater|thd|teva|tennis|temasek|telefonica|telecity|tel|technology|tech|team|tdk|tci|taxi|tax|tattoo|tatar|tatamotors|target|taobao|talk|taipei|tab|systems|symantec|sydney|swiss|swiftcover|swatch|suzuki|surgery|surf|support|supply|supplies|sucks|style|study|studio|stream|store|storage|stockholm|stcgroup|stc|statoil|statefarm|statebank|starhub|star|staples|stada|srt|srl|spreadbetting|spot|sport|spiegel|space|soy|sony|song|solutions|solar|sohu|software|softbank|social|soccer|sncf|smile|smart|sling|skype|sky|skin|ski|site|singles|sina|silk|shriram|showtime|show|shouji|shopping|shop|shoes|shiksha|shia|shell|shaw|sharp|shangrila|sfr|sexy|sex|sew|seven|ses|services|sener|select|seek|security|secure|seat|search|scot|scor|scjohnson|science|schwarz|schule|school|scholarships|schmidt|schaeffler|scb|sca|sbs|sbi|saxo|save|sas|sarl|sapo|sap|sanofi|sandvikcoromant|sandvik|samsung|samsclub|salon|sale|sakura|safety|safe|saarland|ryukyu|rwe|run|ruhr|rugby|rsvp|room|rogers|rodeo|rocks|rocher|rmit|rip|rio|ril|rightathome|ricoh|richardli|rich|rexroth|reviews|review|restaurant|rest|republican|report|repair|rentals|rent|ren|reliance|reit|reisen|reise|rehab|redumbrella|redstone|red|recipes|realty|realtor|realestate|read|raid|radio|racing|qvc|quest|quebec|qpon|pwc|pub|prudential|pru|protection|property|properties|promo|progressive|prof|productions|prod|pro|prime|press|praxi|pramerica|post|porn|politie|poker|pohl|pnc|plus|plumbing|playstation|play|place|pizza|pioneer|pink|ping|pin|pid|pictures|pictet|pics|piaget|physio|photos|photography|photo|phone|philips|phd|pharmacy|pfizer|pet|pccw|pay|passagens|party|parts|partners|pars|paris|panerai|panasonic|pamperedchef|page|ovh|ott|otsuka|osaka|origins|orientexpress|organic|org|orange|oracle|open|ooo|onyourside|online|onl|ong|one|omega|ollo|oldnavy|olayangroup|olayan|okinawa|office|off|observer|obi|nyc|ntt|nrw|nra|nowtv|nowruz|now|norton|northwesternmutual|nokia|nissay|nissan|ninja|nikon|nike|nico|nhk|ngo|nfl|nexus|nextdirect|next|news|newholland|new|neustar|network|netflix|netbank|net|nec|nba|navy|natura|nationwide|name|nagoya|nadex|nab|mutuelle|mutual|museum|mtr|mtpc|mtn|msd|movistar|movie|mov|motorcycles|moto|moscow|mortgage|mormon|mopar|montblanc|monster|money|monash|mom|moi|moe|moda|mobily|mobile|mobi|mma|mls|mlb|mitsubishi|mit|mint|mini|mil|microsoft|miami|metlife|merckmsd|meo|menu|men|memorial|meme|melbourne|meet|media|med|mckinsey|mcdonalds|mcd|mba|mattel|maserati|marshalls|marriott|markets|marketing|market|map|mango|management|man|makeup|maison|maif|madrid|macys|luxury|luxe|lupin|lundbeck|ltda|ltd|lplfinancial|lpl|love|lotto|lotte|london|lol|loft|locus|locker|loans|loan|llp|llc|lixil|living|live|lipsy|link|linde|lincoln|limo|limited|lilly|like|lighting|lifestyle|lifeinsurance|life|lidl|liaison|lgbt|lexus|lego|legal|lefrak|leclerc|lease|lds|lawyer|law|latrobe|latino|lat|lasalle|lanxess|landrover|land|lancome|lancia|lancaster|lamer|lamborghini|ladbrokes|lacaixa|kyoto|kuokgroup|kred|krd|kpn|kpmg|kosher|komatsu|koeln|kiwi|kitchen|kindle|kinder|kim|kia|kfh|kerryproperties|kerrylogistics|kerryhotels|kddi|kaufen|juniper|juegos|jprs|jpmorgan|joy|jot|joburg|jobs|jnj|jmp|jll|jlc|jio|jewelry|jetzt|jeep|jcp|jcb|java|jaguar|iwc|iveco|itv|itau|istanbul|ist|ismaili|iselect|irish|ipiranga|investments|intuit|international|intel|int|insure|insurance|institute|ink|ing|info|infiniti|industries|inc|immobilien|immo|imdb|imamat|ikano|iinet|ifm|ieee|icu|ice|icbc|ibm|hyundai|hyatt|hughes|htc|hsbc|how|house|hotmail|hotels|hoteles|hot|hosting|host|hospital|horse|honeywell|honda|homesense|homes|homegoods|homedepot|holiday|holdings|hockey|hkt|hiv|hitachi|hisamitsu|hiphop|hgtv|hermes|here|helsinki|help|healthcare|health|hdfcbank|hdfc|hbo|haus|hangout|hamburg|hair|guru|guitars|guide|guge|gucci|guardian|group|grocery|gripe|green|gratis|graphics|grainger|gov|got|gop|google|goog|goodyear|goodhands|goo|golf|goldpoint|gold|godaddy|gmx|gmo|gmbh|gmail|globo|global|gle|glass|glade|giving|gives|gifts|gift|ggee|george|genting|gent|gea|gdn|gbiz|gay|garden|gap|games|game|gallup|gallo|gallery|gal|fyi|futbol|furniture|fund|fun|fujixerox|fujitsu|ftr|frontier|frontdoor|frogans|frl|fresenius|free|fox|foundation|forum|forsale|forex|ford|football|foodnetwork|food|foo|fly|flsmidth|flowers|florist|flir|flights|flickr|fitness|fit|fishing|fish|firmdale|firestone|fire|financial|finance|final|film|fido|fidelity|fiat|ferrero|ferrari|feedback|fedex|fast|fashion|farmers|farm|fans|fan|family|faith|fairwinds|fail|fage|extraspace|express|exposed|expert|exchange|everbank|events|eus|eurovision|etisalat|esurance|estate|esq|erni|ericsson|equipment|epson|epost|enterprises|engineering|engineer|energy|emerck|email|education|edu|edeka|eco|eat|earth|dvr|dvag|durban|dupont|duns|dunlop|duck|dubai|dtv|drive|download|dot|doosan|domains|doha|dog|dodge|doctor|docs|dnp|diy|dish|discover|discount|directory|direct|digital|diet|diamonds|dhl|dev|design|desi|dentist|dental|democrat|delta|deloitte|dell|delivery|degree|deals|dealer|deal|dds|dclk|day|datsun|dating|date|data|dance|dad|dabur|cyou|cymru|cuisinella|csc|cruises|cruise|crs|crown|cricket|creditunion|creditcard|credit|cpa|courses|coupons|coupon|country|corsica|coop|cool|cookingchannel|cooking|contractors|contact|consulting|construction|condos|comsec|computer|compare|company|community|commbank|comcast|com|cologne|college|coffee|codes|coach|clubmed|club|cloud|clothing|clinique|clinic|click|cleaning|claims|cityeats|city|citic|citi|citadel|cisco|circle|cipriani|church|chrysler|chrome|christmas|chloe|chintai|cheap|chat|chase|charity|channel|chanel|cfd|cfa|cern|ceo|center|ceb|cbs|cbre|cbn|cba|catholic|catering|cat|casino|cash|caseih|case|casa|cartier|cars|careers|career|care|cards|caravan|car|capitalone|capital|capetown|canon|cancerresearch|camp|camera|cam|calvinklein|call|cal|cafe|cab|bzh|buzz|buy|business|builders|build|bugatti|budapest|brussels|brother|broker|broadway|bridgestone|bradesco|box|boutique|bot|boston|bostik|bosch|boots|booking|book|boo|bond|bom|bofa|boehringer|boats|bnpparibas|bnl|bmw|bms|blue|bloomberg|blog|blockbuster|blanco|blackfriday|black|biz|bio|bingo|bing|bike|bid|bible|bharti|bet|bestbuy|best|berlin|bentley|beer|beauty|beats|bcn|bcg|bbva|bbt|bbc|bayern|bauhaus|basketball|baseball|bargains|barefoot|barclays|barclaycard|barcelona|bar|bank|band|bananarepublic|banamex|baidu|baby|azure|axa|aws|avianca|autos|auto|author|auspost|audio|audible|audi|auction|attorney|athleta|associates|asia|asda|arte|art|arpa|army|archi|aramco|arab|aquarelle|apple|app|apartments|aol|anz|anquan|android|analytics|amsterdam|amica|amfam|amex|americanfamily|americanexpress|alstom|alsace|ally|allstate|allfinanz|alipay|alibaba|alfaromeo|akdn|airtel|airforce|airbus|aigo|aig|agency|agakhan|africa|afl|afamilycompany|aetna|aero|aeg|adult|ads|adac|actor|active|aco|accountants|accountant|accenture|academy|abudhabi|abogado|able|abc|abbvie|abbott|abb|abarth|aarp|aaa|onion";
+  const X_CCTLDS = "\uD55C\uAD6D|\u9999\u6E2F|\u6FB3\u9580|\u65B0\u52A0\u5761|\u53F0\u7063|\u53F0\u6E7E|\u4E2D\u570B|\u4E2D\u56FD|\u10D2\u10D4|\u0EA5\u0EB2\u0EA7|\u0E44\u0E17\u0E22|\u0DBD\u0D82\u0D9A\u0DCF|\u0D2D\u0D3E\u0D30\u0D24\u0D02|\u0CAD\u0CBE\u0CB0\u0CA4|\u0C2D\u0C3E\u0C30\u0C24\u0C4D|\u0B9A\u0BBF\u0B99\u0BCD\u0B95\u0BAA\u0BCD\u0BAA\u0BC2\u0BB0\u0BCD|\u0B87\u0BB2\u0B99\u0BCD\u0B95\u0BC8|\u0B87\u0BA8\u0BCD\u0BA4\u0BBF\u0BAF\u0BBE|\u0B2D\u0B3E\u0B30\u0B24|\u0AAD\u0ABE\u0AB0\u0AA4|\u0A2D\u0A3E\u0A30\u0A24|\u09AD\u09BE\u09F0\u09A4|\u09AD\u09BE\u09B0\u09A4|\u09AC\u09BE\u0982\u09B2\u09BE|\u092D\u093E\u0930\u094B\u0924|\u092D\u093E\u0930\u0924\u092E\u094D|\u092D\u093E\u0930\u0924|\u0680\u0627\u0631\u062A|\u067E\u0627\u06A9\u0633\u062A\u0627\u0646|\u0645\u0648\u0631\u064A\u062A\u0627\u0646\u064A\u0627|\u0645\u0644\u064A\u0633\u064A\u0627|\u0645\u0635\u0631|\u0642\u0637\u0631|\u0641\u0644\u0633\u0637\u064A\u0646|\u0639\u0645\u0627\u0646|\u0639\u0631\u0627\u0642|\u0633\u0648\u0631\u064A\u0629|\u0633\u0648\u062F\u0627\u0646|\u062A\u0648\u0646\u0633|\u0628\u06BE\u0627\u0631\u062A|\u0628\u0627\u0631\u062A|\u0627\u06CC\u0631\u0627\u0646|\u0627\u0645\u0627\u0631\u0627\u062A|\u0627\u0644\u0645\u063A\u0631\u0628|\u0627\u0644\u0633\u0639\u0648\u062F\u064A\u0629|\u0627\u0644\u062C\u0632\u0627\u0626\u0631|\u0627\u0644\u0628\u062D\u0631\u064A\u0646|\u0627\u0644\u0627\u0631\u062F\u0646|\u0570\u0561\u0575|\u049B\u0430\u0437|\u0443\u043A\u0440|\u0441\u0440\u0431|\u0440\u0444|\u043C\u043E\u043D|\u043C\u043A\u0434|\u0435\u044E|\u0431\u0435\u043B|\u0431\u0433|\u03B5\u03C5|\u03B5\u03BB|zw|zm|za|yt|ye|ws|wf|vu|vn|vi|vg|ve|vc|va|uz|uy|us|um|uk|ug|ua|tz|tw|tv|tt|tr|tp|to|tn|tm|tl|tk|tj|th|tg|tf|td|tc|sz|sy|sx|sv|su|st|ss|sr|so|sn|sm|sl|sk|sj|si|sh|sg|se|sd|sc|sb|sa|rw|ru|rs|ro|re|qa|py|pw|pt|ps|pr|pn|pm|pl|pk|ph|pg|pf|pe|pa|om|nz|nu|nr|np|no|nl|ni|ng|nf|ne|nc|na|mz|my|mx|mw|mv|mu|mt|ms|mr|mq|mp|mo|mn|mm|ml|mk|mh|mg|mf|me|md|mc|ma|ly|lv|lu|lt|ls|lr|lk|li|lc|lb|la|kz|ky|kw|kr|kp|kn|km|ki|kh|kg|ke|jp|jo|jm|je|it|is|ir|iq|io|in|im|il|ie|id|hu|ht|hr|hn|hm|hk|gy|gw|gu|gt|gs|gr|gq|gp|gn|gm|gl|gi|gh|gg|gf|ge|gd|gb|ga|fr|fo|fm|fk|fj|fi|eu|et|es|er|eh|eg|ee|ec|dz|do|dm|dk|dj|de|cz|cy|cx|cw|cv|cu|cr|co|cn|cm|cl|ck|ci|ch|cg|cf|cd|cc|ca|bz|by|bw|bv|bt|bs|br|bq|bo|bn|bm|bl|bj|bi|bh|bg|bf|be|bd|bb|ba|az|ax|aw|au|at|as|ar|aq|ao|an|am|al|ai|ag|af|ae|ad|ac";
+  const X_TLD_END = "(?=[^0-9a-zA-Z@+-]|$)";
+  const X_TLD = "(?:(?:" + X_GTLDS + ")" + X_TLD_END + "|(?:" + X_CCTLDS + ")" + X_TLD_END + "|(?:xn--[\\-0-9a-z]+))";
+  const X_PUNCT = "\\!'#%&'\\(\\)*\\+,\\\\\\-\\.\\/:;<=>\\?@\\[\\]\\^_{|}~\\$";
+  const X_SPACES = "\\x09-\\x0D\\x20\\x85\\xA0\\u1680\\u180E\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000";
+  const X_INVALID = "\\uFFFE\\uFEFF\\uFFFF";
+  const X_DIRECTIONAL = "\\u202A-\\u202E\\u061C\\u200E\\u200F\\u2066\\u2067\\u2068\\u2069";
+  const X_LATIN_ACCENTS = "\\xC0-\\xD6\\xD8-\\xF6\\xF8-\\xFF\\u0100-\\u024F\\u0253\\u0254\\u0256\\u0257\\u0259\\u025B\\u0263\\u0268\\u026F\\u0272\\u0289\\u028B\\u02BB\\u0300-\\u036F\\u1E00-\\u1EFF";
+  const X_CYRILLIC = "\\u0400-\\u04FF";
+  const X_DOMAIN_CHAR = "[^" + X_PUNCT + X_SPACES + X_INVALID + X_DIRECTIONAL + "]";
+  const X_SUBDOMAIN = "(?:(?:" + X_DOMAIN_CHAR + "(?:[_-]|" + X_DOMAIN_CHAR + ")*)?" + X_DOMAIN_CHAR + "\\.)";
+  const X_DOMAIN_NAME = "(?:(?:" + X_DOMAIN_CHAR + "(?:-|" + X_DOMAIN_CHAR + ")*)?" + X_DOMAIN_CHAR + "\\.)";
+  const X_DOMAIN = "(?:" + X_SUBDOMAIN + "*" + X_DOMAIN_NAME + X_TLD + ")";
+  const X_PRECEDING = "(?:[^A-Za-z0-9@\\uFF20$#\\uFF03" + X_INVALID + "]|[" + X_DIRECTIONAL + "]|^)";
+  const X_PATH_CHAR = "[a-z" + X_CYRILLIC + "0-9!\\*';:=\\+,\\.\\$\\/%#\\[\\]\\-\\u2013_~@\\|&" + X_LATIN_ACCENTS + "]";
+  const X_BALANCED = "\\((?:" + X_PATH_CHAR + "+|(?:" + X_PATH_CHAR + "*\\(" + X_PATH_CHAR + "+\\)" + X_PATH_CHAR + "*))\\)";
+  const X_PATH_END = "[\\+\\-a-z" + X_CYRILLIC + "0-9=_#\\/" + X_LATIN_ACCENTS + "]|(?:" + X_BALANCED + ")";
+  const X_PATH = "(?:(?:" + X_PATH_CHAR + "*(?:" + X_BALANCED + X_PATH_CHAR + "*)*" + X_PATH_END + ")|(?:@" + X_PATH_CHAR + "+\\/))";
+  const X_QUERY_CHAR = "[a-z0-9!?\\*'@\\(\\);:&=\\+\\$\\/%#\\[\\]\\-_\\.,~|]";
+  const X_QUERY_END = "[a-z0-9\\-_&=#\\/]";
+  /* Groups as in twitter-text: 2 the character before, 3 the URL,
+     4 the protocol, 5 the domain, 6 the port, 7 the path, 8 the query. */
+  const X_EXTRACT_URL = new RegExp("((" + X_PRECEDING + ")((https?:\\/\\/)?(" + X_DOMAIN + ")(?::([0-9]+))?(\\/" +
+    X_PATH + "*)?(\\?" + X_QUERY_CHAR + "*" + X_QUERY_END + ")?))", "gi");
+  const X_ASCII_DOMAIN = new RegExp("(?:(?:[\\-a-z0-9" + X_LATIN_ACCENTS + "]+)\\.)+" + X_TLD, "gi");
+  const X_TCO_URL = new RegExp("^https?:\\/\\/t\\.co\\/([a-z0-9]+)(?:\\?" + X_QUERY_CHAR + "*" + X_QUERY_END + ")?", "i");
+  const X_NON_ASCII = /[^\0-\x7F]/;
+
+  /* RFC 3492 Punycode, as twitter-text's idna.toAscii() applies it to a label
+     with a character outside ASCII. Only the length is used: a DNS label must
+     be 1 to 63 characters once encoded, or the address is not a link. */
+  function punycodeEncode(label) {
+    const input = Array.from(label, (c) => c.codePointAt(0));
+    const BASE = 36, T_MIN = 1, T_MAX = 26, SKEW = 38, DAMP = 700;
+    const out = [];
+    input.forEach((c) => { if (c < 0x80) out.push(String.fromCharCode(c)); });
+    const basic = out.length;
+    let handled = basic, n = 128, delta = 0, bias = 72;
+    if (basic) out.push("-");
+    const adapt = (d, points, first) => {
+      let k = 0;
+      d = first ? Math.floor(d / DAMP) : d >> 1;
+      d += Math.floor(d / points);
+      for (; d > ((BASE - T_MIN) * T_MAX) >> 1; k += BASE) d = Math.floor(d / (BASE - T_MIN));
+      return Math.floor(k + ((BASE - T_MIN + 1) * d) / (d + SKEW));
+    };
+    const digit = (d) => String.fromCharCode(d + 22 + 75 * (d < 26));
+    while (handled < input.length) {
+      let m = Infinity;
+      input.forEach((c) => { if (c >= n && c < m) m = c; });
+      delta += (m - n) * (handled + 1);
+      n = m;
+      for (const c of input) {
+        if (c < n) delta++;
+        if (c !== n) continue;
+        let q = delta;
+        for (let k = BASE; ; k += BASE) {
+          const t = k <= bias ? T_MIN : (k >= bias + T_MAX ? T_MAX : k - bias);
+          if (q < t) break;
+          out.push(digit(t + ((q - t) % (BASE - t))));
+          q = Math.floor((q - t) / (BASE - t));
+        }
+        out.push(digit(q));
+        bias = adapt(delta, handled + 1, handled === basic);
+        delta = 0;
+        handled++;
+      }
+      delta++;
+      n++;
+    }
+    return out.join("");
+  }
+
+  /* twitter-text's isValidUrl(): every label 1 to 63 characters once
+     Punycode-encoded, and the whole URL at most 4,096. */
+  function xValidUrl(url, protocol, domain) {
+    if (domain.substring(0, 4) === "xn--" && !domain.match(X_ASCII_DOMAIN)) return false;
+    const labels = domain.split(".");
+    let encoded = labels.length - 1;
+    for (let i = 0; i < labels.length; i++) {
+      const len = X_NON_ASCII.test(labels[i]) ? 4 + punycodeEncode(labels[i]).length : labels[i].length;
+      if (len < 1 || len > 63) return false;
+      encoded += len;
+    }
+    return protocol.length + url.length + encoded - domain.length <= 4096;
+  }
+
+  /** The links X would find in `text`, as [start, end) UTF-16 ranges. */
+  function xUrlRanges(text) {
+    if (!text || text.indexOf(".") === -1) return [];
+    const ranges = [];
+    X_EXTRACT_URL.lastIndex = 0;
+    let m;
+    while ((m = X_EXTRACT_URL.exec(text))) {
+      const before = m[2], url = m[3], protocol = m[4], domain = m[5], path = m[7];
+      let end = X_EXTRACT_URL.lastIndex;
+      const start = end - url.length;
+      if (!xValidUrl(url, protocol || "https://", domain)) continue;
+      if (!protocol) {
+        if (/[-_.\/]$/.test(before)) continue;
+        let last = null;
+        let asciiEnd = 0;
+        domain.replace(X_ASCII_DOMAIN, function (ascii) {
+          const asciiStart = domain.indexOf(ascii, asciiEnd);
+          asciiEnd = asciiStart + ascii.length;
+          last = [start + asciiStart, start + asciiEnd];
+          ranges.push(last);
+          return ascii;
+        });
+        if (!last) continue;
+        if (path) last[1] = end;
+      } else {
+        const tco = X_TCO_URL.exec(url);
+        if (tco) {
+          if (tco[1] && tco[1].length > 40) continue;
+          end = start + tco[0].length;
+        }
+        ranges.push([start, end]);
+      }
+    }
+    return ranges.sort((a, b) => a[0] - b[0]);
+  }
 
   function xWeight(cp) {
     for (let i = 0; i < X_LIGHT_RANGES.length; i++) {
@@ -141,13 +279,26 @@
     X_EMOJI_RE = new RegExp("\\p{Emoji_Presentation}|\\p{Extended_Pictographic}\\uFE0F|^[\\u{1F1E6}-\\u{1F1FF}]{2}$|\\u20E3$", "u");
   } catch (e) { /* no Unicode property escapes: the code-point sum stands */ }
 
+  /* X weighs the text after Unicode normalisation to NFC, as twitter-text's
+     parseTweet() does ("Character length is calculated using Unicode
+     Normalization Form C", docs.x.com, read 2026-11-28): an accent typed as a
+     separate mark costs 1 with its letter where a precomposed letter exists
+     (e + U+0301 is é), and a run of Hangul jamo costs 2 as the syllable it
+     composes. Until 2026-11-28 the mark was weighed on its own. Only the
+     x-weighted rule calls this, so no other rule counts differently. */
   function xWeightedLength(str) {
     if (!str) return 0;
+    const text = typeof str.normalize === "function" ? str.normalize("NFC") : str;
     let total = 0;
-    const withoutUrls = str.replace(URL_RE, function () {
+    let withoutUrls = "";
+    let pos = 0;
+    xUrlRanges(text).forEach((r) => {
+      if (r[0] < pos) return;
+      withoutUrls += text.slice(pos, r[0]);
       total += X_URL_WEIGHT;
-      return "";
+      pos = r[1];
     });
+    withoutUrls += text.slice(pos);
     if (graphemeSegmenter && X_EMOJI_RE) {
       for (const part of graphemeSegmenter.segment(withoutUrls)) {
         const g = part.segment;
@@ -312,11 +463,10 @@
     /* 280 weighted, URLs 23, emoji and CJK 2: docs.x.com/fundamentals/counting-characters
        and twitter-text config v3 (maxWeightedTweetLength 280, transformedURLLength 23),
        verified 2026-11-18. Until then this row carried the SMS row's reason by mistake.
-       Re-read 2026-11-28 for /x/character-counter/: unchanged. Two known gaps, not
-       fixed here because the hub's X count must not move in that change: X
-       normalises to NFC before weighing (an accent typed as a separate mark costs
-       1 there, 2 here), and X weighs a bare address such as example.com as a
-       23-unit link (URL_RE needs http or www.; the X page states this one). */
+       Re-read 2026-11-28 for /x/character-counter/: unchanged. The two gaps that
+       read found are closed the same day (see xWeightedLength and xUrlRanges):
+       X normalises to NFC before weighing, and it weighs a bare address such as
+       example.com as a 23-unit link. Both follow the twitter-text library. */
     { id: "x-post", platform: "x", field: "Post", label: "X / Twitter post", limit: 280, group: "posts", countMode: "x-weighted", source: "https://docs.x.com/fundamentals/counting-characters", verified: "2026-11-28" },
     { id: "x-bio", platform: "x", field: "Bio", label: "X / Twitter bio", limit: 160, group: "bios", unsourced: "no platform page cited yet" },
     { id: "x-name", platform: "x", field: "Display name", label: "X / Twitter display name", limit: 50, group: "usernames", unsourced: "no platform page cited yet" },
@@ -842,7 +992,7 @@
   }
 
   ns.counterCounts = {
-    codePoints, utf16Units, utf8Bytes, hangul2Bytes, graphemes, takeGraphemes, xWeightedLength, gsmInfo,
+    codePoints, utf16Units, utf8Bytes, hangul2Bytes, graphemes, takeGraphemes, xWeightedLength, xUrlRanges, gsmInfo,
     scriptCounts, segmentedWords
   };
   ns.counterRules = {
