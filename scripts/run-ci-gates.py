@@ -120,11 +120,34 @@ def report_unresolved(not_gating, no_step, step_ids):
           f'(exit {EXIT_UNKNOWN}), never a pass.', file=out)
 
 
-def normalise(cmd, base):
+def base_ref(base, remotes=('origin',)):
+    """The branch name the workflow's `${{ github.event.pull_request.base.ref }}` holds.
+
+    The workflow writes `origin/${{ ... base.ref }}`, so only the remote prefix comes off
+    and the rest of the branch path stays: `origin/main` -> `main`, and a stacked PR's base
+    `origin/claude/feature-x` -> `claude/feature-x`. Until 2026-11-28 only the last path
+    segment was kept, so a stacked base became `origin/feature-x`, a ref that does not exist.
+    """
+    for remote in remotes:
+        if base.startswith(remote + '/'):
+            return base[len(remote) + 1:]
+    return base
+
+
+def git_remotes():
+    try:
+        out = subprocess.run(['git', 'remote'], capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return ('origin',)
+    return tuple(out.split()) or ('origin',)
+
+
+def normalise(cmd, base, remotes=None):
     """Strip the `| tee x.log` and resolve the workflow's base-ref interpolation."""
+    ref = base_ref(base, remotes if remotes is not None else git_remotes())
     cmd = re.sub(r'\$\{\{\s*github\.event\.pull_request\.base\.ref\s*\|\|\s*[\'"]?(\w+)[\'"]?\s*\}\}',
-                 base.split('/')[-1], cmd)
-    cmd = re.sub(r'\$\{\{[^}]*\}\}', base.split('/')[-1], cmd)
+                 lambda _m: ref, cmd)
+    cmd = re.sub(r'\$\{\{[^}]*\}\}', lambda _m: ref, cmd)
     cmd = re.sub(r'\s*\|\s*tee\s+\S+\s*$', '', cmd.strip())
     return cmd
 
