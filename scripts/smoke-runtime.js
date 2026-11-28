@@ -927,6 +927,57 @@ async function main() {
     }
   }
 
+  // 11b3. The frequency counter (2026-11-28). The live Letters table for the
+  // page's own worked example equals the static table printed below it; a
+  // family emoji is one character; Copy and Download CSV carry the whole table;
+  // and the typed text reaches no dataLayer row, the URL or storage.
+  console.log('\n/character-counter/frequency/ (letters, characters, words, copy, CSV, privacy)');
+  {
+    const { ctx, page, errors } = await open('/character-counter/frequency/', 'desktop');
+    const example = (await page.textContent('[data-freq-example]')).trim();
+    await page.fill('#freqInput', example);
+    await page.waitForTimeout(200);
+    const rowsOf = (sel) => page.$$eval(sel + ' tbody tr', (trs) => trs.map((tr) => Array.from(tr.querySelectorAll('td')).map((td) => td.textContent.trim()).join('|')));
+    const live = await rowsOf('#freqTableWrap');
+    const printed = await rowsOf('[data-freq-example-table="letters"]');
+    check('the live Letters table equals the printed worked example', printed.length > 0 && JSON.stringify(live) === JSON.stringify(printed), JSON.stringify(live));
+    const family = '\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}\u{200D}\u{1F466}';
+    await page.fill('#freqInput', 'Qxtestname ' + family + family + ' Qxtestname.');
+    await page.click('#freqTabCharacters');
+    await page.waitForTimeout(200);
+    const famRow = (await rowsOf('#freqTableWrap')).find((r) => r.startsWith(family + '|'));
+    check('a family emoji is one character, counted twice', !!famRow && famRow.split('|')[1] === '2', JSON.stringify(famRow));
+    await page.click('#freqTabWords');
+    await page.waitForTimeout(200);
+    check('words are compared in small letters', (await rowsOf('#freqTableWrap'))[0] === 'qxtestname|2|100.0%', JSON.stringify(await rowsOf('#freqTableWrap')));
+    await sentinel(page);
+    await page.click('#freqCopyBtn');
+    await page.waitForTimeout(300);
+    check('Copy table puts the whole table on the clipboard', (await clip(page)) === 'Word\tCount\tShare\nqxtestname\t2\t100.0%', JSON.stringify(await clip(page)));
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#freqCsvBtn')]);
+    const csv = fs.readFileSync(await download.path(), 'utf8');
+    check('Download CSV saves word-frequency.csv with the table', download.suggestedFilename() === 'word-frequency.csv' && csv === '\u{FEFF}Word,Count,Share\r\nqxtestname,2,100.00%\r\n', JSON.stringify([download.suggestedFilename(), csv]));
+    const rows = await dl(page);
+    const copyRow = rows.find((e) => e.event === 'copy_text');
+    const dlRow = rows.find((e) => e.event === 'output_download');
+    check('copy_text names the tab and sends no copy_item', !!copyRow && copyRow.copy_method === 'frequency_words' && copyRow.copy_item === undefined, JSON.stringify(copyRow));
+    check('output_download names the tab and the format', !!dlRow && dlRow.download_surface === 'frequency_words' && dlRow.download_format === 'csv', JSON.stringify(dlRow));
+    check('no dataLayer row carries the typed text', !/xtestname/i.test(JSON.stringify(rows)), JSON.stringify(rows));
+    const kept = await page.evaluate(() => [location.href, JSON.stringify(Object.assign({}, localStorage)), JSON.stringify(Object.assign({}, sessionStorage))].join(' '));
+    check('the typed text is not in the URL or storage', !/xtestname/i.test(kept), kept);
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open('/character-counter/frequency/', 'narrow');
+    await page.fill('#freqInput', 'Supercalifragilisticexpialidocious '.repeat(3) + '\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467} \u{E41}\u{E21}\u{E27}\u{E01}\u{E34}\u{E19}\u{E1B}\u{E25}\u{E32}');
+    await page.click('#freqTabWords');
+    await page.waitForTimeout(300);
+    const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    check('/character-counter/frequency/ fits 390px with a table open', w[0] <= w[1], `scrollWidth ${w[0]} > ${w[1]}`);
+    await ctx.close();
+  }
+
   // 11b. The Share button's confirmation is in the page language. Without a
   // native share sheet it copies the link and says so; that label used to be the
   // English fallback under Korean prose because library pages carry no i18n.js.

@@ -14,6 +14,7 @@ open in a browser:
 |---|---|
 | `js/counter/counterRules.test.js` | counting modes, per-language GSM-7 encoding flips, every reducer, `trimToFit` boundaries, `LIMITS` table integrity, the Chinese script counts and word segmentation, and the three counter events (below) |
 | `js/counter/counter.test.html` | the DOM half: two-tier picker, live count, inspect line, fix bar, undo, trim, fit-grid ordering, SMS segments, soft-limit warning, clear |
+| `js/counter/counterFrequency.test.js` | the frequency counter (`/character-counter/frequency/`): letters with accents and case, characters as graphemes (a ZWJ family, a flag, a skin tone, a combining mark), words in English, Japanese and Thai, the sort, the share, the plain-text and CSV output, the worked example the page prints, and that the module touches no storage, URL or dataLayer. Runs inside `npm run test:counter` |
 | `usecase/zalgo-text/zalgo-text.test.js` | the zalgo engine's pure half (below) |
 | `js/saved/savedItems.test.js` | 44 assertions over the saved store |
 | `js/share/shareCore.test.js` | 148 assertions, including the single-writer invariant |

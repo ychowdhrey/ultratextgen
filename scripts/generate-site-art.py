@@ -3281,6 +3281,8 @@ PAGES.update({
       P(m_typo, sample="160", weight="800", size=88, label="GSM-7 · Unicode · segments"), K_USE),
 "character-counter-sentence-counter": ("Sentence Counter", "Sentences, paragraphs and lines as you type",
       P(m_typo, sample=".!?", weight="800", size=88, label="sentences · paragraphs · lines"), K_USE),
+"character-counter-frequency": ("Word and Letter Frequency Counter", "How often each letter, character and word occurs",
+      P(m_typo, sample="a×3", weight="800", size=88, label="letters · characters · words"), K_USE),
 "ja-mojisu-kaunto": ("文字数カウント", "文字数・単語数をリアルタイムで数える無料ツール",
       P(m_typo, sample="字", weight="800", size=96, label="文字数 · 単語数", ff="Noto Sans CJK JP", lab_ff="Noto Sans CJK JP"), K_USE),
 "ko-geuljasu-segi": ("글자수세기", "공백 포함/제외 글자수를 실시간으로 세는 무료 도구",
