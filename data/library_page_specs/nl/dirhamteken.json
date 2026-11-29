@@ -95,9 +95,9 @@
   ],
   "related": [
     {
-      "href": "/library/currency-symbols/",
-      "title": "Currency Symbols",
-      "desc": "Elk wereldvalutateken dat je vandaag al kunt kopiëren en plakken (Engelstalige bibliotheek)."
+      "href": "/nl/library/euroteken/",
+      "title": "Euroteken € kopiëren: en typen op je toetsenbord",
+      "desc": "Elk wereldvalutateken dat je vandaag al kunt kopiëren en plakken."
     },
     {
       "href": "/nl/symbol/omaanse-rial-teken/",
@@ -117,7 +117,7 @@
     {
       "href": "/nl/updates/dirham-symbool-unicode-18/",
       "title": "UAE Dirham Symbol Update",
-      "desc": "De gedateerde statustracker voor het pad van dit teken door Unicode 18.0 en naar echte toetsenborden (Engelstalige update)."
+      "desc": "De gedateerde statustracker voor het pad van dit teken door Unicode 18.0 en naar echte toetsenborden."
     }
   ]
 }

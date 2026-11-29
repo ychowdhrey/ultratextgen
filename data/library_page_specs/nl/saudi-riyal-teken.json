@@ -82,9 +82,9 @@
   ],
   "related": [
     {
-      "href": "/library/currency-symbols/",
-      "title": "Currency Symbols",
-      "desc": "Elk wereldvalutateken dat je vandaag al kunt kopiëren en plakken (Engelstalige bibliotheek)."
+      "href": "/nl/library/euroteken/",
+      "title": "Euroteken € kopiëren: en typen op je toetsenbord",
+      "desc": "Elk wereldvalutateken dat je vandaag al kunt kopiëren en plakken."
     },
     {
       "href": "/nl/symbol/dirhamteken/",
@@ -99,7 +99,7 @@
     {
       "href": "/nl/updates/dirham-symbool-unicode-18/",
       "title": "UAE Dirham Symbol Update",
-      "desc": "De gedateerde statustracker die het Golf-valuta-neefje van dit teken krijgt (Engelstalige update)."
+      "desc": "De gedateerde statustracker die het Golf-valuta-neefje van dit teken krijgt."
     }
   ]
 }
