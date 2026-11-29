@@ -66,8 +66,8 @@
         { "char": "⬅", "label": "Left Arrow" },
         { "char": "⬆", "label": "Up Arrow" },
         { "char": "⬇", "label": "Down Arrow" },
-        { "char": "➔", "label": "Heavy Right Arrow" },
-        { "char": "➙", "label": "Dashed Arrow" }
+        { "char": "➔", "label": "Heavy Wide-Headed Right Arrow" },
+        { "char": "➙", "label": "Heavy Right Arrow" }
       ]
     },
     {

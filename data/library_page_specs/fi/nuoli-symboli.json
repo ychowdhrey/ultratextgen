@@ -93,11 +93,11 @@
         },
         {
           "char": "➔",
-          "label": "Paksu nuoli oikealle"
+          "label": "Leveäkärkinen paksu nuoli oikealle"
         },
         {
           "char": "➙",
-          "label": "Katkoviivanuoli"
+          "label": "Paksu nuoli oikealle"
         }
       ]
     },
