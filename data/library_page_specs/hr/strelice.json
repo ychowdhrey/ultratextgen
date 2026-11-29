@@ -223,11 +223,11 @@
         },
         {
           "char": "➔",
-          "label": "Debela strelica desno"
+          "label": "Debela strelica desno sa širokim vrhom"
         },
         {
           "char": "➙",
-          "label": "Isprekidana strelica"
+          "label": "Debela strelica desno"
         }
       ]
     },

@@ -97,11 +97,11 @@
         },
         {
           "char": "➔",
-          "label": "Hrubá šípka doprava"
+          "label": "Hrubá šípka doprava so širokým hrotom"
         },
         {
           "char": "➙",
-          "label": "Prerušovaná šípka"
+          "label": "Hrubá šípka doprava"
         }
       ]
     },
