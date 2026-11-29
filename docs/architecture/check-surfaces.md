@@ -52,6 +52,11 @@ that declare none of them behave exactly as before:
 - **Side fields** (`[data-counter-rule]`, with the live count in
   `[data-counter-live]`) are extra boxes each bound to one rule: the X counter's bio
   and display name.
+- **Chinese and Japanese sentence ends** (`UTG_COUNTER_I18N.cjkSentenceEnds`): the
+  sentence count also ends a sentence at 。！？. Only `/character-counter/sentence-counter/`
+  sets it; everywhere else a sentence still ends at . ! ? alone, and the tests assert
+  both, including that an abbreviation or a decimal point ends a sentence (which that
+  page states).
 - **The three counter events** fire only behind `window.UTG_COUNTER_EVENTS = true`.
   Names, parameters and the privacy rule: `docs/measurement-ga4.md`.
 

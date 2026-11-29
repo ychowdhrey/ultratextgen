@@ -552,6 +552,33 @@ t("emoji removal: a single regional indicator is not a flag", stripE("a\u{1F1FA}
   t("an unknown id still falls back to the first rule", R.ruleById("nope").id, R.LIMITS[0].id);
 }
 
+// Sentences, paragraphs and lines, sliced out of the shipped controller. The
+// sentence counter opts in to the Chinese and Japanese end marks; every other
+// page keeps . ! ? only, and these assert both, so a change to one shows.
+{
+  const sStart = ctrl.indexOf("  const SENTENCE_RE = ");
+  const sEnd = ctrl.indexOf("  /* Locale overrides.");
+  if (sStart < 0 || sEnd < 0) throw new Error("sentence markers missing in counterController.js");
+  const sc = new Function(ctrl.slice(sStart, sEnd) + "; return { countSentences, countParagraphs, countLines };")();
+  t("sentences: three marks, three sentences", sc.countSentences("One. Two! Three?"), 3);
+  t("sentences: text after the last mark counts", sc.countSentences("One. Two"), 2);
+  t("sentences: no mark is one sentence", sc.countSentences("no end mark here"), 1);
+  t("sentences: empty and blank are 0", [sc.countSentences(""), sc.countSentences("  \n ")], [0, 0]);
+  t("sentences: a run of marks ends one sentence", sc.countSentences("Wait... what?! Really."), 3);
+  t("sentences: an abbreviation ends one (stated on the page)", sc.countSentences("Dr. Smith arrived."), 2);
+  t("sentences: a decimal point ends one (stated on the page)", sc.countSentences("It costs 3.5 dollars."), 2);
+  const zh = "\u4ECA\u5929\u5929\u6C23\u5F88\u597D\u3002\u6211\u5011\u53BB\u770B\u96FB\u5F71\uFF01\u4F60\u5462\uFF1F";
+  t("sentences: without the opt-in, Chinese marks end nothing (every other page)", sc.countSentences(zh), 1);
+  t("sentences: with the opt-in, \u3002 \uFF01 \uFF1F each end one", sc.countSentences(zh, true), 3);
+  t("sentences: the opt-in leaves English counts alone", sc.countSentences("One. Two! Three?", true), 3);
+  t("sentences: mixed English and Chinese with the opt-in", sc.countSentences("Hello. \u4F60\u597D\u3002 Bye", true), 3);
+  t("paragraphs: blank lines are skipped", sc.countParagraphs("a\n\n\nb\nc"), 3);
+  t("paragraphs: a line of spaces is not a paragraph", sc.countParagraphs("a\n   \nb"), 2);
+  t("lines: blank lines count", sc.countLines("a\n\nb"), 3);
+  const poem = Array.from({ length: 4 }, () => "l\nl\nl\nl").join("\n\n");
+  t("lines and paragraphs: four verses of four lines (the page's FAQ)", [sc.countLines(poem), sc.countParagraphs(poem)], [19, 16]);
+}
+
 // Script counts for the Chinese counters (2026-11-28): Han characters, Chinese
 // punctuation and everything else, walked in graphemes so a sequence a reader
 // sees as one character is one character in exactly one bucket.
