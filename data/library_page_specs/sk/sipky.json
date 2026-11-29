@@ -1094,24 +1094,19 @@
   ],
   "related": [
     {
-      "href": "/library/linkedin-symbol-library/",
-      "title": "Knižnica symbolov pre LinkedIn",
-      "desc": "Profesionálne symboly Unicode, otestované a vybrané pre príspevky a komentáre na LinkedIne."
+      "href": "/sk/library/specialne-znaky/",
+      "title": "Špeciálne znaky",
+      "desc": "Nekonečno, mier, vedecké a právne značky a ďalšie symboly Unicode s významom do bia a textu."
     },
     {
-      "href": "/library/geometric-symbols/",
-      "title": "Geometrické symboly",
-      "desc": "Kruhy, kosoštvorce, štvorce, trojuholníky a ozdobné tvary na formátovanie."
+      "href": "/sk/library/srdiecka/",
+      "title": "Srdiečka na kopírovanie",
+      "desc": "Srdiečka emoji vo všetkých farbách, textové srdiečka ♥ ♡ a symboly lásky."
     },
     {
-      "href": "/library/checkmark-symbols/",
-      "title": "Symboly fajky",
-      "desc": "Fajky, krížiky a stavové značky do zoznamov a porovnaní."
-    },
-    {
-      "href": "/guide/linkedin-comment-styling/",
-      "title": "Štýlovanie komentárov na LinkedIne",
-      "desc": "Techniky a šablóny na profesionálne komentáre na LinkedIne."
+      "href": "/sk/usecase/pismo-pre-bio/",
+      "title": "Písmo pre bio",
+      "desc": "Preveď text na tučné, kurzívu, kaligrafiu či gotiku a vlož do bia na Instagrame, TikToku, Discorde, X, WhatsAppe, Facebooku aj Tinderi."
     }
   ],
   "hreflang": [
