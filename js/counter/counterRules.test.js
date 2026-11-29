@@ -469,9 +469,59 @@ t("emoji removal: a single regional indicator is not a flag", stripE("a\u{1F1FA}
   t("x: a bare copyright sign is still 1", C.xWeightedLength("\u00A9"), 1);
   t("x: a CJK character is still 2", C.xWeightedLength("\u5B57\u6578"), 4);
   t("x: a styled letter is still 2", C.xWeightedLength("\u{1D400}"), 2);
-  t("x: an accented Latin letter in two code points is still 2 light units", C.xWeightedLength("e\u0301"), 2);
+  t("x: an accent typed as a separate mark counts once, as X normalises to NFC first", C.xWeightedLength("e\u0301"), 1);
   t("x: a URL is still 23", C.xWeightedLength("https://example.com/a/very/long/path?x=1"), 23);
   t("x: 140 flags fit a 280 post", R.analyze("\u{1F1E9}\u{1F1EA}".repeat(140), "x-post").fits, true);
+}
+
+// X weighs NFC text (twitter-text parseTweet; docs.x.com "Counting characters",
+// read 2026-11-28). Expectations follow the library's algorithm: NFC first, then
+// U+0000-U+10FF and three punctuation ranges weigh 1, everything else 2.
+{
+  const W = C.xWeightedLength;
+  t("x nfc: e + combining acute is é, 1", W("e\u0301"), 1);
+  t("x nfc: the same as a precomposed é", W("\u00E9"), 1);
+  t("x nfc: Hangul jamo that compose to one syllable weigh 2, as the syllable does", [W("\u1112\u1161\u11AB"), W("\uD55C")], [2, 2]);
+  t("x nfc: a jamo that composes with nothing stays 2", W("\u1112"), 2);
+  t("x nfc: a mark with no precomposed letter stays 1 + 1 (x + macron)", W("x\u0304"), 2);
+  t("x nfc: a mark outside U+10FF with no precomposed form is 1 + 2", W("a\u20D7"), 3);
+  t("x nfc: the angstrom sign normalises to Å and weighs 1", W("\u212B"), 1);
+  t("x nfc: a compatibility ideograph is still 2 after it normalises", W("\uF900"), 2);
+  t("x nfc: a decomposed letter in a long post (twitter-text conformance: 282 chars, Á decomposed)",
+    W("282 chars-" + "xxxxxxxxxx-".repeat(24) + "xxxxxA\u0301x"), 281);
+}
+
+// X weighs every link its autolinker finds as 23, with or without a protocol.
+// Cases from twitter-text's conformance/extract.yml and validate.yml, plus the
+// ones the X page states.
+{
+  const W = C.xWeightedLength;
+  const links = (s) => C.xUrlRanges(s).map((r) => s.slice(r[0], r[1]));
+  t("x url: a bare domain is a link", W("example.com"), 23);
+  t("x url: a bare domain with a path is a link", W("example.com/path"), 23);
+  t("x url: www. is a link", W("www.example.com"), 23);
+  t("x url: a ccTLD under a domain (foo.co.jp) is a link", W("foo.co.jp"), 23);
+  t("x url: t.co/abc is a link", W("t.co/abc"), 23);
+  t("x url: a TLD X does not know is not a link, even with https://", W("https://x.y"), 11);
+  t("x url: file.txt is not a link", W("file.txt"), 8);
+  t("x url: .md is Moldova's TLD, so notes.md is a link", W("notes.md"), 23);
+  t("x url: an email address is not a link", W("name@example.com"), 16);
+  t("x url: inside parentheses only the domain is the link", [W("(example.com)"), links("(example.com)")], [25, ["example.com"]]);
+  t("x url: a full stop after a domain is text", [W("example.com."), links("example.com.")], [24, ["example.com"]]);
+  t("x url: a comma after a domain is text", W("example.com, and"), 28);
+  t("x url: a full stop after a path is text", [W("see https://example.com/path."), links("see https://example.com/path.")], [28, ["https://example.com/path"]]);
+  t("x url: query strings stay in the link", links("text http://google.com/#search?q=iphone%20-filter%3Alinks"), ["http://google.com/#search?q=iphone%20-filter%3Alinks"]);
+  t("x url: balanced parentheses in a path stay in the link", links("text http://en.wikipedia.org/wiki/Primer_(film)"), ["http://en.wikipedia.org/wiki/Primer_(film)"]);
+  t("x url: hashtags, mentions and cashtags are not links", [W("#test.com"), W("@test.com"), W("$twitter.com")], [9, 9, 12]);
+  t("x url: a file name with an unknown TLD is not a link", W("test.tar.bz2"), 12);
+  t("x url: a domain followed by @ is not a link", W("john.doe.gov@mail.com"), 21);
+  t("x url: no TLD, no link", W("http://no-tld"), 13);
+  t("x url: a 64-character label is not a link (twitter-text conformance)", W("randomurl".repeat(7) + "s.com"), 68);
+  t("x url: Hi + a link (twitter-text conformance)", W("Hi http://test.co"), 26);
+  t("x url: ten links of 29 characters weigh 240 (twitter-text conformance)", W("https://www.twitter.com/aloha ".repeat(10)), 240);
+  t("x url: several bare domains in a row", links("foo.com foo.net foo.org foo.edu foo.gov"), ["foo.com", "foo.net", "foo.org", "foo.edu", "foo.gov"]);
+  t("x url: an IDN host with protocol is a link", links("http://\u3042\u3042.com"), ["http://\u3042\u3042.com"]);
+  t("x url: a t.co slug over 40 characters is not a link", links("I really like http://t.co/abcdefghijklmnopqrstuvwxyz012345678901234"), []);
 }
 
 // The visitor's own limit: an application box, a job form, a database column.

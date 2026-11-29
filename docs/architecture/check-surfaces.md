@@ -58,6 +58,33 @@ that declare none of them behave exactly as before:
 `check:runtime-smoke` loads the English hub, types, changes the limit and applies a
 fix, and asserts that no counter event and no script tile appears there.
 
+## X weighting follows twitter-text (2026-11-28)
+
+The `x-weighted` count (the X post rule) now does two things the twitter-text
+library does and the counter did not:
+
+- **It normalises the text to NFC before weighing it.** An accent typed as a
+  separate mark joins its letter (e + U+0301 costs 1, not 2), and Hangul jamo that
+  compose to one syllable cost 2, not 6. docs.x.com states the normalisation; the
+  zalgo tool's own X count already did it.
+- **It recognises links the way X's autolinker does.** `xUrlRanges()` in
+  `counterRules.js` ports `extractUrlsWithIndices()` and its regexes, with the
+  library's 1,259 generic and 315 country-code TLDs (its `tld_lib.yml`), all read
+  from the twitter-text master branch on 2026-11-28. A bare `example.com` is a
+  23-unit link; `file.txt`, an email address and `https://x.y` (no TLD X knows)
+  are text; a full stop or bracket after a link is text.
+
+`counterRules.test.js` carries the library's conformance cases for both (from its
+`conformance/validate.yml` and `extract.yml`); the port also passed all 24 weighted
+cases and all 108 URL extraction cases of those files when it was written.
+
+**A dated note for any measurement on the counter pages:** from this change, the X
+post figure on `/character-counter/`, its locale siblings and the embed moves only
+for text that contains a separately typed accent, a bare domain, punctuation right
+after a link, or an `https://` address with no known TLD. Every other figure on
+those pages is unchanged; the change was checked by driving 20 counter pages
+through the same inputs with the previous and the new engine.
+
 ## Zalgo cards must decode back to their own label
 
 `usecase/zalgo-text` and its eleven locale siblings each show six copy-paste example

@@ -86,6 +86,11 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       "@type": "WebPage",
       "name": "twitter-text configuration file",
       "url": "https://github.com/twitter/twitter-text/blob/master/config/v3.json"
+    },
+    {
+      "@type": "WebPage",
+      "name": "link extraction code",
+      "url": "https://github.com/twitter/twitter-text/blob/master/js/src/extractUrlsWithIndices.js"
     }
   ],
   "name": "X (Twitter) Character Counter",
@@ -135,7 +140,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       "name": "How much does a link count on X?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "23, whatever its length. X wraps every link in its t.co shortener, so a short link and a long tracking link cost the same. This counter applies the 23 to links that start with https://, http:// or www."
+        "text": "23, whatever its length. X wraps every link in its t.co shortener, so a short link and a long tracking link cost the same. That includes an address typed without https://, such as example.com, and this counter recognises them the way X's twitter-text library does."
       }
     },
     {
@@ -261,15 +266,15 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       <tbody>
         <tr><td>Latin letters, digits, spaces and common punctuation</td><td>1 each</td></tr>
         <tr><td>Greek, Cyrillic, Hebrew, Arabic, Thai and Indian script characters</td><td>1 each</td></tr>
-        <tr><td>A link, short or long</td><td>23</td></tr>
+        <tr><td>A link, with or without https://</td><td>23</td></tr>
         <tr><td>An emoji, with or without a skin tone</td><td>2</td></tr>
         <tr><td>A Chinese, Japanese or Korean character</td><td>2 each</td></tr>
         <tr><td>A styled letter such as 𝐛 or 𝓈</td><td>2 each</td></tr>
       </tbody>
     </table></div>
-    <p>So a post written in plain English holds 280 characters, and a post written in Chinese holds 140. A link costs 23 whether it is 12 characters long or 300. A family emoji, a flag and a thumbs up with a skin tone cost 2 each, even though a family of four is seven code points stitched together.</p>
+    <p>So a post written in plain English holds 280 characters, and a post written in Chinese holds 140. A link costs 23 whether it is 12 characters long or 300. A family emoji, a flag and a thumbs up with a skin tone cost 2 each, even though a family of four is seven code points stitched together. An accented letter costs 1 even when it was typed as a letter plus a separate accent, because X joins the two before it counts.</p>
     <p>The live count beside the box above is X's number, worked out with these rules as you type. The checker starts on an X post; pick another destination in it to see the same text against that limit, or set your own.</p>
-    <p>One case it does not match yet: X also reads a bare address such as example.com as a link worth 23. Here a link costs 23 when it starts with https://, http:// or www., and a bare address is counted letter by letter.</p>
+    <p>X treats an address as a link whether or not it starts with https://, as long as it ends in a top-level domain X recognises. So example.com and t.co/abc cost 23 each, while file.txt is ordinary text, and a full stop or bracket right after a link is not part of it. The counter checks addresses against the same list of top-level domains as X's own twitter-text library.</p>
   </section>
 
   <div class="section-divider"></div>
@@ -304,7 +309,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   <section class="editorial-section">
     <span class="article-section-label">Sources</span>
     <div class="source-note">
-      <p>The 280 limit, the 23 for every link, the 2 for every emoji and for every Chinese, Japanese or Korean character, and the rule for reply mentions are in X's developer page on <a href="https://docs.x.com/fundamentals/counting-characters" rel="nofollow noopener" target="_blank">counting characters</a>. The ranges that cost 1 are in the <a href="https://github.com/twitter/twitter-text/blob/master/config/v3.json" rel="noopener" target="_blank">twitter-text configuration file</a> X publishes. Both were read on November 28, 2026.</p>
+      <p>The 280 limit, the 23 for every link, the 2 for every emoji and for every Chinese, Japanese or Korean character, and the rule for reply mentions are in X's developer page on <a href="https://docs.x.com/fundamentals/counting-characters" rel="nofollow noopener" target="_blank">counting characters</a>. The same page says the text is normalised before it is counted, which is why a letter and its separate accent cost 1. The ranges that cost 1 are in the <a href="https://github.com/twitter/twitter-text/blob/master/config/v3.json" rel="noopener" target="_blank">twitter-text configuration file</a> X publishes, and which addresses count as links, with the list of top-level domains, is in the library's <a href="https://github.com/twitter/twitter-text/blob/master/js/src/extractUrlsWithIndices.js" rel="noopener" target="_blank">link extraction code</a>. All three were read on November 28, 2026.</p>
     </div>
   </section>
 
@@ -321,7 +326,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
     </details>
     <details class="faq-item">
       <summary class="faq-question">How much does a link count on X?</summary>
-      <p class="faq-answer">23, whatever its length. X wraps every link in its t.co shortener, so a short link and a long tracking link cost the same. This counter applies the 23 to links that start with https://, http:// or www.</p>
+      <p class="faq-answer">23, whatever its length. X wraps every link in its t.co shortener, so a short link and a long tracking link cost the same. That includes an address typed without https://, such as example.com, and this counter recognises them the way X's twitter-text library does.</p>
     </details>
     <details class="faq-item">
       <summary class="faq-question">Do hashtags and @mentions count toward the 280?</summary>
