@@ -48610,7 +48610,7 @@
 
   <url>
     <loc>https://ultratextgen.com/updates/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -48715,6 +48715,16 @@
     <priority>0.7</priority>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/updates-unicode-18-release-date-confirmed.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://ultratextgen.com/updates/unicode-19-new-emoji/</loc>
+    <lastmod>2026-11-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/updates-unicode-19-new-emoji.png</image:loc>
     </image:image>
   </url>
 
