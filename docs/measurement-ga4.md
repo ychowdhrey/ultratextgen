@@ -202,6 +202,14 @@ and an empty GA4 report is not evidence of no use. Once forwarded they land in
 `daily/<YYYY-MM>-events.csv` with every other event; they are not in
 `PRODUCT_EVENTS`, so `monthly_events.csv` does not carry them.
 
+**The frequency counter (`/character-counter/frequency/`, 2026-11-28) sends no counter
+event.** Its two buttons use the site's existing writers in `header.js`: Copy table is a
+`copy_text` row through `trackCopy` with `copy_method` `frequency_letters`,
+`frequency_characters` or `frequency_words` (not catalogue methods, so `copy_item` is
+always cleared and `copy_item_group` is read from the table's header row), and Download
+CSV is an `output_download` row with `download_surface` set to the same tab id and
+`download_format` `csv`. The text, the table and its length never reach either row.
+
 ## Comparability — read this before trending anything
 
 Two recorded definition changes mean counts either side are **not** comparable.
