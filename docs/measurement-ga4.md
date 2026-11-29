@@ -179,7 +179,7 @@ day it does.
 | event | fires when | parameters |
 |---|---|---|
 | `counter_limit_chosen` | the visitor picks a destination in the checker, settled for 800 ms (choosing a platform and then a field records the field). The destination the page opens on is a baseline, not a choice. | `counter_rule`: the rule id from `LIMITS` (`x-post`, `ig-bio`, …) or `custom`. `counter_unit`: for `custom` only, the unit they chose (`codepoint`, `nospace`, `utf8`). |
-| `counter_fix_applied` | a fix button changed the text in the box, recorded after the change | `counter_fix`: the reducer id from `counterReduce.js` (`plain`, `emoji`, `quotes`, `spaces`, `blanklines`, `hashtags`, `invisible`, `combining`, `gsm-safe`), or `trim`, `clean_hidden` or `undo`. `counter_rule`, `counter_unit` as above. `counter_fit`: the verdict after the fix. |
+| `counter_fix_applied` | a fix button changed the text in the box, recorded after the change | `counter_fix`: the reducer id from `counterReduce.js` (`plain`, `emoji`, `quotes`, `spaces`, `blanklines`, `hashtags`, `invisible`, `combining`, `joinlines`, `gsm-safe`), or `trim`, `clean_hidden` or `undo`. `counter_rule`, `counter_unit` as above. `counter_fit`: the verdict after the fix. |
 | `counter_fit_reached` | the fit verdict for the selected limit settles (800 ms after the last change) on a value different from the last one sent. Empty text sends nothing. | `counter_fit`: `fits`, `past_fold` (fits, but past where the feed cuts it) or `over`. `counter_fit_via`: what changed it, `edit`, `fix`, `limit` or `load` (a `?q=` link). `counter_rule`, `counter_unit` as above. |
 
 Every row carries all five `counter_*` keys and `locale` (the page's `lang`), with

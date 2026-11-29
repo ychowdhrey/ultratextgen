@@ -145,6 +145,15 @@
   const PAGE_IS_ENGLISH = typeof document === "undefined" ||
     /^en\b/i.test(document.documentElement.lang || "en");
 
+  /* A reducer marked noEnglishFallback in counterReduce.js is shown on a
+     translated page only when the page carries both its label and its hint;
+     without them it is not mounted, rather than shown in English under
+     translated prose. Every other reducer keeps the English fallback. */
+  function mountedHere(s) {
+    if (!s.noEnglishFallback || PAGE_IS_ENGLISH) return true;
+    return !!(I18N.reducers && I18N.reducers[s.id] && I18N.reducerHints && I18N.reducerHints[s.id]);
+  }
+
   // One copy_text row per successful copy, through the site's one writer
   // (header.js trackCopy). "counter" is not a catalogue method, so the row
   // never carries the visitor's text (2026-11-08 audit).
@@ -353,7 +362,7 @@
       if (!value || !limitId) { fixBar.hidden = true; return; }
 
       const report = rules.analyze(value, limitId);
-      const suggestions = reduce.suggest(value, limitId).slice(0, 4);
+      const suggestions = reduce.suggest(value, limitId).filter(mountedHere).slice(0, 4);
       const over = !report.fits;
 
       // Nothing to say: it fits and there is no saving worth offering.
@@ -376,10 +385,10 @@
         btn.appendChild(el("span", "cc-fix-btn-label",
           (I18N.reducers && I18N.reducers[s.id]) || s.label));
         // A reducer offered at no saving (fancy → plain on a code-point
-        // field) shows what it does, not "−0".
+        // field) shows what it does, not "−0": its own `tag` when it has one.
         const tag = s.segmentsAfter != null
           ? s.segmentsBefore + " → " + s.segmentsAfter + " " + I18N.segShort
-          : s.saved > 0 ? "−" + s.saved : "𝒜 → A";
+          : s.saved > 0 ? "−" + s.saved : (s.tag || "𝒜 → A");
         btn.appendChild(el("span", "cc-fix-btn-save", tag));
         btn.addEventListener("click", () => applyValue(s.result, s.id));
         actions.appendChild(btn);

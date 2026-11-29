@@ -100,6 +100,95 @@ const sug2 = D.suggest("𝗕𝗼𝗹𝗱 text 🙂  with  gaps #tag", "x-post").
 console.log("     suggestions on messy text ->", sug2.join(", "));
 t("messy text: every saving > 0", sug2.every(s => Number(s.split(":")[1]) > 0), true);
 
+// --- join wrapped lines (email / PDF paste) ---
+// The fixtures the build brief names first, then the edges around them.
+{
+  const J = D.joinWrappedLines;
+  const offered = (text, limit) => D.suggest(text, limit || "x-post").some((s) => s.id === "joinlines");
+  t("join: a single break inside a paragraph becomes a space, the paragraph break stays",
+    J("line one\nline two\n\nnext paragraph"), "line one line two\n\nnext paragraph");
+  t("join: letter + hyphen + lowercase joins with no space and no hyphen", J("infor-\nmation"), "information");
+  t("join: a capital after the hyphen keeps the hyphen and gets a space", J("Well-\nKnown"), "Well- Known");
+  t("join: a three-item list keeps its breaks", J("- eggs\n- milk\n- bread"), "- eggs\n- milk\n- bread");
+  t("join: CRLF gives the same output as LF",
+    J("line one\r\nline two\r\n\r\nnext paragraph"), J("line one\nline two\n\nnext paragraph"));
+  t("join: text with no single break comes back unchanged", J("para one\n\npara two"), "para one\n\npara two");
+  t("join: ... and is not offered", offered("para one\n\npara two"), false);
+  t("join: offered when it changes the text, at a saving of 0", D.suggest("line one\nline two", "x-post")
+    .filter((s) => s.id === "joinlines").map((s) => [s.saved, s.result]), [[0, "line one line two"]]);
+
+  // paragraph breaks are kept exactly as they were
+  t("join: a run of three breaks is kept as three", J("a\nb\n\n\nc\nd"), "a b\n\n\nc d");
+  t("join: a whitespace-only line counts as a paragraph break", J("a\nb\n  \nc"), "a b\n  \nc");
+  t("join: CRLF paragraph breaks keep their count", J("a\r\nb\r\n\r\n\r\nc"), "a b\n\n\nc");
+  t("join: CRLF text with nothing to join keeps its CR", J("para one\r\n\r\npara two"), "para one\r\n\r\npara two");
+  t("join: a lone CR is a break", J("a\rb"), "a b");
+  t("join: the spaces and tabs around a joined break collapse to one space", J("one  \t\n   two"), "one two");
+  t("join: a joined result holds no CR", /\r/.test(J("a\r\nb\r\nc")), false);
+
+  // lists
+  t("join: numbered items with . or ) keep their breaks", J("1. one\n2) two\n10. ten"), "1. one\n2) two\n10. ten");
+  t("join: the break before a list keeps the list apart", J("Bring:\n- eggs\n- milk"), "Bring:\n- eggs\n- milk");
+  t("join: the break after a list item keeps it apart from prose", J("- eggs\nThanks"), "- eggs\nThanks");
+  t("join: * and • are list markers too", J("* one\n• two"), "* one\n• two");
+  t("join: a decimal at a line start is not a list", J("rose by\n2.5 percent"), "rose by 2.5 percent");
+
+  // hyphens
+  t("join: a hyphen after a digit is not a word break", J("2020-\n2021"), "2020- 2021");
+  t("join: U+2010 HYPHEN joins like -", J("infor‐\nmation"), "information");
+  t("join: a soft hyphen at a line end joins and goes", J("infor­\nmation"), "information");
+  t("join: a letter with a combining mark before the hyphen still joins", J("ü-\nber"), "über");
+  t("join: trailing spaces after the hyphen do not stop the join", J("infor-  \nmation"), "information");
+  t("join: a spaced dash is not a hyphen", J("this -\nthat"), "this - that");
+
+  // scripts: never a space inside Chinese, Japanese or Thai text, always one in Korean
+  t("join: Chinese lines join with no space", J("中文段落的第一行\n第二行繼續"), "中文段落的第一行第二行繼續");
+  t("join: Japanese lines join with no space", J("これは長い文の\n続きです。"), "これは長い文の続きです。");
+  t("join: Thai lines join with no space", J("สวัสดี\nครับ"), "สวัสดีครับ");
+  t("join: a space the writer put at the break is kept in Chinese", J("中文 \n文本"), "中文 文本");
+  t("join: Korean lines join with a space", J("안녕하세요\n반갑습니다"), "안녕하세요 반갑습니다");
+  t("join: Latin next to Chinese gets a space", J("Hello\n世界"), "Hello 世界");
+
+  // graphemes: nothing is cut, so every cluster survives whole
+  const fam = "\u{1F468}‍\u{1F469}‍\u{1F467}";
+  t("join: an emoji sequence at a line end stays whole", J(fam + "\n" + fam), fam + " " + fam);
+  t("join: a flag at a line start stays whole", J("go\n\u{1F1F0}\u{1F1F7}"), "go \u{1F1F0}\u{1F1F7}");
+
+  // nothing to do
+  t("join: empty and nullish", [J(""), J(null), J(undefined)], ["", "", ""]);
+  t("join: one line comes back as the same string", J("just one line"), "just one line");
+  t("join: not offered for one line", offered("just one line"), false);
+  t("join: joining twice changes nothing (the button goes after one press)",
+    J(J("a\nb\nc\n\nd\ne")), J("a\nb\nc\n\nd\ne"));
+  t("join: ... so the joined text is not offered again", offered(J("a\nb\nc\n\nd\ne")), false);
+
+  // savings are honest in the destination's own unit
+  t("join: a hyphen join saves 2 on a code-point field",
+    D.suggest("infor-\nmation", "x-post").find((s) => s.id === "joinlines").saved, 2);
+  const joined = D.suggest("line one\nline two", "x-post").find((s) => s.id === "joinlines");
+  t("join: the count after the fix is the count of the visible result",
+    R.measure(joined.result, "x-post"), Array.from("line one line two").length);
+
+  // the shape of everything else is unchanged
+  t("join: the eight older reducers keep their ids, order, labels and hints",
+    D.TRANSFORMS.slice(0, 8).map((x) => [x.id, x.label, x.hint]), [
+      ["plain", "Convert fancy text to plain", "Styled Unicode letters cost 2 units each in most fields."],
+      ["invisible", "Remove invisible characters", "Zero-width and filler characters you cannot see but the field counts."],
+      ["combining", "Remove stacked diacritics", "Glitch/zalgo marks add a character each."],
+      ["emoji", "Remove emoji", "Emoji cost 2 on X and flip an SMS to 70-character segments."],
+      ["quotes", "Straighten quotes and dashes", "Curly quotes and em dashes are what usually breaks GSM-7 on SMS."],
+      ["spaces", "Collapse double spaces", "Repeated spaces and trailing whitespace."],
+      ["blanklines", "Collapse blank lines", "Three or more line breaks in a row."],
+      ["hashtags", "Remove hashtags", "Move them to a comment instead."]
+    ]);
+  t("join: the new reducer is last", D.TRANSFORMS.map((x) => x.id).indexOf("joinlines"), D.TRANSFORMS.length - 1);
+  const older = D.suggest("\u{1D5D5}old  text \u{1F642}\n#tag\nnext line", "x-post").filter((s) => s.id !== "joinlines");
+  t("join: older suggestions carry no new keys",
+    older.every((s) => !("tag" in s) && !("noEnglishFallback" in s)), true);
+  t("join: the new suggestion is flagged so a translated page without its strings never shows it",
+    D.suggest("a\nb", "x-post").find((s) => s.id === "joinlines").noEnglishFallback, true);
+}
+
 // --- trimToFit ---
 const long = "word ".repeat(120).trim();          // 599 chars
 const trimmed = D.trimToFit(long, "x-post", { ellipsis: true });
@@ -471,6 +560,8 @@ t("emoji removal: a single regional indicator is not a flag", stripE("a\u{1F1FA}
   t("events: a long id is refused", ev.counterPayload("e", { counter_rule: "a".repeat(41) }).counter_rule, undefined);
   t("events: zh-tw locale is kept", ev.counterPayload("e", {}, "zh-tw").locale, "zh-tw");
   t("events: non-string values are dropped", ev.counterPayload("e", { counter_rule: 4000, counter_fit: true }).counter_rule, undefined);
+  t("events: every reducer id survives the id filter (joinlines included)",
+    D.TRANSFORMS.map((x) => ev.counterPayload("counter_fix_applied", { counter_fix: x.id }).counter_fix), D.TRANSFORMS.map((x) => x.id));
 
   t("events: verdict for empty text", ev.fitVerdict(R, "", "x-post"), "empty");
   t("events: verdict for a short post", ev.fitVerdict(R, "hello", "x-post"), "fits");

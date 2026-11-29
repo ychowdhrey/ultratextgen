@@ -108,9 +108,13 @@
       spaces: "Doppelte Leerzeichen entfernen",
       blanklines: "Leerzeilen zusammenfassen",
       hashtags: "Hashtags entfernen",
+      joinlines: "Zeilenumbrüche im Absatz entfernen",
       "gsm-safe": "SMS-tauglich machen"
     },
-    reducerHints: { plain: "Stilisierte Buchstaben kosten meist 2 Einheiten." }
+    reducerHints: {
+      plain: "Stilisierte Buchstaben kosten meist 2 Einheiten.",
+      joinlines: "Fügt Zeilen aus einer E-Mail oder einem PDF wieder zusammen, Absätze bleiben erhalten."
+    }
   };
 </script>
 <script src="/js/counter/counterController.js" defer></script>
@@ -390,6 +394,40 @@ window.addEventListener("load", function () {
   t("toggle flips to collapse", toggle().textContent, "Weniger anzeigen");
   toggle().click();
   t("collapsing again returns to the preview", chipsNow().length, 12);
+
+  /* ---------- 14. join wrapped lines: press, read, undo, press again ---------- */
+  platformSel.value = "x";
+  platformSel.dispatchEvent(new Event("change", { bubbles: true }));
+  const wrapped = "Hi team, the report is\nattached and the infor-\nmation is final.\n\nThanks,\nAna";
+  const wantJoined = "Hi team, the report is attached and the information is final.\n\nThanks, Ana";
+  const joinBtn = () => btnByLabel("Zeilenumbrüche im Absatz entfernen");
+  type(wrapped);
+  t("join: offered on wrapped text that fits", !!joinBtn(), true);
+  t("join: label and hint come from the page's table",
+    [joinBtn().querySelector(".cc-fix-btn-label").textContent, joinBtn().title],
+    ["Zeilenumbrüche im Absatz entfernen", "Fügt Zeilen aus einer E-Mail oder einem PDF wieder zusammen, Absätze bleiben erhalten."]);
+  t("join: a hyphen join saves 2 on X", joinBtn().querySelector(".cc-fix-btn-save").textContent, "−2");
+  joinBtn().click();
+  t("join: first press gives the joined text", input.value, wantJoined);
+  t("join: the counts are the counts of the visible result",
+    [$("#statChars").textContent, $("#statLines").textContent, $("#statParagraphs").textContent],
+    [Array.from(wantJoined).length.toLocaleString(), "3", "2"]);
+  t("join: the live count follows the result", $("#counterLiveCount").textContent, Array.from(wantJoined).length + " / 280");
+  t("join: not offered again once joined", !!joinBtn(), false);
+  t("join: undo offered after the press", !!btnByLabel("Rückgängig"), true);
+  btnByLabel("Rückgängig").click();
+  t("join: undo restores the text from before the press, not an intermediate one", input.value, wrapped);
+  t("join: offered again after undo", !!joinBtn(), true);
+  joinBtn().click();
+  t("join: second press after undo gives the same text", input.value, wantJoined);
+  btnByLabel("Rückgängig").click();
+  t("join: second undo restores the original again", input.value, wrapped);
+  type("Just one line, no breaks at all.");
+  // A bar with nothing to offer is hidden without being emptied, so read what is shown.
+  t("join: not offered for one line", !$("#counterFixBar").hidden && !!joinBtn(), false);
+  type("line one\nline two");
+  t("join: at a saving of 0 the button shows what it does, not −0",
+    joinBtn().querySelector(".cc-fix-btn-save").textContent, "\u21B5\u00A0\u2192\u00A0\u2423");
 
   const summary = (fail ? fail + " FAILED, " : "") + pass + " passed";
   document.getElementById("results").textContent = lines.join("\n") + "\n\n" + summary;
