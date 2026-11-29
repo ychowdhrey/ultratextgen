@@ -839,9 +839,9 @@ async function main() {
   // 11b2. The counter spokes (2026-11-28). The X counter opens on X's weighted
   // post count, checks the bio and display name in their own boxes and sends the
   // three counter events with ids only; the Chinese counter fills its script
-  // tiles; the English hub, which does not opt in, sends no counter event and
-  // grows no tile.
-  console.log('\n/x/character-counter/, /character-counter/chinese/ and /character-counter/ (counter spokes)');
+  // tiles; the SMS counter drops to 70 and names the character that did it; the
+  // English hub, which does not opt in, sends no counter event and grows no tile.
+  console.log('\n/x/character-counter/, /character-counter/chinese/, /character-counter/sms/ and /character-counter/ (counter spokes)');
   {
     const counterRows = async (page) => (await dl(page)).filter((e) => /^counter_/.test(e.event));
     const KEYS = ['counter_rule', 'counter_unit', 'counter_fix', 'counter_fit', 'counter_fit_via', 'locale'];
@@ -880,6 +880,16 @@ async function main() {
       check('Chinese counter splits Han, punctuation and other', JSON.stringify(tiles) === '["6","2","6"]', JSON.stringify(tiles));
       const words = await page.evaluate(() => Number(document.getElementById('statSegWords').textContent));
       check('Chinese counter counts words by segmentation', words >= 3, String(words));
+      check('no page errors', !errors.length, errors.join(' | '));
+      await ctx.close();
+    }
+    {
+      const { ctx, page, errors } = await open('/character-counter/sms/', 'desktop');
+      check('SMS counter opens on one GSM-7 text', (await page.textContent('#counterLiveCount')).trim() === '0 / 160');
+      await page.fill('#counterInput', 'Don\u2019t forget');
+      await page.waitForTimeout(300);
+      const note = await page.textContent('.cc-note');
+      check('a curly apostrophe drops the SMS to 70 and is named', (await page.textContent('#counterLiveCount')).trim() === '12 / 70' && note.includes('\u2019'), note);
       check('no page errors', !errors.length, errors.join(' | '));
       await ctx.close();
     }

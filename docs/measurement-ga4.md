@@ -171,7 +171,7 @@ Three dataLayer events, so the counter's features can be judged by use: which li
 people check against, which fix they take, and whether the text ends up fitting.
 **Opt-in per page:** a page sends them only when it sets
 `window.UTG_COUNTER_EVENTS = true` before `js/counter/counterController.js` runs.
-At launch that is `/x/character-counter/` and `/character-counter/chinese/`. The
+At launch that is `/x/character-counter/`, `/character-counter/chinese/` and `/character-counter/sms/`. The
 English hub, the 18 locale counters and the embed do not set it and send nothing
 new; turning a page on is that one line, and a series on any page starts on the
 day it does.
