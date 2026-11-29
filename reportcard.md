@@ -10,6 +10,66 @@ Newest entries come first. Numbers are only given where we could count them.
 
 ## November 2026
 
+### 28 November 2026
+
+A new UltraTextGen page explains the five emoji accepted for Unicode 19.0 and offers emoji that work today in their place.
+
+On 27 October 2026 Unicode accepted five new emoji: Orchid, Vulture, Ornate Bottle, Inukshuk and Eyes Looking Right. No phone or computer can show them yet, so copying one would paste an empty box. The Unicode 19.0 new emoji page says what each one is, gives the closest emoji that already work, such as 🦅 for Vulture and 👀➡️ for Eyes Looking Right, ready to copy, and says when the standard is due: 15 September 2027. The arrival dates on phones are labelled as estimates based on earlier releases, and the page says what could still change before the list is final. People who heard about the new emoji can find out when they will be usable and post a stand-in now.
+
+### 26 November 2026
+
+UltraTextGen's heart, arrow and special character collections are now available in 13 more languages, with a symbol library home page in 10 of them.
+
+People who search in Czech, Slovak, Hungarian, Romanian, Finnish, Croatian, Ukrainian, Malay, Danish, Norwegian, Swedish, Hindi or Filipino can now copy hearts, arrows and special characters from pages written in their own language instead of an English page. In all, 27 new collection pages were added: 8 heart symbol pages, 10 arrow symbol pages and 9 special character pages. Czech, Slovak, Hungarian, Romanian, Finnish, Croatian, Ukrainian, Malay, Hindi and Filipino also gained a symbol library home page that lists every collection in that language, and the footer of each page in those languages now links to it instead of the English library. The Hindi and Filipino pages and some of the Malay, Slovak and Romanian pages are a trial: they will be checked after 90 days to see whether people use them.
+
+### 26 November 2026
+
+More copy buttons across UltraTextGen now say "Copied" only when the text really reached the clipboard.
+
+On 17 November most copy buttons stopped claiming a copy the browser had refused. Several tools still showed "Copied" when nothing had been copied, so a visitor could paste and find nothing. These now report a failed copy instead, in the page's own language: the Zalgo glitch text buttons in 13 languages, the copy-and-paste letter cards on the graffiti letters printables in 10 languages, the hiragana and katakana charts in English and Korean, the Korean name romanizer, the pirate and Old English translators, the Indonesian fancy letters A to Z page, Copy SVG on the curved text and old Roblox font tools, and the scrolling text embed code. A failed copy on the Zalgo glitch text image description, which used to do nothing at all, now says so too.
+
+### 26 November 2026
+
+Labels, hints and small grey text across UltraTextGen are now easier to read, in light and dark mode.
+
+The pale grey used for form labels, hints, filter tags, counter figures and similar small text was too faint against its background in both themes, below the contrast that accessibility guidelines recommend for readable text. It was 2.43 to 1 on the light page background and 3.75 to 1 on the dark one, where 4.5 to 1 is the minimum. The grey is now 4.52 to 1 in light mode and 6.96 to 1 in dark mode, so people with low vision, or reading on a phone in bright light, can read labels such as "Print size" and "Apply style to" without straining. In dark mode, the Name and Date line on the worksheet preview had also been drawn in light grey on white paper, which made it almost invisible on screen. It is now dark, as it always was in the printed PDF.
+
+### 26 November 2026
+
+The site search on Arabic pages now finds a symbol when the word is typed without the Arabic article.
+
+Arabic writes the article "al" onto the front of a noun, so a page about hearts is titled with القلب. Before, the search box on Arabic pages matched only the start of a word, so searching for قلب, the way most people type "heart", found nothing. The Arabic search now also matches words that begin with the article, or with it and a short prefix such as و or ب, so everyday Arabic searches find the right collections. Searches in other languages give the same results as before.
+
+### 23 November 2026
+
+The old Roblox font tool no longer cuts off Korean, Japanese and Chinese names in the downloaded image.
+
+The old Roblox font tool sized its downloaded picture as if every character were as wide as a Latin letter. Korean, Japanese and Chinese characters are about twice as wide, so a name written in them ran past the edge and was cropped in both the SVG and PNG downloads. The picture is now sized for wide characters, so players with a Korean, Japanese or Chinese name get the whole name in the image. Latin names come out exactly as before. A very long run of wide Latin letters such as W or M can still be clipped slightly in the chat style.
+
+### 23 November 2026
+
+The curved text tool now explains why its SVG can look blank in Cricut Design Space, and what to use instead.
+
+The curved text tool's SVG download keeps the words as live text in a system font. Cricut Design Space and some other cutting machine apps import live text as empty, so a crafter could load the file and see nothing to cut. The curved text tool's questions section now says so, in English and French, and gives two ways round it: download the PNG instead, or turn the text into outlines in a vector editor before importing.
+
+### 23 November 2026
+
+The small caps, superscript and subscript generators now say which letters a style leaves unchanged.
+
+Not every letter has a small caps, superscript or subscript version, so some letters stay as ordinary ones. Before, nothing pointed this out: a visitor who typed "Quick" on the small caps page copied "Qᴜɪᴄᴋ" without noticing that the Q was a normal capital. On the English small caps, superscript and subscript pages, each result card now adds a plain line when that happens, such as "Q stays a regular letter here." or "H and O stay regular letters here.", so people can choose another style before they paste. The subscript generator page also used to suggest that any chemical formula would work. It now says that formulas such as H2O, CO2 and C6H12O6 come out right, but an element with two letters, such as the Na in NaCl, loses its second letter to a subscript, and an ion's charge is lowered instead of raised.
+
+### 23 November 2026
+
+The Snapchat font pages now give Snapchat's username rules correctly, in nine languages.
+
+The Snapchat font pages said a username may contain hyphens, underscores and full stops, but Snapchat allows only one of these symbols in a username, and does not allow a username that is or includes a phone number. A name built from that advice could be refused when someone tried to claim it. The Snapchat font pages in English, German, French, Indonesian, Italian, Dutch, Polish, Arabic and Turkish, and the Snapchat symbols collection, now state both rules. The Indonesian page also now lists the underscore, which it had left out.
+
+### 23 November 2026
+
+The French and German case converters now keep short words in lowercase when converting to Title Case.
+
+Before, Title Case on the French and German case converter pages capitalised every word, following an English habit, so "la communauté de l'anneau" became "La Communauté De L'anneau". The French case converter now keeps short words such as le, la, de, et and à in lowercase, giving "La Communauté de l'Anneau". The German case converter keeps der, die, das, und, oder, von and mit in lowercase, so "der hund und die katze" becomes "Der Hund und die Katze". The German page says plainly that it cannot recognise nouns, so every other word is still capitalised. French and German writers get titles closer to their own language's rules without fixing each word by hand.
+
 ### 19 November 2026
 
 The character counter can now check text against a limit you set yourself, and several of its platform limits were corrected.
