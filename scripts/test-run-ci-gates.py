@@ -172,7 +172,28 @@ def real_workflow_cases():
            f'--only {sid} (a real gating id) selects exactly that gate, once')
 
 
+def base_ref_cases():
+    print('Base ref substitution (a stacked PR merges into a branch whose name has slashes)')
+    try:
+        mod = load_runner()
+    except (Exception, SystemExit) as e:
+        expect(False, f'the runner loads ({type(e).__name__}: {e})')
+        return
+    step = "npm run check:x -- --base origin/${{ github.event.pull_request.base.ref || 'main' }} | tee x.log"
+    for base, want in (('origin/main', 'origin/main'),
+                       ('main', 'origin/main'),
+                       ('origin/claude/feature-x', 'origin/claude/feature-x'),
+                       ('origin/release/2026/q4', 'origin/release/2026/q4')):
+        try:
+            got = mod.normalise(step, base, remotes=('origin',))
+        except TypeError:   # a runner without the remotes parameter
+            got = mod.normalise(step, base)
+        expect(got == f'npm run check:x -- --base {want}',
+               f'--base {base} gives the step --base {want}', got)
+
+
 def main():
+    base_ref_cases()
     fixture_cases()
     real_workflow_cases()
     print()
