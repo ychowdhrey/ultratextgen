@@ -1155,6 +1155,22 @@
   "hash": "abef65f72abca60e",
   "lastmod": "2026-10-26"
  },
+ "/character-counter/chinese/": {
+  "hash": "dcc274a3275cd564",
+  "lastmod": "2026-11-28"
+ },
+ "/character-counter/frequency/": {
+  "hash": "fdc95166b0999dde",
+  "lastmod": "2026-11-28"
+ },
+ "/character-counter/sentence-counter/": {
+  "hash": "27e5f993abaec128",
+  "lastmod": "2026-11-28"
+ },
+ "/character-counter/sms/": {
+  "hash": "1dd178d0de247a5e",
+  "lastmod": "2026-11-28"
+ },
  "/compare/zalgo-generators/": {
   "hash": "211a47033cc69513",
   "lastmod": "2026-10-04"
@@ -1600,8 +1616,8 @@
   "lastmod": "2026-10-28"
  },
  "/de/library/krone-emoji/": {
-  "hash": "e253746f7dbb7a6b",
-  "lastmod": "2026-10-08"
+  "hash": "950cbdb6ceed4aa3",
+  "lastmod": "2026-11-28"
  },
  "/de/library/kronen-symbol/": {
   "hash": "2d0ac8cef2785481",
@@ -1732,16 +1748,16 @@
   "lastmod": "2026-09-10"
  },
  "/de/library/tastatur-symbole/": {
-  "hash": "afa37acb557c7e8a",
-  "lastmod": "2026-10-24"
+  "hash": "861455d3c51cfeea",
+  "lastmod": "2026-11-28"
  },
  "/de/library/teufel-emoji/": {
   "hash": "8b5c9c4fcf1b4dc0",
   "lastmod": "2026-09-10"
  },
  "/de/library/totenkopf-emoji/": {
-  "hash": "98b3d7ead4ff2177",
-  "lastmod": "2026-10-08"
+  "hash": "807a0a6dd7602d09",
+  "lastmod": "2026-11-28"
  },
  "/de/library/trauriges-emoji/": {
   "hash": "5020baea4a411a25",
@@ -4532,8 +4548,8 @@
   "lastmod": "2026-10-04"
  },
  "/fi/kursivoitu-teksti/": {
-  "hash": "98b50c195b21cf0d",
-  "lastmod": "2026-10-04"
+  "hash": "93c6482bb6b8405f",
+  "lastmod": "2026-11-28"
  },
  "/fi/library/": {
   "hash": "459490d1f1e6b016",
@@ -4764,12 +4780,12 @@
   "lastmod": "2026-10-10"
  },
  "/fr/library/emoji-clin-doeil/": {
-  "hash": "47b5c0357a566267",
-  "lastmod": "2026-10-09"
+  "hash": "d37ce0f6b4421290",
+  "lastmod": "2026-11-28"
  },
  "/fr/library/emoji-colere/": {
-  "hash": "63088972e843eadd",
-  "lastmod": "2026-10-09"
+  "hash": "566eddd09d9277e2",
+  "lastmod": "2026-11-28"
  },
  "/fr/library/emoji-combos/": {
   "hash": "eb43671b96191cbb",
@@ -4784,12 +4800,12 @@
   "lastmod": "2026-10-24"
  },
  "/fr/library/emoji-feu/": {
-  "hash": "702bfe792ffe6c6f",
-  "lastmod": "2026-09-10"
+  "hash": "f6430820a2f9a8b2",
+  "lastmod": "2026-11-28"
  },
  "/fr/library/emoji-heureux/": {
-  "hash": "e053ea2fa2f1f974",
-  "lastmod": "2026-10-09"
+  "hash": "1424cfaee1bca910",
+  "lastmod": "2026-11-28"
  },
  "/fr/library/emoji-iphone/": {
   "hash": "58d3415a50620b9f",
@@ -4808,16 +4824,16 @@
   "lastmod": "2026-10-09"
  },
  "/fr/library/emojis-animaux/": {
-  "hash": "13430155d2041a28",
-  "lastmod": "2026-10-09"
+  "hash": "784d633e806664d2",
+  "lastmod": "2026-11-28"
  },
  "/fr/library/emojis-argent/": {
   "hash": "5e95ede05d13152e",
   "lastmod": "2026-10-04"
  },
  "/fr/library/emojis-sport/": {
-  "hash": "6464665489886a77",
-  "lastmod": "2026-10-28"
+  "hash": "d6bbd0ab0591abc2",
+  "lastmod": "2026-11-28"
  },
  "/fr/library/emojis-visages/": {
   "hash": "b65e22aae63189f7",
@@ -4968,8 +4984,8 @@
   "lastmod": "2026-10-24"
  },
  "/fr/library/text-art/": {
-  "hash": "598174f71fce95a3",
-  "lastmod": "2026-10-08"
+  "hash": "56cd1ca2a2f19542",
+  "lastmod": "2026-11-28"
  },
  "/fr/majuscules-et-minuscules/": {
   "hash": "ad228d787a68dab9",
@@ -5496,8 +5512,8 @@
   "lastmod": "2026-10-09"
  },
  "/fr/usecase/nom-de-groupe/": {
-  "hash": "94974ab9bc612330",
-  "lastmod": "2026-10-28"
+  "hash": "2f3f0c69351b2c36",
+  "lastmod": "2026-11-28"
  },
  "/fr/usecase/pseudo-fortnite/": {
   "hash": "4d07357c1ea7667c",
@@ -12064,40 +12080,40 @@
   "lastmod": "2026-10-07"
  },
  "/nl/symbol/augurk-emoji/": {
-  "hash": "c651e836dec45654",
-  "lastmod": "2026-10-08"
+  "hash": "a670148d5064462b",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/autisme-symbool/": {
   "hash": "c2cbfaff3364cdff",
   "lastmod": "2026-10-20"
  },
  "/nl/symbol/barstend-gezicht-emoji/": {
-  "hash": "e3ec2bf851d529cc",
-  "lastmod": "2026-10-08"
+  "hash": "8110834d4ad257c0",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/biohazard-symbool/": {
   "hash": "f5f753a77b0dbd93",
   "lastmod": "2026-10-20"
  },
  "/nl/symbol/bitcoin-teken/": {
-  "hash": "5fd722da6e786132",
-  "lastmod": "2026-10-20"
+  "hash": "932f4316e7630ab2",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/boogschutter-symbool/": {
-  "hash": "233b0e8ab665f447",
-  "lastmod": "2026-10-07"
+  "hash": "7536234744f11efd",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/celsius-symbool/": {
   "hash": "3dd7662850e2cc00",
   "lastmod": "2026-10-20"
  },
  "/nl/symbol/centteken/": {
-  "hash": "0baa2d8176229e77",
-  "lastmod": "2026-10-20"
+  "hash": "c05e342a7ca6e985",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/chi-symbool/": {
-  "hash": "30b2933da3c80347",
-  "lastmod": "2026-10-20"
+  "hash": "fef291c48d4456de",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/congruent-teken/": {
   "hash": "37c511b34d2b4404",
@@ -12108,8 +12124,8 @@
   "lastmod": "2026-10-07"
  },
  "/nl/symbol/davidster/": {
-  "hash": "9dca8c51f1842e67",
-  "lastmod": "2026-10-20"
+  "hash": "bdb52eab3074bc1c",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/deelteken/": {
   "hash": "5b662c8d0e774aab",
@@ -12124,20 +12140,20 @@
   "lastmod": "2026-10-20"
  },
  "/nl/symbol/dirhamteken/": {
-  "hash": "7b25a61a37f6520f",
-  "lastmod": "2026-10-20"
+  "hash": "5ca52bd8eaff22a3",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/dollarteken/": {
-  "hash": "fae1bc55b33a9729",
-  "lastmod": "2026-10-20"
+  "hash": "633d98d99bf30bdc",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/doodshoofd-symbool/": {
-  "hash": "eeca961d57402ead",
-  "lastmod": "2026-10-20"
+  "hash": "7aa7e63b9e52a7de",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/duim-wijsteken-emoji/": {
-  "hash": "5707ed999acb63b8",
-  "lastmod": "2026-10-08"
+  "hash": "9d93d180db3d4129",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/em-streep/": {
   "hash": "c866940f03e956e5",
@@ -12164,8 +12180,8 @@
   "lastmod": "2026-11-18"
  },
  "/nl/symbol/halvemaan-en-ster/": {
-  "hash": "cbfc85eb98fc3e66",
-  "lastmod": "2026-10-20"
+  "hash": "1bd80d949acc3b02",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/hamsa-symbool/": {
   "hash": "f09ee0235860d4f3",
@@ -12188,8 +12204,8 @@
   "lastmod": "2026-10-08"
  },
  "/nl/symbol/khanda-symbool/": {
-  "hash": "c303ab45591f6df6",
-  "lastmod": "2026-10-20"
+  "hash": "eb087776cd3624a6",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/kleiner-dan-groter-dan-teken/": {
   "hash": "ac6f6a1987638c80",
@@ -12200,8 +12216,8 @@
   "lastmod": "2026-10-20"
  },
  "/nl/symbol/kreeft-symbool/": {
-  "hash": "97b89c1d385caf86",
-  "lastmod": "2026-10-07"
+  "hash": "1764b5668b8c31c9",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/kwadraat-en-derdemacht/": {
   "hash": "c34c06844bbcf42c",
@@ -12212,44 +12228,44 @@
   "lastmod": "2026-10-20"
  },
  "/nl/symbol/latijns-kruis/": {
-  "hash": "d18dafc5b1e0cd10",
-  "lastmod": "2026-10-20"
+  "hash": "e8b57441c3021285",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/leeuw-symbool/": {
-  "hash": "e0f52e8781c7b2c0",
-  "lastmod": "2026-10-07"
+  "hash": "9957866a132c432c",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/maagd-symbool/": {
-  "hash": "a7d4072415dcee35",
-  "lastmod": "2026-10-07"
+  "hash": "c9be0d1a7ffff963",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/meteoor-emoji/": {
-  "hash": "b574a247130d87b3",
-  "lastmod": "2026-10-08"
+  "hash": "fca798f05118ac98",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/microfoon-emoji/": {
-  "hash": "1e99802546cc35fc",
-  "lastmod": "2026-10-08"
+  "hash": "70b712113996b6d8",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/microteken/": {
   "hash": "0b06cec1444d926b",
   "lastmod": "2026-10-20"
  },
  "/nl/symbol/monarchvlinder-emoji/": {
-  "hash": "1f79f493a60ee8f9",
-  "lastmod": "2026-10-08"
+  "hash": "c9b777f121e38c77",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/ohm-symbool/": {
   "hash": "2ecd8fe3234fbf86",
   "lastmod": "2026-10-20"
  },
  "/nl/symbol/om-symbool/": {
-  "hash": "9cb90eaf6985eea6",
-  "lastmod": "2026-10-20"
+  "hash": "a389f57261317f6d",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/omaanse-rial-teken/": {
-  "hash": "797115c4dce12f56",
-  "lastmod": "2026-10-20"
+  "hash": "5577b04c75bec4c9",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/omega-symbool/": {
   "hash": "2d2f416b6285b259",
@@ -12268,24 +12284,24 @@
   "lastmod": "2026-10-20"
  },
  "/nl/symbol/onzichtbaar-teken/": {
-  "hash": "fbbd6e1e10421fb4",
-  "lastmod": "2026-10-08"
+  "hash": "263f8e1f8ea17db3",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/orthodox-kruis/": {
-  "hash": "66c3c03d5eb1476a",
-  "lastmod": "2026-10-20"
+  "hash": "3db7c69ec8e7a49e",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/paragraafteken/": {
   "hash": "5ba40eadd06889e0",
   "lastmod": "2026-11-10"
  },
  "/nl/symbol/pentagram-symbool/": {
-  "hash": "d166479fb8fb9248",
-  "lastmod": "2026-10-20"
+  "hash": "6892ec2494a42ea5",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/pesoteken/": {
-  "hash": "203d0d0ca18d9e61",
-  "lastmod": "2026-10-20"
+  "hash": "39fba1eedd3f9951",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/phi-symbool/": {
   "hash": "618df60828ba8b37",
@@ -12312,76 +12328,76 @@
   "lastmod": "2026-10-07"
  },
  "/nl/symbol/pion-symbool/": {
-  "hash": "e3b1040d7068079f",
-  "lastmod": "2026-10-20"
+  "hash": "bab33283a53f1866",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/plusminus-teken/": {
   "hash": "70c8f09f12cacd67",
   "lastmod": "2026-10-07"
  },
  "/nl/symbol/pondteken/": {
-  "hash": "8b4b651d1686fe0f",
-  "lastmod": "2026-10-20"
+  "hash": "34f72cdf519e6490",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/psi-symbool/": {
   "hash": "5eba91b8bf4ed95d",
   "lastmod": "2026-10-20"
  },
  "/nl/symbol/ram-symbool/": {
-  "hash": "26aa5040018a288a",
-  "lastmod": "2026-10-07"
+  "hash": "b313d20b06199209",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/recycling-symbool/": {
   "hash": "bb7767f29c1a7cb5",
   "lastmod": "2026-10-20"
  },
  "/nl/symbol/roebelteken/": {
-  "hash": "b0965c8b0a08b016",
-  "lastmod": "2026-10-20"
+  "hash": "c809500a12202cac",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/roepieteken/": {
-  "hash": "f122929c76b3c0ba",
-  "lastmod": "2026-10-07"
+  "hash": "ba5b224072ed79b6",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/rolstoel-symbool/": {
   "hash": "c1263b6bebb10aef",
   "lastmod": "2026-10-08"
  },
  "/nl/symbol/saudi-riyal-teken/": {
-  "hash": "adae0653850e65ad",
-  "lastmod": "2026-10-20"
+  "hash": "b5096c55fb1c5d8f",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/schoppen-symbool/": {
   "hash": "e71b983e28bfd2c0",
   "lastmod": "2026-10-20"
  },
  "/nl/symbol/schorpioen-symbool/": {
-  "hash": "72fc1d09a7f19191",
-  "lastmod": "2026-10-07"
+  "hash": "4633b068051a0a87",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/sigma-symbool/": {
   "hash": "3b3daa68a873424a",
   "lastmod": "2026-10-20"
  },
  "/nl/symbol/snapchat-hartjes-kleuren/": {
-  "hash": "1747c68fcd54d510",
-  "lastmod": "2026-10-08"
+  "hash": "3a7bb53c07f73901",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/steenbok-symbool/": {
-  "hash": "78ac9987c6510592",
-  "lastmod": "2026-10-07"
+  "hash": "04d91aa031f500bf",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/ster-symbool/": {
-  "hash": "a432d0f6f57c2bd7",
-  "lastmod": "2026-10-20"
+  "hash": "dbedc3a9d5dc51c8",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/sterretje-teken/": {
-  "hash": "9329aad36549654c",
-  "lastmod": "2026-10-20"
+  "hash": "3cb6c0c73c03d102",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/stier-symbool/": {
-  "hash": "ca255dff24b36593",
-  "lastmod": "2026-10-07"
+  "hash": "41a0fdde8043515e",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/stopbord-emoji/": {
   "hash": "b86aadf356082229",
@@ -12396,12 +12412,12 @@
   "lastmod": "2026-10-20"
  },
  "/nl/symbol/tweelingen-symbool/": {
-  "hash": "d53d4055430ee8d1",
-  "lastmod": "2026-10-07"
+  "hash": "403a224333bcdf38",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/underscore-teken/": {
-  "hash": "02cb7c199cf466ee",
-  "lastmod": "2026-10-20"
+  "hash": "258165cbd5b1b793",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/vermenigvuldigingsteken/": {
   "hash": "6c313cb7d9a41d77",
@@ -12420,44 +12436,44 @@
   "lastmod": "2026-10-07"
  },
  "/nl/symbol/vissen-symbool/": {
-  "hash": "491f9feeb3e0165a",
-  "lastmod": "2026-10-07"
+  "hash": "3a5c59c90bb388bf",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/vredesteken/": {
-  "hash": "5d173be18885bf04",
-  "lastmod": "2026-10-20"
+  "hash": "1afee35aa451cdd6",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/waterman-symbool/": {
-  "hash": "10c3b5a24251e1ed",
-  "lastmod": "2026-10-07"
+  "hash": "f05a08bce6ce9ec3",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/weegschaal-symbool/": {
-  "hash": "d646a316f1008cce",
-  "lastmod": "2026-10-07"
+  "hash": "01cf286a5b460af0",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/woede-symbool/": {
-  "hash": "40c18fc1b1e6305a",
-  "lastmod": "2026-10-07"
+  "hash": "963194b7e847e98d",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/wonteken/": {
-  "hash": "626645d256338d2e",
-  "lastmod": "2026-10-20"
+  "hash": "e0fbed854de176be",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/yenteken/": {
-  "hash": "4bb8ddaac08bd50f",
-  "lastmod": "2026-10-20"
+  "hash": "ac91ef3ece56f8ea",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/yin-yang-symbool/": {
-  "hash": "71a1f9cd1b8560c4",
-  "lastmod": "2026-10-20"
+  "hash": "11a745f7e26835df",
+  "lastmod": "2026-11-28"
  },
  "/nl/symbol/zonnebril-emoji/": {
   "hash": "93bd86b8b3b9f28f",
   "lastmod": "2026-10-20"
  },
  "/nl/symbol/zwarte-maan-lilith/": {
-  "hash": "d8020ac8e2309134",
-  "lastmod": "2026-10-20"
+  "hash": "a25295fa814153ac",
+  "lastmod": "2026-11-28"
  },
  "/nl/updates/dirham-symbool-unicode-18/": {
   "hash": "d8c55e950f9128a6",
@@ -12904,8 +12920,8 @@
   "lastmod": "2026-10-28"
  },
  "/pl/library/symbole-roblox/": {
-  "hash": "7a09c0ef43031c40",
-  "lastmod": "2026-10-09"
+  "hash": "c5b0b27690af2f32",
+  "lastmod": "2026-11-28"
  },
  "/pl/library/symbole-serca/": {
   "hash": "426f440e14b2b87b",
@@ -13020,8 +13036,8 @@
   "lastmod": "2026-10-08"
  },
  "/pl/symbol/emoji-meteoru/": {
-  "hash": "6bcc58f867078137",
-  "lastmod": "2026-10-07"
+  "hash": "1ac30340c6d989f3",
+  "lastmod": "2026-11-28"
  },
  "/pl/symbol/emoji-mikrofonu/": {
   "hash": "9f9e8e6bfc55ce33",
@@ -19496,8 +19512,12 @@
   "lastmod": "2026-10-09"
  },
  "/x/": {
-  "hash": "5fa7a0652682f812",
-  "lastmod": "2026-10-09"
+  "hash": "35bf522f48cd2144",
+  "lastmod": "2026-11-28"
+ },
+ "/x/character-counter/": {
+  "hash": "503383da446a7836",
+  "lastmod": "2026-11-29"
  },
  "/youtube/": {
   "hash": "1a701c238920802e",
@@ -19876,7 +19896,7 @@
   "lastmod": "2026-08-15"
  },
  "/zh-tw/zishu-tongji/": {
-  "hash": "03c8608dbd049538",
-  "lastmod": "2026-11-19"
+  "hash": "916ce44e3ca6c4ca",
+  "lastmod": "2026-11-28"
  }
 }

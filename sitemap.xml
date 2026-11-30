@@ -2917,6 +2917,46 @@
   </url>
 
   <url>
+    <loc>https://ultratextgen.com/character-counter/chinese/</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/character-counter-chinese.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://ultratextgen.com/character-counter/frequency/</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/character-counter-frequency.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://ultratextgen.com/character-counter/sentence-counter/</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/character-counter-sentence-counter.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://ultratextgen.com/character-counter/sms/</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/character-counter-sms.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
     <loc>https://ultratextgen.com/compare/zalgo-generators/</loc>
     <lastmod>2026-10-04</lastmod>
     <changefreq>monthly</changefreq>
@@ -4064,7 +4104,7 @@
 
   <url>
     <loc>https://ultratextgen.com/de/library/krone-emoji/</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -4394,7 +4434,7 @@
 
   <url>
     <loc>https://ultratextgen.com/de/library/tastatur-symbole/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -4414,7 +4454,7 @@
 
   <url>
     <loc>https://ultratextgen.com/de/library/totenkopf-emoji/</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -11686,7 +11726,7 @@
 
   <url>
     <loc>https://ultratextgen.com/fi/kursivoitu-teksti/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -12342,7 +12382,7 @@
 
   <url>
     <loc>https://ultratextgen.com/fr/library/emoji-clin-doeil/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -12352,7 +12392,7 @@
 
   <url>
     <loc>https://ultratextgen.com/fr/library/emoji-colere/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -12392,7 +12432,7 @@
 
   <url>
     <loc>https://ultratextgen.com/fr/library/emoji-feu/</loc>
-    <lastmod>2026-09-10</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -12402,7 +12442,7 @@
 
   <url>
     <loc>https://ultratextgen.com/fr/library/emoji-heureux/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -12452,7 +12492,7 @@
 
   <url>
     <loc>https://ultratextgen.com/fr/library/emojis-animaux/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -12472,7 +12512,7 @@
 
   <url>
     <loc>https://ultratextgen.com/fr/library/emojis-sport/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -12856,7 +12896,7 @@
 
   <url>
     <loc>https://ultratextgen.com/fr/library/text-art/</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -14176,7 +14216,7 @@
 
   <url>
     <loc>https://ultratextgen.com/fr/usecase/nom-de-groupe/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31088,7 +31128,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/augurk-emoji/</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31108,7 +31148,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/barstend-gezicht-emoji/</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31128,7 +31168,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/bitcoin-teken/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31138,7 +31178,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/boogschutter-symbool/</loc>
-    <lastmod>2026-10-07</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31158,7 +31198,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/centteken/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31168,7 +31208,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/chi-symbool/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31198,7 +31238,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/davidster/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31238,7 +31278,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/dirhamteken/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31248,7 +31288,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/dollarteken/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31258,7 +31298,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/doodshoofd-symbool/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31268,7 +31308,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/duim-wijsteken-emoji/</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31338,7 +31378,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/halvemaan-en-ster/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31398,7 +31438,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/khanda-symbool/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31428,7 +31468,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/kreeft-symbool/</loc>
-    <lastmod>2026-10-07</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31458,7 +31498,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/latijns-kruis/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31468,7 +31508,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/leeuw-symbool/</loc>
-    <lastmod>2026-10-07</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31478,7 +31518,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/maagd-symbool/</loc>
-    <lastmod>2026-10-07</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31488,7 +31528,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/meteoor-emoji/</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31498,7 +31538,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/microfoon-emoji/</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31518,7 +31558,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/monarchvlinder-emoji/</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31538,7 +31578,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/om-symbool/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31548,7 +31588,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/omaanse-rial-teken/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31598,7 +31638,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/onzichtbaar-teken/</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31608,7 +31648,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/orthodox-kruis/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31628,7 +31668,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/pentagram-symbool/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31638,7 +31678,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/pesoteken/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31708,7 +31748,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/pion-symbool/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31728,7 +31768,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/pondteken/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31748,7 +31788,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/ram-symbool/</loc>
-    <lastmod>2026-10-07</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31768,7 +31808,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/roebelteken/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31778,7 +31818,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/roepieteken/</loc>
-    <lastmod>2026-10-07</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31798,7 +31838,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/saudi-riyal-teken/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31818,7 +31858,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/schorpioen-symbool/</loc>
-    <lastmod>2026-10-07</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31838,7 +31878,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/snapchat-hartjes-kleuren/</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31848,7 +31888,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/steenbok-symbool/</loc>
-    <lastmod>2026-10-07</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31858,7 +31898,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/ster-symbool/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31868,7 +31908,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/sterretje-teken/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31878,7 +31918,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/stier-symbool/</loc>
-    <lastmod>2026-10-07</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31918,7 +31958,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/tweelingen-symbool/</loc>
-    <lastmod>2026-10-07</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31928,7 +31968,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/underscore-teken/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31978,7 +32018,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/vissen-symbool/</loc>
-    <lastmod>2026-10-07</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31988,7 +32028,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/vredesteken/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -31998,7 +32038,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/waterman-symbool/</loc>
-    <lastmod>2026-10-07</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -32008,7 +32048,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/weegschaal-symbool/</loc>
-    <lastmod>2026-10-07</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -32018,7 +32058,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/woede-symbool/</loc>
-    <lastmod>2026-10-07</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -32028,7 +32068,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/wonteken/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -32038,7 +32078,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/yenteken/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -32048,7 +32088,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/yin-yang-symbool/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -32068,7 +32108,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/symbol/zwarte-maan-lilith/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -33264,7 +33304,7 @@
 
   <url>
     <loc>https://ultratextgen.com/pl/library/symbole-roblox/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -33554,7 +33594,7 @@
 
   <url>
     <loc>https://ultratextgen.com/pl/symbol/emoji-meteoru/</loc>
-    <lastmod>2026-10-07</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -51052,11 +51092,21 @@
 
   <url>
     <loc>https://ultratextgen.com/x/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/x.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://ultratextgen.com/x/character-counter/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/x-character-counter.png</image:loc>
     </image:image>
   </url>
 
@@ -52014,7 +52064,7 @@
 
   <url>
     <loc>https://ultratextgen.com/zh-tw/zishu-tongji/</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
