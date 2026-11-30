@@ -88,7 +88,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       "name": "How many characters can an Xbox Gamertag be?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Since Microsoft's July 2026 update, a gamertag that is unique, available, and Latin-only can run up to 15 characters. Any gamertag that needs the auto-assigned #1234 suffix, because someone already has that exact name, or that uses non-Latin characters, stays capped at the older 12-character limit. The checker on this page validates against the guaranteed 12-character floor, since you can't know if a name is unique until you actually try to claim it."
+        "text": "Since Microsoft's July 2026 update, a gamertag that is unique, available, and Latin-only can run up to 15 characters. Any gamertag that needs the auto-assigned #1234 suffix, because someone already has that exact name, or that uses non-Latin characters, stays capped at the older 12-character limit. The checker on this page never promises 15: a name of 12 or fewer always fits, and a Latin name of 13 to 15 is flagged as needing a unique gamertag, since you can't know if a name is free until you actually try to claim it."
       }
     },
     {
@@ -237,7 +237,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
 <section class="editorial-section">
   <div class="editorial-block">
     <p><strong>Your actual Xbox Gamertag is plain text only</strong>: it has never accepted styled Unicode, and Microsoft's July 2026 update didn't change that, only the character ceiling. So the styled fonts above are for everywhere else your name shows up (a profile bio, a clip title, a Discord server, Instagram) not the literal Gamertag field itself.</p>
-    <p>For the Gamertag, use the <strong>plain-text ideas below</strong> or the live checker above, which validates against the guaranteed 12-character limit and flags anything that won't clear Xbox's real rules.</p>
+    <p>For the Gamertag, use the <strong>plain-text ideas below</strong> or the live checker above, which tells you whether a name fits the guaranteed 12 characters, needs a unique gamertag to reach 15, or won't clear Xbox's real rules.</p>
   </div>
 </section>
 
@@ -292,7 +292,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
 <section class="editorial-section">
   <h2>Xbox Gamertags Just Got Longer: But Only for Some</h2>
   <p>Microsoft's <strong>July 2026 console update</strong> raised the Gamertag ceiling from 12 to <strong>15 characters</strong>, the first change to that limit in years. The catch: only a gamertag that is <strong>unique, available, and uses Latin characters</strong> gets the full 15. If your exact name is already taken, Xbox appends its usual <code>#1234</code>-style suffix and the base name stays capped at the old <strong>12-character</strong> limit, same if the name uses a non-Latin script.</p>
-  <p>In other words, this isn't a flat limit increase: it's a new top tier only some names qualify for. Since you can't know whether a name is unique until you try to claim it, the checker above validates against the guaranteed 12-character floor rather than promising 15. Full breakdown: <a href="/updates/xbox-gamertag-15-character-limit/">Xbox Gamertag 15-Character Limit →</a></p>
+  <p>In other words, this isn't a flat limit increase: it's a new top tier only some names qualify for. Since you can't know whether a name is unique until you try to claim it, the checker above never promises 15: a Latin name of 13 to 15 characters gets a warning that it must be unique, and any other name is held to 12. Full breakdown: <a href="/updates/xbox-gamertag-15-character-limit/">Xbox Gamertag 15-Character Limit →</a></p>
 </section>
 
 <div class="section-divider"></div>
@@ -382,7 +382,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   <h2>Frequently Asked Questions</h2>
   <details class="faq-item">
     <summary class="faq-question">How many characters can an Xbox Gamertag be?</summary>
-    <p class="faq-answer">Since Microsoft's July 2026 update, a gamertag that is unique, available, and Latin-only can run up to 15 characters. Any gamertag that needs the auto-assigned #1234 suffix, because someone already has that exact name, or that uses non-Latin characters, stays capped at the older 12-character limit. The checker on this page validates against the guaranteed 12-character floor, since you can't know if a name is unique until you actually try to claim it.</p>
+    <p class="faq-answer">Since Microsoft's July 2026 update, a gamertag that is unique, available, and Latin-only can run up to 15 characters. Any gamertag that needs the auto-assigned #1234 suffix, because someone already has that exact name, or that uses non-Latin characters, stays capped at the older 12-character limit. The checker on this page never promises 15: a name of 12 or fewer always fits, and a Latin name of 13 to 15 is flagged as needing a unique gamertag, since you can't know if a name is free until you actually try to claim it.</p>
   </details>
   <details class="faq-item">
     <summary class="faq-question">Can I use symbols or styled fonts in my Xbox Gamertag?</summary>
@@ -438,16 +438,16 @@ document.addEventListener("DOMContentLoaded", function () {
       games: ["xbox"],
       inputId: "mainInput",
       text: {
-        placeholder: "Your name from above — or edit to test another",
+        placeholder: "Your name from above, or edit to test another",
         ok: "Fits the guaranteed Xbox limit ✓",
-        warn: "May not be accepted — untested characters",
+        warn: "Fits only if nobody else has this gamertag",
         fail: "Xbox will reject this",
-        empty: "Type a name above — it checks live",
+        empty: "Type a name above and it checks live",
         charsToWatch: "Characters to watch:",
         issue: {
-          "over-limit": "Too long for the guaranteed 12-character Xbox limit — a unique, Latin-only name can reach 15, but only Xbox's own availability check confirms that.",
+          "over-limit": "Too long for Xbox: 15 characters at most for a unique gamertag in Latin letters, 12 for any name with letters from another alphabet.",
           "too-short": "Xbox Gamertags need at least 1 character.",
-          "charset": "Gamertags accept only letters, numbers, and single spaces — and must start with a letter. No symbols, underscores, or styled Unicode.",
+          "charset": "Gamertags accept only letters, numbers, and single spaces, and must start with a letter. No symbols, underscores, or styled Unicode.",
           "unknown-chars": "These characters are never accepted in a Gamertag:"
         }
       }
