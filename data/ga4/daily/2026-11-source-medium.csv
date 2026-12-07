@@ -1217,6 +1217,7 @@ date,source_medium,sessions,active_users
 2026-11-27,search.brave.com / referral,5,5
 2026-11-27,sogou / organic,5,2
 2026-11-27,vn.search.yahoo.com / referral,5,3
+2026-11-27,(not set),3,3
 2026-11-27,google / cpc,3,2
 2026-11-27,id.search.yahoo.com / referral,3,3
 2026-11-27,m.facebook.com / referral,3,3
@@ -1232,6 +1233,7 @@ date,source_medium,sessions,active_users
 2026-11-27,qwantjunior.com / referral,2,2
 2026-11-27,yandex / organic,2,2
 2026-11-27,(data not available),1,1
+2026-11-27,chatgpt.com / (none),1,1
 2026-11-27,co.search.yahoo.com / referral,1,1
 2026-11-27,de.search.yahoo.com / referral,1,1
 2026-11-27,emea.search.yahoo.com / referral,1,1
@@ -1254,6 +1256,7 @@ date,source_medium,sessions,active_users
 2026-11-28,yahoo / organic,15,11
 2026-11-28,ecosia.org / organic,10,9
 2026-11-28,it.search.yahoo.com / referral,10,8
+2026-11-28,(not set),9,5
 2026-11-28,search.brave.com / referral,8,7
 2026-11-28,fr.search.yahoo.com / referral,7,6
 2026-11-28,br.search.yahoo.com / referral,6,4
@@ -1261,7 +1264,6 @@ date,source_medium,sessions,active_users
 2026-11-28,yandex.kz / referral,4,3
 2026-11-28,qwant.com / organic,3,2
 2026-11-28,yandex / organic,3,3
-2026-11-28,(not set),2,2
 2026-11-28,mx.search.yahoo.com / referral,2,2
 2026-11-28,reddit.com / referral,2,1
 2026-11-28,tiktok.com / referral,2,2
@@ -1270,6 +1272,7 @@ date,source_medium,sessions,active_users
 2026-11-28,ahrefs.com / referral,1,1
 2026-11-28,au.search.yahoo.com / referral,1,1
 2026-11-28,chat.baidu.com / referral,1,1
+2026-11-28,chatgpt.com / (none),1,1
 2026-11-28,in.search.yahoo.com / referral,1,1
 2026-11-28,nl.search.yahoo.com / referral,1,1
 2026-11-28,pe.search.yahoo.com / referral,1,0
@@ -1293,6 +1296,7 @@ date,source_medium,sessions,active_users
 2026-11-29,search.brave.com / referral,8,5
 2026-11-29,fr.search.yahoo.com / referral,7,6
 2026-11-29,id.search.yahoo.com / referral,5,4
+2026-11-29,(not set),4,3
 2026-11-29,ecosia.org / organic,4,4
 2026-11-29,privacywall.org / referral,4,3
 2026-11-29,reddit.com / referral,4,3
@@ -1307,7 +1311,6 @@ date,source_medium,sessions,active_users
 2026-11-29,tr.search.yahoo.com / referral,2,2
 2026-11-29,uk.search.yahoo.com / referral,2,2
 2026-11-29,yandex / organic,2,2
-2026-11-29,(not set),1,1
 2026-11-29,ar.search.yahoo.com / referral,1,1
 2026-11-29,br.search.yahoo.com / referral,1,1
 2026-11-29,fi.search.yahoo.com / referral,1,1
@@ -1316,3 +1319,45 @@ date,source_medium,sessions,active_users
 2026-11-29,openai / organic,1,1
 2026-11-29,spravke.livejournal.com / referral,1,1
 2026-11-29,yandex.kz / referral,1,1
+2026-11-30,google / organic,699,596
+2026-11-30,(direct) / (none),281,252
+2026-11-30,bing / organic,242,199
+2026-11-30,m.search.naver.com / referral,195,165
+2026-11-30,naver / organic,109,86
+2026-11-30,yandex.ru / referral,72,64
+2026-11-30,chatgpt.com / ai-assistant,63,53
+2026-11-30,duckduckgo / organic,26,23
+2026-11-30,ya.ru / referral,24,24
+2026-11-30,yahoo / organic,22,15
+2026-11-30,yandex.com.tr / referral,13,12
+2026-11-30,ecosia.org / organic,8,7
+2026-11-30,id.search.yahoo.com / referral,8,8
+2026-11-30,yandex.kz / referral,8,3
+2026-11-30,search.brave.com / referral,7,6
+2026-11-30,it.search.yahoo.com / referral,6,6
+2026-11-30,(not set),5,5
+2026-11-30,fr.search.yahoo.com / referral,5,4
+2026-11-30,pl.search.yahoo.com / referral,4,4
+2026-11-30,yandex.by / referral,4,3
+2026-11-30,vn.search.yahoo.com / referral,3,3
+2026-11-30,ar.search.yahoo.com / referral,2,2
+2026-11-30,coccoc.com / referral,2,2
+2026-11-30,tr.search.yahoo.com / referral,2,2
+2026-11-30,yandex / organic,2,2
+2026-11-30,yandex.uz / referral,2,2
+2026-11-30,104.21.51.78:6080 / referral,1,1
+2026-11-30,br.search.yahoo.com / referral,1,1
+2026-11-30,ca.search.yahoo.com / referral,1,1
+2026-11-30,doubao.com / referral,1,0
+2026-11-30,emea.search.yahoo.com / referral,1,1
+2026-11-30,es.search.yahoo.com / referral,1,1
+2026-11-30,instagram.com / referral,1,1
+2026-11-30,l.instagram.com / referral,1,1
+2026-11-30,m.facebook.com / referral,1,1
+2026-11-30,m.sogou.com / referral,1,1
+2026-11-30,no.search.yahoo.com / referral,1,1
+2026-11-30,privacywall.org / referral,1,1
+2026-11-30,qwant.com / organic,1,1
+2026-11-30,reddit.com / referral,1,1
+2026-11-30,tiktok.com / referral,1,1
+2026-11-30,tw.search.yahoo.com / referral,1,1

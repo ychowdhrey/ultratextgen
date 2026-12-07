@@ -1,0 +1,494 @@
+date,country,sessions,active_users
+2026-12-01,Indonesia,678,587
+2026-12-01,South Korea,284,251
+2026-12-01,Russia,104,95
+2026-12-01,China,74,74
+2026-12-01,Singapore,59,59
+2026-12-01,Japan,45,40
+2026-12-01,Brazil,41,35
+2026-12-01,United States,40,35
+2026-12-01,Mexico,37,30
+2026-12-01,France,33,26
+2026-12-01,Vietnam,32,27
+2026-12-01,Italy,31,27
+2026-12-01,India,26,24
+2026-12-01,Türkiye,25,20
+2026-12-01,Taiwan,24,22
+2026-12-01,Poland,20,19
+2026-12-01,Saudi Arabia,13,9
+2026-12-01,Belgium,12,11
+2026-12-01,Ecuador,12,12
+2026-12-01,Norway,12,11
+2026-12-01,Spain,12,11
+2026-12-01,Germany,11,7
+2026-12-01,Netherlands,11,11
+2026-12-01,Canada,10,6
+2026-12-01,Malaysia,10,10
+2026-12-01,Argentina,9,9
+2026-12-01,Belarus,9,6
+2026-12-01,United Kingdom,9,7
+2026-12-01,Colombia,8,7
+2026-12-01,Guatemala,6,6
+2026-12-01,Peru,6,5
+2026-12-01,Philippines,6,4
+2026-12-01,Ukraine,6,3
+2026-12-01,Iraq,5,4
+2026-12-01,Dominican Republic,4,4
+2026-12-01,El Salvador,4,2
+2026-12-01,Finland,4,2
+2026-12-01,Hungary,4,4
+2026-12-01,Kazakhstan,4,2
+2026-12-01,Oman,4,4
+2026-12-01,Switzerland,4,4
+2026-12-01,United Arab Emirates,4,4
+2026-12-01,Algeria,3,3
+2026-12-01,Denmark,3,3
+2026-12-01,Estonia,3,2
+2026-12-01,Kyrgyzstan,3,1
+2026-12-01,Romania,3,3
+2026-12-01,Sweden,3,2
+2026-12-01,Thailand,3,3
+2026-12-01,Venezuela,3,2
+2026-12-01,Australia,2,2
+2026-12-01,Austria,2,1
+2026-12-01,Bahamas,2,1
+2026-12-01,Benin,2,1
+2026-12-01,Bolivia,2,2
+2026-12-01,Botswana,2,1
+2026-12-01,Czechia,2,1
+2026-12-01,French Polynesia,2,1
+2026-12-01,Ghana,2,2
+2026-12-01,Greece,2,1
+2026-12-01,Honduras,2,2
+2026-12-01,Iran,2,2
+2026-12-01,Israel,2,2
+2026-12-01,Jordan,2,2
+2026-12-01,Puerto Rico,2,1
+2026-12-01,Réunion,2,2
+2026-12-01,Senegal,2,1
+2026-12-01,Slovakia,2,1
+2026-12-01,South Africa,2,2
+2026-12-01,Albania,1,1
+2026-12-01,Azerbaijan,1,1
+2026-12-01,Bangladesh,1,1
+2026-12-01,Bulgaria,1,1
+2026-12-01,Chile,1,1
+2026-12-01,Costa Rica,1,1
+2026-12-01,Egypt,1,1
+2026-12-01,French Guiana,1,0
+2026-12-01,Gambia,1,1
+2026-12-01,Georgia,1,1
+2026-12-01,Hong Kong,1,1
+2026-12-01,Latvia,1,1
+2026-12-01,Nepal,1,1
+2026-12-01,New Zealand,1,1
+2026-12-01,Nigeria,1,0
+2026-12-01,Paraguay,1,1
+2026-12-01,Portugal,1,1
+2026-12-01,Serbia,1,1
+2026-12-01,Slovenia,1,1
+2026-12-01,Tunisia,1,1
+2026-12-01,Uzbekistan,1,1
+2026-12-02,Indonesia,596,512
+2026-12-02,South Korea,297,258
+2026-12-02,Russia,95,86
+2026-12-02,China,88,86
+2026-12-02,Singapore,74,72
+2026-12-02,United States,60,55
+2026-12-02,Mexico,46,38
+2026-12-02,France,39,35
+2026-12-02,Brazil,37,30
+2026-12-02,Italy,37,32
+2026-12-02,Türkiye,34,29
+2026-12-02,Vietnam,27,22
+2026-12-02,India,26,22
+2026-12-02,Japan,20,18
+2026-12-02,Netherlands,15,12
+2026-12-02,Taiwan,15,14
+2026-12-02,Canada,14,11
+2026-12-02,Poland,14,11
+2026-12-02,Saudi Arabia,11,10
+2026-12-02,Ukraine,11,9
+2026-12-02,United Kingdom,11,10
+2026-12-02,Colombia,10,9
+2026-12-02,Argentina,9,9
+2026-12-02,Belgium,9,8
+2026-12-02,Malaysia,9,7
+2026-12-02,Peru,9,7
+2026-12-02,Finland,8,7
+2026-12-02,Denmark,7,6
+2026-12-02,Ecuador,7,6
+2026-12-02,Spain,7,6
+2026-12-02,Belarus,6,3
+2026-12-02,Chile,6,5
+2026-12-02,Germany,6,6
+2026-12-02,Thailand,6,5
+2026-12-02,Guatemala,5,5
+2026-12-02,Iran,5,5
+2026-12-02,Norway,5,5
+2026-12-02,Switzerland,5,1
+2026-12-02,Venezuela,5,5
+2026-12-02,Hong Kong,4,4
+2026-12-02,Iraq,4,3
+2026-12-02,Kazakhstan,4,3
+2026-12-02,Australia,3,3
+2026-12-02,Dominican Republic,3,3
+2026-12-02,Honduras,3,3
+2026-12-02,Jordan,3,2
+2026-12-02,Bahamas,2,2
+2026-12-02,Bolivia,2,2
+2026-12-02,Czechia,2,2
+2026-12-02,Nicaragua,2,2
+2026-12-02,Nigeria,2,2
+2026-12-02,Panama,2,2
+2026-12-02,Philippines,2,2
+2026-12-02,Portugal,2,2
+2026-12-02,Puerto Rico,2,2
+2026-12-02,Slovakia,2,2
+2026-12-02,Sweden,2,2
+2026-12-02,Timor-Leste,2,2
+2026-12-02,Algeria,1,1
+2026-12-02,Azerbaijan,1,1
+2026-12-02,Bangladesh,1,1
+2026-12-02,Cambodia,1,1
+2026-12-02,Congo - Kinshasa,1,1
+2026-12-02,Costa Rica,1,1
+2026-12-02,Croatia,1,1
+2026-12-02,Egypt,1,1
+2026-12-02,El Salvador,1,0
+2026-12-02,French Guiana,1,0
+2026-12-02,Gabon,1,1
+2026-12-02,Hungary,1,1
+2026-12-02,Israel,1,1
+2026-12-02,Kyrgyzstan,1,0
+2026-12-02,Luxembourg,1,1
+2026-12-02,Mauritania,1,0
+2026-12-02,Mongolia,1,1
+2026-12-02,Myanmar (Burma),1,1
+2026-12-02,Pakistan,1,1
+2026-12-02,Paraguay,1,1
+2026-12-02,South Africa,1,1
+2026-12-02,Syria,1,1
+2026-12-02,Tunisia,1,1
+2026-12-02,United Arab Emirates,1,1
+2026-12-02,Uruguay,1,1
+2026-12-02,Uzbekistan,1,1
+2026-12-02,Vatican City,1,1
+2026-12-02,Western Sahara,1,1
+2026-12-02,Yemen,1,1
+2026-12-03,Indonesia,588,524
+2026-12-03,South Korea,266,237
+2026-12-03,Russia,89,84
+2026-12-03,China,85,85
+2026-12-03,United States,81,71
+2026-12-03,Singapore,67,67
+2026-12-03,Brazil,57,47
+2026-12-03,Türkiye,37,31
+2026-12-03,Italy,35,29
+2026-12-03,Mexico,34,30
+2026-12-03,Japan,29,26
+2026-12-03,France,25,20
+2026-12-03,Taiwan,22,21
+2026-12-03,Saudi Arabia,19,15
+2026-12-03,Vietnam,18,11
+2026-12-03,Poland,17,15
+2026-12-03,India,16,11
+2026-12-03,Canada,12,8
+2026-12-03,Germany,12,12
+2026-12-03,Argentina,11,11
+2026-12-03,Kazakhstan,10,8
+2026-12-03,Philippines,10,8
+2026-12-03,Chile,9,6
+2026-12-03,Peru,9,9
+2026-12-03,Finland,8,8
+2026-12-03,Malaysia,8,6
+2026-12-03,Belarus,6,6
+2026-12-03,Netherlands,6,6
+2026-12-03,Belgium,5,4
+2026-12-03,Colombia,5,3
+2026-12-03,Honduras,5,4
+2026-12-03,Iraq,5,3
+2026-12-03,Morocco,5,3
+2026-12-03,Sweden,5,5
+2026-12-03,Thailand,5,5
+2026-12-03,Benin,4,2
+2026-12-03,Norway,4,4
+2026-12-03,Switzerland,4,3
+2026-12-03,Bolivia,3,3
+2026-12-03,Ecuador,3,2
+2026-12-03,Ukraine,3,2
+2026-12-03,United Kingdom,3,3
+2026-12-03,Venezuela,3,3
+2026-12-03,Australia,2,2
+2026-12-03,Bangladesh,2,2
+2026-12-03,Egypt,2,2
+2026-12-03,French Guiana,2,0
+2026-12-03,Kyrgyzstan,2,1
+2026-12-03,Oman,2,2
+2026-12-03,Paraguay,2,2
+2026-12-03,Portugal,2,2
+2026-12-03,Syria,2,0
+2026-12-03,United Arab Emirates,2,2
+2026-12-03,Austria,1,1
+2026-12-03,Bahamas,1,1
+2026-12-03,Bahrain,1,1
+2026-12-03,Brunei,1,1
+2026-12-03,Cambodia,1,0
+2026-12-03,Cape Verde,1,0
+2026-12-03,Congo - Kinshasa,1,1
+2026-12-03,Czechia,1,1
+2026-12-03,Estonia,1,1
+2026-12-03,Guatemala,1,1
+2026-12-03,Hong Kong,1,1
+2026-12-03,Hungary,1,1
+2026-12-03,Jordan,1,1
+2026-12-03,Kuwait,1,1
+2026-12-03,Latvia,1,1
+2026-12-03,Lithuania,1,1
+2026-12-03,Nigeria,1,0
+2026-12-03,Pakistan,1,1
+2026-12-03,Panama,1,1
+2026-12-03,Puerto Rico,1,1
+2026-12-03,Romania,1,1
+2026-12-03,Slovakia,1,1
+2026-12-03,Spain,1,1
+2026-12-03,Tunisia,1,1
+2026-12-04,Indonesia,640,563
+2026-12-04,South Korea,300,249
+2026-12-04,Russia,95,87
+2026-12-04,China,68,68
+2026-12-04,Singapore,63,63
+2026-12-04,United States,61,51
+2026-12-04,Mexico,43,35
+2026-12-04,Brazil,41,35
+2026-12-04,Italy,32,29
+2026-12-04,Japan,29,22
+2026-12-04,France,24,21
+2026-12-04,Vietnam,22,19
+2026-12-04,Poland,19,17
+2026-12-04,Türkiye,19,17
+2026-12-04,Taiwan,16,16
+2026-12-04,Canada,15,8
+2026-12-04,India,12,12
+2026-12-04,Ukraine,12,8
+2026-12-04,Colombia,10,5
+2026-12-04,Kazakhstan,10,8
+2026-12-04,Netherlands,10,7
+2026-12-04,Thailand,10,7
+2026-12-04,Belgium,7,6
+2026-12-04,Saudi Arabia,7,6
+2026-12-04,United Kingdom,7,6
+2026-12-04,Germany,6,5
+2026-12-04,Norway,6,6
+2026-12-04,Pakistan,6,6
+2026-12-04,Philippines,6,5
+2026-12-04,Spain,6,6
+2026-12-04,Argentina,5,4
+2026-12-04,Australia,5,4
+2026-12-04,Iraq,5,5
+2026-12-04,Sweden,5,5
+2026-12-04,United Arab Emirates,5,5
+2026-12-04,Belarus,4,4
+2026-12-04,Chile,4,2
+2026-12-04,Ecuador,4,4
+2026-12-04,Finland,4,4
+2026-12-04,Hong Kong,4,2
+2026-12-04,South Africa,4,3
+2026-12-04,Tunisia,4,4
+2026-12-04,Bangladesh,3,3
+2026-12-04,Benin,3,0
+2026-12-04,Honduras,3,3
+2026-12-04,Hungary,3,1
+2026-12-04,Malaysia,3,3
+2026-12-04,Algeria,2,2
+2026-12-04,Austria,2,2
+2026-12-04,Costa Rica,2,2
+2026-12-04,Denmark,2,2
+2026-12-04,Egypt,2,2
+2026-12-04,French Guiana,2,0
+2026-12-04,Iran,2,2
+2026-12-04,Kenya,2,1
+2026-12-04,Kyrgyzstan,2,2
+2026-12-04,Morocco,2,1
+2026-12-04,Oman,2,2
+2026-12-04,Portugal,2,2
+2026-12-04,Timor-Leste,2,1
+2026-12-04,Uruguay,2,2
+2026-12-04,Uzbekistan,2,2
+2026-12-04,(not set),1,1
+2026-12-04,Angola,1,1
+2026-12-04,Bolivia,1,1
+2026-12-04,Bosnia & Herzegovina,1,1
+2026-12-04,Cape Verde,1,0
+2026-12-04,Croatia,1,1
+2026-12-04,Cyprus,1,1
+2026-12-04,Czechia,1,1
+2026-12-04,Dominican Republic,1,1
+2026-12-04,Guatemala,1,1
+2026-12-04,Israel,1,1
+2026-12-04,Jamaica,1,1
+2026-12-04,Martinique,1,1
+2026-12-04,Mozambique,1,1
+2026-12-04,New Zealand,1,1
+2026-12-04,Nigeria,1,1
+2026-12-04,Panama,1,1
+2026-12-04,Paraguay,1,1
+2026-12-04,Peru,1,1
+2026-12-04,Puerto Rico,1,1
+2026-12-04,Réunion,1,1
+2026-12-04,Slovakia,1,1
+2026-12-04,Slovenia,1,1
+2026-12-04,Somalia,1,1
+2026-12-04,Switzerland,1,1
+2026-12-04,Venezuela,1,0
+2026-12-05,Indonesia,587,502
+2026-12-05,South Korea,273,245
+2026-12-05,China,97,97
+2026-12-05,Russia,89,80
+2026-12-05,Singapore,86,86
+2026-12-05,United States,64,59
+2026-12-05,Mexico,49,41
+2026-12-05,Brazil,46,42
+2026-12-05,Italy,40,33
+2026-12-05,France,28,27
+2026-12-05,Taiwan,27,21
+2026-12-05,Vietnam,21,20
+2026-12-05,Türkiye,18,16
+2026-12-05,India,17,15
+2026-12-05,Japan,13,12
+2026-12-05,Poland,13,13
+2026-12-05,Colombia,11,10
+2026-12-05,Netherlands,11,9
+2026-12-05,Saudi Arabia,11,9
+2026-12-05,United Kingdom,11,9
+2026-12-05,Kazakhstan,10,8
+2026-12-05,Malaysia,10,10
+2026-12-05,Spain,10,8
+2026-12-05,Peru,9,8
+2026-12-05,Ukraine,9,8
+2026-12-05,Finland,7,5
+2026-12-05,Australia,6,4
+2026-12-05,Belarus,6,5
+2026-12-05,Belgium,6,4
+2026-12-05,Canada,6,4
+2026-12-05,Chile,5,5
+2026-12-05,United Arab Emirates,5,3
+2026-12-05,Guatemala,4,3
+2026-12-05,Venezuela,4,4
+2026-12-05,Argentina,3,3
+2026-12-05,Honduras,3,2
+2026-12-05,Hong Kong,3,3
+2026-12-05,Hungary,3,2
+2026-12-05,Iran,3,3
+2026-12-05,Philippines,3,3
+2026-12-05,Sweden,3,3
+2026-12-05,Uruguay,3,3
+2026-12-05,Austria,2,1
+2026-12-05,Bangladesh,2,2
+2026-12-05,Bulgaria,2,2
+2026-12-05,Denmark,2,2
+2026-12-05,Ecuador,2,2
+2026-12-05,Egypt,2,2
+2026-12-05,El Salvador,2,2
+2026-12-05,Germany,2,2
+2026-12-05,Iraq,2,2
+2026-12-05,Morocco,2,2
+2026-12-05,Norway,2,2
+2026-12-05,Pakistan,2,2
+2026-12-05,South Africa,2,2
+2026-12-05,Switzerland,2,1
+2026-12-05,(not set),1,1
+2026-12-05,Benin,1,1
+2026-12-05,Bolivia,1,0
+2026-12-05,Costa Rica,1,1
+2026-12-05,Côte d’Ivoire,1,1
+2026-12-05,Estonia,1,1
+2026-12-05,French Guiana,1,0
+2026-12-05,Georgia,1,1
+2026-12-05,Jordan,1,1
+2026-12-05,Lithuania,1,1
+2026-12-05,Macao,1,1
+2026-12-05,Nicaragua,1,1
+2026-12-05,Oman,1,1
+2026-12-05,Panama,1,1
+2026-12-05,Paraguay,1,1
+2026-12-05,Portugal,1,1
+2026-12-05,Puerto Rico,1,0
+2026-12-05,Romania,1,1
+2026-12-05,Serbia,1,1
+2026-12-05,Thailand,1,1
+2026-12-05,Uzbekistan,1,1
+2026-12-06,Indonesia,616,523
+2026-12-06,South Korea,267,233
+2026-12-06,China,91,89
+2026-12-06,Russia,84,73
+2026-12-06,Singapore,68,68
+2026-12-06,United States,65,62
+2026-12-06,Mexico,29,26
+2026-12-06,Türkiye,29,26
+2026-12-06,France,28,25
+2026-12-06,Taiwan,27,26
+2026-12-06,Italy,26,23
+2026-12-06,Brazil,23,23
+2026-12-06,Japan,22,18
+2026-12-06,India,16,15
+2026-12-06,Netherlands,16,15
+2026-12-06,Vietnam,16,15
+2026-12-06,Saudi Arabia,15,12
+2026-12-06,United Kingdom,14,13
+2026-12-06,Argentina,12,11
+2026-12-06,Germany,12,12
+2026-12-06,Poland,10,8
+2026-12-06,Colombia,9,7
+2026-12-06,Belgium,8,6
+2026-12-06,Canada,8,7
+2026-12-06,Dominican Republic,7,7
+2026-12-06,Jordan,7,6
+2026-12-06,Kazakhstan,7,6
+2026-12-06,Malaysia,7,6
+2026-12-06,Bolivia,6,4
+2026-12-06,Guatemala,5,4
+2026-12-06,Lebanon,5,3
+2026-12-06,Philippines,5,4
+2026-12-06,Romania,5,3
+2026-12-06,Belarus,4,4
+2026-12-06,Chile,4,2
+2026-12-06,Denmark,4,3
+2026-12-06,Egypt,4,4
+2026-12-06,Finland,4,4
+2026-12-06,Oman,4,4
+2026-12-06,Peru,4,4
+2026-12-06,Senegal,4,2
+2026-12-06,Spain,4,3
+2026-12-06,Algeria,3,2
+2026-12-06,Czechia,3,3
+2026-12-06,El Salvador,3,3
+2026-12-06,Honduras,3,1
+2026-12-06,Iran,3,3
+2026-12-06,Costa Rica,2,2
+2026-12-06,French Guiana,2,1
+2026-12-06,Ghana,2,2
+2026-12-06,Kuwait,2,2
+2026-12-06,Morocco,2,2
+2026-12-06,Portugal,2,1
+2026-12-06,Sweden,2,2
+2026-12-06,Thailand,2,1
+2026-12-06,Ukraine,2,2
+2026-12-06,United Arab Emirates,2,2
+2026-12-06,Venezuela,2,2
+2026-12-06,Australia,1,1
+2026-12-06,Azerbaijan,1,1
+2026-12-06,Bangladesh,1,1
+2026-12-06,Bulgaria,1,1
+2026-12-06,Croatia,1,1
+2026-12-06,Ecuador,1,1
+2026-12-06,Hungary,1,0
+2026-12-06,Lithuania,1,1
+2026-12-06,Luxembourg,1,1
+2026-12-06,Qatar,1,1
+2026-12-06,South Africa,1,1
+2026-12-06,Switzerland,1,1
+2026-12-06,Syria,1,1
+2026-12-06,Timor-Leste,1,1
+2026-12-06,Uruguay,1,1
+2026-12-06,Uzbekistan,1,1
