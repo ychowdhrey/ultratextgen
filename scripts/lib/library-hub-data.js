@@ -39,26 +39,15 @@ function cap(html, re) {
   return m ? decode(m[1]).trim() : '';
 }
 
-const NAMED_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-
-/**
- * Strip tags and decode character references, exactly once.
- *
- * One pass over the string, so the output of one replacement is never read as
- * input to the next. The chain of replaces this used to be decoded `&amp;lt;`
- * twice (a page citing the entity `&lt;` reached its hub card as a bare `<`),
- * and it knew `&#39;` but not `&#x27;`, the form the page generators write for
- * an apostrophe in an attribute, so every meta description with an apostrophe
- * reached the hub as the literal text `&#x27;`.
- */
 function decode(s) {
   return String(s)
     .replace(/<[^>]+>/g, '')
-    .replace(/&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|apos|nbsp));/g, (whole, dec, hex, name) => {
-      if (name) return NAMED_ENTITIES[name];
-      const cp = dec ? parseInt(dec, 10) : parseInt(hex, 16);
-      return cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : whole;
-    })
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
     .replace(/\s+/g, ' ');
 }
 
@@ -204,7 +193,6 @@ module.exports = {
   buildInventory,
   englishClassification,
   hubCardCopy,
-  decode,
   previewFor,
   englishParentSlug,
 };
