@@ -226,6 +226,39 @@ broken inputs each returned 1 through `run-ci-gates.py --only symbol_pages`, a c
 first FAQ check keyed on `id="faq"` and undercounted 263 pages as 79; a blind read of 38 pages found it.
 
 
+## Double-escape state check (`check:double-escape`)
+
+Added 2026-12-07. Text escaped twice shows the reader the reference itself: `Kaomoji &amp;amp; carinhas` renders
+`Kaomoji &amp; carinhas`. Two repair passes had already fixed it by hand on de, fr and nl pages; it was live again on
+two pt pages, and the sweep behind this gate found four sources, not one: a page spec that stored `&amp;` in a field
+its generator escapes again; the hub builder's `decode()`, which knew `&#39;` but not `&#x27;` and read its own
+output, so eight hubs showed `d&#x27;amour` or turned a cited `&lt;` into a bare `<`; a copy step that escaped text
+which already was HTML (FAQ answers and taglines on ja, ko and th symbol pages); and hand edits.
+
+`scripts/lib/double_escape.py` is the one definition. It gates **two shapes that are never a demonstration**: an
+ampersand used as "and" (`&amp;amp;` with whitespace either side) and a double-escaped apostrophe or quotation mark.
+A hit is a demonstration, and is not reported, inside `<code>`, on a copy tile's label, in a run of references
+(`&amp;amp; &amp;lt; &amp;gt;`), or where the same line names HTML, XML or an entity word. For a library page spec the
+shapes are read one level down, in every field the generator escapes.
+
+Measured on `main` before the repair, over 4,993 pages and 1,766 specs: 68 findings in 15 files (10 pages, 5 specs),
+every one a defect, none a demonstration. After the repair: 0. So it is a **state** check on changed files.
+
+**What it does not gate, and why.** `&amp;lt;`, `&amp;gt;`, `&amp;nbsp;` and symbol references such as
+`&amp;copy;`. The same sweep counted 1,519 double-escaped references in visible text outside `<code>` on 526
+pages; 121 were defects, and the other 1,398 sit on reference pages or beside the word HTML and read as
+deliberate ("In HTML, use the entity `&amp;copy;`"), in running prose, in every locale. On the two less-than pages that were repaired, a defect and a
+demonstration sat in one sentence. No rule over those references separates the two, so they stay a review item:
+the page's own FAQ schema is the reference for which is which.
+
+Proof it gates, through `run-ci-gates.py --only double_escape`, each on a page or spec outside the repair's changed
+set: the pt card heading replayed on a sibling page returned 1; a spec storing `&amp;` in a related title returned
+1; quotation marks escaped twice in ko body text plus an apostrophe in a French meta description returned 1; a
+whitespace edit to the English HTML entities page (over a hundred demonstrations) plus a new demonstration added
+to another page returned 0. Detector lesson: the first "names an entity" test matched `entit` anywhere, which
+is inside `identité` and `identity`, and the French meta description probe passed for that reason. The match is
+now anchored to the start of a word, with a test.
+
 ## JSON-LD parse check (`check:jsonld-parse`)
 
 Added 2026-11-07. Every script that reads JSON-LD here (`faq-schema-audit.js`, `llms-index.js`, the generators) wraps

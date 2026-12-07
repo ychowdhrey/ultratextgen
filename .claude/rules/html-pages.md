@@ -148,6 +148,27 @@ or the `updates/` pill, where the next update moves it without a retitle. A reti
 rewrites the card art and every locale sibling. **A retitle never changes the URL.**
 Owner decision and evidence: `docs/decisions/content-lanes.md`.
 
+## Text is escaped exactly once
+
+A page carries one level of escaping: `&amp;` for an ampersand, `&#39;` for an
+apostrophe. Text escaped twice shows the reader the reference itself
+(`Kaomoji &amp; faces`, `d&#x27;amour`). Three places decide it:
+
+- **A library page spec stores the plain character** in every field except
+  `paragraphs`, because the generator escapes the rest. A stored `&amp;` reaches
+  the page as `&amp;amp;`.
+- **A JSON-LD plain-text field** (`headline`, `name`, `description`) **holds the
+  character, not a reference**: the block is not HTML-decoded. FAQ answer `text` is
+  HTML, so a reference is correct there.
+- **A page that is showing a reference says so**: it names HTML beside it or sets
+  it in `<code>`.
+
+`npm run check:double-escape` gates every page and spec a PR touches on the two
+shapes that are never a demonstration: an ampersand used as "and", and an
+apostrophe or quotation mark. `&amp;lt;`, `&amp;gt;` and symbol references are a
+review item, not a gate; the reason and the counts are in
+`docs/architecture/validation-system.md`.
+
 ## Accessibility and copy rules also apply here
 
 See `.claude/rules/accessibility.md` and `.claude/rules/editorial-copy.md` — both
