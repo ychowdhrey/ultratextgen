@@ -44,8 +44,9 @@
                    reached with the keyboard, or any focused text field, is
                    under it, and while any part of the generator's own
                    controls (its text box, "Apply style to" and the style
-                   tabs) is in the band it occupies, unless keyboard focus
-                   is inside the sheet. Steps the visitor opened count at
+                   tabs) is in the band it occupies, unless focus is
+                   inside the sheet (from the keyboard, or a tap or click on
+                   one of its controls). Steps the visitor opened count at
                    the sheet's closed height. While it shows, <html> carries
                    its height and its place, so the page keeps focus, its
                    last lines and the copy toasts clear of it (return.css).
@@ -1468,10 +1469,11 @@
   // then below a PINNED_TOP element stuck where it would be. Then it is
   // hidden while any ad rect touches it, the page is busy, it cannot fit,
   // keyboard focus is under it, or one of the generator's own controls is
-  // in its band, unless keyboard focus is inside the sheet (a scroll by
-  // wheel never drops it). Steps the visitor opened count at the closed
-  // height. Measured where it would be: unhidden, read, hidden again before
-  // the next paint. Any answer from core other than a plain false hides it.
+  // in its band, unless focus is inside the sheet, from the keyboard or a
+  // tap or click on one of its controls (a scroll by wheel never drops
+  // it). Steps the visitor opened count at the closed height. Measured
+  // where it would be: unhidden, read, hidden again before the next paint.
+  // Any answer from core other than a plain false hides it.
   // Coming into view, or its anchored edge moving (an anchor ad arriving,
   // the header scrolling or sliding in, a style-tab bar sticking), holds
   // its buttons.

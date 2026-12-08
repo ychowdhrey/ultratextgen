@@ -1483,12 +1483,12 @@ async function part2() {
     eq("full: a second offerShown in the session writes nothing", env.core.offerShown("inline"), false);
     eq("full: still one offer row", env.rows("return_offer").length, 1);
     eq("full: no push file", env.loads.indexOf(PUSH_URL), -1);
-    // Copy link: the one part of a bookmark the site can confirm.
+    // Copy page link: the one part of a bookmark the site can confirm.
     const copied = [];
     env.UTG.writeClipboard = function (text) { copied.push(text); return Promise.resolve(); };
     const ok = await env.core.copyLink();
-    eq("bookmark: Copy link copies the clean canonical URL", [ok, copied], [true, ["https://ultratextgen.com/category/bold-fonts/"]]);
-    eq("bookmark: Copy link is an engagement", rowsOf(env, "return_engage"), [["bookmark", "accept", "rx1:inline", "en"]]);
+    eq("bookmark: Copy page link copies the clean canonical URL", [ok, copied], [true, ["https://ultratextgen.com/category/bold-fonts/"]]);
+    eq("bookmark: Copy page link is an engagement", rowsOf(env, "return_engage"), [["bookmark", "accept", "rx1:inline", "en"]]);
     eq("bookmark: confirmed is not the UI's to claim", env.core.activate("bookmark", "confirmed"), false);
     eq("bookmark: self_report is not install's", env.core.activate("install", "self_report"), false);
     eq("bookmark: the bookmark key is recognised on Windows", env.core.isBookmarkShortcut({ ctrlKey: true, key: "d" }), true);

@@ -63,11 +63,15 @@
  *      never leaves focus under the sheet; Escape on a page control closes
  *      it as Escape inside it does, Escape in the text box does not;
  *      closing by pointer moves no focus and no scroll, closing by keyboard
- *      hands focus back; the listeners it adds go when it closes
+ *      hands focus back; the window and document listeners it adds while
+ *      up go when it closes; with the visitor on the keyboard its clock
+ *      waits, and starts at the next mouse move
  *  15  phone sheet: the iPhone steps fold behind "Show me how" (at most
  *      190px closed, in English, Korean and four other pilot languages),
- *      open by click, Enter and Space, and are then fully on screen; the
- *      sheet stays hidden where it cannot fit whole
+ *      open by click, Enter and Space, and are then fully on screen with
+ *      "Add to Home Screen" on one line; an inline card shows its steps
+ *      unfolded; the sheet stays hidden where it cannot fit whole, and
+ *      neither hides nor shows as the header's bar slides in and out
  *  16  layout: the dark sheet's edge stands apart from the result cards;
  *      the inline card lines up with the results, sits after a symbol
  *      page's collection link and stays narrow on a long page; the copy
@@ -199,9 +203,9 @@ const BAD_VAPID = 'BKEY';
 // What the sheet's buttons ignore after it appears or moves (SETTLE_MS in
 // return-ui.js): a press lands this long after, plus a margin.
 const PRESS_GUARD_MS = 500;
-// The pilot generator pages whose box is autofocused, with a scroll that
-// takes the box out of the phone sheet's band before the copy.
-const AUTOFOCUS_PAGES = [['/category/cursive-fonts/', 300], ['/id/huruf-kecil-diatas/', 200]];
+// Pilot generator pages whose box is autofocused (the last two ship with
+// text in it).
+const AUTOFOCUS_PAGES = ['/category/cursive-fonts/', '/ru/generator-nikov/', '/id/huruf-kecil-diatas/'];
 // A symbol page in the pilot (no follow topic) and the English and Korean
 // symbol pages whose inline card follows the collection link.
 const PILOT_SYMBOL = '/symbol/dirham-sign/';
@@ -1159,8 +1163,8 @@ async function scenarioPostSuccess() {
   const t = await page.evaluate(() => window.__rt);
   const delay = pre.trigger.delayMs;
   const dwell = pre.trigger.minDwellMs;
-  const round = (v) => (typeof v === 'number' ? Math.round(v) : v);
-  const times = { copyAt: round(t.copyAt), insertedAt: round(t.insertedAt), visibleAt: round(t.visibleAt), delayMs: delay, minDwellMs: dwell };
+  const whole = (v) => (typeof v === 'number' ? Math.round(v) : v);
+  const times = { copyAt: whole(t.copyAt), insertedAt: whole(t.insertedAt), visibleAt: whole(t.visibleAt), delayMs: delay, minDwellMs: dwell };
   check(`S2 the sheet is added no sooner than delayMs (${delay}) after the copy`, t.copyAt !== null && t.insertedAt >= t.copyAt + delay - 25, times);
   check(`S2 ... and no sooner than minDwellMs (${dwell}) into the page view`, t.insertedAt >= dwell - 25, times);
   check('S2 ... and on screen within 5s of being due', t.visibleAt !== null && t.visibleAt <= Math.max(t.copyAt + delay, dwell) + 5000, times);
@@ -1905,6 +1909,1411 @@ async function scenarioCards() {
   await Promise.all([worker(), worker(), worker()]);
 }
 
+// ── 10. consent messages ──────────────────────────────────────────────
+
+// Funding Choices' consent message is added to body inside a root of its
+// own (.fc-consent-root, or .fc-ab-root). Each case puts one there, as a
+// visitor would meet it, before the qualifying copy.
+const CONSENT = {
+  dialog: (cls) => `<div class="${cls}" id="return-test-consent" role="dialog" aria-modal="true" ` +
+    'style="position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.5)"></div>',
+  invisible: '<div class="fc-consent-root" id="return-test-consent" role="dialog" aria-modal="true" ' +
+    'style="position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.5);visibility:hidden"></div>',
+  widget: '<div class="fc-consent-root" id="return-test-consent"><div style="position:fixed;left:12px;bottom:12px;' +
+    'width:180px;height:40px;z-index:2147483647;background:#fff">Privacy and cookie settings</div></div>',
+  overlay: '<div class="fc-consent-root" id="return-test-consent"><div style="position:fixed;inset:0;z-index:2147483646;' +
+    'background:rgba(0,0,0,.4)"></div><div style="position:fixed;left:440px;top:200px;z-index:2147483647">' +
+    '<div role="dialog" style="width:400px;height:300px;background:#fff">Consent</div></div></div>',
+  ariaRoot: '<div class="fc-consent-root" id="return-test-consent" role="dialog" aria-modal="true">' +
+    '<div style="position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.4)"></div></div>',
+  banner: '<div class="fc-consent-root" id="return-test-consent"><div style="position:fixed;left:0;right:0;bottom:0;' +
+    'height:100px;z-index:2147483647;background:#fff">Consent</div></div>'
+};
+
+async function consentCase(label, url, scroll, html, suppresses) {
+  const { ctx, page, rec } = await openPage({ url, device: 'desktop', hook: hook('post_success', FAST) });
+  try {
+    await waitCore(page);
+    if (scroll) await scrollTo(page, scroll);
+    await page.evaluate((h) => document.body.insertAdjacentHTML('beforeend', h), html);
+    await frames(page, 2);
+    const during = await page.evaluate(() => window.UltraTextGen.returnCore.isSuppressed());
+    await emitCopy(page);
+    if (suppresses) {
+      await page.waitForTimeout(1200);
+      const c = await cardState(page);
+      let rows = await rowsOf(page);
+      check(`S10 ${label}: suppressed while it is there; a copy shows no sheet and writes no return_offer`,
+        during === true && (!c || c.hidden) && pick(rows, 'return_offer').length === 0, { suppressed: during, card: c, rows: rows.map(brief) });
+      await page.evaluate(() => document.getElementById('return-test-consent').remove());
+      await frames(page, 2);
+      const after = await page.evaluate(() => window.UltraTextGen.returnCore.isSuppressed());
+      await emitCopy(page);
+      const shown = await attempt(() => waitCard(page, true, 6000));
+      await page.waitForTimeout(200);
+      rows = await rowsOf(page);
+      const off = pick(rows, 'return_offer');
+      check(`S10 ${label}: once it is gone, the next copy shows the sheet with exactly one return_offer (bookmark, post_success)`,
+        after === false && shown && off.length === 1 && rowIs(off[0], 'bookmark', 'post_success', 'rx1:post_success', 'en'),
+        { suppressed: after, shown, rows: rows.map(brief) });
+    } else {
+      const shown = await attempt(() => waitCard(page, true, 6000));
+      await page.waitForTimeout(200);
+      const rows = await rowsOf(page);
+      const off = pick(rows, 'return_offer');
+      check(`S10 ${label}: not suppressed; a copy shows the sheet with exactly one return_offer (bookmark, post_success)`,
+        during === false && shown && off.length === 1 && rowIs(off[0], 'bookmark', 'post_success', 'rx1:post_success', 'en'),
+        { suppressed: during, shown, rows: rows.map(brief) });
+    }
+    check(`S10 ${label}: no page error`, rec.errors.length === 0, rec.errors);
+  } finally {
+    await ctx.close();
+  }
+}
+
+async function scenarioConsent() {
+  section('10. Consent messages (desktop Chrome, 1280x900, post-success arm)');
+  // On the generator page, scrolled to its results so its own controls are
+  // out of the sheet's band.
+  await consentCase(`${PILOT_GEN} a visible consent dialog (.fc-consent-root, full screen, aria-modal)`, PILOT_GEN, 900, CONSENT.dialog('fc-consent-root'), true);
+  await consentCase(`${PILOT_GEN} the same as .fc-ab-root`, PILOT_GEN, 900, CONSENT.dialog('fc-ab-root'), true);
+  await consentCase(`${PILOT_GEN} a consent root left full size but visibility:hidden`, PILOT_GEN, 900, CONSENT.invisible, false);
+  await consentCase(`${PILOT_LIB} a consent root holding only a 180x40 settings widget`, PILOT_LIB, 0, CONSENT.widget, false);
+  await consentCase(`${PILOT_LIB} a consent root with no box of its own around a full-screen overlay and a dialog without aria-modal`, PILOT_LIB, 0, CONSENT.overlay, true);
+  await consentCase(`${PILOT_LIB} a consent root marked aria-modal with no box of its own, around a full-screen overlay`, PILOT_LIB, 0, CONSENT.ariaRoot, true);
+  await consentCase(`${PILOT_LIB} a consent root holding a full-width 100px bottom banner`, PILOT_LIB, 0, CONSENT.banner, true);
+}
+
+// ── 11. quiet date ────────────────────────────────────────────────────
+
+const INSTALL_FIRST = Object.assign({}, FAST, { mechanisms: { order: ['install', 'bookmark'], enabled: { install: true, bookmark: true } } });
+
+// What a page offers: a card, the core's choice, return_offer rows.
+function offerLook(page) {
+  return page.evaluate(() => {
+    const el = document.getElementById('utg-return');
+    return {
+      card: el ? el.getAttribute('data-mechanism') : null,
+      selected: window.UltraTextGen.returnCore.select(),
+      offers: (window.dataLayer || []).filter((x) => x && x.event === 'return_offer').map((x) => x.return_mechanism)
+    };
+  });
+}
+
+// An inline card scrolled into view, then its return_offer row awaited.
+async function seeInline(page) {
+  await waitCard(page, false, 20000);
+  await page.evaluate(() => document.getElementById('utg-return').scrollIntoView({ block: 'center' }));
+  await attempt(() => waitRows(page, 'return_offer', 1));
+  await page.waitForTimeout(300);
+}
+
+async function scenarioQuiet() {
+  section('11. One "Not now" quiets every offer until its date; one return_offer per mechanism per session');
+  let saved = null;
+  {
+    const { ctx, page, rec } = await openPage({ url: PILOT_LIB, device: 'desktop', hook: hook('post_success', INSTALL_FIRST) });
+    await waitCore(page);
+    await emitCopy(page);
+    await pressable(page);
+    const c = await cardState(page);
+    await page.locator('#utg-return .utg-return-btn--quiet').click();
+    await attempt(() => waitGone(page));
+    let st = await stored(page);
+    check(`S11 page 1: the bookmark sheet, "Not now": the dismissal and the quiet date ${DISMISS_UNTIL} stored`,
+      !!c && c.mech === 'bookmark' && !!st.state && st.state.quiet === DISMISS_UNTIL && !!st.state.dismiss.bookmark && !st.state.dismiss.install,
+      { card: c && c.mech, state: st.state });
+    // Page 2 in the same tab, inline arm, with the install prompt on offer:
+    // install was never refused, so only the quiet date can keep it away.
+    await ctx.addInitScript((h) => { window.__UTG_RETURN_TEST__ = h; }, hook('inline', INSTALL_FIRST));
+    rec.reqs.length = 0;
+    await page.goto(BASE + '/library/instagram-symbols/', { waitUntil: 'load' });
+    await waitCore(page);
+    await offerInstall(page, 'dismissed');
+    await emitCopy(page);
+    await page.waitForTimeout(2500);
+    const p2 = await offerLook(page);
+    check('S11 page 2, same tab (inline arm, install prompt offered): no card of any mechanism, no return_offer, no UI file loaded',
+      p2.card === null && p2.selected === null && p2.offers.length === 0 && onlyScripts(rec), { ...p2, files: returnFiles(rec) });
+    check('S11 ... no page error', rec.errors.length === 0, rec.errors);
+    st = await stored(page);
+    saved = st.state;
+    await ctx.close();
+  }
+  // Later visits: a fresh browser session carrying the stored record, the
+  // date set through the hook. Quiet up to and including the day before
+  // the stored date; on that date an offer shows again.
+  for (const [day, back] of [['2026-12-09', false], ['2026-12-21', false], [DISMISS_UNTIL, true]]) {
+    const { ctx, page, rec } = await openPage({
+      url: '/library/instagram-symbols/', device: 'desktop', state: saved, hook: Object.assign(hook('inline', INSTALL_FIRST), { now: day })
+    });
+    await waitCore(page);
+    await offerInstall(page, 'dismissed');
+    if (back) await seeInline(page);
+    else await page.waitForTimeout(2500);
+    const look = await offerLook(page);
+    if (back) {
+      check(`S11 ${day} (the stored date): an offer shows again, the install card, with its return_offer`,
+        look.card === 'install' && look.offers.join() === 'install', look);
+    } else {
+      check(`S11 ${day}, a new session: still no card and no return_offer`, look.card === null && look.selected === null && look.offers.length === 0, look);
+    }
+    check(`S11 ${day}: no page error`, rec.errors.length === 0, rec.errors);
+    await ctx.close();
+  }
+  {
+    // One session, three pages, inline arm. Bookmark is offered on the
+    // first; leaving it unanswered gives it a short cooldown, so the second
+    // offers install (the prompt is on offer there): a row for each. Leaving
+    // the second gives install the same cooldown; it is cleared by hand as
+    // the third page starts, so install shows again there and writes no
+    // second row.
+    const { ctx, page, rec } = await openPage({ url: PILOT_LIB, device: 'desktop', hook: hook('inline', INSTALL_FIRST) });
+    await waitCore(page);
+    await seeInline(page);
+    const first = await offerLook(page);
+    await page.goto(BASE + '/library/instagram-symbols/', { waitUntil: 'load' });
+    await waitCore(page);
+    await offerInstall(page, 'dismissed');
+    await seeInline(page);
+    const second = await offerLook(page);
+    let st = await stored(page);
+    check('S11 two mechanisms in one session: bookmark on one page, install on the next, one return_offer each',
+      first.card === 'bookmark' && first.offers.join() === 'bookmark' && second.card === 'install' && second.offers.join() === 'install' &&
+      !!st.session && (st.session.offered || []).join() === 'bookmark,install', { first, second, session: st.session });
+    await ctx.addInitScript(() => {
+      if (location.pathname !== '/library/music-symbols/') return;
+      try {
+        const s = JSON.parse(window.localStorage.getItem('utg_return'));
+        if (s && s.dismiss) delete s.dismiss.install;
+        window.localStorage.setItem('utg_return', JSON.stringify(s));
+      } catch (e) { /* left as it is */ }
+    });
+    await page.goto(BASE + '/library/music-symbols/', { waitUntil: 'load' });
+    await waitCore(page);
+    await offerInstall(page, 'dismissed');
+    await waitCard(page, false, 20000);
+    await page.evaluate(() => document.getElementById('utg-return').scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(1500);
+    const third = await offerLook(page);
+    st = await stored(page);
+    check('S11 the same mechanism again in that session: the install card shows and writes no second return_offer',
+      third.card === 'install' && third.offers.length === 0 && (st.session.offered || []).join() === 'bookmark,install', { third, session: st.session });
+    check('S11 ... no page error', rec.errors.length === 0, rec.errors);
+    await ctx.close();
+  }
+}
+
+// ── 12. bookmark ──────────────────────────────────────────────────────
+
+async function scenarioBookmark() {
+  section('12. Bookmark: only on a clean address; its main button names the page link in every pilot language');
+  for (const [query, offered] of [['?utm_source=x', false], ['', true]]) {
+    const { ctx, page, rec } = await openPage({ url: PILOT_LIB + query, device: 'desktop', hook: hook('post_success', FAST) });
+    await waitCore(page);
+    await emitCopy(page);
+    const shown = await attempt(() => waitCard(page, true, offered ? 6000 : 2500));
+    const look = await offerLook(page);
+    if (offered) {
+      check(`S12 desktop Chrome, ${PILOT_LIB} with no query: the bookmark sheet and its return_offer`,
+        shown && look.card === 'bookmark' && look.selected === 'bookmark' && look.offers.join() === 'bookmark', look);
+    } else {
+      check(`S12 desktop Chrome, ${PILOT_LIB}${query}: no bookmark card (no card at all) and no return_offer`,
+        !shown && look.card === null && look.selected === null && look.offers.length === 0, look);
+    }
+    check(`S12 ${PILOT_LIB}${query || ' (no query)'}: no page error`, rec.errors.length === 0, rec.errors);
+    await ctx.close();
+  }
+  for (const [lang, url, label] of COPY_PAGE_LINK) {
+    const { ctx, page, rec } = await sheetOn('desktop', { url });
+    const c = await cardState(page);
+    check(`S12 ${lang} (${url}): the bookmark sheet's main button reads "${label}"`,
+      !!c && c.mech === 'bookmark' && c.buttons[0] === label && rec.errors.length === 0, { card: c, errors: rec.errors });
+    await ctx.close();
+  }
+}
+
+// ── 13. follow ────────────────────────────────────────────────────────
+
+const FOLLOW_TOPIC = 'c:library/discord-symbols';
+// Follow and the toolbar on, through the hook: in the inline arm the follow
+// card says the page joins the visitor's list.
+const FOLLOW_INLINE = Object.assign({}, FAST, { toolbar: { enabled: true }, mechanisms: { order: ['follow'], enabled: { follow: true } } });
+
+// The follow card's Follow or Unfollow button and the saved store, read
+// after every press.
+function followState(page) {
+  return page.evaluate(() => {
+    const el = document.getElementById('utg-return');
+    const b = el ? Array.from(el.querySelectorAll('button')).find((x) => /^(Follow|Unfollow)$/.test(x.textContent.trim())) : null;
+    const status = el ? el.querySelector('.utg-return-status') : null;
+    let items = [];
+    try { items = JSON.parse(window.localStorage.getItem('utg_saved_items') || '[]'); } catch (e) { items = []; }
+    return {
+      button: b ? b.textContent.trim() : null,
+      status: status && !status.hidden ? status.textContent.trim() : null,
+      follows: items.filter((r) => r && r.type === 'follow').map((r) => r.value),
+      others: items.filter((r) => r && r.type !== 'follow')
+    };
+  });
+}
+
+async function waitFollowButton(page, text) {
+  return attempt(() => page.waitForFunction((t) => {
+    const el = document.getElementById('utg-return');
+    return !!el && Array.from(el.querySelectorAll('button')).some((x) => x.textContent.trim() === t);
+  }, text, { timeout: 5000, polling: 50 }));
+}
+
+// Which button each click landed on, as the page saw it.
+async function recordClicks(page) {
+  await page.evaluate(() => {
+    window.__clicks = [];
+    document.addEventListener('click', (e) => {
+      const b = e.target && e.target.closest ? e.target.closest('#utg-return button') : null;
+      window.__clicks.push(b ? b.textContent.trim() : '(outside)');
+    }, true);
+  });
+}
+
+const followRows = (rows) => ({
+  activate: pick(rows, 'return_activate').filter((r) => r.mechanism === 'follow').length,
+  unsubscribe: pick(rows, 'return_unsubscribe').filter((r) => r.mechanism === 'follow').length
+});
+
+async function followCard(device, extra) {
+  const opened = await openPage(Object.assign({ url: PILOT_LIB, device, saved: SAVED_ITEMS, hook: hook('inline', FOLLOW_INLINE) }, extra || {}));
+  await waitCore(opened.page);
+  await seeInline(opened.page);
+  await recordClicks(opened.page);
+  return opened;
+}
+
+const buttonNamed = (page, name) => page.locator('#utg-return button').filter({ hasText: new RegExp('^' + name + '$') });
+
+async function scenarioFollow() {
+  section('13. Follow (a library collection page; follow and the toolbar on through the hook)');
+  {
+    // Four presses, the state read back after each (an even number, so the
+    // last state is the first one again).
+    const { ctx, page, rec } = await followCard('desktop');
+    const steps = [['Follow', 'Unfollow', true], ['Unfollow', 'Follow', false], ['Follow', 'Unfollow', true], ['Unfollow', 'Follow', false]];
+    let n = 0;
+    for (const [press, next, following] of steps) {
+      n += 1;
+      await page.waitForTimeout(PRESS_GUARD_MS + 100); // past the hold on a button that has just swapped in
+      await buttonNamed(page, press).click();
+      await waitFollowButton(page, next);
+      const f = await followState(page);
+      check(`S13 press ${n} ("${press}"): the button then reads "${next}" and the saved store ${following ? 'holds' : 'no longer holds'} the follow`,
+        f.button === next && (f.follows.indexOf(FOLLOW_TOPIC) !== -1) === following && (f.status === 'Following') === following, f);
+    }
+    const f = await followState(page);
+    const rows = await rowsOf(page);
+    check('S13 after the four presses: not following, and the saved style and symbol are untouched',
+      f.follows.length === 0 && JSON.stringify(f.others) === JSON.stringify(SAVED_ITEMS), f);
+    const fr = followRows(rows);
+    check('S13 ... two return_activate (follow, confirmed) and two return_unsubscribe (follow, user)',
+      fr.activate === 2 && fr.unsubscribe === 2 && pick(rows, 'return_activate').every((r) => r.detail === 'confirmed') &&
+      pick(rows, 'return_unsubscribe').every((r) => r.detail === 'user'), rows.map(brief));
+    await checkRowsAndErrors('S13 follow presses', page, rec);
+    await ctx.close();
+  }
+  {
+    // A double click: the second click lands on Unfollow, which has just
+    // taken Follow's place, and is held.
+    const { ctx, page, rec } = await followCard('desktop');
+    await buttonNamed(page, 'Follow').dblclick();
+    await page.waitForTimeout(700);
+    const f = await followState(page);
+    const clicks = await page.evaluate(() => window.__clicks.slice());
+    const fr = followRows(await rowsOf(page));
+    check('S13 a double click on Follow (the second click landing on Unfollow): following, one return_activate, no return_unsubscribe',
+      clicks.join() === 'Follow,Unfollow' && f.button === 'Unfollow' && f.follows.indexOf(FOLLOW_TOPIC) !== -1 && fr.activate === 1 && fr.unsubscribe === 0,
+      { clicks, f, rows: fr });
+    // The same the other way.
+    await page.evaluate(() => { window.__clicks.length = 0; });
+    await buttonNamed(page, 'Unfollow').dblclick();
+    await page.waitForTimeout(700);
+    const g = await followState(page);
+    const clicks2 = await page.evaluate(() => window.__clicks.slice());
+    const gr = followRows(await rowsOf(page));
+    check('S13 a double click on Unfollow (the second click landing on Follow): not following, one return_unsubscribe',
+      clicks2.join() === 'Unfollow,Follow' && g.button === 'Follow' && g.follows.length === 0 && gr.unsubscribe === 1 && gr.activate === 1,
+      { clicks: clicks2, g, rows: gr });
+    check('S13 double clicks: no page error', rec.errors.length === 0, rec.errors);
+    await ctx.close();
+  }
+  {
+    // Enter held on Unfollow: the first press unfollows and Follow takes
+    // its place with focus on it; the key's repeats, sent from 550 ms (past
+    // the 400 ms hold on the swapped button), must not follow again.
+    const { ctx, page, rec } = await followCard('desktop');
+    await buttonNamed(page, 'Follow').click();
+    await waitFollowButton(page, 'Unfollow');
+    await page.waitForTimeout(PRESS_GUARD_MS + 100);
+    await buttonNamed(page, 'Unfollow').focus();
+    await page.keyboard.down('Enter');
+    await waitFollowButton(page, 'Follow');
+    const focused = await page.evaluate(() => (document.activeElement ? document.activeElement.textContent.trim() : null));
+    await page.waitForTimeout(550);
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.down('Enter'); // a repeat: the key is still down
+      await page.waitForTimeout(40);
+    }
+    await page.keyboard.up('Enter');
+    await page.waitForTimeout(400);
+    const f = await followState(page);
+    const fr = followRows(await rowsOf(page));
+    check('S13 Enter held on Unfollow, repeats from 550 ms while focus is on Follow: counted once (not following, one return_unsubscribe, one return_activate in all)',
+      focused === 'Follow' && f.button === 'Follow' && f.follows.length === 0 && fr.unsubscribe === 1 && fr.activate === 1, { focused, f, rows: fr });
+    check('S13 held Enter: no page error', rec.errors.length === 0, rec.errors);
+    await ctx.close();
+  }
+  {
+    // The phone sheet: a reader with notifications on, so the follow card
+    // can say it notifies. Two taps 80 ms apart on Follow.
+    const config = Object.assign({}, FAST, { mechanisms: { order: ['follow'], enabled: { follow: true } }, push: { enabled: true, vapidPublicKey: DUMMY_VAPID } });
+    const { ctx, page, rec } = await sheetOn('pixel', { state: SEEDED_PUSH_ON, session: SESSION_CHECKED, saved: SAVED_ITEMS, hook: hook('post_success', config) });
+    await pressable(page);
+    await recordClicks(page);
+    const at = await page.evaluate(() => {
+      const b = Array.from(document.querySelectorAll('#utg-return button')).find((x) => x.textContent.trim() === 'Follow');
+      const r = b.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    await page.touchscreen.tap(at.x, at.y);
+    await page.waitForTimeout(80);
+    const second = await page.evaluate(() => {
+      const b = Array.from(document.querySelectorAll('#utg-return button')).find((x) => x.textContent.trim() === 'Unfollow');
+      if (!b) return null;
+      const r = b.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    if (second) await page.touchscreen.tap(second.x, second.y);
+    await page.waitForTimeout(700);
+    const f = await followState(page);
+    const clicks = await page.evaluate(() => window.__clicks.slice());
+    const fr = followRows(await rowsOf(page));
+    check('S13 Pixel 7 follow sheet: two taps 80 ms apart (the second on Unfollow): following, one return_activate',
+      clicks.join() === 'Follow,Unfollow' && f.follows.indexOf(FOLLOW_TOPIC) !== -1 && fr.activate === 1 && fr.unsubscribe === 0,
+      { clicks, f, rows: fr });
+    check('S13 Pixel 7: no request to the push endpoint, no page error', pushEndpointHits === 0 && rec.errors.length === 0,
+      { pushHits: pushEndpointHits, errors: rec.errors });
+    await ctx.close();
+  }
+  {
+    // A symbol page has no follow topic: with follow the only mechanism in
+    // line, nothing is offered.
+    const { ctx, page, rec } = await openPage({ url: PILOT_SYMBOL, device: 'desktop', hook: hook('inline', FOLLOW_INLINE) });
+    await waitCore(page);
+    await page.waitForTimeout(2500);
+    const look = await offerLook(page);
+    check(`S13 ${PILOT_SYMBOL} (a symbol page): no follow offered, no card, no return_offer`,
+      look.card === null && look.selected === null && look.offers.length === 0 && rec.errors.length === 0, { look, errors: rec.errors });
+    await ctx.close();
+  }
+  {
+    // The post-success arm with notifications off: the card could say
+    // neither that the page joins a list (that list is the toolbar's, in
+    // the inline arm) nor that it notifies, so follow is not offered and
+    // the next mechanism is.
+    const config = Object.assign({}, FAST, { toolbar: { enabled: true }, mechanisms: { order: ['follow', 'bookmark'], enabled: { follow: true, bookmark: true } } });
+    const { ctx, page, rec } = await sheetOn('desktop', { hook: hook('post_success', config) });
+    const look = await offerLook(page);
+    check('S13 post-success arm, push off: follow is not offered; the bookmark sheet shows instead',
+      look.card === 'bookmark' && look.selected === 'bookmark' && look.offers.join() === 'bookmark' && rec.errors.length === 0, { look, errors: rec.errors });
+    await ctx.close();
+  }
+  {
+    // A follow card the page cannot show (its heading has no text to name
+    // the collection by): the UI refuses it, and the next mechanism in line
+    // gets the one more try, with an offer row for the card shown only.
+    const config = Object.assign({}, FAST, { toolbar: { enabled: true }, mechanisms: { order: ['follow', 'bookmark'], enabled: { follow: true, bookmark: true } } });
+    const { ctx, page, rec } = await openPage({ url: PILOT_LIB, device: 'desktop', emptyH1: true, hook: hook('inline', config) });
+    await waitCore(page);
+    const seen = await attempt(() => seeInline(page));
+    const look = await offerLook(page);
+    const cards = await page.evaluate(() => document.querySelectorAll('.utg-return').length);
+    const rows = await rowsOf(page);
+    check('S13 the follow card refused (empty heading): exactly one card, bookmark, the only return_offer (bookmark, inline), and the core now selects bookmark',
+      seen && cards === 1 && look.card === 'bookmark' && look.selected === 'bookmark' && pick(rows, 'return_offer').length === 1 &&
+      rowIs(pick(rows, 'return_offer')[0], 'bookmark', 'inline', 'rx1:inline', 'en'), { seen, cards, look, rows: rows.map(brief) });
+    check('S13 refused follow card: no page error', rec.errors.length === 0, rec.errors);
+    await ctx.close();
+  }
+  {
+    // The welcome-back links: a page the visitor follows is listed under
+    // Following and not again under Recent.
+    const state = {
+      v: 1, id: 'abcdefghij90', arm: { exp: 'rx1', name: 'inline' }, exposed: { rx1: '2026-12-01' }, days: ['2026-12-01', '2026-12-05'],
+      dismiss: {}, never: {}, act: {}, actHow: {}, push: null, quiet: '',
+      recent: [{ p: '/library/heart-symbols/', n: 'Heart Symbols', t: '2026-12-05' }, { p: '/category/bold-fonts/', n: 'Bold Fonts', t: '2026-12-04' }]
+    };
+    const saved = [{ type: 'follow', value: 'c:library/heart-symbols', label: 'Heart Symbols', href: '/library/heart-symbols/', t: 1796688000000 }];
+    const { ctx, page, rec } = await openPage({
+      url: PILOT_LIB, device: 'desktop', state, saved, hook: hook('inline', Object.assign({}, FAST, { toolbar: { enabled: true } }))
+    });
+    await waitCore(page);
+    await waitCard(page, false, 20000);
+    const links = await page.evaluate(() => {
+      const list = (id) => Array.from(document.querySelectorAll(`#utg-return ul[aria-labelledby="${id}"] a`)).map((a) => a.getAttribute('href'));
+      return { cls: document.getElementById('utg-return').className, following: list('utg-return-following'), recent: list('utg-return-recent') };
+    });
+    check('S13 welcome-back links: the followed page once, under Following, and not again under Recent',
+      /utg-return--toolbar/.test(links.cls) && links.following.join() === '/library/heart-symbols/' && links.recent.join() === '/category/bold-fonts/', links);
+    check('S13 welcome-back links: no page error', rec.errors.length === 0, rec.errors);
+    await ctx.close();
+  }
+}
+
+// ── 14. presses and focus ─────────────────────────────────────────────
+
+// From the page's own clock: when the sheet was first on screen, when it
+// last moved, and every click that reached one of its buttons.
+async function watchSheet(page) {
+  await page.evaluate(() => {
+    const w = (window.__sheet = { shownAt: null, movedAt: null, top: null, presses: [] });
+    const tick = () => {
+      const el = document.getElementById('utg-return');
+      if (el && !el.hidden) {
+        const t = el.getBoundingClientRect().top;
+        const now = performance.now();
+        if (w.shownAt === null) w.shownAt = now;
+        else if (w.top !== null && Math.abs(t - w.top) > 1) w.movedAt = now;
+        w.top = t;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    document.addEventListener('click', (e) => {
+      const b = e.target && e.target.closest ? e.target.closest('#utg-return button') : null;
+      if (b) w.presses.push({ at: e.timeStamp, name: b.textContent.trim() || b.getAttribute('aria-label') });
+    }, true);
+  });
+}
+
+async function pressNow(page, how, sel) {
+  if (how === 'enter') {
+    await page.evaluate((s) => document.querySelector(s).focus(), sel);
+    await page.keyboard.press('Enter');
+    return;
+  }
+  const at = await page.evaluate((s) => {
+    const r = document.querySelector(s).getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }, sel);
+  if (how === 'tap') await page.touchscreen.tap(at.x, at.y);
+  else await page.mouse.click(at.x, at.y);
+}
+
+// What a press may have done: rows, the stored answer, the card.
+async function pressEffect(page, mech) {
+  const rows = await rowsOf(page);
+  const st = await stored(page);
+  const c = await cardState(page);
+  return {
+    rows: rows.filter((r) => r.event === 'return_engage' || r.event === 'return_activate').map(brief),
+    dismissed: !!(st.state && st.state.dismiss && st.state.dismiss[mech]),
+    activated: !!(st.state && st.state.act && st.state.act[mech]),
+    card: c ? { hidden: c.hidden, status: c.status } : null
+  };
+}
+
+// One press 100 ms into the sheet's life (or its move), which must do
+// nothing, then the same press at 600 ms, which must work.
+async function guardCase(o) {
+  const { ctx, page, rec } = await openPage({ url: o.url, device: o.device, hook: hook('post_success', FAST) });
+  try {
+    await waitCore(page);
+    if (o.scroll) await scrollTo(page, o.scroll);
+    await watchSheet(page);
+    await emitCopy(page);
+    let since = 'shownAt';
+    await page.waitForFunction(() => window.__sheet.shownAt !== null, null, { timeout: 8000, polling: 'raf' });
+    if (o.move) {
+      await page.waitForTimeout(PRESS_GUARD_MS + 100);
+      await page.evaluate(() => { window.__sheet.movedAt = null; });
+      await addAd(page, 'return-test-anchor', 'left:0;right:0;bottom:0;height:100px;z-index:2147483647', true);
+      await page.waitForFunction(() => window.__sheet.movedAt !== null, null, { timeout: 8000, polling: 'raf' });
+      since = 'movedAt';
+    }
+    await pressNow(page, o.how, o.sel);
+    await page.waitForTimeout(150);
+    const early = await page.evaluate((k) => {
+      const w = window.__sheet;
+      const p = w.presses[0];
+      return { after: p ? Math.round(p.at - w[k]) : null, name: p ? p.name : null };
+    }, since);
+    const none = await pressEffect(page, o.mech);
+    check(`S14 ${o.label}: a ${o.how} on "${o.name}" ${o.move ? 'just after the sheet moved' : 'in its first 100 ms'} does nothing (no row, nothing stored, the card still open)`,
+      early.after !== null && early.after >= 0 && early.after <= 100 && none.rows.length === 0 && !none.dismissed && !none.activated &&
+      !!none.card && !none.card.hidden && none.card.status === null, { early, none });
+    await page.waitForFunction((k) => performance.now() - window.__sheet[k] >= 600, since, { timeout: 4000, polling: 50 });
+    await pressNow(page, o.how, o.sel);
+    const worked = await attempt(() => page.waitForFunction(o.done, null, { timeout: 4000, polling: 50 }));
+    const after = await pressEffect(page, o.mech);
+    check(`S14 ${o.label}: the same ${o.how} at 600 ms works (${o.expect})`, worked && after.rows.join('|') === o.row, { worked, after });
+    check(`S14 ${o.label}: no page error`, rec.errors.length === 0, rec.errors);
+  } finally {
+    await ctx.close();
+  }
+}
+
+// A page control on screen and clear of the sheet, and one the sheet
+// covers: their indexes among the result buttons.
+function pickControls(page) {
+  return page.evaluate(() => {
+    const el = document.getElementById('utg-return');
+    const r = el.getBoundingClientRect();
+    const list = Array.from(document.querySelectorAll('#resultsGrid button:not([disabled])'));
+    const box = (b) => b.getBoundingClientRect();
+    const clear = list.findIndex((b) => { const q = box(b); return q.width > 0 && q.top > 80 && q.bottom < r.top - 24; });
+    const under = list.findIndex((b) => { const q = box(b); return q.width > 0 && q.top < r.bottom && q.bottom > r.top && q.left < r.right && q.right > r.left; });
+    return { clear, under };
+  });
+}
+
+function focusControl(page, i) {
+  return page.evaluate((k) => {
+    const b = Array.from(document.querySelectorAll('#resultsGrid button:not([disabled])'))[k];
+    b.focus({ preventScroll: true });
+    return b.matches(':focus-visible');
+  }, i);
+}
+
+function sheetLook(page) {
+  return page.evaluate(() => {
+    const el = document.getElementById('utg-return');
+    const html = document.documentElement;
+    const a = document.activeElement;
+    return {
+      card: !!el, hidden: el ? el.hidden : null,
+      classes: Array.from(html.classList).filter((c) => /^utg-return-sheet-/.test(c)),
+      h: html.style.getPropertyValue('--utg-return-h').trim(),
+      active: !a || a === document.body ? 'body' : a.id === 'mainInput' ? '#mainInput' : a.closest('#utg-return') ? 'sheet' : a.tagName.toLowerCase()
+    };
+  });
+}
+
+async function focusWalk(device, size) {
+  const { ctx, page, rec } = await openPage({ url: PILOT_GEN, device, hook: hook('post_success', FAST) });
+  try {
+    await waitCore(page);
+    await page.fill('#mainInput', 'Focus walk');
+    const copy = page.locator('#resultsGrid .copy-btn:not([disabled])').first();
+    await copy.waitFor({ state: 'visible', timeout: 10000 });
+    await copy.click();
+    await waitCard(page, false, 10000);
+    await page.waitForTimeout(400);
+    await copy.focus();
+    const stops = [];
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press('Tab');
+      await frames(page, 2);
+      stops.push(await page.evaluate(() => {
+        const el = document.getElementById('utg-return');
+        const a = document.activeElement;
+        const shown = !!el && el.isConnected && !el.hidden;
+        if (!a || a === document.body) return { shown, under: 'none', inSheet: false };
+        if (el && el.contains(a)) return { shown, under: 'none', inSheet: true };
+        if (!shown) return { shown, under: 'none', inSheet: false };
+        const f = a.getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        const w = Math.max(0, Math.min(f.right, r.right) - Math.max(f.left, r.left));
+        const h = Math.max(0, Math.min(f.bottom, r.bottom) - Math.max(f.top, r.top));
+        const area = w * h;
+        return { shown, inSheet: false, under: area <= 0 ? 'none' : area >= f.width * f.height - 1 ? 'fully' : 'partly', what: a.tagName.toLowerCase() + '.' + String(a.className).split(' ')[0] };
+      }));
+    }
+    const under = stops.filter((s) => s.under !== 'none');
+    const shownStops = stops.filter((s) => s.shown && !s.inSheet).length;
+    check(`S14 ${size} ${PILOT_GEN}: Tab from the first result's Copy, 30 stops: no focused control fully or partly under the visible sheet (the sheet visible at ${shownStops} of them)`,
+      under.length === 0 && shownStops > 0, { under, shownStops });
+    check(`S14 ${size} focus walk: no page error`, rec.errors.length === 0, rec.errors);
+  } finally {
+    await ctx.close();
+  }
+}
+
+async function scenarioPresses() {
+  section('14. Presses and focus on the sheet');
+  // The press guard, on the generator page's results (scroll 900).
+  await guardCase({
+    label: `desktop Chrome 1280x900, ${PILOT_GEN} at 900, bookmark sheet`, url: PILOT_GEN, scroll: 900, device: 'desktop', mech: 'bookmark',
+    how: 'click', name: 'Not now', sel: '#utg-return .utg-return-btn--quiet', expect: 'dismissed',
+    done: () => !document.getElementById('utg-return'), row: 'return_engage bookmark dismiss rx1:post_success en'
+  });
+  await guardCase({
+    label: `desktop Chrome 1280x900, ${PILOT_GEN} at 900, bookmark sheet`, url: PILOT_GEN, scroll: 900, device: 'desktop', mech: 'bookmark',
+    how: 'enter', name: 'Copy page link', sel: '#utg-return .utg-return-btn--primary', expect: 'link copied',
+    done: () => { const s = document.querySelector('#utg-return .utg-return-status'); return !!s && !s.hidden; },
+    row: 'return_engage bookmark accept rx1:post_success en'
+  });
+  await guardCase({
+    label: `iPhone 390x844, ${PILOT_GEN} at 900, install_ios sheet`, url: PILOT_GEN, scroll: 900, device: 'iphone', mech: 'install_ios',
+    how: 'tap', name: 'Done', sel: '#utg-return .utg-return-btn--primary', expect: 'thanks',
+    done: () => { const s = document.querySelector('#utg-return .utg-return-status'); return !!s && !s.hidden; },
+    row: 'return_activate install_ios self_report rx1:post_success en'
+  });
+  await guardCase({
+    label: `iPhone 390x844, ${PILOT_LIB}, install_ios sheet moved to the top by an anchor ad`, url: PILOT_LIB, device: 'iphone', mech: 'install_ios', move: true,
+    how: 'tap', name: 'Done', sel: '#utg-return .utg-return-btn--primary', expect: 'thanks',
+    done: () => { const s = document.querySelector('#utg-return .utg-return-status'); return !!s && !s.hidden; },
+    row: 'return_activate install_ios self_report rx1:post_success en'
+  });
+
+  // Focus never under the sheet.
+  await focusWalk('desktop', 'desktop Chrome 1280x900');
+  await focusWalk('iphone', 'iPhone 390x844');
+
+  {
+    // Keyboard focus moved under the sheet hides it and takes its place
+    // off the page (no class, no height on <html>); focus moved clear
+    // brings it back. Escape typed in the text box is the box's; Escape on
+    // a page control closes the sheet as a dismissal.
+    const { ctx, page, rec } = await sheetOn('desktop', { url: PILOT_GEN, scroll: 900 });
+    await pressable(page);
+    const ix = await pickControls(page);
+    await page.keyboard.press('ArrowLeft'); // the last input a key press, so focus moved by script shows as keyboard focus
+    const visUnder = ix.under !== -1 ? await focusControl(page, ix.under) : null;
+    await frames(page, 3);
+    const hid = await sheetLook(page);
+    const visClear = ix.clear !== -1 ? await focusControl(page, ix.clear) : null;
+    await frames(page, 3);
+    const back = await sheetLook(page);
+    check('S14 desktop sheet: keyboard focus on a result button under it hides it, with no sheet class or height left on <html>',
+      ix.under !== -1 && visUnder === true && hid.card && hid.hidden === true && hid.classes.length === 0 && hid.h === '', { ix, visUnder, hid });
+    check('S14 ... focus moved to a control clear of it brings it back', ix.clear !== -1 && visClear === true && back.hidden === false &&
+      back.classes.join() === 'utg-return-sheet-bottom' && back.h !== '', { ix, visClear, back });
+    await page.waitForTimeout(PRESS_GUARD_MS + 100); // shown again: past the hold that starts with it
+    await page.evaluate(() => document.getElementById('mainInput').focus({ preventScroll: true }));
+    await page.keyboard.press('Escape');
+    await frames(page, 3);
+    const typed = await pressEffect(page, 'bookmark');
+    check('S14 Escape typed in #mainInput: the sheet stays, no row, nothing stored', !!typed.card && !typed.dismissed && typed.rows.length === 0, typed);
+    await focusControl(page, ix.clear);
+    await page.waitForTimeout(PRESS_GUARD_MS + 100);
+    const ready = await sheetLook(page);
+    const heard = await listenersFrom(page, '/js/return/return-ui.js');
+    await page.keyboard.press('Escape');
+    const closed = await attempt(() => waitGone(page, 4000));
+    const st = await stored(page);
+    const rows = await rowsOf(page);
+    const eng = pick(rows, 'return_engage');
+    check('S14 Escape with focus on a page button: the sheet closes, one return_engage (bookmark, dismiss), the dismissal stored',
+      ready.hidden === false && closed && eng.length === 1 && rowIs(eng[0], 'bookmark', 'dismiss', 'rx1:post_success', 'en') && !!st.state.dismiss.bookmark &&
+      st.state.dismiss.bookmark.until === DISMISS_UNTIL && st.state.quiet === DISMISS_UNTIL, { ready, closed, rows: rows.map(brief), state: st.state });
+    const left = await listenersFrom(page, '/js/return/return-ui.js');
+    const count = (on, type) => heard.filter((l) => l.on === on && l.type === type).length;
+    check('S14 while the bookmark sheet is up, return-ui.js listens on window (scroll, resize) and document (visibilitychange, focusout, focusin, pointerdown, pointermove, and keydown for Escape, navigation and the shortcut); after it closes, nothing of it is left on either',
+      count('window', 'scroll') >= 1 && count('window', 'resize') >= 1 && count('document', 'visibilitychange') >= 1 && count('document', 'focusout') >= 1 &&
+      count('document', 'focusin') >= 1 && count('document', 'pointerdown') >= 1 && count('document', 'pointermove') >= 1 && count('document', 'keydown') >= 3 &&
+      left.length === 0, { mounted: heard, after: left });
+    check('S14 Escape cases: no page error', rec.errors.length === 0, rec.errors);
+    await ctx.close();
+  }
+  {
+    // Escape inside the sheet: the same dismissal, and focus goes back to
+    // the control that had it before the sheet, which is on screen.
+    const opened = await openPage({ url: PILOT_GEN, device: 'desktop', hook: hook('post_success', FAST) });
+    const { ctx, page, rec } = opened;
+    await waitCore(page);
+    await scrollTo(page, 900);
+    await page.keyboard.press('ArrowLeft');
+    await page.evaluate(() => {
+      const list = Array.from(document.querySelectorAll('#resultsGrid button:not([disabled])'));
+      const b = list.find((x) => { const q = x.getBoundingClientRect(); return q.top > 100 && q.bottom < 500; });
+      b.setAttribute('data-return-test', 'before');
+      b.focus({ preventScroll: true });
+    });
+    await emitCopy(page);
+    await pressable(page);
+    await page.evaluate(() => document.querySelector('#utg-return .utg-return-btn--primary').focus());
+    await page.keyboard.press('Escape');
+    const closed = await attempt(() => waitGone(page, 4000));
+    const st = await stored(page);
+    const rows = await rowsOf(page);
+    const eng = pick(rows, 'return_engage');
+    const active = await page.evaluate(() => (document.activeElement && document.activeElement.getAttribute('data-return-test')) || 'elsewhere');
+    check('S14 Escape inside the sheet: the same dismissal (one return_engage bookmark dismiss, the same stored dates)',
+      closed && eng.length === 1 && rowIs(eng[0], 'bookmark', 'dismiss', 'rx1:post_success', 'en') && !!st.state.dismiss.bookmark &&
+      st.state.dismiss.bookmark.until === DISMISS_UNTIL && st.state.quiet === DISMISS_UNTIL, { closed, rows: rows.map(brief), state: st.state });
+    check('S14 ... and focus goes back to the page control focused before the sheet', active === 'before', { active });
+    check('S14 Escape inside: no page error', rec.errors.length === 0, rec.errors);
+    await ctx.close();
+  }
+  {
+    // Enter on "Not now": focus back to that control too.
+    const { ctx, page, rec } = await openPage({ url: PILOT_GEN, device: 'desktop', hook: hook('post_success', FAST) });
+    await waitCore(page);
+    await scrollTo(page, 900);
+    await page.keyboard.press('ArrowLeft');
+    await page.evaluate(() => {
+      const list = Array.from(document.querySelectorAll('#resultsGrid button:not([disabled])'));
+      const b = list.find((x) => { const q = x.getBoundingClientRect(); return q.top > 100 && q.bottom < 500; });
+      b.setAttribute('data-return-test', 'before');
+      b.focus({ preventScroll: true });
+    });
+    await emitCopy(page);
+    await pressable(page);
+    await page.evaluate(() => document.querySelector('#utg-return .utg-return-btn--quiet').focus());
+    await page.keyboard.press('Enter');
+    const closed = await attempt(() => waitGone(page, 4000));
+    const active = await page.evaluate(() => (document.activeElement && document.activeElement.getAttribute('data-return-test')) || 'elsewhere');
+    check('S14 Enter on "Not now": the sheet closes and focus goes back to the page control focused before it', closed && active === 'before', { closed, active });
+    check('S14 Enter on Not now: no page error', rec.errors.length === 0, rec.errors);
+    await ctx.close();
+  }
+  {
+    // "I saved it" from the keyboard: the thanks line takes focus (a screen
+    // reader reads it there), so the live region is not used for it; it
+    // still holds the sheet's title from when the sheet appeared.
+    const { ctx, page, rec } = await sheetOn('desktop', { url: PILOT_GEN, scroll: 900 });
+    await pressable(page);
+    await page.evaluate(() => document.querySelector('#utg-return .utg-return-btn--secondary').focus());
+    await page.keyboard.press('Enter');
+    const thanked = await attempt(() => waitStatus(page, 'Thanks'));
+    const s = await page.evaluate(() => {
+      const live = document.getElementById('utg-return-live');
+      const a = document.activeElement;
+      return { focus: a ? a.className : null, live: live ? live.textContent.trim() : null };
+    });
+    check('S14 "I saved it" by keyboard: focus on the thanks line; the live region holds the title, not "Thanks"',
+      thanked && /\butg-return-status\b/.test(s.focus || '') && !!s.live && s.live.indexOf('Thanks') === -1, s);
+    check('S14 I saved it by keyboard: no page error', rec.errors.length === 0, rec.errors);
+    await ctx.close();
+  }
+  {
+    // A pointer close moves no focus and no scroll: not on the sheet, even
+    // with the text box focused before it appeared (the control a keyboard
+    // close would hand focus back to), and not on the inline card (after
+    // typing and copying on the generator).
+    const { ctx, page, rec } = await openPage({ url: PILOT_GEN, device: 'desktop', hook: hook('post_success', FAST) });
+    await waitCore(page);
+    await page.fill('#mainInput', SENTINEL);
+    await scrollTo(page, 900);
+    await emitCopy(page);
+    await pressable(page);
+    const before = await page.evaluate(() => (document.activeElement ? document.activeElement.id : null));
+    const y = await page.evaluate(() => Math.round(window.scrollY));
+    await page.locator('#utg-return .utg-return-btn--quiet').click();
+    const closed = await attempt(() => waitGone(page, 4000));
+    const look = await sheetLook(page);
+    const y2 = await page.evaluate(() => Math.round(window.scrollY));
+    check('S14 sheet closed by pointer ("Not now"), the text box focused before it appeared: focus left on body, not moved back to #mainInput; scroll unchanged',
+      before === 'mainInput' && closed && look.active === 'body' && y2 === y, { before, closed, look, y, y2 });
+    check('S14 pointer close on the sheet: no page error', rec.errors.length === 0, rec.errors);
+    await ctx.close();
+  }
+  for (const [which, sel] of [['Not now', '#utg-return .utg-return-btn--quiet'], ['the close button', '#utg-return .utg-return-close']]) {
+    const { ctx, page, rec } = await openPage({ url: PILOT_GEN, device: 'desktop', hook: hook('inline', FAST) });
+    await waitCore(page);
+    await page.fill('#mainInput', SENTINEL);
+    const copy = page.locator('#resultsGrid .copy-btn:not([disabled])').first();
+    await copy.waitFor({ state: 'visible', timeout: 10000 });
+    await copy.click();
+    await seeInline(page);
+    await page.evaluate(() => {
+      window.__copies = 0;
+      document.addEventListener('utg:action', (e) => { if (e.detail && e.detail.action === 'copy') window.__copies++; });
+    });
+    const y = await page.evaluate(() => Math.round(window.scrollY));
+    await page.locator(sel).click();
+    const closed = await attempt(() => waitGone(page, 4000));
+    const look = await sheetLook(page);
+    const y2 = await page.evaluate(() => Math.round(window.scrollY));
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(300);
+    const after = await page.evaluate(() => ({ value: document.getElementById('mainInput').value, copies: window.__copies }));
+    check(`S14 inline card closed by pointer (${which}): focus on body, not #mainInput; scroll unchanged; a Space then neither types nor copies`,
+      closed && look.active === 'body' && y2 === y && after.value === SENTINEL && after.copies === 0, { closed, look, y, y2, after });
+    check(`S14 inline close (${which}): no page error`, rec.errors.length === 0, rec.errors);
+    await ctx.close();
+  }
+  {
+    // A visitor on the keyboard: Copy pressed with Enter, so focus was moved
+    // by keyboard when the sheet arrived, and its clock waits from the start.
+    // After 30 s of Tab through the page it is still there and nothing is
+    // recorded as ignored. Once the pointer moves, the clock runs: the sheet
+    // closes 20 s later.
+    const { ctx, page, rec } = await openPage({ url: PILOT_GEN, device: 'desktop', hook: hook('post_success', FAST) });
+    await waitCore(page);
+    await page.fill('#mainInput', 'Keyboard visitor');
+    await page.locator('#resultsGrid .copy-btn:not([disabled])').first().waitFor({ state: 'visible', timeout: 10000 });
+    await scrollTo(page, 900);
+    await page.evaluate(() => {
+      const end = (window.__end = { moved: null, seen: false, gone: null });
+      document.addEventListener('pointermove', (e) => { end.moved = e.timeStamp; }, true);
+      new MutationObserver(() => {
+        if (document.getElementById('utg-return')) end.seen = true;
+        else if (end.seen && end.gone === null) end.gone = performance.now();
+      }).observe(document.body, { childList: true, subtree: true });
+      const b = Array.from(document.querySelectorAll('#resultsGrid .copy-btn:not([disabled])')).find((x) => {
+        const q = x.getBoundingClientRect();
+        return q.top > 100 && q.bottom < 500;
+      });
+      b.focus({ preventScroll: true });
+    });
+    await page.keyboard.press('Enter');
+    await pressable(page);
+    const t0 = Date.now();
+    while (Date.now() - t0 < 30000) {
+      await page.keyboard.press('Tab');
+      await page.waitForTimeout(330);
+    }
+    const st = await stored(page);
+    const still = await page.evaluate(() => !!document.getElementById('utg-return'));
+    check('S14 30 s of Tab through the page: the sheet is still there, and no "ignored" cooldown is stored',
+      still && !(st.state && st.state.dismiss && st.state.dismiss.bookmark), { still, dismiss: st.state && st.state.dismiss });
+    await page.mouse.move(640, 200);
+    await page.mouse.move(660, 220);
+    const gone = await attempt(() => page.waitForFunction(() => window.__end.gone !== null, null, { timeout: 26000, polling: 100 }));
+    const end = await page.evaluate(() => window.__end);
+    const after = end.gone !== null && end.moved !== null ? Math.round(end.gone - end.moved) : null;
+    const st2 = await stored(page);
+    check('S14 ... then a mouse move: the sheet closes 20 s (plus or minus 0.5 s) after it, recorded as ignored',
+      gone && after !== null && Math.abs(after - 20000) <= 500 && !!(st2.state && st2.state.dismiss && st2.state.dismiss.bookmark), { after, dismiss: st2.state && st2.state.dismiss });
+    check('S14 30 s of Tab: no page error', rec.errors.length === 0, rec.errors);
+    await ctx.close();
+  }
+}
+
+// ── 15. phone sheet ───────────────────────────────────────────────────
+
+function foldLook(page) {
+  return page.evaluate(() => {
+    const el = document.getElementById('utg-return');
+    const r = el.getBoundingClientRect();
+    const folds = el.querySelectorAll('details.utg-return-more');
+    const d = folds[0] || null;
+    const s = d ? d.querySelector('summary') : null;
+    const parts = d ? Array.from(d.querySelectorAll('p')).map((p) => p.getBoundingClientRect()) : [];
+    const bottom = Math.min(window.innerHeight, r.bottom);
+    const inside = (q) => q.height > 0 && q.top >= Math.max(0, r.top) - 0.5 && q.bottom <= bottom + 0.5 && q.left >= r.left - 0.5 && q.right <= r.right + 0.5;
+    return {
+      mech: el.getAttribute('data-mechanism'), shown: !el.hidden, height: Math.round(r.height), folds: folds.length,
+      summary: s ? s.textContent.trim() : null, open: d ? d.open : null,
+      steps: !!el.querySelector('details.utg-return-more .utg-return-steps'),
+      parts: parts.length, allIn: parts.length > 0 && parts.every(inside)
+    };
+  });
+}
+
+// Whether a phrase in the card sits on one line, wherever its text nodes
+// begin and end (an icon's run can hold its first word).
+function oneLine(page, phrase) {
+  return page.evaluate((ph) => {
+    const el = document.getElementById('utg-return');
+    const want = ph.replace(/\s/g, ' ');
+    const nodes = [];
+    let text = '';
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      nodes.push({ n, at: text.length });
+      text += n.nodeValue.replace(/\s/g, ' ');
+    }
+    const i = text.indexOf(want);
+    if (i === -1) return { found: false };
+    const where = (k, end) => {
+      for (let j = nodes.length - 1; j >= 0; j--) {
+        if (end ? nodes[j].at < k : nodes[j].at <= k) return [nodes[j].n, k - nodes[j].at];
+      }
+      return null;
+    };
+    const range = document.createRange();
+    range.setStart(...where(i, false));
+    range.setEnd(...where(i + want.length, true));
+    const tops = Array.from(range.getClientRects()).filter((q) => q.width > 0 && q.height > 0).map((q) => Math.round(q.top));
+    return { found: true, tops, spread: tops.length ? Math.max(...tops) - Math.min(...tops) : null };
+  }, phrase);
+}
+
+async function phoneFold(url, lang, summary, scroll, full) {
+  const { ctx, page, rec } = await sheetOn('iphone', { url, scroll });
+  try {
+    await pressable(page);
+    const closed = await foldLook(page);
+    check(`S15 iPhone 390x844, ${url} (${lang}): the closed install_ios sheet is at most 190px tall (${closed.height}px) with one fold, "${summary}", holding the steps`,
+      closed.mech === 'install_ios' && closed.shown && closed.height <= 190 && closed.folds === 1 && closed.summary === summary && closed.open === false && closed.steps,
+      closed);
+    await page.locator('#utg-return details.utg-return-more > summary').focus();
+    await page.keyboard.press('Enter');
+    await frames(page, 3);
+    const opened = await foldLook(page);
+    const look = await measureCard(page);
+    check(`S15 ... Enter on "${summary}" opens it: every step on screen inside the sheet, readable (${opened.height}px tall)`,
+      opened.open === true && opened.shown && opened.allIn && opened.height > closed.height && opened.height <= 320 && !!look && look.problems.length === 0,
+      { opened, problems: look && look.problems });
+    if (full) {
+      const summaryBox = page.locator('#utg-return details.utg-return-more > summary');
+      await summaryBox.click();
+      await frames(page, 3);
+      const shut = await foldLook(page);
+      await summaryBox.click();
+      await frames(page, 3);
+      const clicked = await foldLook(page);
+      check(`S15 ... a click closes it and a click opens it again, every step on screen`, shut.open === false && clicked.open === true && clicked.allIn && clicked.shown,
+        { shut, clicked });
+      await summaryBox.focus();
+      await page.keyboard.press('Space');
+      await frames(page, 3);
+      const spaceShut = await foldLook(page);
+      await page.keyboard.press('Space');
+      await frames(page, 3);
+      const spaced = await foldLook(page);
+      check(`S15 ... Space closes it and opens it again, every step on screen`, spaceShut.open === false && spaced.open === true && spaced.allIn && spaced.shown,
+        { spaceShut, spaced });
+      const phrase = lang === 'ko' ? '홈 화면' : 'Add to Home Screen';
+      const line = await oneLine(page, phrase);
+      check(`S15 ... "${phrase}" sits on one line`, line.found && line.tops.length > 0 && line.spread <= 2, line);
+    }
+    check(`S15 ${url}: no page error`, rec.errors.length === 0, rec.errors);
+  } finally {
+    await ctx.close();
+  }
+}
+
+// The sheet with an anchor ad of a given height: hidden where it cannot
+// fit whole, with no return_offer; shown whole where it can.
+// The sheet with a 424px anchor ad: hidden where it cannot fit whole, with
+// no return_offer; shown whole where it can. With `slide`, the page is then
+// scrolled so the phone header's bar slides in and out: a sheet that fits
+// never hides for it, and one that does not fit never shows.
+async function fitCase(url, device, viewport, prompt, fitsWhole, slide) {
+  const { ctx, page, rec } = await openPage({ url, device, viewport, hook: hook('post_success', FAST) });
+  try {
+    await waitCore(page);
+    if (prompt) await offerInstall(page, prompt);
+    await addAd(page, 'return-test-anchor', 'left:0;right:0;bottom:0;height:424px;z-index:2147483647', true);
+    await page.waitForTimeout(300);
+    await emitCopy(page);
+    await waitCard(page, false, 8000);
+    await page.waitForTimeout(800);
+    const look = () => page.evaluate(() => {
+      const el = document.getElementById('utg-return');
+      const r = el.getBoundingClientRect();
+      const act = el.querySelector('.utg-return-actions');
+      const a = act ? act.getBoundingClientRect() : null;
+      return {
+        mech: el.getAttribute('data-mechanism'), hidden: el.hidden, top: Math.round(r.top), bottom: Math.round(r.bottom), vh: window.innerHeight,
+        actionsInside: !!a && a.height > 0 && a.top >= r.top - 0.5 && a.bottom <= r.bottom + 0.5 && el.scrollHeight <= el.clientHeight + 1,
+        offers: (window.dataLayer || []).filter((x) => x && x.event === 'return_offer').length
+      };
+    });
+    const m = await look();
+    const label = `${device} ${viewport.width}x${viewport.height}, ${url}, a 424px anchor ad`;
+    if (fitsWhole) {
+      check(`S15 ${label}: the ${m.mech} sheet shows whole, its buttons inside its box, above the ad`,
+        !m.hidden && m.actionsInside && m.top >= 0 && m.bottom <= m.vh - 424 && m.offers === 1, m);
+    } else {
+      check(`S15 ${label}: the ${m.mech} sheet cannot fit whole, so it stays hidden and no return_offer is written`, m.hidden && m.offers === 0, m);
+    }
+    if (slide) {
+      await page.evaluate(() => {
+        const el = document.getElementById('utg-return');
+        const w = (window.__slide = { flips: [], last: el.hidden });
+        new MutationObserver(() => {
+          if (el.hidden !== w.last) {
+            w.last = el.hidden;
+            w.flips.push(el.hidden ? 'hidden' : 'shown');
+          }
+        }).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+      });
+      const bars = [];
+      for (const y of [900, 780, 1000, 860, 1100, 960]) {
+        await scrollTo(page, y);
+        await page.waitForTimeout(150);
+        bars.push(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--utg-header-h').trim()));
+      }
+      const after = await look();
+      const flips = await page.evaluate(() => window.__slide.flips.slice());
+      const slid = bars.some((h) => h !== '' && h !== '0px') && bars.some((h) => h === '0px');
+      check(`S15 ${label}: scrolled so the header's bar slides in and out (${bars.join(' ')}): ${fitsWhole ? 'never hidden' : 'never shown'}, still ${fitsWhole ? 'one return_offer' : 'no return_offer'}`,
+        slid && flips.length === 0 && after.hidden === !fitsWhole && after.offers === (fitsWhole ? 1 : 0), { bars, flips, after });
+    }
+    check(`S15 ${label}: no page error`, rec.errors.length === 0, rec.errors);
+  } finally {
+    await ctx.close();
+  }
+}
+
+async function scenarioPhone() {
+  section('15. The phone sheet');
+  for (const [url, lang, summary, scroll] of PHONE_FOLD) await phoneFold(url, lang, summary, scroll, lang === 'en' || lang === 'ko');
+  {
+    // The in-flow card shows the steps as they are: no fold.
+    for (const url of PHONE_FOLD.map((f) => f[0])) {
+      const { ctx, page, rec } = await openPage({ url, device: 'iphone', hook: hook('inline', FAST) });
+      await waitCore(page);
+      await waitCard(page, false, 20000);
+      const m = await page.evaluate(() => {
+        const el = document.getElementById('utg-return');
+        return { mech: el.getAttribute('data-mechanism'), folds: el.querySelectorAll('details').length, steps: !!el.querySelector('.utg-return-steps') };
+      });
+      check(`S15 iPhone, ${url}, inline install_ios card: the steps shown as they are, no fold`, m.mech === 'install_ios' && m.folds === 0 && m.steps && rec.errors.length === 0,
+        { m, errors: rec.errors });
+      await ctx.close();
+    }
+  }
+  {
+    // A 320px wide phone: nothing runs off the side.
+    const { ctx, page, rec } = await sheetOn('iphone', { viewport: { width: 320, height: 640 } });
+    await pressable(page);
+    const look = await measureCard(page);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+    check('S15 iPhone at 320x640: the sheet on screen, nothing clipped or scrolling sideways, the page no wider than 320px',
+      !!look && look.problems.length === 0 && wide <= 320 && rec.errors.length === 0, { problems: look && look.problems, wide, errors: rec.errors });
+    await ctx.close();
+  }
+  // On the generator page with the page at its top, and on a library page
+  // (no generator controls) where the header's bar can slide in and out.
+  await fitCase(PILOT_GEN, 'pixel', { width: 320, height: 640 }, 'accepted', false, false);
+  await fitCase(PILOT_GEN, 'iphone', { width: 390, height: 700 }, null, false, false);
+  await fitCase(PILOT_GEN, 'iphone', { width: 390, height: 844 }, null, true, false);
+  await fitCase(PILOT_LIB, 'pixel', { width: 320, height: 640 }, 'accepted', false, false);
+  await fitCase(PILOT_LIB, 'iphone', { width: 390, height: 700 }, null, false, true);
+  await fitCase(PILOT_LIB, 'iphone', { width: 390, height: 844 }, null, true, true);
+}
+
+// ── 16. layout ────────────────────────────────────────────────────────
+
+async function scenarioLayout() {
+  section('16. Layout');
+  {
+    // Dark mode: the sheet's edge against the dark cards it floats over.
+    const { ctx, page, rec } = await sheetOn('desktop', { url: PILOT_GEN, scroll: 900, dark: true });
+    await pressable(page);
+    const m = await page.evaluate(() => {
+      const parse = (c) => {
+        const x = String(c).match(/rgba?\(([^)]+)\)/);
+        if (!x) return null;
+        const p = x[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+        return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+      };
+      const lum = (c) => {
+        const f = (v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+      };
+      const over = (fg, bg) => ({ r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a), a: 1 });
+      const ratio = (a, b) => { const x = lum(a); const y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      const el = document.getElementById('utg-return');
+      const card = Array.from(document.querySelectorAll('#resultsGrid > *')).find((n) => parseFloat(getComputedStyle(n).borderTopWidth) > 0);
+      const edge = parse(getComputedStyle(el).borderTopColor);
+      const fill = parse(getComputedStyle(el).backgroundColor);
+      const cardEdge = card ? getComputedStyle(card).borderTopColor : null;
+      const darkCard = { r: 0x1e, g: 0x29, b: 0x3b, a: 1 };
+      const pixel = edge && fill ? over(edge, fill.a < 1 ? darkCard : fill) : null;
+      return {
+        dark: document.body.classList.contains('dark-mode'), sheetEdge: getComputedStyle(el).borderTopColor, cardEdge,
+        card: card ? card.className : null, contrast: pixel ? Math.round(ratio(pixel, darkCard) * 100) / 100 : null
+      };
+    });
+    check('S16 dark mode (1280x900): the sheet\'s edge colour differs from the result cards\' edge, and is at least 3:1 against #1e293b',
+      m.dark && !!m.cardEdge && m.sheetEdge !== m.cardEdge && m.contrast !== null && m.contrast >= 3, m);
+    check('S16 dark mode: no page error', rec.errors.length === 0, rec.errors);
+    await ctx.close();
+  }
+  for (const viewport of [DESKTOP, { width: 1680, height: 1000 }]) {
+    // The inline card on a generator page lines up with the results.
+    const { ctx, page, rec } = await openPage({ url: PILOT_GEN, device: 'desktop', viewport, hook: hook('inline', FAST) });
+    await waitCore(page);
+    await seeInline(page);
+    const m = await page.evaluate(() => {
+      const el = document.getElementById('utg-return');
+      const r = el.getBoundingClientRect();
+      const g = document.getElementById('resultsGrid').getBoundingClientRect();
+      let prev = el.previousElementSibling;
+      while (prev && prev.getBoundingClientRect().height === 0) prev = prev.previousElementSibling;
+      // What a visitor sees above it: the last drawn box before it (a
+      // container's padding is empty space).
+      const kids = prev ? Array.from(prev.children).map((k) => k.getBoundingClientRect()).filter((q) => q.height > 0) : [];
+      const above = prev ? (kids.length ? Math.max(...kids.map((q) => q.bottom)) : prev.getBoundingClientRect().bottom) : null;
+      return { left: Math.round(r.left), right: Math.round(r.right), gridLeft: Math.round(g.left), gridRight: Math.round(g.right),
+        prev: prev ? prev.id || prev.className : null, gap: above === null ? null : Math.round(r.top - above) };
+    });
+    check(`S16 ${viewport.width}x${viewport.height}, ${PILOT_GEN}: the inline card's left and right edges are the results grid's (within 2px), 48px below the last result`,
+      Math.abs(m.left - m.gridLeft) <= 2 && Math.abs(m.right - m.gridRight) <= 2 && m.gap !== null && Math.abs(m.gap - 48) <= 2 && rec.errors.length === 0,
+      { m, errors: rec.errors });
+    await ctx.close();
+  }
+  {
+    const url = '/es/simbolos-de-corazon/';
+    const { ctx, page, rec } = await openPage({ url, device: 'desktop', hook: hook('inline', FAST) });
+    await waitCore(page);
+    await seeInline(page);
+    const w = await page.evaluate(() => Math.round(document.getElementById('utg-return').getBoundingClientRect().width));
+    check(`S16 1280x900, ${url}: the inline card is at most 768px wide (${w}px)`, w > 0 && w <= 768 && rec.errors.length === 0, { w, errors: rec.errors });
+    await ctx.close();
+  }
+  for (const url of [PILOT_SYMBOL, PILOT_SYMBOL_KO]) {
+    const { ctx, page, rec } = await openPage({ url, device: 'desktop', hook: hook('inline', FAST) });
+    await waitCore(page);
+    await waitCard(page, false, 20000);
+    const m = await page.evaluate(() => {
+      const el = document.getElementById('utg-return');
+      const prev = el.previousElementSibling;
+      return { prev: prev ? prev.tagName.toLowerCase() + '.' + prev.className : null, ok: !!prev && prev.matches('p.symbol-collection-link') };
+    });
+    check(`S16 ${url}: the inline card comes right after the symbol page's collection link`, m.ok && rec.errors.length === 0, { m, errors: rec.errors });
+    await ctx.close();
+  }
+  for (const device of ['iphone', 'desktop']) {
+    // The copy toast over the sheet: clear of its buttons, on top.
+    const url = '/library/aesthetic-symbols/';
+    const { ctx, page, rec } = await openPage({ url, device, hook: hook('post_success', FAST) });
+    await waitCore(page);
+    // The first tile brought near the top of the screen, clear of where the
+    // sheet comes; the sheet shown; then that tile copied.
+    const y = await page.evaluate(() => {
+      const t = Array.from(document.querySelectorAll('button.symbol-tile')).find((x) => x.getBoundingClientRect().width > 0);
+      t.setAttribute('data-return-test', 'tile');
+      return Math.max(0, Math.round(t.getBoundingClientRect().top + window.scrollY - 160));
+    });
+    await scrollTo(page, y);
+    await emitCopy(page);
+    await pressable(page);
+    await page.locator('button.symbol-tile[data-return-test="tile"]').click();
+    const full = await attempt(() => page.waitForFunction(() => {
+      const t = document.getElementById('symbolToast');
+      return !!t && getComputedStyle(t).opacity === '1';
+    }, null, { timeout: 4000, polling: 'raf' }));
+    const m = await page.evaluate(() => {
+      const t = document.getElementById('symbolToast');
+      const q = t.getBoundingClientRect();
+      const el = document.getElementById('utg-return');
+      const s = el.getBoundingClientRect();
+      const hits = Array.from(el.querySelectorAll('button')).filter((b) => {
+        const r = b.getBoundingClientRect();
+        return r.width > 0 && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top;
+      }).map((b) => b.textContent.trim() || b.getAttribute('aria-label'));
+      return { toast: [q.left, q.top, q.right, q.bottom].map(Math.round), sheet: [s.left, s.top, s.right, s.bottom].map(Math.round), shown: !el.hidden, onButtons: hits };
+    });
+    check(`S16 ${device} ${url}: the copy toast at full opacity sits above the sheet, over none of its buttons`,
+      full && m.shown && m.onButtons.length === 0 && m.toast[3] <= m.sheet[1] && rec.errors.length === 0, { full, m, errors: rec.errors });
+    await ctx.close();
+  }
+  {
+    // A page that names its own Home Screen icon keeps it: WebKit takes the
+    // first such link, so the module adds none and re-points none. The
+    // manifest link is still added.
+    const { ctx, page, rec } = await openPage({ url: PILOT_LIB, device: 'iphone', ownTouchIcon: true, hook: hook('post_success', FAST) });
+    await waitCore(page);
+    const m = await page.evaluate(() => ({
+      touch: Array.from(document.querySelectorAll('link[rel="apple-touch-icon"]')).map((l) => l.getAttribute('href')),
+      manifest: Array.from(document.querySelectorAll('link[rel="manifest"]')).map((l) => l.getAttribute('href'))
+    }));
+    check(`S16 iPhone, ${PILOT_LIB}, the page's own apple-touch-icon link: still the only one, its href unchanged; the manifest link added`,
+      m.touch.join() === '/apple-touch-icon.png' && m.manifest.join() === '/manifests/en.webmanifest' && rec.errors.length === 0, { m, errors: rec.errors });
+    await ctx.close();
+  }
+}
+
+// ── 17. generator band ────────────────────────────────────────────────
+
+// The sheet's band as laid out, read where it is even while hidden (its
+// anchored edge from its computed offset, its height from when it showed),
+// and the generator's controls: the sheet must be hidden exactly while one
+// of them is in the band.
+async function bandWalk(label, device, anchor, ys) {
+  const { ctx, page, rec } = await openPage({ url: PILOT_GEN, device, hook: hook('post_success', FAST) });
+  try {
+    await waitCore(page);
+    await page.evaluate(() => { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); });
+    if (anchor) await addAd(page, 'return-test-anchor', `left:0;right:0;bottom:0;height:${anchor}px;z-index:2147483647`, true);
+    await scrollTo(page, ys[0]);
+    await emitCopy(page);
+    await waitCard(page, false, 8000);
+    await page.waitForTimeout(400);
+    const steps = [];
+    for (const y of ys) {
+      await scrollTo(page, y);
+      await page.waitForTimeout(200);
+      steps.push(await page.evaluate(() => {
+        const el = document.getElementById('utg-return');
+        const cs = getComputedStyle(el);
+        const top = el.classList.contains('utg-return--top');
+        const r = el.hidden ? null : el.getBoundingClientRect();
+        return {
+          y: Math.round(window.scrollY), shown: !el.hidden, top,
+          edge: top ? parseFloat(cs.top) : window.innerHeight - parseFloat(cs.bottom),
+          rect: r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height } : null,
+          controls: Array.from(document.querySelectorAll('#mainInput, #scopeControl, #categoryTabs')).map((c) => {
+            const q = c.getBoundingClientRect();
+            return { id: c.id, left: q.left, right: q.right, top: q.top, bottom: q.bottom, w: q.width, h: q.height };
+          }),
+          offers: (window.dataLayer || []).filter((x) => x && x.event === 'return_offer').length
+        };
+      }));
+    }
+    const seen = steps.find((s) => s.rect);
+    let firstShown = -1;
+    const bad = [];
+    steps.forEach((s, i) => {
+      if (!seen) return;
+      const h = seen.rect.height;
+      const band = { left: seen.rect.left, right: seen.rect.right, top: s.top ? s.edge : s.edge - h, bottom: s.top ? s.edge + h : s.edge };
+      const inBand = s.controls.filter((c) => c.w > 0 && c.h > 0 && c.left < band.right && c.right > band.left && c.top < band.bottom && c.bottom > band.top).map((c) => c.id);
+      if (s.shown && firstShown === -1) firstShown = i;
+      const offersWanted = firstShown === -1 ? 0 : 1;
+      s.band = [band.left, band.top, band.right, band.bottom].map(Math.round);
+      s.inBand = inBand;
+      if (s.shown === (inBand.length > 0) || s.offers !== offersWanted) bad.push({ y: s.y, shown: s.shown, band: s.band, inBand, offers: s.offers, offersWanted });
+    });
+    const hiddenSteps = steps.filter((s) => !s.shown).length;
+    check(`S17 ${label}, ${PILOT_GEN}, scroll ${ys.join(' > ')}: hidden exactly while a generator control is in the sheet's band; no return_offer until it first shows, then one`,
+      !!seen && hiddenSteps > 0 && bad.length === 0, { bad, steps: steps.map((s) => ({ y: s.y, shown: s.shown, band: s.band, inBand: s.inBand, offers: s.offers })) });
+    check(`S17 ${label}: no page error`, rec.errors.length === 0, rec.errors);
+  } finally {
+    await ctx.close();
+  }
+}
+
+async function scenarioBand() {
+  section('17. The generator\'s controls and the sheet\'s band');
+  await bandWalk('iPhone 390x844, install_ios sheet at the bottom', 'iphone', 0, [200, 400, 200, 900]);
+  await bandWalk('desktop Chrome 1280x900, bookmark sheet at the bottom', 'desktop', 0, [150, 600, 150, 900]);
+  await bandWalk('iPhone 390x844 with a 100px anchor ad, install_ios sheet at the top', 'iphone', 100, [400, 0, 400]);
+}
+
+// ── 18. turning notifications off ─────────────────────────────────────
+
+async function pushOffCase(how) {
+  const config = Object.assign({}, FAST, {
+    mechanisms: { order: ['push'], enabled: { push: true } }, push: { enabled: true, vapidPublicKey: DUMMY_VAPID }
+  });
+  const { ctx, page, rec } = await openPage({ url: PILOT_LIB, device: 'desktop', pushStandIn: how, hook: hook('post_success', config) });
+  const what = how === 'ok' ? 'unsubscribe() removes the subscription' : how === 'false' ? 'unsubscribe() resolves false' : 'unsubscribe() rejects';
+  try {
+    await waitCore(page);
+    await emitCopy(page);
+    await pressable(page);
+    const c = await cardState(page);
+    await page.locator('#utg-return .utg-return-btn--primary').click();
+    const on = await attempt(() => waitStatus(page, 'Notifications on'));
+    let st = await stored(page);
+    check(`S18 (${what}) "Turn on" in the push card: "Notifications on", a "Turn off" button, push stored as on`,
+      !!c && c.mech === 'push' && on && !!st.state.push && st.state.push.on === true && (await cardState(page)).buttons.indexOf('Turn off') !== -1,
+      { card: c && c.mech, on, push: st.state.push });
+    await page.waitForTimeout(PRESS_GUARD_MS + 100); // past the hold on the button that took Turn on's place
+    await page.locator('#utg-return button', { hasText: 'Turn off' }).click();
+    await page.waitForTimeout(1200);
+    const card = await cardState(page);
+    st = await stored(page);
+    const rows = await rowsOf(page);
+    const unsub = pick(rows, 'return_unsubscribe');
+    const pushLog = await page.evaluate(() => window.__push);
+    const answered = ctx.pushAnswers.slice();
+    if (how === 'ok') {
+      check(`S18 (${what}) "Turn off": the card closes, one return_unsubscribe (push, user), push no longer stored as on`,
+        card === null && unsub.length === 1 && rowIs(unsub[0], 'push', 'user', 'rx1:post_success', 'en') && st.state.push === null && !!st.state.never.push,
+        { card, rows: rows.map(brief), push: st.state.push, never: st.state.never });
+    } else {
+      check(`S18 (${what}) "Turn off": the card keeps "Turn off" and says it did not work`,
+        !!card && card.status === "Couldn't turn off notifications. Try again later." && card.buttons.indexOf('Turn off') !== -1, card);
+      check(`S18 (${what}) ... push still stored as on, never.push unset, no return_unsubscribe row`,
+        !!st.state.push && st.state.push.on === true && !st.state.never.push && unsub.length === 0, { push: st.state.push, never: st.state.never, rows: rows.map(brief) });
+    }
+    check(`S18 (${what}) the stand-ins were used: one permission answer, one worker registration, one subscription, unsubscribe() asked; /api/push answered in the browser (subscribe, unsubscribe)`,
+      pushLog.asked === 1 && pushLog.registered === 1 && pushLog.subscribed === 1 && pushLog.unsubscribed >= 1 && answered.join() === 'subscribe,unsubscribe',
+      { pushLog, answered });
+    check(`S18 (${what}) the browser's own PushManager was never asked; nothing reached the local server's /api/push; no page error`,
+      (await page.evaluate(() => window.__returnTestPushSubscribe || 0)) === 0 && pushEndpointHits === 0 && rec.errors.length === 0,
+      { pushHits: pushEndpointHits, errors: rec.errors });
+  } finally {
+    await ctx.close();
+  }
+}
+
+async function scenarioPushOff() {
+  section('18. Turning notifications off (stand-ins for the browser\'s push pieces, desktop Chrome)');
+  await pushOffCase('false');
+  await pushOffCase('reject');
+  await pushOffCase('ok');
+}
+
+// ── 19. autofocus ─────────────────────────────────────────────────────
+
+async function scenarioAutofocus() {
+  section('19. An autofocused box (iPhone 390x844, a tap that leaves focus in the box)');
+  for (const url of AUTOFOCUS_PAGES) {
+    const { ctx, page, rec } = await openPage({ url, device: 'iphone', safariTap: true, hook: hook('post_success', FAST) });
+    try {
+      await waitCore(page);
+      const start = await page.evaluate(() => {
+        const a = document.activeElement;
+        return { active: a ? a.tagName + (a.id ? '#' + a.id : '') : null, suppressed: window.UltraTextGen.returnCore.isSuppressed() };
+      });
+      check(`S19 ${url}: at load the box has focus, and that alone does not count as typing`,
+        /^(TEXTAREA|INPUT)#mainInput$/.test(start.active || '') && start.suppressed === false, start);
+      // A tap on the first enabled Copy; focus stays in the box.
+      const copy = page.locator('.copy-btn:not([disabled])').first();
+      await copy.scrollIntoViewIfNeeded();
+      await copy.tap();
+      const shown = await attempt(() => waitCard(page, true, 6000));
+      const s = await page.evaluate(() => {
+        const el = document.getElementById('utg-return');
+        const band = el && !el.hidden ? el.getBoundingClientRect() : null;
+        return {
+          active: document.activeElement ? document.activeElement.id : null,
+          suppressed: window.UltraTextGen.returnCore.isSuppressed(),
+          offers: (window.dataLayer || []).filter((x) => x && x.event === 'return_offer').map((x) => x.return_mechanism + ' ' + x.return_detail),
+          band: band ? [band.top, band.bottom].map(Math.round) : null
+        };
+      });
+      check(`S19 ${url}: a tap on an enabled Copy, focus still in the box: the sheet shows, one return_offer (install_ios, post_success)`,
+        shown && s.active === 'mainInput' && s.suppressed === false && s.offers.join() === 'install_ios post_success', { shown, ...s });
+      // The box brought on screen with neither it nor any other generator
+      // control in the sheet's band, so the sheet shows there: from the box
+      // near the top of the screen, 10px at a time towards the band (the
+      // page's header changes the layout as it scrolls, so each step is
+      // measured, not computed).
+      let to = null;
+      if (s.band) {
+        let y = await page.evaluate(() => Math.max(0, Math.round(document.getElementById('mainInput').getBoundingClientRect().top + window.scrollY - 70)));
+        for (let i = 0; i < 60 && to === null; i++) {
+          await scrollTo(page, y);
+          const m = await page.evaluate(([top, bottom]) => {
+            const q = document.getElementById('mainInput').getBoundingClientRect();
+            const inBand = Array.from(document.querySelectorAll('#mainInput, #scopeControl, #categoryTabs')).some((c) => {
+              const r = c.getBoundingClientRect();
+              return r.width > 0 && r.height > 0 && r.top < bottom && r.bottom > top;
+            });
+            return { top: q.top, bottom: q.bottom, inBand, y: Math.round(window.scrollY) };
+          }, s.band);
+          if (m.top >= 56 && m.bottom <= s.band[0] - 12 && !m.inBand) to = m.y;
+          else if (m.bottom > s.band[0] - 12 || y === 0) break;
+          else y = Math.max(0, y - 10);
+        }
+      }
+      // Then a tap in the box itself: the visitor is about to type.
+      await frames(page, 3);
+      const box = await page.evaluate(() => {
+        const q = document.getElementById('mainInput').getBoundingClientRect();
+        const el = document.getElementById('utg-return');
+        return { x: q.left + Math.min(40, q.width / 2), y: q.top + q.height / 2, shown: !el.hidden };
+      });
+      if (to !== null) await page.touchscreen.tap(box.x, box.y);
+      await frames(page, 2);
+      const after = await page.evaluate(() => ({
+        suppressed: window.UltraTextGen.returnCore.isSuppressed(),
+        hidden: document.getElementById('utg-return').hidden,
+        active: document.activeElement ? document.activeElement.id : null,
+        offers: (window.dataLayer || []).filter((x) => x && x.event === 'return_offer').length
+      }));
+      check(`S19 ${url}: a tap in the box (on screen, clear of the band, the sheet showing): suppressed, and the sheet hidden within two frames, still one return_offer`,
+        to !== null && box.shown && after.active === 'mainInput' && after.suppressed === true && after.hidden === true && after.offers === 1, { band: s.band, to, box, ...after });
+      await page.keyboard.type('ab');
+      await frames(page, 2);
+      const typing = await page.evaluate(() => ({ suppressed: window.UltraTextGen.returnCore.isSuppressed(), hidden: document.getElementById('utg-return').hidden }));
+      check(`S19 ${url}: typing keeps it suppressed and hidden`, typing.suppressed === true && typing.hidden === true, typing);
+      check(`S19 ${url}: no page error`, rec.errors.length === 0, rec.errors);
+    } finally {
+      await ctx.close();
+    }
+  }
+}
+
 // ── run ───────────────────────────────────────────────────────────────
 
 async function guarded(label, fn) {
@@ -1933,16 +3342,17 @@ async function main() {
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   console.log(`return-browser: serving ${ROOT}${SHOTS ? `; screenshots to ${SHOTS}` : ''}`);
 
-  await guarded('S1', scenarioShippedOff);
-  await guarded('S2', scenarioPostSuccess);
-  await guarded('S2b', scenarioTypedText);
-  await guarded('S3', scenarioInline);
-  await guarded('S4', scenarioControl);
-  await guarded('S5', scenarioAdGuard);
-  await guarded('S6', scenarioStorageBlocked);
-  await guarded('S7', scenarioMeasure);
-  await guarded('S8', scenarioPlatforms);
-  await guarded('S9', scenarioCards);
+  const run = [
+    ['S1', scenarioShippedOff], ['S2', scenarioPostSuccess], ['S2b', scenarioTypedText], ['S3', scenarioInline],
+    ['S4', scenarioControl], ['S5', scenarioAdGuard], ['S6', scenarioStorageBlocked], ['S7', scenarioMeasure],
+    ['S8', scenarioPlatforms], ['S9', scenarioCards], ['S10', scenarioConsent], ['S11', scenarioQuiet],
+    ['S12', scenarioBookmark], ['S13', scenarioFollow], ['S14', scenarioPresses], ['S15', scenarioPhone],
+    ['S16', scenarioLayout], ['S17', scenarioBand], ['S18', scenarioPushOff], ['S19', scenarioAutofocus]
+  ];
+  if (run.map((r) => r[0]).join() !== SECTIONS.join()) throw new Error('the section list and the run list differ');
+  for (const [id, fn] of run) {
+    if (!ONLY || ONLY.indexOf(id) !== -1) await guarded(id, fn);
+  }
 
   section('Whole run');
   check('no request reached the push endpoint (/api/push)', pushEndpointHits === 0, `${pushEndpointHits} request(s)`);

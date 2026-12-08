@@ -31,7 +31,7 @@
 
    Limits stated once, with what this module does about each:
      - No web API creates a bookmark or reports one. The bookmark offer
-       states the shortcut and pairs it with Copy link, which this module
+       states the shortcut and pairs it with Copy page link, which this module
        can confirm; a "Done" press is recorded as self_report and the
        shortcut key as shortcut, never as confirmed.
      - appinstalled is Chromium-only. The first launch in standalone mode is
@@ -807,7 +807,7 @@
   // Typing, on a touch screen: a focused text field (textFieldFocused),
   // unless it is an autofocused box nobody has touched yet
   // (autofocusUntouched): the page focusing it opens no keyboard on a
-  // phone. This narrows spec 6.5, where any focused field counted.
+  // phone. This narrows the earlier rule, where any focused field counted.
   function isSuppressed(sig) {
     const s = isObj(sig) ? sig : {};
     if (s.imageSelecting || s.printing || s.pdfRendering || s.kanaPdfRendering || s.previewOpen) return true;
@@ -1097,7 +1097,7 @@
     }
   }
 
-  // The page's permanent address for Copy link: the canonical URL without
+  // The page's permanent address for Copy page link: the canonical URL without
   // query or hash (never typed text), else this origin plus the path.
   function pageUrl(canonHref, path) {
     const host = bareHost(locationPart("hostname"));
@@ -1829,7 +1829,7 @@
     return false;
   }
 
-  // Copy link on the bookmark card: the one part of bookmarking this site
+  // Copy page link on the bookmark card: the one part of bookmarking this site
   // can confirm. The clean canonical URL only, and a row only on success.
   function copyLink() {
     if (!running || !page) return Promise.resolve(false);

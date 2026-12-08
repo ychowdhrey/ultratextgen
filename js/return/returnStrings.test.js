@@ -20,7 +20,7 @@
      - ui.returnCta.appDescription (the installed app's description) is
        set, plain, at most 120 characters;
      - hasStrings() and mount()'s refusals, through the shipped file;
-     - what the strings say where a review found them wrong: Safari's
+     - what the strings say where they were once wrong: Safari's
        labels kept on one line, the bookmark button naming the page, the
        visitor's own "I saved it", the follow line naming the collection;
      - behaviour, through functions sliced out of the shipped file and run
@@ -36,8 +36,9 @@
        key or an early press, nothing pointing outside this repository,
        and the stylesheet's placement rules;
      - the pilot pages: every element they pin near the top of the screen
-       (sticky or fixed with a top offset, in the stylesheets they link) is
-       one the sheet starts below (PINNED_TOP) or already keeps clear of.
+       (sticky or fixed with a top offset, in the stylesheets they link or
+       their own <style> blocks) is one the sheet starts below (PINNED_TOP)
+       or already keeps clear of.
 
    node js/return/returnStrings.test.js    exit 0 when every check passes;
                                            1 on any failure, and 1 when too
@@ -55,7 +56,7 @@ const UI_FILE = path.join(ROOT, "js", "return", "return-ui.js");
 const CSS_FILE = path.join(ROOT, "js", "return", "return.css");
 const CONFIG_FILE = path.join(ROOT, "js", "return", "return-config.js");
 const SYNC_FILE = path.join(ROOT, "scripts", "sync-explorer-strings.js");
-const MIN_CHECKS = 330; // fewer than this means a block was skipped
+const MIN_CHECKS = 340; // fewer than this means a block was skipped
 
 const DASH = String.fromCharCode(0x2014);
 const MECHANISMS = ["push", "install", "install_ios", "install_mac", "follow", "bookmark"];
@@ -753,8 +754,8 @@ async function behaviour(src, blank, T) {
   // in the band the sheet occupies as laid out, the sheet takes its hidden
   // state; clear of it, it shows and holds its buttons again. The offer row
   // is written once, the first time it really shows. Steps the visitor
-  // opened count at the closed height, and keyboard focus inside the sheet
-  // keeps it where it is.
+  // opened count at the closed height, and focus inside the sheet (from the
+  // keyboard, or a tap or click on one of its controls) keeps it where it is.
   attempt("the generator's controls", function () {
     const clock = { t: 30000 };
     const html = fakeEl("html");
@@ -780,7 +781,8 @@ async function behaviour(src, blank, T) {
       syncTimer: function () {}
     });
     eq("controls: the rule covers the text box, 'Apply style to' and the style tabs", f.CONTROL_BAND, LIST);
-    const core = { isSuppressed: function () { return false; }, overlapsAd: function () { return false; }, offerShown: function () { offers++; } };
+    const busy = { ad: false, page: false };
+    const core = { isSuppressed: function () { return busy.page; }, overlapsAd: function () { return busy.ad; }, offerShown: function () { offers++; } };
     const box = function (el, l, t, r, b) { el.rect = { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t }; };
     // 1280x900: at the bottom, laid out 24px up, so its band is 729 to 876.
     const root = body.appendChild(fakeEl("div", { scrollHeight: 145, offsetHeight: 147, clientHeight: 145, laid: { bottom: "24px" } }));
@@ -843,13 +845,22 @@ async function behaviour(src, blank, T) {
     const own = root.appendChild(fakeEl("button"));
     D.activeElement = own;
     f.guard(card);
-    eq("controls: with keyboard focus inside the sheet, a control in its band leaves it showing", card.visible, true);
+    eq("controls: with focus inside the sheet, a control in its band leaves it showing", card.visible, true);
+    // Focus inside the sheet never keeps it over an ad or a busy page.
+    busy.ad = true;
+    f.guard(card);
+    eq("controls: with focus inside the sheet, an ad touching it still hides it", card.visible, false);
+    busy.ad = false;
+    busy.page = true;
+    f.guard(card);
+    eq("controls: with focus inside the sheet, a busy page still hides it", card.visible, false);
+    busy.page = false;
     // The room has no such exception: if it shrinks while focus is inside
     // (a rotation, an anchor ad arriving), the sheet hides and focus
     // returns to the page.
     W.innerHeight = 190;
     f.guard(card);
-    eq("controls: with keyboard focus inside the sheet, a screen too short for it (190px for 147px) still hides it", card.visible, false);
+    eq("controls: with focus inside the sheet, a screen too short for it (190px for 147px) still hides it", card.visible, false);
     W.innerHeight = 900;
     D.activeElement = body;
     f.guard(card);
@@ -1844,12 +1855,13 @@ async function main() {
   // Under the header the sheet starts below the site header and below each
   // PINNED_TOP element while it is stuck there (return-ui.js). Anything
   // else a pilot page pins at the top, the sheet (z-index 95) would cover.
-  // So every selector in the stylesheets the pilot pages link that pins an
-  // element near the top (sticky or fixed, with a top offset that is not
-  // auto) and names a class or id found in a pilot page's HTML, or in the
-  // header header.js writes into every page, must be in PINNED_TOP or
-  // below, with the reason the sheet already keeps clear of it. An element
-  // a script adds later is not seen here.
+  // So every selector in the stylesheets the pilot pages link, or in their
+  // own <style> blocks, that pins an element near the top (sticky or
+  // fixed, with a top offset that is not auto) and names a class or id
+  // found in a pilot page's HTML, or in the header header.js writes into
+  // every page, must be in PINNED_TOP or below, with the reason the sheet
+  // already keeps clear of it. An element a script adds later is not seen
+  // here.
   const PINNED_ELSEWHERE = {
     ".header": "the full site header: the sheet starts 8px under its on-screen bottom (topAt)",
     ".header-mini": "the phone header's bar: header.js publishes its height (--utg-header-h) while it shows, and topAt counts it",
@@ -1860,6 +1872,7 @@ async function main() {
   const pilotPaths = cfg && cfg.pilot && Array.isArray(cfg.pilot.paths) ? cfg.pilot.paths : [];
   const markup = [read(path.join(ROOT, "header.js")) || ""];
   const sheets = ["/style.css"];
+  const inlineCss = []; // a pilot page's own <style> blocks
   let pagesRead = 0;
   pilotPaths.forEach(function (p) {
     const html = read(path.join(ROOT, String(p).replace(/^\/+/, ""), "index.html"));
@@ -1867,8 +1880,17 @@ async function main() {
     pagesRead++;
     markup.push(html);
     (html.match(/<link\b[^>]*>/gi) || []).forEach(function (tag) {
-      const href = (tag.match(/\bhref="([^"]+)"/i) || [])[1];
-      if (/\brel="stylesheet"/i.test(tag) && href && /^\/(?!\/)/.test(href) && sheets.indexOf(href.split(/[?#]/)[0]) === -1) sheets.push(href.split(/[?#]/)[0]);
+      // Either quote; a relative address is resolved against the page,
+      // and one on another origin is not this site's to scan.
+      const m = tag.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i) || [];
+      const href = (m[1] !== undefined ? m[1] : m[2]) || "";
+      if (!/\brel\s*=\s*["']?stylesheet\b/i.test(tag) || !href || /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) return;
+      const abs = path.posix.resolve("/" + String(p).replace(/^\/+/, ""), href.split(/[?#]/)[0]);
+      if (sheets.indexOf(abs) === -1) sheets.push(abs);
+    });
+    html.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi, function (m, body) {
+      inlineCss.push(body);
+      return m;
     });
   });
   const classes = new Set();
@@ -1888,20 +1910,20 @@ async function main() {
       return m;
     });
   });
-  const pinnedOnPilots = [];
-  let sheetsRead = 0;
+  const styles = [];
   sheets.forEach(function (href) {
     const text = read(path.join(ROOT, href.replace(/^\/+/, "")));
-    if (typeof text !== "string") return;
-    sheetsRead++;
-    topPinnedSelectors(text).forEach(function (sel) {
-      const s = subjectOf(sel);
-      // Named on a pilot page; one that names no class or id is kept when
-      // its type is there or it names nothing to look for.
-      const named = s.classes.some(function (c) { return classes.has(c); }) || s.ids.some(function (i) { return ids.has(i); }) ||
-        (!s.classes.length && !s.ids.length && (!s.tag || tags.has(s.tag)));
-      if (named && pinnedOnPilots.indexOf(sel) === -1) pinnedOnPilots.push(sel);
-    });
+    if (typeof text === "string") styles.push(text);
+  });
+  const sheetsRead = styles.length;
+  // Read together, as the cascade reads them: a selector made sticky in
+  // one stylesheet and given its top in another is pinned.
+  const pinnedOnPilots = topPinnedSelectors(styles.concat(inlineCss).join("\n")).filter(function (sel) {
+    const s = subjectOf(sel);
+    // Named on a pilot page; one that names no class or id is kept when
+    // its type is there or it names nothing to look for.
+    return s.classes.some(function (c) { return classes.has(c); }) || s.ids.some(function (i) { return ids.has(i); }) ||
+      (!s.classes.length && !s.ids.length && (!s.tag || tags.has(s.tag)));
   });
   check("pilot pages: the scan read every pilot page and the stylesheets they link, style.css first",
     pilotPaths.length > 0 && pagesRead === pilotPaths.length && sheetsRead === sheets.length && sheets[0] === "/style.css",
@@ -1912,6 +1934,16 @@ async function main() {
   const stale = pinnedTop.concat(Object.keys(PINNED_ELSEWHERE)).filter(function (sel) { return pinnedOnPilots.indexOf(sel) === -1; });
   check("pilot pages: each PINNED_TOP entry and each listed exception is still pinned near the top on a pilot page (the scan finds them)",
     stale.length === 0, stale.join(" | "));
+  // An element pinned by its own style attribute never reaches a
+  // stylesheet, so read those too.
+  const attrPinned = [];
+  markup.forEach(function (text) {
+    text.replace(/<([a-z][a-z0-9-]*)\b[^>]*?\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>/gi, function (m, tag, a, b) {
+      if (topPinnedSelectors("x{" + (a !== undefined ? a : b) + "}").length) attrPinned.push(m.slice(0, 80));
+      return m;
+    });
+  });
+  check("pilot pages: no element is pinned near the top by its own style attribute", attrPinned.length === 0, attrPinned.join(" | "));
   const reasonless = Object.keys(PINNED_ELSEWHERE).filter(function (sel) { return !filled(PINNED_ELSEWHERE, sel); });
   check("pilot pages: each listed exception states its reason", reasonless.length === 0, reasonless.join(" | "));
 
