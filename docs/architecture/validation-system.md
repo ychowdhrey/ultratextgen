@@ -192,13 +192,20 @@ word, and a session's deliberate `--deepen` (the remedy for a wrong first-add da
 on the clone:
 
 - **A full clone** fetches with no depth and an explicit refspec
-  (`+refs/heads/<b>:refs/remotes/origin/<b>`). Only the missing commits travel, no
-  shallow boundary is written, the clone stays full, and `origin/<b>` exists afterwards
-  whatever refspec the clone was made with. CI checks out full history, so this is the
-  only path CI can take.
-- **A shallow clone is not fetched into.** The gate reports UNKNOWN (exit 2) and the
-  module prints the fetch to run by hand. In a shallow clone every fetch either writes a
-  shallow boundary or has no bound, and each did harm on the test's fixtures:
+  (`+refs/heads/<b>:refs/remotes/origin/<b>`). Only the commits the clone lacks travel,
+  no shallow boundary is written, the clone stays full, and `origin/<b>` exists
+  afterwards whatever refspec the clone was made with. CI checks out full history, so
+  this is the only path CI can take. For a branch that shares no history with the base,
+  the commits it lacks are the base's whole history: they all travel (a 20-commit
+  fixture clone took in all 300 of `main`'s) and the gate still finds no merge base and
+  reports UNKNOWN. A full clone cannot know that before fetching, and loses nothing to
+  it; the test pins the behaviour rather than endorsing it.
+- **A shallow clone is not fetched into.** If it already has `origin/<b>` (a clone made
+  with `--no-single-branch`, run with `--base main`), the gate uses that ref as it is.
+  Otherwise the gate reports UNKNOWN (exit 2) and prints the module's error, which names
+  the fetch to run by hand; the module prints nothing itself, so the remedy appears
+  once. In a shallow clone every fetch either writes a shallow boundary or has no bound,
+  and each did harm on the test's fixtures:
 
 | Fetch in a shallow clone | Measured |
 |---|---|
@@ -207,13 +214,21 @@ on the clone:
 | no depth, then `--deepen=200` while there is no merge base (its second version) | nothing cut, but a 10-commit clone of a branch with no history in common with `main` brought down all 300 of the fixture's `main` commits and still had no merge base (10 became 320) |
 | no depth | the same download, 10 commits to 310 |
 
-The download is not hypothetical here: on 2026-12-08, 381 of the repository's 1072
+The download is not hypothetical here: on 2026-12-08, 381 of the repository's 1074
 remote branches shared no history with `main`, whose full history is about 4 GiB, and
 the gates ran their fetch with its output discarded. Which shallow clones a fetch would
 harm cannot be known before fetching, because the missing base's history is exactly what
 the clone lacks. So the module refuses them all and names the fetch,
 `git fetch origin +refs/heads/<b>:refs/remotes/origin/<b>`, for the person to run
 knowing what it may cost.
+
+That fetch is not always enough. When the clone's own history stops above the commit
+where HEAD left the base, the base arrives and there is still no merge base. So the
+error names a second fetch for that case, `git fetch --unshallow`: with the base already
+present, only HEAD's missing commits travel (2 on the fixture, whose clone kept all 150
+of `main`'s commits and gained a merge base). A deepen reaches the merge base too, but
+in that clone the base just fetched is held deeper than HEAD's boundary, and
+`--deepen=10` cut it from 150 commits to 58.
 
 The Python gates run it as `node scripts/lib/fetch-base.js <branch>`, so the rule has
 one definition. When `node` is not on `PATH` (a hook, a cron job, a `sudo` secure
@@ -222,31 +237,61 @@ than dying with a traceback and exit 1. When git refuses a fetch, the command re
 git's first `fatal:` or `error:` line rather than its last, which for a multi-line error
 is boilerplate ("and the repository exists.").
 
-`scripts/lib/fetch-base.test.js` runs eight clone shapes and the command form on fixture
-repositories. A full `--single-branch` clone and a linked worktree of one are fetched and
-stay full; a remote without the base fails cleanly; a deepened shallow clone, one forked
-340 commits behind `main`, one holding a side branch merged into HEAD and one with no
-history in common are each refused, with the shallow file, the commit count and every ref
-checked unchanged. The fixtures run with the caller's `GIT_DIR` and related variables
-removed, an empty global config and no hooks: an earlier version, run from `rebase -x`, a
-`!` alias or a hook in a linked worktree, wrote its fixture commits into the real
-repository. The test also sweeps `scripts/` for a `fetch` or `pull` written as code (a
-quoted argv element or a `git fetch` command line) followed by `--depth` within 300
-characters, so an argv split over lines or built up in a variable is caught.
-`test-gate-base-unknown.py` runs it, and also runs each Python gate that calls the module
-with a missing base and no `node` on `PATH`; it gates as `gate_base_unknown_tests`.
-Proved red, each policy run through the real test:
-- `--depth=200 origin <b>` (what the 21 gates ran): 22 failures, in every case but the
-  missing base;
-- deepen a shallow clone straight away: 22 failures, the side branch cut to 112, HEAD to
+`scripts/lib/fetch-base.test.js` runs eleven clone shapes and the command form on fixture
+repositories:
+- a full `--single-branch` clone and a linked worktree of one are fetched and stay full,
+  and a remote without the base fails cleanly;
+- a full clone of a branch with no history in common is fetched, takes in all of `main`
+  and still has no merge base (pinned, see above);
+- a shallow clone that already has `origin/main` is used as it is, with nothing fetched;
+- a deepened shallow clone, one forked 340 commits behind `main`, one holding a side
+  branch merged into HEAD, one with no history in common and one whose history stops
+  above the fork are each refused. In each, the error names the fetch to run and the
+  module prints nothing, and the shallow file, the commit count, every ref, the object
+  store and `FETCH_HEAD` are checked unchanged, so a fetch that writes no ref is seen too;
+- for the last shape, the printed remedy is then followed step by step, as above.
+
+The fixtures run with the caller's `GIT_DIR` and related variables removed, an empty
+global config and no hooks: an earlier version, run from `rebase -x`, a `!` alias or a
+hook in a linked worktree, wrote its fixture commits into the real repository.
+
+The test also sweeps `scripts/` with a regular expression for a fetch or pull written as
+code, followed within 300 characters by `--depth`, `--shallow-since` or
+`--shallow-exclude`. Code here means a quoted argv element, a command string that starts
+with one, or a `git [global options] fetch` line. So an argv split over lines, or a flag
+pushed onto the argv later, is caught. The shapes it must name and must pass are tested
+before the sweep runs. It cannot see a flag held in a variable defined before the argv,
+a git binary named through a variable, or a flag more than 300 characters on, and it
+names prose that quotes such a command, which fails loudly. `--deepen` is not swept: it
+cannot make a full clone shallow, and six gates print it in their remedy for a missing
+merge base.
+
+`test-gate-base-unknown.py` runs it. It also runs every gate that calls the module, all 16
+JavaScript and 5 Python, against a shallow fixture clone that lacks the base, pointed at
+through `GIT_DIR`, and requires exit 2 with the remedy printed exactly once. And it runs
+each Python gate with a missing base and no `node` on `PATH`. It gates as
+`gate_base_unknown_tests`.
+Proved red, each policy run through the real test (88 checks; each fetch policy below
+swapped into an otherwise identical module, so only the policy differs):
+- `--depth=200 origin <b>` (what the 21 gates ran): 32 failures, in every case but the
+  missing base. HEAD was cut from 261 commits to 201, the deepened clone from 260 to 201,
+  and the side branch to 103 with HEAD at 205;
+- deepen a shallow clone straight away: 36 failures, the side branch cut to 112, HEAD to
   214 and the unrelated clone grown from 10 commits to 320;
-- no depth, then deepen without a merge base: 16 failures, the unrelated clone grown to
+- no depth, then deepen without a merge base: 30 failures, the unrelated clone grown to
   320 and the clone 340 behind to 350;
-- no depth in a shallow clone: 15 failures, the unrelated clone grown to 310;
-- the sweep over `main`'s `scripts/` named exactly the 21 gates. Over four planted shapes
-  (an argv over five lines, a flag pushed onto a variable, a Python `pull` list, a
-  `git -C "$dir" fetch` line) it named all four, and none of three negatives (prose
-  naming both words, a `git clone --depth`, a browser `fetch()`).
+- no depth in a shallow clone: 26 failures, the unrelated clone grown to 310;
+- this module as first reviewed, which refused every shallow clone and printed the
+  remedy itself: 8 failures. The remedy was printed by the module in five refused shapes,
+  a shallow clone that has `origin/main` was refused by the function and the command,
+  and no fetch was named for a missing merge base;
+- a module that fetches into `FETCH_HEAD` alone before refusing: 6 failures, from the
+  object store and `FETCH_HEAD` in every refused shape and in the command;
+- the sweep over `main`'s `scripts/` names exactly the 21 gates and none of the six
+  `--deepen` remedies, and a planted `git --no-pager fetch --depth=200` is named;
+- the shallow-clone section of `test-gate-base-unknown.py`, run against the gates as first
+  reviewed: 18 failures. Fourteen JavaScript gates printed the remedy twice, and four
+  Python gates captured the module's output and printed it zero times.
 
 Negative control: a base the remote lacks still fails the fetch and leaves the clone
 unchanged.

@@ -92,7 +92,7 @@ function main() {
       base = `origin/${requested.replace(/^origin\//, '')}`;
       git(['rev-parse', '--verify', base]);
     } catch (e) {
-      console.error(`UNKNOWN: could not resolve base ${requested}; nothing was checked.`);
+      console.error(`UNKNOWN: could not resolve base ${requested} (${e.message}); nothing was checked.`);
       process.exit(2);
     }
   }

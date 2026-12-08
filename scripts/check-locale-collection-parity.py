@@ -77,7 +77,7 @@ def resolve_base(requested):
         branch = requested.replace("origin/", "")
         try:
             subprocess.run(["node", os.path.join(ROOT, "scripts", "lib", "fetch-base.js"), branch],
-                           cwd=ROOT, capture_output=True)
+                           cwd=ROOT, stdout=subprocess.DEVNULL)
         except OSError:  # no node on PATH: the fetch could not run; the check below says so
             pass
         candidate = f"origin/{branch}"

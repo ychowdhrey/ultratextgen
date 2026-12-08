@@ -40,6 +40,7 @@ function resolveMergeBase(base) {
   try { git(['rev-parse', '--verify', base], { stdio: 'ignore' }); } catch {
     const branch = base.replace(/^origin\//, '');
     try { fetchBase(ROOT, branch); base = `origin/${branch}`; } catch (e) {
+      console.error(`case-policy: could not resolve or fetch base ref "${base}": ${e.message}`);
       return null;
     }
   }

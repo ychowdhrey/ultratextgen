@@ -20,9 +20,13 @@
  *     UNKNOWN after the download.
  *
  * A FULL clone fetches the branch with no depth and an explicit refspec: only
- * the missing commits travel, the clone stays full, and origin/<branch> exists
- * afterwards whatever refspec the clone was made with. CI checks out full
- * history, so this is the only path CI can take.
+ * the commits the clone lacks travel, the clone stays full, and origin/<branch>
+ * exists afterwards whatever refspec the clone was made with. CI checks out
+ * full history, so this is the only path CI can take. When HEAD shares no
+ * history with the base, the commits it lacks are the base's whole history:
+ * they all travel and the gate still finds no merge base, so it reports
+ * UNKNOWN after the download (case 10 of the test). That cannot be known
+ * before fetching, and a full clone loses nothing to it.
  *
  * A SHALLOW clone is not fetched into. Every fetch there either writes a
  * shallow boundary or has no bound, and both were measured doing harm:
@@ -34,17 +38,22 @@
  *     brings down the base's whole history when HEAD shares none of it (a
  *     10-commit clone took in all 300 of a fixture's main; main's full history
  *     here is about 4 GiB) and the gate still has no merge base.
- * So the gate reports UNKNOWN, and this module prints the fetch to run by hand.
+ * So a shallow clone that already has origin/<branch> uses it as it is, and
+ * one without it is refused: the gate reports UNKNOWN and prints the error's
+ * message, which names the fetch to run by hand, and the one more fetch to
+ * run if HEAD's own history stops above the commit where it left the base.
+ * The module itself prints nothing, so the remedy appears once.
  *
  *   const { fetchBase } = require('./lib/fetch-base');
- *   fetchBase(ROOT, branch);   // throws when it cannot fetch, like the gate's own git()
+ *   fetchBase(ROOT, branch);   // throws when origin/<branch> cannot be had; the message is the remedy
  *
  * The Python gates run it as a command, so the rule has one definition:
  *
- *   node scripts/lib/fetch-base.js <branch>     exit 0 once origin/<branch> resolves
+ *   node scripts/lib/fetch-base.js <branch>     exit 0 once origin/<branch> resolves,
+ *                                               else exit 1 with the reason on stderr
  *
- * Tested by scripts/lib/fetch-base.test.js, which also fails if any script
- * under scripts/ fetches or pulls with --depth again.
+ * Tested by scripts/lib/fetch-base.test.js, which also sweeps scripts/ for a
+ * fetch or pull written with --depth, --shallow-since or --shallow-exclude.
  */
 const { execFileSync } = require('child_process');
 
@@ -61,11 +70,26 @@ function isShallow(cwd, env) {
   return execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd, env, encoding: 'utf8' }).trim() === 'true';
 }
 
-// What a shallow clone is told to run instead.
+function resolves(cwd, ref, env) {
+  try {
+    execFileSync('git', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], { cwd, env, stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// What a shallow clone is told to run instead. The second fetch is for a
+// clone whose own history stops above the commit where HEAD left the base:
+// the first fetch brings the base, and only HEAD's missing commits are left.
+// Not `--deepen`: in that clone the base just fetched is held deeper than
+// HEAD's boundary, and a deepen cuts a ref held deeper (see the test).
 function shallowAdvice(branch) {
   return `origin/${branch} is missing and this clone is shallow, so the gate does not fetch it: `
     + 'in a shallow clone a fetch either cuts history the clone holds or can bring down the base\'s whole history. '
-    + `Fetch it yourself, then run the gate again: git fetch origin ${refspec(branch)}`;
+    + `Fetch it yourself, then run the gate again: \`git fetch origin ${refspec(branch)}\`. `
+    + `If the gate then finds no merge base, this clone's history stops above the commit where HEAD left ${branch}, `
+    + 'and `git fetch --unshallow` fetches the rest of every branch it tracks.';
 }
 
 // The first line of git's stderr that names the cause, else its last line.
@@ -74,22 +98,22 @@ function gitReason(e) {
   return lines.find((l) => /^(fatal|error):/.test(l)) || lines[lines.length - 1] || 'git failed';
 }
 
-// Fetch origin/<branch> into the clone at `cwd`. Throws when it cannot (a
-// shallow clone, or a fetch git refuses), so a gate's existing catch reports
-// UNKNOWN. A shallow clone's refusal is also printed, since a gate's own
-// message names no remedy.
+// Make origin/<branch> resolve in the clone at `cwd`. A full clone fetches it.
+// A shallow clone fetches nothing: it uses the ref if it has one, and
+// otherwise throws an error whose message is the remedy. A fetch git refuses
+// throws too, so a gate's existing catch reports UNKNOWN and prints the
+// message.
 function fetchBase(cwd, branch, env) {
   if (isShallow(cwd, env)) {
-    const advice = shallowAdvice(branch);
-    process.stderr.write(`fetch-base: ${advice}\n`);
-    const err = new Error(advice);
+    if (resolves(cwd, `origin/${branch}`, env)) return;
+    const err = new Error(shallowAdvice(branch));
     err.shallow = true;
     throw err;
   }
   execFileSync('git', fetchArgs(branch), { cwd, env, stdio: ['ignore', 'ignore', 'pipe'] });
 }
 
-module.exports = { fetchBase, fetchArgs, isShallow, shallowAdvice, gitReason };
+module.exports = { fetchBase, fetchArgs, isShallow, resolves, shallowAdvice, gitReason };
 
 if (require.main === module) {
   const branch = process.argv[2];
@@ -101,7 +125,7 @@ if (require.main === module) {
     fetchBase(process.cwd(), branch);
     execFileSync('git', ['rev-parse', '--verify', '--quiet', `origin/${branch}^{commit}`], { stdio: 'ignore' });
   } catch (e) {
-    if (!e.shallow) console.error(`fetch-base: could not fetch origin/${branch}: ${gitReason(e)}`);
+    console.error(e.shallow ? `fetch-base: ${e.message}` : `fetch-base: could not fetch origin/${branch}: ${gitReason(e)}`);
     process.exit(1);
   }
 }

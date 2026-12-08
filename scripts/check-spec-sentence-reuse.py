@@ -270,7 +270,7 @@ def run_gate(base, limit):
         branch = base.split("/", 1)[-1]
         try:
             subprocess.run(["node", os.path.join(REPO, "scripts", "lib", "fetch-base.js"), branch],
-                           cwd=REPO, capture_output=True)
+                           cwd=REPO, stdout=subprocess.DEVNULL)
         except OSError:  # no node on PATH: the fetch could not run; the check below says so
             pass
         base = f"origin/{branch}"

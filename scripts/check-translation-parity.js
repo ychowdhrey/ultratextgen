@@ -55,7 +55,8 @@ function resolveBase(base) {
     git(['rev-parse', '--verify', base], { stdio: 'ignore' });
     return base;
   } catch {
-    // Shallow CI checkouts often don't have the base branch locally at all.
+    // A missing base is fetched in a full clone. A shallow clone is not
+    // fetched into: the error names the fetch to run, and the gate is UNKNOWN.
     const branch = base.replace(/^origin\//, '');
     try {
       fetchBase(ROOT, branch);
