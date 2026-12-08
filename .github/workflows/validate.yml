@@ -312,8 +312,9 @@ jobs:
       # literal entity text. Two shapes: an ampersand used as "and" (&amp;amp; on a page, &amp; in a JSON-LD
       # headline, name or description or a spec field), and an apostrophe or quotation mark (&amp;#39; / &amp;#8216;
       # on a page, &#39; / &#8216; in JSON-LD or a spec). A reference the page is demonstrating is not a finding.
-      # Findings a changed file already had, and findings inside a generated library-hub block, are reported, never
-      # failed: main carries some on pages not yet repaired (`npm run audit:double-escape` lists them).
+      # Findings a changed file already had are counted, never failed: main carries some on pages not yet repaired
+      # (`npm run audit:double-escape` lists them). On a library hub, an apostrophe or quotation mark the hub
+      # builder's decode() leaves escaped in a card it generates is reported, never failed.
       - name: Run double-escape delta check
         id: double_escape
         continue-on-error: true

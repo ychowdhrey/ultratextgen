@@ -166,17 +166,20 @@ apostrophe. Text escaped twice shows the reader the reference itself
   and keep a `<` that would open a tag escaped.
 - **A page that is showing a reference says so**: it sets it in `<code>`, or names
   HTML (or an entity) before it in the same sentence. A later sentence, a heading
-  or a card next to it does not count.
+  or a block card next to it does not count; the links of one chip row or
+  breadcrumb read as one sentence.
 
 `npm run check:double-escape` fails a PR that adds one of the two gated shapes to a
 page or spec it touches. The shapes are an ampersand used as "and" (spaces around
 it, or letters of a script written without spaces) and an apostrophe or quotation
 mark. It reads them in page text and attributes, in a JSON-LD headline, name or
-description, and in a spec field. Findings a file already had are reported, not
-failed, and `npm run audit:double-escape` lists them all. Findings inside a
-generated library-hub block are reported, never failed. `&amp;lt;`, `&amp;gt;` and
-symbol references are a review item, not a gate. The reasons and the counts are in
-`docs/architecture/validation-system.md`.
+description, and in a spec field other than `paragraphs`, `sources` and
+`symbols`. Findings a file already had are counted, not failed, and
+`npm run audit:double-escape` lists them all. On a library hub, an apostrophe or
+quotation mark that the hub builder's `decode()` leaves escaped in a card it
+generates is reported, never failed; anything else in the generated block is
+gated. `&amp;lt;`, `&amp;gt;` and symbol references are a review item, not a
+gate. The reasons and the counts are in `docs/architecture/validation-system.md`.
 
 ## Accessibility and copy rules also apply here
 
