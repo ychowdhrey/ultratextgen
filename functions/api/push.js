@@ -452,7 +452,8 @@ function secondsToNextUtcDay(now) {
 // It claims no more than what is left of the day's delivery budget
 // (PUSH_DAILY_DELIVERIES); once that is spent it answers 200 with claimed 0,
 // budget_exhausted true and retry_after until 00:00 UTC, so `send --all`
-// stops with exit 3 and continues when it is run again.
+// stops with exit 3 (unless 00:00 UTC falls within its --max-minutes: then it
+// waits and carries on) and continues when it is run again.
 async function campaignSend(ctx) {
   const { db, env, body, entry } = ctx;
   if (env.PUSH_SENDING !== "on") return fail(entry, 423, "sending_disabled");
@@ -499,6 +500,8 @@ async function campaignSend(ctx) {
   const progress = await campaignProgress(db, c.id);
   const done = claim.exhausted && !progress.inFlight && !progress.waiting;
   if (done) await setCampaignStatus(db, c.id, "sent", finished);
+  // The budget this call read, less the deliveries it claimed itself (not
+  // the targets another sender took first).
   const dailyLeft = Math.max(0, budget - claim.counted);
   const budgetExhausted = !done && dailyLeft === 0;
   let retryAfter = null;

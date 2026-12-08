@@ -757,10 +757,12 @@ export const CURSOR_END = "g";
 // never stands at the head of every batch.
 // `opts.countKey`: a push_settings key (the day's delivery counter) raised
 // in the same batch by the number of claims attempted, so the budget is
-// spent before anything is sent. A limit under 1 claims nothing and reads
+// spent before anything is sent; the claims another sender took between
+// the read and the batch are then given back, so the counter ends at the
+// deliveries really claimed. A limit under 1 claims nothing and reads
 // nothing.
 // Returns { claimed: [{ id, endpoint, p256dh, auth, host, attempts }],
-// exhausted, counted, dropped }.
+// exhausted, counted (= claimed.length), dropped }.
 export async function claimBatch(db, campaign, limit, now, opts) {
   const f = targetFilter(campaign, true);
   const cursor = campaign.cursor || "";
@@ -841,7 +843,16 @@ export async function claimBatch(db, campaign, limit, now, opts) {
   });
   let dropped = 0;
   drop.forEach((c, i) => { dropped += changes(res[fresh.length + take.length + i]); });
-  return { claimed, exhausted, counted, dropped };
+  // A target another sender claimed first was counted above but is not
+  // ours: one more query, only after a lost race.
+  const lost = counted - claimed.length;
+  if (opts && opts.countKey && lost > 0) {
+    await db
+      .prepare("UPDATE push_settings SET value = CAST(value AS INTEGER) - CAST(? AS INTEGER) WHERE key = ?")
+      .bind(String(lost), opts.countKey)
+      .run();
+  }
+  return { claimed, exhausted, counted: claimed.length, dropped };
 }
 
 // How many deliveries campaign_send has claimed on `day` (claimBatch's countKey).

@@ -9,25 +9,29 @@
  * opens real pages in Chromium and asserts what a visitor and the dataLayer
  * see:
  *
- *   1  shipped off: as a visitor gets it (the loader switch in header.js
- *      off), nothing of the module on the page, not even a request; with the
- *      loader forced on and `enabled: false` (the rollback switch),
- *      return-config.js is the only file requested and the only element
- *      added; no card, manifest, row, stored key or page error either way;
- *      nothing at all on the 404 page
+ *   1  shipped off: header.js ships its loader switch off, and as a visitor
+ *      gets it (no hook) a page, pilot or not, requests nothing under
+ *      /js/return/ and gains no element, global, listener, idle callback,
+ *      stored key or row; with the loader forced on and `enabled: false`
+ *      (the rollback switch), return-config.js is the only file requested
+ *      and the only element added, and nothing past it runs; nothing at all
+ *      on the 404 page
  *   2  post-success sheet (Pixel 7, shipped timings): added after the copy's
  *      delay and after the minimum time on the page, never before; one
- *      return_offer; rows of exactly five keys; "Not now" closes it, stores
- *      the dismissal, and it stays away on reload and in a new tab
+ *      return_offer; rows of exactly five keys; one Home Screen icon link,
+ *      right after the manifest link; "Not now" closes it, stores the
+ *      dismissal, and it stays away on reload and in a new tab
  *   2b typed text (generator pilot page): in no row, buffered entry, stored
- *      record or address; "Copy link" copies the clean canonical address
+ *      record or address; "Copy page link" copies the clean canonical address
  *   3  inline card: mounted below the fold without moving anything, counted
  *      only once it is on screen; the bookmark key thanks the visitor
  *   4  control arm: one exposure row, no UI file, no card; the manifest and
  *      Home Screen icon links in every arm; a locale page gets its own
  *      manifest and locale
  *   5  ad guard: hidden while an ad overlaps the sheet, back when it goes,
- *      above a displayed anchor ad (at the top on a phone)
+ *      above a displayed anchor ad; on a phone it moves to the top, 8px
+ *      below whatever of the site header is still on screen, with the
+ *      page's scroll padding to match, and nothing drawn over it
  *   6  storage refused: no page error, no mode, nothing loaded or shown
  *   7  measure mode: a stored activation, a notification click from a
  *      visitor who turned push on here and a first launch as an installed
@@ -35,15 +39,54 @@
  *      the notification tag alone, loads nothing past the gate
  *   8  one card per platform: iPhone, Android with the install prompt,
  *      Windows and Mac Chrome, Mac Safari; one "Not now" quiets every
- *      offer; a chosen follow offer never leaves the page with no card; no
+ *      offer; a chosen follow offer never leaves the page with no card; a
+ *      malformed push key offers no push card and asks no permission; no
  *      card without strings (ar); a right-to-left page mirrors the card
  *   9  every card in light and dark, phone and desktop: on screen, nothing
  *      clipped, named buttons, 44px touch targets, text contrast 4.5:1
+ *  10  consent messages: a consent dialog that covers the page holds the
+ *      sheet back (no card, no row) until it goes; a small consent widget,
+ *      or a root left sized but invisible, does not
+ *  11  quiet date: one "Not now" keeps every mechanism away on the next
+ *      page, the next day and until the date it stored, and not after;
+ *      return_offer is written once per mechanism per session
+ *  12  bookmark: offered only on a clean address (no query); its main
+ *      button reads "Copy page link" in every pilot language
+ *  13  follow: four presses (follow, unfollow, follow, unfollow) each read
+ *      back from the button and the saved store, other saved items left
+ *      alone; a double click, a held Enter or two quick taps count once;
+ *      no follow on a symbol page or in the post-success arm with push
+ *      off; a follow card the page cannot show hands over to the next in
+ *      line; a followed page is listed once in the welcome-back links
+ *  14  presses and focus: a press in the sheet's first 100 ms (or just
+ *      after it moves) does nothing, the same press at 600 ms works; Tab
+ *      never leaves focus under the sheet; Escape on a page control closes
+ *      it as Escape inside it does, Escape in the text box does not;
+ *      closing by pointer moves no focus and no scroll, closing by keyboard
+ *      hands focus back; the listeners it adds go when it closes
+ *  15  phone sheet: the iPhone steps fold behind "Show me how" (at most
+ *      190px closed, in English, Korean and four other pilot languages),
+ *      open by click, Enter and Space, and are then fully on screen; the
+ *      sheet stays hidden where it cannot fit whole
+ *  16  layout: the dark sheet's edge stands apart from the result cards;
+ *      the inline card lines up with the results, sits after a symbol
+ *      page's collection link and stays narrow on a long page; the copy
+ *      toast stays clear of the sheet's buttons
+ *  17  generator band: the sheet is hidden exactly while one of the
+ *      generator's controls is in its band (bottom placement on a phone
+ *      and a desktop, top placement at scroll 0 and 400), and its one
+ *      return_offer is written the first time it shows
+ *  18  turning notifications off: when the browser keeps the subscription,
+ *      the card keeps "Turn off" and says it did not work, and nothing is
+ *      recorded as off; when it goes, the card closes with one row
+ *  19  autofocus: a tap on Copy that leaves focus in the untouched,
+ *      autofocused box still shows the sheet; a tap in the box hides it
  *
  *   node scripts/return-browser.test.js                  # serve this checkout
  *   node scripts/return-browser.test.js --root DIR       # serve another tree
  *   RETURN_BROWSER_ROOT=DIR node scripts/return-browser.test.js
  *   node scripts/return-browser.test.js --shots DIR      # also save screenshots
+ *   node scripts/return-browser.test.js --only S10,S14   # only these sections
  *
  * --shots saves every card (light and dark, 390x844 and 1280x900), the sheet
  * with and without a displayed anchor ad, the ad guard's hidden state, the
@@ -55,12 +98,15 @@
  *
  * Every request that does not go to the local server is aborted (ads,
  * analytics, fonts). Service workers are blocked and PushManager's subscribe
- * is replaced by a refusal, so no push service is ever contacted, and the
- * push card's "Turn on" is never pressed. The module is switched on only
- * through its test hook, window.__UTG_RETURN_TEST__, set before any page
- * script runs: any plain object forces header.js's loader on, and
- * js/return/return-config.js merges its `config` over the shipped settings.
- * Nothing is written inside the repository.
+ * is replaced by a refusal, so no push service is ever contacted. The push
+ * card's "Turn on" is pressed in section 18 only, where the page's service
+ * worker container and push subscription are stand-ins defined in the page
+ * and its requests to /api/push are answered inside the browser: no worker
+ * is registered, no permission asked and no server reached. The module is
+ * switched on only through its test hook, window.__UTG_RETURN_TEST__, set
+ * before any page script runs: any plain object forces header.js's loader
+ * on, and js/return/return-config.js merges its `config` over the shipped
+ * settings. Nothing is written inside the repository.
  */
 
 const http = require('http');
@@ -74,7 +120,7 @@ function argValue(name) {
   if (i === -1) return undefined;
   const v = process.argv[i + 1];
   if (!v || v.startsWith('--')) {
-    console.error(`return-browser: UNKNOWN, ${name} needs a directory.`);
+    console.error(`return-browser: UNKNOWN, ${name} needs a value.`);
     process.exit(2);
   }
   return v;
@@ -87,6 +133,12 @@ function inside(child, parent) {
 
 const ROOT = path.resolve(argValue('--root') || process.env.RETURN_BROWSER_ROOT || REPO);
 const SHOTS = argValue('--shots') ? path.resolve(argValue('--shots')) : null;
+const SECTIONS = ['S1', 'S2', 'S2b', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18', 'S19'];
+const ONLY = argValue('--only') ? argValue('--only').split(',').map((s) => s.trim()).filter(Boolean) : null;
+if (ONLY && (ONLY.length === 0 || ONLY.some((s) => SECTIONS.indexOf(s) === -1))) {
+  console.error(`return-browser: UNKNOWN, --only takes section names from ${SECTIONS.join(',')}.`);
+  process.exit(2);
+}
 
 if (!fs.existsSync(path.join(ROOT, 'js', 'return', 'return-config.js'))) {
   console.error(`return-browser: UNKNOWN, ${ROOT} has no js/return/return-config.js to serve.`);
@@ -138,9 +190,41 @@ const APP_START = '/?utm_source=pwa&utm_medium=app&utm_campaign=home_screen';
 const TOUCH_ICON_HREF = '/assets/pwa/apple-touch-icon.png';
 const SENTINEL = 'Qz7TypedSentinel';
 const FAST = { trigger: { delayMs: 300, minDwellMs: 0 } };
-// The shape of a real key (base64url of a 65-byte P-256 point: "B", then A
-// to P), so the module offers push; never used: "Turn on" is never pressed.
-const DUMMY_VAPID = 'BE' + 'Q'.repeat(85);
+// The shape of a real key (base64url of a 65-byte uncompressed P-256 point:
+// "B", then A to P, then 85 more), so the module offers push. No push
+// service ever sees it (see SAFETY and section 18).
+const DUMMY_VAPID = 'BA' + 'A'.repeat(85);
+// A key no push service could take: the module must not offer push at all.
+const BAD_VAPID = 'BKEY';
+// What the sheet's buttons ignore after it appears or moves (SETTLE_MS in
+// return-ui.js): a press lands this long after, plus a margin.
+const PRESS_GUARD_MS = 500;
+// The pilot generator pages whose box is autofocused, with a scroll that
+// takes the box out of the phone sheet's band before the copy.
+const AUTOFOCUS_PAGES = [['/category/cursive-fonts/', 300], ['/id/huruf-kecil-diatas/', 200]];
+// A symbol page in the pilot (no follow topic) and the English and Korean
+// symbol pages whose inline card follows the collection link.
+const PILOT_SYMBOL = '/symbol/dirham-sign/';
+const PILOT_SYMBOL_KO = '/ko/symbol/won-giho/';
+// Bookmark's main button, per pilot language and a pilot page in it.
+const COPY_PAGE_LINK = [
+  ['en', PILOT_LIB, 'Copy page link'],
+  ['es', PILOT_ES, 'Copiar enlace de página'],
+  ['id', '/id/library/simbol-aesthetic/', 'Salin tautan halaman'],
+  ['ko', '/ko/library/hateu-giho/', '페이지 링크 복사'],
+  ['pt', '/pt/library/simbolos-discord/', 'Copiar link da página'],
+  ['ru', '/ru/library/simvoly-discord/', 'Копировать URL страницы']
+];
+// The iPhone sheet's fold, per pilot page: [page, language, summary text,
+// scroll that keeps the generator's controls out of the sheet's band].
+const PHONE_FOLD = [
+  [PILOT_GEN, 'en', 'Show me how', 900],
+  ['/es/library/simbolos-discord/', 'es', 'Muéstrame cómo', 0],
+  ['/id/tulisan-tebal/', 'id', 'Tunjukkan caranya', 900],
+  ['/ko/library/hateu-giho/', 'ko', '방법 보기', 0],
+  ['/pt/library/simbolos-roblox/', 'pt', 'Mostrar como', 0],
+  ['/ru/library/skobki-simvoly/', 'ru', 'Как это сделать', 0]
+];
 
 // A visitor who said "I saved it" a week ago, assigned the inline arm.
 const SEEDED = {
@@ -281,6 +365,18 @@ const SAFETY = () => {
     }
   } catch (e) { /* no PushManager here */ }
   try {
+    // Counted, then asked as the page asked: a permission request the
+    // module should not have made shows up here.
+    const N = window.Notification;
+    if (N && typeof N.requestPermission === 'function') {
+      const ask = N.requestPermission;
+      N.requestPermission = function () {
+        window.__returnTestPermissionAsked = (window.__returnTestPermissionAsked || 0) + 1;
+        return ask.apply(N, arguments);
+      };
+    }
+  } catch (e) { /* no Notification here */ }
+  try {
     const SEL = '[id^="utg-return"], [class*="utg-return"], link[rel="manifest"], link[rel="apple-touch-icon"], ' +
       'link[href*="/js/return/"], script[src*="/js/return/"]';
     const seen = (window.__returnDom = []);
@@ -329,6 +425,112 @@ const RTL = () => {
   document.addEventListener('DOMContentLoaded', () => document.documentElement.setAttribute('dir', 'rtl'));
 };
 
+// Every idle callback header.js asks for, with the line that asked: the
+// return loader's start is one, so with no hook there must be none from it.
+const IDLE_PROBE = () => {
+  const real = window.requestIdleCallback;
+  if (typeof real !== 'function') return;
+  const seen = (window.__headerIdle = []);
+  window.requestIdleCallback = function (fn, opts) {
+    const at = String(new Error().stack || '').split('\n').find((l) => /\/header\.js:\d+/.test(l));
+    if (at) seen.push(at.trim());
+    return real.call(window, fn, opts);
+  };
+};
+
+// A page that names its own Home Screen icon, as some sites do.
+const OWN_TOUCH_ICON = () => {
+  document.addEventListener('DOMContentLoaded', () => {
+    const l = document.createElement('link');
+    l.rel = 'apple-touch-icon';
+    l.href = '/apple-touch-icon.png';
+    document.head.appendChild(l);
+  });
+};
+
+// A page heading with no text: the follow card has nothing to name.
+const EMPTY_H1 = () => {
+  document.addEventListener('DOMContentLoaded', () => {
+    const h = document.querySelector('h1');
+    if (h) h.textContent = '';
+  });
+};
+
+// Saved items that following must never touch.
+const SAVED_ITEMS = [
+  { type: 'style', value: 'Bold Serif', label: 'Bold Serif', href: '', t: 1796688000000 },
+  { type: 'symbol', value: '★', label: 'Black Star', href: '/library/star-symbols/', t: 1796688000001 }
+];
+
+// A tap the way Safari on an iPhone makes one on a button: focus does not
+// move, so it stays in the text box.
+const SAFARI_TAP = () => {
+  document.addEventListener('mousedown', (e) => {
+    if (e.target && e.target.closest && e.target.closest('button')) e.preventDefault();
+  }, true);
+};
+
+// The browser's push pieces, as stand-ins defined in the page: a service
+// worker container whose register() resolves at once, one registration and
+// one subscription, and a permission prompt that answers "granted". The
+// subscription's unsubscribe() answers as `how` says: "ok" removes it,
+// "false" resolves false and keeps it, "reject" rejects and keeps it. The
+// real PushManager is never used (SAFETY still refuses it), and every
+// request to /api/push is answered inside the browser (pushStandIn()).
+const PUSH_STANDIN = (how) => {
+  const log = (window.__push = { asked: 0, registered: 0, subscribed: 0, unsubscribed: 0 });
+  let current = null;
+  const sub = {
+    endpoint: 'https://push.invalid/stand-in',
+    expirationTime: null,
+    options: { userVisibleOnly: true, applicationServerKey: null },
+    toJSON() {
+      return { endpoint: this.endpoint, expirationTime: null, keys: { p256dh: 'stand-in-p256dh', auth: 'stand-in-auth' } };
+    },
+    unsubscribe() {
+      log.unsubscribed++;
+      if (how === 'reject') return Promise.reject(new DOMException('kept by the browser test', 'InvalidStateError'));
+      if (how === 'false') return Promise.resolve(false);
+      current = null;
+      return Promise.resolve(true);
+    }
+  };
+  const pushManager = {
+    getSubscription() { return Promise.resolve(current); },
+    subscribe() {
+      log.subscribed++;
+      current = sub;
+      return Promise.resolve(sub);
+    }
+  };
+  const reg = { scope: location.origin + '/', active: { state: 'activated' }, pushManager };
+  const container = {
+    controller: null,
+    ready: Promise.resolve(reg),
+    register() {
+      log.registered++;
+      return Promise.resolve(reg);
+    },
+    getRegistration() { return Promise.resolve(log.registered ? reg : undefined); },
+    getRegistrations() { return Promise.resolve(log.registered ? [reg] : []); },
+    addEventListener() {},
+    removeEventListener() {}
+  };
+  try {
+    Object.defineProperty(Navigator.prototype, 'serviceWorker', { configurable: true, get: () => container });
+  } catch (e) { /* left as the browser has it */ }
+  try {
+    let granted = false;
+    Object.defineProperty(window.Notification, 'permission', { configurable: true, get: () => (granted ? 'granted' : 'default') });
+    window.Notification.requestPermission = function (cb) {
+      log.asked++;
+      granted = true;
+      if (typeof cb === 'function') cb('granted');
+      return Promise.resolve('granted');
+    };
+  } catch (e) { /* left as the browser has it */ }
+};
+
 // When the copy happened, and when the sheet was added and first shown,
 // on the page's own clock (performance.now()).
 const TIMELINE = () => {
@@ -359,7 +561,7 @@ async function newContext(o) {
   const dev = DEVICES[o.device || 'desktop'];
   if (!dev) throw new Error(`unknown device ${o.device}`);
   const ctx = await browser.newContext({
-    viewport: dev.viewport,
+    viewport: o.viewport || dev.viewport,
     userAgent: dev.userAgent,
     isMobile: !!dev.isMobile,
     hasTouch: !!dev.hasTouch,
@@ -378,6 +580,32 @@ async function newContext(o) {
   await ctx.addInitScript(SAFETY);
   if (dev.init) await ctx.addInitScript(dev.init);
   if (o.notifications) await ctx.addInitScript(NOTIFY_DEFAULT);
+  if (o.pushStandIn) {
+    // Answered here, inside the browser: the request never reaches the
+    // local server (whose /api/push count the whole run checks).
+    ctx.pushAnswers = [];
+    await ctx.route((url) => url.pathname === '/api/push', (route) => {
+      let body = null;
+      try { body = JSON.parse(route.request().postData() || 'null'); } catch (e) { body = null; }
+      const action = body && typeof body.action === 'string' ? body.action : '?';
+      ctx.pushAnswers.push(action);
+      const data = action === 'subscribe' ? { ok: true, id: 'ab12cd34', topics: ['updates'], locale: 'en' } :
+        action === 'unsubscribe' ? { ok: true, removed: true } : { ok: true };
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) });
+    });
+    await ctx.addInitScript(PUSH_STANDIN, o.pushStandIn);
+  }
+  if (o.idleProbe) await ctx.addInitScript(IDLE_PROBE);
+  if (o.ownTouchIcon) await ctx.addInitScript(OWN_TOUCH_ICON);
+  if (o.emptyH1) await ctx.addInitScript(EMPTY_H1);
+  if (o.safariTap) await ctx.addInitScript(SAFARI_TAP);
+  if (o.saved) {
+    await ctx.addInitScript((s) => {
+      try {
+        if (window.localStorage.getItem('utg_saved_items') === null) window.localStorage.setItem('utg_saved_items', s);
+      } catch (e) { /* no storage */ }
+    }, JSON.stringify(o.saved));
+  }
   if (o.blockStorage) await ctx.addInitScript(BLOCK_STORAGE);
   if (o.dark) {
     await ctx.addInitScript(() => {
@@ -454,6 +682,57 @@ async function waitCard(page, visible, timeout) {
     const el = document.getElementById('utg-return');
     return !!(el && el.isConnected && (!v || !el.hidden));
   }, !!visible, { timeout: timeout || 15000, polling: 50 });
+}
+
+// Before any press on a sheet: the sheet visible, then past the time its
+// buttons ignore presses after it appears or moves (PRESS_GUARD_MS), so the
+// press is the visitor's and not one aimed at the page beneath. The one
+// place every sheet press waits; the guard itself is checked in section 14.
+async function pressable(page, timeout) {
+  await waitCard(page, true, timeout);
+  await page.waitForTimeout(PRESS_GUARD_MS + 100);
+}
+
+// n animation frames in the page (the sheet's guard runs on the next one).
+function frames(page, n) {
+  return page.evaluate((k) => new Promise((resolve) => {
+    let left = k;
+    const step = () => {
+      left -= 1;
+      if (left <= 0) resolve();
+      else requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }), n || 2);
+}
+
+async function scrollTo(page, y) {
+  await page.evaluate((to) => window.scrollTo(0, to), y);
+  await frames(page, 3);
+}
+
+// The listeners on document and window whose handler a given file defines,
+// as DevTools lists them: [{ on, type }].
+async function listenersFrom(page, file) {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const urls = {};
+    cdp.on('Debugger.scriptParsed', (e) => { urls[e.scriptId] = e.url; });
+    await cdp.send('Debugger.enable');
+    await page.waitForTimeout(50);
+    const out = [];
+    for (const on of ['document', 'window']) {
+      const { result } = await cdp.send('Runtime.evaluate', { expression: on });
+      const { listeners } = await cdp.send('DOMDebugger.getEventListeners', { objectId: result.objectId });
+      listeners.forEach((l) => {
+        if (String(urls[l.scriptId] || '').split('?')[0].endsWith(file)) out.push({ on, type: l.type });
+      });
+    }
+    await cdp.send('Debugger.disable');
+    return out;
+  } finally {
+    await cdp.detach().catch(() => {});
+  }
 }
 
 async function waitGone(page, timeout) {
@@ -753,6 +1032,8 @@ function offState(page) {
     };
     const unset = (v) => (v === undefined ? '(unset)' : v);
     return {
+      globals: Object.keys(U).filter((k) => /^return/i.test(k)),
+      idle: (window.__headerIdle || []).slice(),
       dom: window.__returnDom.slice(),
       card: !!document.querySelector('.utg-return, [id^="utg-return"]'),
       manifest: document.querySelectorAll('link[rel="manifest"]').length,
@@ -769,9 +1050,10 @@ async function scenarioShippedOff() {
   // Two switches ship off, and each is inert alone: RETURN_LOADER_ON in
   // header.js (off: the loader does nothing at all, not even a buffer) and
   // `enabled` in return-config.js (off: the config file loads and stops).
-  // A page with no hook shows the loader switch as shipped; the config file
-  // read through an empty hook ({} forces the loader and changes no setting)
-  // shows `enabled` and the pilot list as shipped.
+  // Both are pinned off here, as shipped: the owner change that turns the
+  // module on updates these checks with it. The config file read through an
+  // empty hook ({} forces the loader and changes no setting) shows `enabled`
+  // and the pilot list as shipped.
   let declared = null;
   try {
     const m = fs.readFileSync(path.join(ROOT, 'header.js'), 'utf8').match(/^ {2}const RETURN_LOADER_ON = (true|false);$/m);
@@ -779,12 +1061,7 @@ async function scenarioShippedOff() {
   } catch (e) {
     declared = null;
   }
-  const bare = await openPage({ url: NON_PILOT[0], device: 'desktop' });
-  await idle(bare.page, 300);
-  const loaderOn = await bare.page.evaluate(() => Array.isArray((window.UltraTextGen || {}).returnBuffer));
-  await bare.ctx.close();
-  check(`S1 header.js declares its loader switch (${declared}), and with no hook the loader runs exactly when it is on`,
-    declared !== null && loaderOn === declared, { declared, loaderRan: loaderOn });
+  check('S1 header.js ships its loader switch off (  const RETURN_LOADER_ON = false;)', declared === false, { declared });
   const probe = await openPage({ url: NON_PILOT[0], device: 'desktop', hook: {} });
   await waitConfig(probe.page);
   const shipped = await probe.page.evaluate(() => {
@@ -792,45 +1069,52 @@ async function scenarioShippedOff() {
     return { enabled: c.enabled, paths: (c.pilot && c.pilot.paths) || [] };
   });
   await probe.ctx.close();
-  const configOn = shipped.enabled === true;
-  console.log(`  (as shipped: header.js loader ${loaderOn ? 'on' : 'off'}, return-config.js enabled:${shipped.enabled}` +
-    (loaderOn && configOn ? '; switched on, so the off state is checked through the hook only)' : ')'));
+  check('S1 return-config.js ships `enabled: false`', shipped.enabled === false, { enabled: shipped.enabled });
   const pilots = [PILOT_LIB, PILOT_GEN, PILOT_ES];
+  const loaderHeard = (list) => list.filter((l) => l.on === 'document' && (l.type === 'utg:action' || l.type === 'utg:savedchange'));
   for (const url of pilots.concat(NON_PILOT)) {
     const wantPilot = pilots.indexOf(url) !== -1;
     check(`S1 ${url} is ${wantPilot ? '' : 'not '}a pilot page in the shipped list`, (shipped.paths.indexOf(url) !== -1) === wantPilot);
-    if (!loaderOn) {
-      // As a visitor gets it: no hook. The loader is off, so nothing of the
-      // module exists on the page, a copy included.
-      const { ctx, page, rec } = await openPage({ url, device: 'desktop' });
+    // As a visitor gets it: no hook. Nothing of the module exists on the
+    // page, a copy included: no request, element, namespace key, listener
+    // (the loader's two are on document, for utg:action and
+    // utg:savedchange) or idle callback.
+    {
+      const { ctx, page, rec } = await openPage({ url, device: 'desktop', idleProbe: true });
       await idle(page, 1200);
       await emitCopy(page);
       await idle(page, 600);
       const s = await offState(page);
       const files = returnFiles(rec);
-      check(`S1 ${url} as shipped (loader off): no module file, element, buffer, flag, row or stored key, no page error`,
-        files.length === 0 && s.dom.length === 0 && !s.buffer && s.requested === '(unset)' && !s.config && !s.card &&
-        s.manifest === 0 && s.rows === 0 && s.keys.length === 0 && rec.errors.length === 0, { files, s, errors: rec.errors });
+      const heard = loaderHeard(await listenersFrom(page, '/header.js'));
+      check(`S1 ${url} with no hook: no module file, element, global, listener, idle callback, row or stored key, no page error`,
+        files.length === 0 && s.dom.length === 0 && s.globals.length === 0 && heard.length === 0 && s.idle.length === 0 &&
+        !s.card && s.manifest === 0 && s.rows === 0 && s.keys.length === 0 && rec.errors.length === 0,
+        { files, dom: s.dom, globals: s.globals, listeners: heard, idle: s.idle, rows: s.rows, keys: s.keys, errors: rec.errors });
       await ctx.close();
     }
-    // The config switch off with the loader running: as shipped when only the
-    // loader is on, and the rollback switch once both are on. Forced here
-    // through the hook so it is checked in every state.
-    const viaHook = !(loaderOn && !configOn);
-    const { ctx, page, rec } = await openPage({ url, device: 'desktop', hook: viaHook ? { config: { enabled: false } } : null });
-    await waitConfig(page);
-    await idle(page, 1200);
-    await emitCopy(page);
-    await idle(page, 600);
-    const s = await offState(page);
-    const files = returnFiles(rec);
-    const how = viaHook ? 'config switch off (loader forced on)' : 'as shipped (loader on, config off)';
-    check(`S1 ${url} ${how}: return-config.js is the only module file requested and the only element added`,
-      files.join() === '/js/return/return-config.js' && s.dom.join() === 'script /js/return/return-config.js', { files, dom: s.dom });
-    check(`S1 ${url} ${how}: no card, no manifest link, no return row, no stored key`, !s.card && s.manifest === 0 && s.rows === 0 && s.keys.length === 0, s);
-    check(`S1 ${url} ${how}: no mode decided, no page error`, s.mode === '(unset)' && s.gate === '(unset)' && !s.core && rec.errors.length === 0,
-      { mode: s.mode, errors: rec.errors });
-    await ctx.close();
+    // The config switch off with the loader forced on through the hook: the
+    // rollback switch. The same probes see the loader here, so the check
+    // above can tell a page with the loader from one without.
+    {
+      const { ctx, page, rec } = await openPage({ url, device: 'desktop', idleProbe: true, hook: { config: { enabled: false } } });
+      await waitConfig(page);
+      await idle(page, 1200);
+      await emitCopy(page);
+      await idle(page, 600);
+      const s = await offState(page);
+      const files = returnFiles(rec);
+      const heard = loaderHeard(await listenersFrom(page, '/header.js'));
+      const how = 'config switch off (loader forced on)';
+      check(`S1 ${url} ${how}: return-config.js is the only module file requested and the only element added`,
+        files.join() === '/js/return/return-config.js' && s.dom.join() === 'script /js/return/return-config.js', { files, dom: s.dom });
+      check(`S1 ${url} ${how}: the probes see the loader (its two listeners, its one idle callback, its namespace keys)`,
+        heard.length === 2 && s.idle.length === 1 && s.globals.indexOf('returnBuffer') !== -1, { listeners: heard, idle: s.idle, globals: s.globals });
+      check(`S1 ${url} ${how}: no card, no manifest link, no return row, no stored key`, !s.card && s.manifest === 0 && s.rows === 0 && s.keys.length === 0, s);
+      check(`S1 ${url} ${how}: no mode decided, no page error`, s.mode === '(unset)' && s.gate === '(unset)' && !s.core && rec.errors.length === 0,
+        { mode: s.mode, errors: rec.errors });
+      await ctx.close();
+    }
   }
   // The 404 page is served at any address: the loader recognises it by its
   // markup and stays out, even with the module forced on.
@@ -858,11 +1142,17 @@ async function scenarioPostSuccess() {
     bip: window.__bip,
     manifest: Array.from(document.querySelectorAll('link[rel="manifest"]')).map((l) => l.getAttribute('href')),
     touch: Array.from(document.querySelectorAll('link[rel="apple-touch-icon"]')).map((l) => l.getAttribute('href')),
+    touchAfterManifest: (() => {
+      const t = document.querySelector('link[rel="apple-touch-icon"]');
+      const before = t && t.previousElementSibling;
+      return !!before && before.matches('link[rel="manifest"]');
+    })(),
     trigger: window.UltraTextGen.returnConfig.trigger
   }));
   check('S2 the install prompt is captured (default prevented); one manifest link and one Home Screen icon link added',
     pre.bip.prevented === true && pre.manifest.join() === '/manifests/en.webmanifest' &&
     pre.touch.join() === TOUCH_ICON_HREF, pre);
+  check('S2 ... the Home Screen icon link sits right after the manifest link', pre.touchAfterManifest === true, pre);
   await page.evaluate(TIMELINE);
   await copyTile(page);
   await waitCard(page, true, 30000);
@@ -885,6 +1175,7 @@ async function scenarioPostSuccess() {
   const off = pick(rows, 'return_offer');
   check('S2 one return_offer (install, post_success)', off.length === 1 && rowIs(off[0], 'install', 'post_success', 'rx1:post_success', 'en'), rows.map(brief));
 
+  await pressable(page);
   await page.locator('#utg-return .utg-return-btn--quiet').click();
   const closed = await attempt(() => waitGone(page));
   const st = await stored(page);
@@ -937,10 +1228,11 @@ async function scenarioTypedText() {
   await waitCard(page, true);
   const c = await cardState(page);
   check('S2b after a generator copy: the bookmark sheet, with Ctrl + D on Windows', c && c.mech === 'bookmark' && c.kbd === 'Ctrl + D', c);
+  await pressable(page);
   await page.locator('#utg-return .utg-return-btn--primary').click();
   const copied = await attempt(() => waitStatus(page, 'Link copied'));
   const clip = await page.evaluate(() => navigator.clipboard.readText());
-  check('S2b "Copy link" puts the clean canonical address on the clipboard and says so',
+  check('S2b "Copy page link" puts the clean canonical address on the clipboard and says so',
     copied && clip === 'https://ultratextgen.com' + PILOT_GEN, { copied, clip });
   const rows = await rowsOf(page);
   const eng = pick(rows, 'return_engage');
@@ -1101,19 +1393,38 @@ async function scenarioAdGuard() {
       top && !!c && c.rect.top >= 0 && c.rect.bottom <= c.vh - 100 - 12, c);
     // On a phone the site header scrolls with the page, so at the top of
     // the page (where a generator's first results are copied) and part way
-    // down it, the top placement must start below whatever of the header is
-    // still on screen. Measured after the guard's next frame.
-    for (const y of [0, 120]) {
+    // down it, the top placement must start 8px below whatever of the header
+    // is still on screen, and 8px from the top once it has scrolled away
+    // (the page is only ever scrolled down here, so the header's slide-in
+    // bar never shows). The page's scroll-padding-top keeps a focused
+    // control out from under it: that start, plus the sheet's height, plus
+    // 6px. Measured after the guard's next frame. Pixel 7, 390x844, a 100px
+    // anchor ad.
+    for (const y of [0, 120, 400]) {
       await page.evaluate((to) => window.scrollTo(0, to), y);
       await page.waitForTimeout(250);
       const look = await measureCard(page);
-      const hdr = await page.evaluate(() => {
+      const at = await page.evaluate(() => {
         const h = document.querySelector('header.header');
         const el = document.getElementById('utg-return');
-        return { headerBottom: h ? Math.round(h.getBoundingClientRect().bottom) : null, cardTop: el ? Math.round(el.getBoundingClientRect().top) : null, scrollY: Math.round(window.scrollY) };
+        const html = document.documentElement;
+        return {
+          headerBottom: h ? Math.round(h.getBoundingClientRect().bottom) : null,
+          cardTop: el ? Math.round(el.getBoundingClientRect().top) : null,
+          shown: !!el && !el.hidden && el.classList.contains('utg-return--top'),
+          varTop: html.style.getPropertyValue('--utg-return-top').trim(),
+          varH: html.style.getPropertyValue('--utg-return-h').trim(),
+          padTop: parseFloat(getComputedStyle(html).scrollPaddingTop) || 0,
+          scrollY: Math.round(window.scrollY)
+        };
       });
-      check(`S5 phone: the top sheet is not covered by the site header (scrolled ${y}px)`,
-        !!look && look.problems.length === 0, { problems: look && look.problems, ...hdr });
+      const start = Math.max(0, at.headerBottom === null ? 0 : at.headerBottom) + 8;
+      check(`S5 phone (Pixel 7, scrolled ${y}px): the top sheet starts at ${start}px, 8px below what is left of the site header, and --utg-return-top says ${start}px`,
+        at.shown && at.cardTop !== null && Math.abs(at.cardTop - start) <= 1 && at.varTop === start + 'px', at);
+      check(`S5 phone (Pixel 7, scrolled ${y}px): scroll-padding-top is that start plus the sheet's height plus 6px`,
+        at.varH !== '' && Math.abs(at.padTop - (start + parseFloat(at.varH) + 6)) <= 1, at);
+      check(`S5 phone (Pixel 7, scrolled ${y}px): nothing drawn over the top sheet (title and every button answer elementFromPoint)`,
+        !!look && look.problems.length === 0, { problems: look && look.problems, ...at });
       if (y === 0) await shot(page, 'sheet-phone-anchor.png');
     }
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -1306,11 +1617,14 @@ async function scenarioMeasure() {
 
 // ── 8. one card per platform ──────────────────────────────────────────
 
+// A post-success sheet on screen: the page opened with the hook, the
+// install prompt offered if asked, scrolled first if asked, then one copy.
 async function sheetOn(device, extra) {
   const o = Object.assign({ url: PILOT_LIB, device, hook: hook('post_success', FAST) }, extra || {});
   const opened = await openPage(o);
   await waitCore(opened.page);
   if (o.prompt) await offerInstall(opened.page, o.prompt);
+  if (o.scroll) await scrollTo(opened.page, o.scroll);
   await emitCopy(opened.page);
   await waitCard(opened.page, true);
   return opened;
@@ -1330,6 +1644,7 @@ async function scenarioPlatforms() {
     });
     check('S8 iPhone: the install_ios card, Share and Add to Home Screen drawn in the step, the menu dots in the note',
       g.mech === 'install_ios' && g.title === 'Add UltraTextGen to your Home Screen' && g.steps === 2 && g.more === 1, g);
+    await pressable(page);
     await page.locator('#utg-return .utg-return-btn--primary').click();
     const thanked = await attempt(() => waitStatus(page, 'Thanks'));
     const rows = await rowsOf(page);
@@ -1344,6 +1659,7 @@ async function scenarioPlatforms() {
     const { ctx, page, rec } = await sheetOn('pixel', { prompt: 'accepted' });
     let c = await cardState(page);
     check('S8 Pixel 7 with the install prompt: the install card', !!c && c.mech === 'install', c);
+    await pressable(page);
     await page.locator('#utg-return .utg-return-btn--primary').click();
     const installed = await attempt(() => waitStatus(page, 'Installed'));
     const bip = await page.evaluate(() => window.__bip);
@@ -1369,7 +1685,8 @@ async function scenarioPlatforms() {
     const { ctx, page, rec } = await sheetOn('desktop');
     const c = await cardState(page);
     check('S8 Windows Chrome, no install prompt: the bookmark card with Ctrl + D',
-      !!c && c.mech === 'bookmark' && c.kbd === 'Ctrl + D' && c.buttons.join('|') === 'Copy link|I saved it|Not now|Close', c);
+      !!c && c.mech === 'bookmark' && c.kbd === 'Ctrl + D' && c.buttons.join('|') === 'Copy page link|I saved it|Not now|Close', c);
+    await pressable(page);
     await page.locator('#utg-return .utg-return-btn--secondary').click();
     const thanked = await attempt(() => waitStatus(page, 'Thanks'));
     const rows = await rowsOf(page);
@@ -1385,6 +1702,7 @@ async function scenarioPlatforms() {
     const { ctx, page, rec } = await sheetOn('desktop', { prompt: 'dismissed' });
     let c = await cardState(page);
     check('S8 Windows Chrome with the install prompt: the install card comes first', !!c && c.mech === 'install', c);
+    await pressable(page);
     await page.locator('#utg-return .utg-return-btn--quiet').click();
     const closed = await attempt(() => waitGone(page));
     const st = await stored(page);
@@ -1426,6 +1744,32 @@ async function scenarioPlatforms() {
       !!c && (c.mech === 'follow' || c.mech === 'bookmark'), { card: c, why });
     check('S8 ... no request to the push endpoint, no page error', pushEndpointHits === 0 && rec.errors.length === 0,
       { pushHits: pushEndpointHits, errors: rec.errors });
+    await ctx.close();
+  }
+  {
+    // A push key no push service could take (BKEY): push is not offered at
+    // all, so the visitor's one permission prompt is never spent on it, and
+    // the next mechanism in line shows instead. The well-formed key is the
+    // control: section 9's push cells show the push card with it.
+    const config = Object.assign({}, FAST, {
+      mechanisms: { order: ['push', 'bookmark'], enabled: { push: true, bookmark: true } },
+      push: { enabled: true, vapidPublicKey: BAD_VAPID }
+    });
+    const { ctx, page, rec } = await openPage({ url: PILOT_LIB, device: 'desktop', notifications: true, hook: hook('post_success', config) });
+    await waitCore(page);
+    await emitCopy(page);
+    await attempt(() => waitCard(page, true, 6000));
+    const c = await cardState(page);
+    const asked = await page.evaluate(() => ({
+      permission: window.__returnTestPermissionAsked || 0, subscribe: window.__returnTestPushSubscribe || 0,
+      selected: window.UltraTextGen.returnCore.select()
+    }));
+    const rows = await rowsOf(page);
+    check('S8 a malformed push key (BKEY): no push card (the bookmark card instead), no permission request, return-push.js never loaded',
+      !!c && c.mech === 'bookmark' && asked.selected === 'bookmark' && asked.permission === 0 && asked.subscribe === 0 &&
+      returnFiles(rec).indexOf('/js/return/return-push.js') === -1 && pick(rows, 'return_offer').every((r) => r.mechanism !== 'push'),
+      { card: c, asked, files: returnFiles(rec), rows: rows.map(brief) });
+    check('S8 ... no page error', rec.errors.length === 0, rec.errors);
     await ctx.close();
   }
   {

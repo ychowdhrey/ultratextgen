@@ -915,8 +915,8 @@ t('return loader: switch off and no hook: nothing happens', () => {
   // value of the switch. Activation is an owner PR that flips
   // RETURN_LOADER_ON and `enabled` in js/return/return-config.js together;
   // in this file it changes exactly this test, and in
-  // js/return/returnCore.test.js the shipped-settings checks, starting with
-  // 'shipped: everything is switched off'.
+  // js/return/returnCore.test.js 'shipped: everything is switched off' and
+  // the four 'enabled:false:' checks after it.
   eq((LOADER_SRC.match(LOADER_SWITCH_RE) || []).join(), '  const RETURN_LOADER_ON = false;', 'the shipped switch:');
   for (const readyState of ['interactive', 'complete']) {
     const h = loaderHarness({ forced: false, readyState });
@@ -962,6 +962,19 @@ t('return loader: forced only by the hook return-config.js honours, a plain obje
     const define = (w) => { w.__UTG_RETURN_TEST__ = value; };
     eq(Array.isArray(loaderRuns(define).ns.returnBuffer), want, `${what}, the loader runs:`);
     eq(configHonours(define), want, `${what}, return-config.js honours it:`);
+  }
+  // The same built-ins made in the page's own realm, as a browser page makes
+  // them: a check such as `hook instanceof Date` only sees its own realm's Date.
+  for (const [what, expr] of [['a Date', 'new Date(0)'], ['a boxed string', "Object('on')"]]) {
+    const h = loaderHarness({ forced: false, src: loaderSrcWith(false) });
+    h.sandbox.window.__UTG_RETURN_TEST__ = vm.runInContext(expr, h.sandbox);
+    h.init();
+    eq(Array.isArray(h.ns.returnBuffer), true, `${what} made in the page, the loader runs:`);
+    const w = vm.createContext({});
+    w.window = w;
+    w.__UTG_RETURN_TEST__ = vm.runInContext(expr, w);
+    vm.runInContext(configSrc, w, { filename: 'js/return/return-config.js' });
+    eq(!!(w.UltraTextGen && w.UltraTextGen.returnTest), true, `${what} made in the page, return-config.js honours it:`);
   }
   const throwing = (w) => Object.defineProperty(w, '__UTG_RETURN_TEST__', { get() { throw new Error('SecurityError'); } });
   nothingHappened(loaderRuns(throwing), 'a hook whose read throws:');

@@ -34,20 +34,27 @@
                    and only where the spot is below the viewport when the
                    card goes in, so nothing on screen moves.
      post_success  a fixed sheet, centred, 24px above the bottom anchor ad,
-                   or under the header on a narrow screen that shows one.
+                   or, on a narrow screen that shows one, 8px under
+                   whatever is pinned at the top of the screen: the site
+                   header as far as it is on screen, then a style-tab bar
+                   or section nav (PINNED_TOP) while it is stuck there.
                    Hidden while it touches any ad, while core says the page
                    is busy (printing, a dialog, typing on a phone), while it
-                   cannot fit on screen whole, and while a control the
-                   visitor reached with the keyboard is under it. While it
-                   shows, <html> carries its height and its place, so the
-                   page keeps focus, its last lines and the copy toasts
-                   clear of it (return.css). After 20 s on screen with no
-                   answer it hides itself; hover, focus, opened steps,
-                   keyboard navigation and a pending answer pause that
-                   clock. Its buttons ignore presses for half a second
-                   after it appears or moves. Escape closes it from
-                   anywhere but a text field. On a phone the iPhone steps
-                   open from one "Show me how" line.
+                   cannot fit on screen whole, while a control the visitor
+                   reached with the keyboard, or any focused text field, is
+                   under it, and while any part of the generator's own
+                   controls (its text box, "Apply style to" and the style
+                   tabs) is in the band it occupies, unless keyboard focus
+                   is inside the sheet. Steps the visitor opened count at
+                   the sheet's closed height. While it shows, <html> carries
+                   its height and its place, so the page keeps focus, its
+                   last lines and the copy toasts clear of it (return.css).
+                   After 20 s on screen with no answer it hides itself;
+                   hover, focus, opened steps, keyboard navigation and a
+                   pending answer pause that clock. Its buttons ignore
+                   presses for half a second after it appears or moves.
+                   Escape closes it from anywhere but a text field. On a
+                   phone the iPhone steps open from one "Show me how" line.
      toolbar       held (off in experiment 1): the inline card under a
                    "Welcome back" line of followed collections and recent
                    pages. With nothing to list it is the inline card.
@@ -347,12 +354,22 @@
   const SHEET_BOTTOM = "utg-return-sheet-bottom"; // on <html> while the sheet shows at the bottom
   const SHEET_TOP = "utg-return-sheet-top"; // on <html> while it shows under the header
   const SHEET_H = "--utg-return-h"; // on <html> while it shows: its height
+  const SHEET_Y = "--utg-return-top"; // where the top sheet starts: on it, and on <html> while it shows there
+  const TOP_GAP_PX = 8; // the top sheet starts this far under whatever of the header is on screen
+  // The generator's own controls (its text box, "Apply style to" and the
+  // style tabs): the sheet never sits over any part of one.
+  const CONTROL_BAND = "#mainInput, #scopeControl, #categoryTabs";
+  // What a pilot page pins to the top of the screen besides the site
+  // header: the bar that holds the style tabs and a section nav. While one
+  // is stuck there, the top sheet starts below it (startBelow). The list is
+  // checked against the stylesheets in returnStrings.test.js.
+  const PINNED_TOP = ".category-section, .cursive-section-nav";
   // A symbol page's "browse the full set" line, which continues the
   // section above it: an in-flow card goes after it, never between.
   const COLLECTION_LINK = "p.symbol-collection-link";
   // Keys that move through a page. While one of them was the last input
   // (typing in a field aside), the sheet's clock waits.
-  const NAV_KEYS = ["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", " ", "Spacebar"];
+  const NAV_KEYS = ["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End", "Enter", " ", "Spacebar"];
   // An in-flow card never goes inside these.
   const NO_GO = "#resultsGrid, #savedGrid, .flag-rows, .cta-card, footer, ins.adsbygoogle, div.google-auto-placed";
   // An element that is an ad, or holds one and no text.
@@ -623,16 +640,37 @@
     return cssPx("--utg-anchor-h");
   }
 
+  // How far down the screen the full site header still reaches, 0 once it
+  // has scrolled away. On a phone it scrolls with the page and nothing
+  // publishes it (--utg-header-h counts only the bar that slides in), so
+  // at the top of the page it is measured.
+  function headerInView() {
+    try {
+      const h = D.querySelector("header.header");
+      const b = h ? h.getBoundingClientRect().bottom : 0;
+      return b > 0 ? Math.ceil(b) : 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+
   // The header's height when it shows. The phone header (one 48px row,
   // published only while it slides in) counts while it is away too, so a
-  // measure taken against it does not change as it comes and goes.
+  // measure taken against it does not change as it comes and goes; the
+  // full header counts as far as it is still in view.
   function headerShown() {
     let h = cssPx("--utg-header-h");
     try {
       const mini = D.querySelector(".header-mini");
       if (mini) h = Math.max(h, mini.offsetHeight || 0);
     } catch (e) { /* the published height alone */ }
-    return h;
+    return Math.max(h, headerInView());
+  }
+
+  // Where the top sheet starts: 8px under whatever of the header is on
+  // screen now, the bar while it shows or the full header still in view.
+  function topAt() {
+    return Math.max(cssPx("--utg-header-h"), headerInView()) + TOP_GAP_PX;
   }
 
   function matchesQuery(q) {
@@ -654,8 +692,12 @@
     }
   }
 
-  // Focus the visitor moved with the keyboard. An engine without
-  // :focus-visible answers no, so a tap never counts as one.
+  // Focus the visitor moved with the keyboard, and any focused text
+  // field: engines match :focus-visible on a text field however focus got
+  // there (a tap, a click, or the page's own autofocus), and the field
+  // being typed in must stay in view all the same. A tapped or clicked
+  // button or link never counts. An engine without :focus-visible answers
+  // no.
   function keyboardFocused(el) {
     try {
       return !!el && el.matches(":focus-visible");
@@ -799,9 +841,12 @@
       holdUntil: 0, // presses before this time are ignored (see hold)
       edge: null, // where the sheet's anchored edge was last seen on screen
       atTop: false,
+      at: "", // where the top sheet starts, as set on it (see placeAt)
+      pinned: null, // what PINNED_TOP finds on the page (see startSheet)
       fitH: 0, // the closed sheet's height, measured by fits()
       place: null, // what <html> carries for the sheet (see publish)
       placeH: "",
+      placeY: "",
       px: null, // the pointer's last position, to tell a real move from none
       py: null,
       more: null, // the steps' <details>, when the sheet opens them from a line
@@ -854,6 +899,14 @@
   // counts. Nothing else is ever cancelled; the bookmark key goes through.
   function swallowRepeat(e) {
     if (e.repeat === true && (e.key === "Enter" || e.key === " " || e.key === "Spacebar")) e.preventDefault();
+  }
+
+  // A key pressed inside the card: the last input there was a key press
+  // (so closing the sheet hands focus back), and a held Enter or Space
+  // counts once.
+  function keyInCard(card, e) {
+    card.keyed = true;
+    swallowRepeat(e);
   }
 
   function toolbarLinks(card) {
@@ -1281,18 +1334,25 @@
   }
 
   // While the sheet shows, <html> carries its height (--utg-return-h) and
-  // one class for its place, bottom or top. return.css uses them to keep
-  // keyboard focus, the page's last lines and the copy toasts clear of it.
-  // Written only when they change, and taken away whenever the sheet hides
-  // or closes, so they never compete with html.utg-image-selecting.
-  function publish(card, place, height) {
+  // one class for its place, bottom or top, and at the top where it starts
+  // (--utg-return-top). return.css uses them to keep keyboard focus, the
+  // page's last lines and the copy toasts clear of it. Written only when
+  // they change, and taken away whenever the sheet hides or closes, so
+  // they never compete with html.utg-image-selecting.
+  function publish(card, place, height, at) {
     const h = place ? Math.ceil(height) + "px" : "";
+    const y = place === "top" ? Math.ceil(at || 0) + "px" : "";
     try {
       const html = D.documentElement;
       if (card.placeH !== h) {
         if (h) html.style.setProperty(SHEET_H, h);
         else html.style.removeProperty(SHEET_H);
         card.placeH = h;
+      }
+      if (card.placeY !== y) {
+        if (y) html.style.setProperty(SHEET_Y, y);
+        else html.style.removeProperty(SHEET_Y);
+        card.placeY = y;
       }
       if (card.place !== place) {
         html.classList.toggle(SHEET_BOTTOM, place === "bottom");
@@ -1304,13 +1364,79 @@
 
   // Whether the whole sheet fits on screen with the header shown: the
   // tighter case, so the answer does not flip as the phone header slides in
-  // and out. One that does not fit would show its buttons cut off. Steps
-  // the visitor opened may scroll inside it, so the fit is judged closed.
-  function fits(card, root) {
+  // and out, and below the full header while that is still in view. Under
+  // the header it is judged from where the sheet starts (at, see
+  // startBelow), which is lower while a style-tab bar is stuck there. One
+  // that does not fit would show its buttons cut off. Steps the visitor
+  // opened may scroll inside it, so the fit is judged closed.
+  function fits(card, root, at) {
     const open = !!(card.more && card.more.open);
     const need = open && card.fitH > 0 ? card.fitH : root.scrollHeight + (root.offsetHeight - root.clientHeight);
     if (!open) card.fitH = need;
-    return need <= (W.innerHeight || 0) - SHEET_GAP_PX - anchorHeight() - headerShown();
+    return need <= (W.innerHeight || 0) - SHEET_GAP_PX - anchorHeight() - Math.max(headerShown(), (at || 0) - TOP_GAP_PX);
+  }
+
+  // Where the top sheet starts, set on the sheet itself (return.css reads
+  // it for the offset and the height cap); nothing at the bottom. Written
+  // only when it changes, and true when it did. A change inside the sheet
+  // wakes no observer.
+  function placeAt(card, at) {
+    const v = at > 0 ? Math.ceil(at) + "px" : "";
+    if (card.at === v) return false;
+    card.at = v;
+    if (v) card.root.style.setProperty(SHEET_Y, v);
+    else card.root.style.removeProperty(SHEET_Y);
+    return true;
+  }
+
+  // The box of an element pinned to the screen now: fixed, or sticky and
+  // stuck at its offset (its top within 1px of its computed top). One in its
+  // place in the flow, scrolling with the page, or not rendered, gives null.
+  function stuck(el) {
+    const r = el.getBoundingClientRect();
+    if (!(r.width > 0 && r.height > 0)) return null;
+    const cs = W.getComputedStyle(el);
+    if (cs.position === "fixed") return r;
+    const t = parseFloat(cs.top);
+    return cs.position === "sticky" && isFinite(t) && Math.abs(r.top - t) <= 1 ? r : null;
+  }
+
+  // Where the top sheet starts: from `at` (8px under the header), moved to
+  // 8px under each PINNED_TOP element that is stuck where a sheet `h` tall
+  // would be, in document order, in one pass. Content scrolling with the
+  // page never moves it, so the sheet never follows the page as it scrolls.
+  function startBelow(card, at, h) {
+    let start = at;
+    const list = card.pinned || [];
+    for (let i = 0; i < list.length; i++) {
+      const p = stuck(list[i]);
+      if (p && p.top < start + h && p.bottom > start - TOP_GAP_PX) start = Math.max(start, p.bottom + TOP_GAP_PX);
+    }
+    return start;
+  }
+
+  // The sheet's height as the guard judges what it covers: closed while the
+  // visitor has the steps open, as fits() judges the room, so opening them
+  // never sends the sheet away.
+  function closedHeight(card, r) {
+    return card.more && card.more.open && card.fitH > 0 ? Math.min(r.height, card.fitH) : r.height;
+  }
+
+  // The band the sheet occupies as laid out: from its anchored edge
+  // (edgeOf), so the slide-in's transform never moves it.
+  function bandOf(r, edge, top) {
+    return { left: r.left, right: r.right, top: top ? edge : edge - r.height, bottom: top ? edge + r.height : edge };
+  }
+
+  // Any part of the generator's own controls (CONTROL_BAND), rendered, in
+  // that band: the sheet steps aside until they leave it.
+  function controlUnder(band) {
+    const list = D.querySelectorAll(CONTROL_BAND);
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i].getBoundingClientRect();
+      if (c.width > 0 && c.height > 0 && c.left < band.right && c.right > band.left && c.top < band.bottom && c.bottom > band.top) return true;
+    }
+    return false;
   }
 
   // The sheet's anchored edge as laid out, from its computed offset rather
@@ -1325,9 +1451,11 @@
     return top ? r.top : r.bottom;
   }
 
-  // A control the visitor reached with the keyboard, outside the sheet,
-  // that the sheet would cover even in part (WCAG 2.4.11): the sheet steps
-  // aside until focus moves on. A tapped or clicked control never counts.
+  // A control the visitor reached with the keyboard, or any focused text
+  // field (see keyboardFocused), outside the sheet, that the sheet would
+  // cover even in part (WCAG 2.4.11, however focus got there): the sheet
+  // steps aside until focus moves on. A tapped or clicked button or link
+  // never counts.
   function focusUnder(root, r) {
     const a = D.activeElement;
     if (!a || a === D.body || a === D.documentElement || root.contains(a) || !keyboardFocused(a)) return false;
@@ -1335,12 +1463,18 @@
     return f.width > 0 && f.height > 0 && f.left < r.right && f.right > r.left && f.top < r.bottom && f.bottom > r.top;
   }
 
-  // The one place that decides whether the sheet shows. Hidden while any
-  // ad rect touches it, the page is busy, it cannot fit, or keyboard focus
-  // is under it. Measured where it would be: unhidden, read, hidden again
-  // before the next paint. Any answer from core other than a plain false
-  // hides it. Coming into view, or its anchored edge moving (an anchor ad
-  // arriving, the phone header sliding in), holds its buttons.
+  // The one place that decides whether the sheet shows. Under the header
+  // it first moves to start below whatever of the header is on screen,
+  // then below a PINNED_TOP element stuck where it would be. Then it is
+  // hidden while any ad rect touches it, the page is busy, it cannot fit,
+  // keyboard focus is under it, or one of the generator's own controls is
+  // in its band, unless keyboard focus is inside the sheet (a scroll by
+  // wheel never drops it). Steps the visitor opened count at the closed
+  // height. Measured where it would be: unhidden, read, hidden again before
+  // the next paint. Any answer from core other than a plain false hides it.
+  // Coming into view, or its anchored edge moving (an anchor ad arriving,
+  // the header scrolling or sliding in, a style-tab bar sticking), holds
+  // its buttons.
   function guard(card) {
     if (card.closed || !card.root || !card.root.isConnected) return;
     const root = card.root;
@@ -1349,11 +1483,17 @@
     if (root.hidden) root.hidden = false;
     let hide = true;
     let r = null;
+    let edge = 0;
+    let at = 0;
     try {
       r = root.getBoundingClientRect();
+      if (top) at = startBelow(card, topAt(), closedHeight(card, r));
+      if (placeAt(card, at)) r = root.getBoundingClientRect(); // moved: read it where it is now
+      edge = edgeOf(root, top, r);
       hide = call(card.core, "isSuppressed") !== false ||
         call(card.core, "overlapsAd", { left: r.left, top: r.top, right: r.right, bottom: r.bottom }) !== false ||
-        !fits(card, root) || focusUnder(root, r);
+        !fits(card, root, at) || focusUnder(root, r) ||
+        (!root.contains(D.activeElement) && controlUnder(bandOf({ left: r.left, right: r.right, height: closedHeight(card, r) }, edge, top)));
     } catch (e) {
       hide = true;
     }
@@ -1361,13 +1501,12 @@
       root.hidden = true;
       card.edge = null;
     } else {
-      const edge = edgeOf(root, top, r);
       if (card.edge === null || card.atTop !== top || Math.abs(edge - card.edge) > 1) hold(card, SETTLE_MS);
       card.edge = edge;
       card.atTop = top;
     }
     card.visible = !hide;
-    publish(card, hide ? null : top ? "top" : "bottom", r ? r.height : 0);
+    publish(card, hide ? null : top ? "top" : "bottom", r ? r.height : 0, at);
     if (!hide) seen(card);
     syncTimer(card);
   }
@@ -1396,10 +1535,28 @@
         guard(card);
       });
     };
+    // What PINNED_TOP finds: looked up now, and again when the window is
+    // resized, rather than on every pass of the guard.
+    const pins = function () {
+      try {
+        card.pinned = D.querySelectorAll(PINNED_TOP);
+      } catch (e) {
+        card.pinned = null;
+      }
+    };
+    pins();
     on(card, W, "scroll", card.schedule, { passive: true });
-    on(card, W, "resize", card.schedule);
+    on(card, W, "resize", function () {
+      pins();
+      card.schedule();
+    });
     on(card, D, "visibilitychange", card.schedule);
     on(card, D, "focusout", card.schedule);
+    // A press or a keystroke in a box that already has focus moves no
+    // focus, yet can make the page busy (on a phone, the autofocused box
+    // the visitor now types in: core's isSuppressed): look again at once.
+    on(card, D, "pointerdown", card.schedule, true);
+    on(card, D, "input", card.schedule, true);
     on(card, root, "pointerenter", function () {
       card.hover = true;
       syncTimer(card);
@@ -1531,10 +1688,7 @@
     liveRegion();
     // Inside the card: whether the last input was a key press (where focus
     // goes when the sheet closes), and a held Enter or Space counts once.
-    on(card, card.root, "keydown", function (e) {
-      card.keyed = true;
-      swallowRepeat(e);
-    });
+    on(card, card.root, "keydown", function (e) { keyInCard(card, e); });
     on(card, card.root, "pointerdown", function () { card.keyed = false; });
     if (!inFlow) {
       // The sheet: the control focused before the visitor entered it, and

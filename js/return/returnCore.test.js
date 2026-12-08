@@ -467,6 +467,7 @@ function part1() {
     eq("settings: a malformed VAPID key is no key (" + k[0] + ")", L.settings({ push: { enabled: true, vapidPublicKey: k[1] } }).push.vapidPublicKey, "");
     eq("available push: a malformed VAPID key (" + k[0] + ")", av("push", UA.chromeAndroid, { pushApi: true }, { cfg: L.settings({ push: { enabled: true, vapidPublicKey: k[1] } }) }), false);
   });
+  eq("available push: a malformed key that reached available() without settings()", av("push", UA.chromeAndroid, { pushApi: true, notifPermission: "default" }, { cfg: Object.assign({}, CFG, { push: Object.assign({}, CFG.push, { vapidPublicKey: "BAD-KEY" }) }) }), false);
   eq("settings: a well-formed VAPID key is kept", L.settings({ push: { vapidPublicKey: VAPID } }).push.vapidPublicKey, VAPID);
   eq("settings: the dummy key in these tests is well-formed", L.isVapidKey(DUMMY_VAPID), true);
   const keyRng = seeded(65);
@@ -498,11 +499,11 @@ function part1() {
   eq("available install_mac: iPad", av("install_mac", UA.ipadDesktop, { maxTouchPoints: 5 }), false);
   eq("available install_mac: English only", av("install_mac", UA.safariMac17, {}, { page: { stringsCode: "ko" } }), false);
   // Push is switched on in CFG and the browser can take it, but this
-  // visitor's notifications are not on and no toolbar lists follows: the
-  // body would be push_optin, which no card states, so follow is not
-  // offered and the next mechanism in line is (never a chosen offer that
-  // shows nothing).
-  eq("available follow: push could be turned on, but no card says so (push_optin)", av("follow", UA.chromeWin, { pushApi: true }, { page: { isCollection: true, followAvailable: true } }), false);
+  // visitor's notifications are not on and no toolbar lists follows: no
+  // card can say what following does (followBody is null), so follow is
+  // not offered and the next mechanism in line is (never a chosen offer
+  // that shows nothing).
+  eq("available follow: push on, notifications not on yet, toolbar off: not offered", av("follow", UA.chromeWin, { pushApi: true }, { page: { isCollection: true, followAvailable: true } }), false);
   eq("available follow: the bodies a card states", L.FOLLOW_CARDS, ["push", "list"]);
   eq("available follow: push switched on but this browser cannot take it, no toolbar", av("follow", UA.chromeWin, {}, { page: { isCollection: true, followAvailable: true } }), false);
   const TB = L.settings({ toolbar: { enabled: true } });
@@ -530,9 +531,13 @@ function part1() {
     const x = extra || {};
     return L.selectMechanism({
       cfg: x.cfg || CFG, env: L.detectEnv(ua, flags || {}), state: x.state || {}, page: Object.assign({}, PAGE, x.page || {}),
-      session: {}, today: x.today || TODAY, arm: x.arm, hasStrings: x.hasStrings === undefined ? function () { return true; } : x.hasStrings
+      session: {}, today: x.today || TODAY, arm: x.arm, exclude: x.exclude,
+      hasStrings: x.hasStrings === undefined ? function () { return true; } : x.hasStrings
     });
   }
+  eq("selectMechanism: a mechanism the UI refused on this page view is skipped", sel(UA.chromeWin, { installEvent: true }, { exclude: ["install"] }), "bookmark");
+  eq("selectMechanism: every available one refused leaves none", sel(UA.chromeWin, { installEvent: true }, { exclude: ["install", "bookmark"] }), null);
+  eq("selectMechanism: an exclude list that is not a list excludes nothing", sel(UA.chromeWin, { installEvent: true }, { exclude: "install" }), "install");
   eq("selectMechanism: push comes first when it can", sel(UA.chromeAndroid, { pushApi: true, installEvent: true }), "push");
   eq("selectMechanism: desktop Chrome with a prompt", sel(UA.chromeWin, { installEvent: true }), "install");
   eq("selectMechanism: desktop Chrome without a prompt", sel(UA.chromeWin, {}), "bookmark");
@@ -691,6 +696,9 @@ function part1() {
   });
   eq("isSuppressed: hidden tab", L.isSuppressed({ visibility: "hidden" }), true);
   eq("isSuppressed: typing on a touch screen", L.isSuppressed({ visibility: "visible", coarsePointer: true, textFieldFocused: true }), true);
+  // Changed from suppressing: a box the page focused itself (autofocus)
+  // opens no keyboard until somebody touches it.
+  eq("isSuppressed: a focused field nobody pressed or typed in (autofocus), touch screen", L.isSuppressed({ visibility: "visible", coarsePointer: true, textFieldFocused: true, autofocusUntouched: true }), false);
   eq("isSuppressed: typing with a mouse", L.isSuppressed({ visibility: "visible", coarsePointer: false, textFieldFocused: true }), false);
   const def = L.settings(null);
   eq("settings(null) is switched off with safe defaults",
@@ -714,8 +722,14 @@ function part1() {
   eq("followBody: toolbar, post_success arm (no toolbar there)", L.followBody(L.settings({ toolbar: { enabled: true } }), false, {}, "post_success"), null);
   eq("followBody: toolbar, control arm", L.followBody(L.settings({ toolbar: { enabled: true } }), false, {}, "control"), null);
   eq("followBody: push on, post_success arm", L.followBody(L.settings({ toolbar: { enabled: true } }), true, {}, "post_success"), "push");
-  eq("followBody: toolbar off for this arm, push can be turned on", L.followBody(CFG, false, { pushApi: true }, "post_success"), "push_optin");
-  eq("followBody: push needs turning on", L.followBody(CFG, false, { pushApi: true }), "push_optin");
+  // Changed from "push_optin": no card says "turn notifications on to
+  // follow" (return-ui.js mounts follow only for push or list), so a body
+  // nothing states is no body, and follow is not offered.
+  eq("followBody: toolbar off for this arm, push could be turned on: none", L.followBody(CFG, false, { pushApi: true }, "post_success"), null);
+  eq("followBody: push could be turned on, no arm: none", L.followBody(CFG, false, { pushApi: true }), null);
+  check("followBody: only the bodies a card states, or none",
+    [[CFG, true, {}, "inline"], [CFG, false, { pushApi: true }, "inline"], [L.settings({ toolbar: { enabled: true } }), false, { pushApi: true }, "inline"], [CFG, false, { pushApi: true }, "control"]]
+      .every(function (a) { const b = L.followBody(a[0], a[1], a[2], a[3]); return b === null || L.FOLLOW_CARDS.indexOf(b) !== -1; }));
   eq("followBody: nothing", L.followBody(L.settings({}), false, {}), null);
   eq("canSelfActivate bookmark self_report", L.canSelfActivate("bookmark", "self_report"), true);
   eq("canSelfActivate bookmark shortcut", L.canSelfActivate("bookmark", "shortcut"), true);
@@ -916,16 +930,27 @@ function makePushApi(p) {
 
 // A modal drawn without <dialog>. The stub's querySelectorAll returns it
 // when the selector asked for names `match`, so a part dropped from the
-// core's selector is a modal it no longer sees.
+// core's selector is a modal it no longer sees. o.children: the nodes
+// inside it; o.also: other selectors it matches (a vendor root that also
+// names itself a modal); matches() answers for `match` and those alone.
 function modalEl(match, o) {
   const x = o || {};
+  const names = [match].concat(x.also || []);
   return {
     match: match,
     rect: x.rect || { left: 0, top: 0, right: 1000, bottom: 800, width: 1000, height: 800 },
     computed: x.computed || { visibility: "visible", display: "block" },
+    children: x.children || [],
     getBoundingClientRect: function () { return this.rect; },
+    matches: function (sel) { return String(sel).split(",").some(function (s) { return names.indexOf(s.trim()) !== -1; }); },
     closest: function (sel) { return sel === ".utg-return" && x.ours ? {} : null; }
   };
+}
+const NO_BOX = { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+// A box w x h px at (left, top). The stub's window is 1280x900 unless a
+// boot says otherwise, so an eighth of it is 144000 px2 (480x300).
+function boxOf(left, top, w, h) {
+  return { left: left, top: top, right: left + w, bottom: top + h, width: w, height: h };
 }
 
 // UltraTextGen.saved as the core uses it: typed records, identity on (type, value).
@@ -1006,6 +1031,14 @@ function makeBrowser(o) {
   const modals = opts.modals || [];
   // A touch icon the page names itself (opts.touchIcon is its rel).
   if (opts.touchIcon) head.children.push(makeEl("link", { rel: opts.touchIcon, href: "/own-icon.png" }));
+  // A manifest link the page names itself (opts.ownManifest is its href).
+  if (opts.ownManifest) head.children.push(makeEl("link", { rel: "manifest", href: opts.ownManifest }));
+  // The generator's text box, focused by the page at load (autofocus), as
+  // on the generator pilot pages. opts.fieldValue: text in it the page did
+  // not ship with; opts.fieldAttrs: its attributes, in place of these.
+  const field = makeEl("textarea", opts.fieldAttrs || { id: "mainInput", autofocus: "" });
+  field.defaultValue = "";
+  field.value = typeof opts.fieldValue === "string" ? opts.fieldValue : "";
 
   function onAppend(c) {
     if (c.tagName === "SCRIPT") {
@@ -1031,6 +1064,12 @@ function makeBrowser(o) {
         calls.push("mount:" + placement + ":" + mech);
         ui.mounts.push({ placement: placement, mech: mech, ctx: c });
         if (opts.uiMountNull) return null;
+        if (opts.uiRefuse && opts.uiRefuse(placement, mech)) return null; // this card has no place on this page
+        if (opts.uiThrow && opts.uiThrow(placement, mech)) throw new Error("mount failed"); // a UI that breaks drawing this card
+        if (opts.uiShowThenNull) { // a UI breaking its contract: the card is on screen, yet no handle
+          sandbox.UltraTextGen.returnCore.offerShown(placement);
+          return null;
+        }
         if (opts.uiAutoShow !== false) sandbox.UltraTextGen.returnCore.offerShown(placement);
         return { placement: placement, mech: mech };
       }
@@ -1064,7 +1103,7 @@ function makeBrowser(o) {
     documentElement: html,
     head: head,
     body: body,
-    activeElement: body,
+    activeElement: opts.autofocus ? field : body,
     createElement: function (tag) { return makeEl(tag); },
     querySelector: function (sel) {
       if (sel === "link[rel=\"manifest\"]") {
@@ -1108,6 +1147,10 @@ function makeBrowser(o) {
 
   Object.assign(sandbox, {
     location: { pathname: opts.path || "/", search: opts.search || "", hash: "", hostname: host, origin: "https://" + host },
+    // The viewport. A boot that names innerWidth or innerHeight as
+    // undefined is a browser that reports no size.
+    innerWidth: "innerWidth" in opts ? opts.innerWidth : 1280,
+    innerHeight: "innerHeight" in opts ? opts.innerHeight : 900,
     navigator: nav,
     document: document,
     UltraTextGen: opts.UTG || {},
@@ -1210,6 +1253,23 @@ function makeBrowser(o) {
     },
     dispatch: function (type, detail) { document.dispatchEvent({ type: type, detail: detail }); },
     fireWindow: function (ev) { fire(listeners.window, ev); },
+    field: field,
+    makeEl: makeEl,
+    // The event types the document has listeners for, sorted.
+    docListeners: function () {
+      return Object.keys(listeners.document).filter(function (t) { return listeners.document[t].length > 0; }).sort();
+    },
+    // An event aimed at a node (a press, a keystroke), as the document's
+    // listeners see it.
+    target: function (type, node) { fire(listeners.document, { type: type, target: node }); },
+    // Focus as a browser moves it: focusout on the node that had it, then
+    // focusin on the one that takes it (none when it goes back to the page).
+    focus: function (node) {
+      const old = document.activeElement;
+      document.activeElement = node || body;
+      if (old && old !== body) fire(listeners.document, { type: "focusout", target: old, relatedTarget: node || null });
+      if (node && node !== body) fire(listeners.document, { type: "focusin", target: node, relatedTarget: old !== body ? old : null });
+    },
     advance: function (ms) {
       const end = clock.now + ms;
       const step = function () {
@@ -1561,7 +1621,60 @@ async function part2() {
     const env = await boot({ path: PILOT, test: { config: cfgWith(), now: TODAY, arm: "inline" }, uiMountNull: true });
     await env.advance(1100);
     eq("no safe place: mount() returned null, so no offer row", env.rows("return_offer").length, 0);
+    eq("no safe place: no other mechanism to try, so one mount", mountsOf(env).map(function (m) { return m.mech; }), ["bookmark"]);
     settle("no safe place", env);
+  }
+  {
+    // The UI refuses the follow card on this page (it has no honest sentence
+    // for it here): the next mechanism in line gets one try, with an offer
+    // row of its own, and follow is not chosen again on this page view.
+    const followCfg = cfgWith({ toolbar: { enabled: true }, mechanisms: { order: ["follow", "bookmark"], enabled: { follow: true, bookmark: true } } });
+    const env = await boot({ path: PILOT_COLLECTION, collection: true, UTG: { saved: makeStore() }, uiRefuse: function (p, m) { return m === "follow"; },
+      test: { config: followCfg, now: TODAY, arm: "inline" } });
+    eq("refused: follow is the first choice", env.core.select(), "follow");
+    await env.advance(1100);
+    eq("refused: one more choice after the refusal, and it mounts", mountsOf(env).map(function (m) { return [m.placement, m.mech]; }), [["inline", "follow"], ["inline", "bookmark"]]);
+    eq("refused: an offer row only for the card on screen", rowsOf(env, "return_offer"), [["bookmark", "inline", "rx1:inline", "en"]]);
+    eq("refused: follow is not chosen again on this page view", env.core.select(), "bookmark");
+    eq("refused: the UI file loaded once", env.loads.filter(function (s) { return s === UI_URL; }).length, 1);
+    settle("refused follow", env);
+  }
+  {
+    // The same refusal, given as a throw from mount(): a throw is a refusal,
+    // so the next mechanism in line gets its one try.
+    const followCfg = cfgWith({ toolbar: { enabled: true }, mechanisms: { order: ["follow", "bookmark"], enabled: { follow: true, bookmark: true } } });
+    const env = await boot({ path: PILOT_COLLECTION, collection: true, UTG: { saved: makeStore() }, uiThrow: function (p, m) { return m === "follow"; },
+      test: { config: followCfg, now: TODAY, arm: "inline" } });
+    await env.advance(1100);
+    eq("refused by a throw: the next mechanism mounts, with the only offer row",
+      [mountsOf(env).map(function (m) { return [m.placement, m.mech]; }), rowsOf(env, "return_offer")],
+      [[["inline", "follow"], ["inline", "bookmark"]], [["bookmark", "inline", "rx1:inline", "en"]]]);
+    eq("refused by a throw: follow is not chosen again on this page view", env.core.select(), "bookmark");
+    settle("refused by a throw", env);
+  }
+  {
+    // A UI that refuses every card (no safe place on this page), with three
+    // mechanisms open (install, follow, bookmark): exactly one more mount
+    // after the refusal, then nothing, and no offer row. The one never
+    // tried stays open for a later offer on this page view.
+    const env = await boot({ path: PILOT_COLLECTION, collection: true, UTG: { saved: makeStore() }, uiMountNull: true,
+      test: { config: cfgWith({ toolbar: { enabled: true }, mechanisms: { enabled: { follow: true } } }), now: TODAY, arm: "inline" } });
+    env.fireWindow({ type: "beforeinstallprompt", preventDefault: function () {}, prompt: function () {}, userChoice: Promise.resolve({ outcome: "dismissed" }) });
+    await env.advance(5000);
+    eq("refused everywhere: exactly one more mount after the refusal", mountsOf(env).map(function (m) { return m.mech; }), ["install", "follow"]);
+    eq("refused everywhere: no offer row", env.rows("return_offer").length, 0);
+    eq("refused everywhere: the refused two are not chosen again, the untried one is", env.core.select(), "bookmark");
+    settle("refused everywhere", env);
+  }
+  {
+    // A UI that put a card on screen and still answered with no handle: no
+    // second card on this page view (one card per page view).
+    const env = await boot({ path: PILOT, uiShowThenNull: true, test: { config: cfgWith(), now: TODAY, arm: "inline" } });
+    env.fireWindow({ type: "beforeinstallprompt", preventDefault: function () {}, prompt: function () {}, userChoice: Promise.resolve({ outcome: "dismissed" }) });
+    await env.advance(5000);
+    eq("shown, then refused: no second card", [mountsOf(env).map(function (m) { return m.mech; }), rowsOf(env, "return_offer")],
+      [["install"], [["install", "inline", "rx1:inline", "en"]]]);
+    settle("shown then refused", env);
   }
 
   // ── control arm ──────────────────────────────────────────────────────
@@ -1905,13 +2018,157 @@ async function part2() {
       ["a vendor root left sized but hidden", modalEl(".fc-consent-root", { computed: { visibility: "hidden", display: "block" } }), false],
       ["a vendor root set to display:none", modalEl(".fc-consent-root", { computed: { visibility: "visible", display: "none" } }), false],
       ["a vendor root with no box", modalEl(".fc-consent-root", { rect: { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 } }), false],
-      ["a dialog inside the return card itself", modalEl("[role=\"dialog\"][aria-modal=\"true\"]", { ours: true }), false]
+      ["a dialog inside the return card itself", modalEl("[role=\"dialog\"][aria-modal=\"true\"]", { ours: true }), false],
+      // A static consent root with no box of its own around its fixed overlay
+      // and a dialog without aria-modal: the overlay is what is on screen.
+      ["a vendor root with no box around a visible child", modalEl(".fc-consent-root", { rect: NO_BOX, children: [modalEl(".fc-dialog-container")] }), true],
+      ["the same vendor root, its child hidden", modalEl(".fc-consent-root", { rect: NO_BOX, children: [modalEl(".fc-dialog-container", { computed: { visibility: "hidden", display: "block" } })] }), false],
+      ["an ad-block root with no box around a visible child", modalEl(".fc-ab-root", { rect: NO_BOX, children: [modalEl(".fc-ab-message")] }), true],
+      // An open vendor message is a full overlay or a large dialog. A small
+      // widget the vendor keeps after the answer (a floating privacy-settings
+      // button), as the root's child or as the root itself, is not: under an
+      // eighth of the viewport it holds nothing back.
+      ["a vendor root holding only a small widget", modalEl(".fc-consent-root", { rect: NO_BOX, children: [modalEl(".fc-floating", { rect: { left: 12, top: 840, right: 192, bottom: 880, width: 180, height: 40 } })] }), false],
+      ["a vendor root whose own box is a small widget", modalEl(".fc-consent-root", { rect: boxOf(12, 840, 180, 40) }), false],
+      ["an ad-block root holding only a small widget", modalEl(".fc-ab-root", { rect: NO_BOX, children: [modalEl(".fc-ab-floating", { rect: boxOf(12, 840, 180, 40) })] }), false],
+      ["a vendor root with no box around a full-viewport overlay", modalEl(".fc-consent-root", { rect: NO_BOX, children: [modalEl(".fc-dialog-overlay", { rect: boxOf(0, 0, 1280, 900) })] }), true],
+      ["a vendor root keeping its small widget when a message opens over the page", modalEl(".fc-consent-root", { rect: NO_BOX, children: [modalEl(".fc-floating", { rect: boxOf(12, 840, 180, 40) }), modalEl(".fc-dialog-overlay", { rect: boxOf(0, 0, 1280, 900) })] }), true],
+      ["a vendor child of exactly an eighth of the viewport", modalEl(".fc-consent-root", { rect: NO_BOX, children: [modalEl(".fc-dialog", { rect: boxOf(400, 300, 480, 300) })] }), true],
+      // A node that names itself a modal is open at any size on screen.
+      ["a small aria-modal dialog", modalEl("[role=\"dialog\"][aria-modal=\"true\"]", { rect: boxOf(12, 840, 180, 40) }), true],
+      ["a small alert dialog", modalEl("[role=\"alertdialog\"]", { rect: boxOf(12, 840, 180, 40) }), true],
+      ["a small vendor root that names itself a modal", modalEl(".fc-consent-root", { also: ["[role=\"dialog\"][aria-modal=\"true\"]"], rect: boxOf(12, 840, 180, 40) }), true],
+      ["a vendor root that names itself a modal, with no box, around a full-viewport overlay", modalEl(".fc-consent-root", { also: ["[role=\"dialog\"][aria-modal=\"true\"]"], rect: NO_BOX, children: [modalEl(".fc-dialog-overlay", { rect: boxOf(0, 0, 1280, 900) })] }), true],
+      ["an ad-block root that names itself an alert dialog, with no box, around a full-viewport overlay", modalEl(".fc-ab-root", { also: ["[role=\"alertdialog\"]"], rect: NO_BOX, children: [modalEl(".fc-dialog-overlay", { rect: boxOf(0, 0, 1280, 900) })] }), true],
+      ["a vendor root that names itself a modal, with no box, holding only a small widget", modalEl(".fc-consent-root", { also: ["[role=\"dialog\"][aria-modal=\"true\"]"], rect: NO_BOX, children: [modalEl(".fc-floating", { rect: boxOf(12, 840, 180, 40) })] }), false],
+      ["a vendor root holding a banner across the window, under an eighth of it", modalEl(".fc-consent-root", { rect: NO_BOX, children: [modalEl(".fc-banner", { rect: boxOf(0, 800, 1280, 100) })] }), true],
+      ["a vendor root holding a bar short of 90% of the width, under an eighth of it", modalEl(".fc-consent-root", { rect: NO_BOX, children: [modalEl(".fc-bar", { rect: boxOf(90, 860, 1100, 40) })] }), false],
+      // No viewport size to read: any vendor box on screen counts, as before.
+      ["a vendor root's small widget, the window reporting a width of 0", modalEl(".fc-consent-root", { rect: NO_BOX, children: [modalEl(".fc-floating", { rect: boxOf(12, 840, 180, 40) })] }), true, { innerWidth: 0 }],
+      ["a vendor root's small widget, the window reporting no height", modalEl(".fc-consent-root", { rect: NO_BOX, children: [modalEl(".fc-floating", { rect: boxOf(12, 840, 180, 40) })] }), true, { innerHeight: undefined }]
     ];
     for (const c of cases) {
-      const env = await boot({ path: PILOT, modals: [c[1]], test: { config: cfgWith(), now: TODAY, arm: "control" } });
+      const env = await boot(Object.assign({ path: PILOT, modals: [c[1]], test: { config: cfgWith(), now: TODAY, arm: "control" } }, c[3] || {}));
       eq("modal: " + c[0] + (c[2] ? " suppresses" : " does not suppress"), env.core.isSuppressed(), c[2]);
       settle("modal " + c[0], env);
     }
+  }
+  {
+    // Consent given, Funding Choices may keep a small widget in its root:
+    // a copy brings the sheet, with its one offer row, as on any page.
+    const widget = modalEl(".fc-consent-root", { rect: NO_BOX, children: [modalEl(".fc-floating", { rect: boxOf(12, 840, 180, 40) })] });
+    const env = await boot({ path: PILOT, modals: [widget], test: { config: cfgWith(), now: TODAY, arm: "post_success" } });
+    env.dispatch("utg:action", { action: "copy", method: "button" });
+    await env.advance(9000);
+    eq("modal: beside a vendor's small widget, a copy shows the sheet", mountsOf(env).map(function (m) { return [m.placement, m.mech]; }), [["post_success", "bookmark"]]);
+    eq("modal: and writes its one offer row", rowsOf(env, "return_offer"), [["bookmark", "post_success", "rx1:post_success", "en"]]);
+    settle("modal small widget", env);
+  }
+  {
+    // The viewport is read at each check: a 400x300 vendor dialog is under
+    // an eighth of a 1280x900 window and over an eighth of a 390x844 one.
+    const env = await boot({ path: PILOT, modals: [modalEl(".fc-consent-root", { rect: NO_BOX, children: [modalEl(".fc-dialog", { rect: boxOf(20, 20, 400, 300) })] })],
+      test: { config: cfgWith(), now: TODAY, arm: "control" } });
+    eq("modal: a 400x300 vendor dialog in a 1280x900 window does not suppress", env.core.isSuppressed(), false);
+    env.sandbox.innerWidth = 390;
+    env.sandbox.innerHeight = 844;
+    eq("modal: the same dialog in a window resized to 390x844 suppresses", env.core.isSuppressed(), true);
+    settle("modal viewport read at each check", env);
+  }
+  {
+    // 22 generator pilot pages autofocus their text box. On a phone the page
+    // focusing it opens no keyboard, so it must not count as typing: a copy
+    // made without touching the box (a Safari tap on Copy leaves focus in
+    // it) brings the sheet as on any other page.
+    const env = await boot({ path: PILOT, ua: UAS.iphone17, touch: 5, coarse: true, autofocus: true, test: { config: cfgWith(), now: TODAY, arm: "post_success" } });
+    eq("typing: the autofocused box has focus at load", env.sandbox.document.activeElement === env.field, true);
+    eq("typing: autofocus alone does not suppress (touch screen)", env.core.isSuppressed(), false);
+    const copyButton = env.makeEl("button");
+    env.target("pointerdown", copyButton);
+    env.dispatch("utg:action", { action: "copy", method: "button" });
+    await env.advance(9000);
+    eq("typing: after a copy, the sheet over an untouched autofocused box", mountsOf(env).map(function (m) { return [m.placement, m.mech]; }), [["post_success", "install_ios"]]);
+    eq("typing: and its offer row", rowsOf(env, "return_offer"), [["install_ios", "post_success", "rx1:post_success", "en"]]);
+    env.target("pointerdown", env.field);
+    eq("typing: a press on the box suppresses (the keyboard opens)", env.core.isSuppressed(), true);
+    env.target("pointerdown", copyButton);
+    eq("typing: a tap elsewhere that leaves focus in the box keeps it", env.core.isSuppressed(), true);
+    env.focus(null);
+    eq("typing: the box losing focus clears it", env.core.isSuppressed(), false);
+    env.focus(env.field);
+    eq("typing: focus back in the touched box is typing again", env.core.isSuppressed(), true);
+    env.focus(env.makeEl("input", { type: "search" }));
+    eq("typing: focus in another field is typing", env.core.isSuppressed(), true);
+    env.focus(env.makeEl("button"));
+    eq("typing: focus on a button is not typing", env.core.isSuppressed(), false);
+    settle("typing autofocus", env);
+  }
+  {
+    // Focus taken from the untouched box and given back (the copy fallback
+    // in script.js does this through a scratch textarea, inside the tap,
+    // which can open the keyboard): typing from then on, as on any page.
+    const env = await boot({ path: PILOT, ua: UAS.iphone17, touch: 5, coarse: true, autofocus: true, test: { config: cfgWith(), now: TODAY, arm: "post_success" } });
+    env.focus(env.makeEl("textarea", { readonly: "" }));
+    env.focus(env.field);
+    eq("typing: the box, once focus has left it, is typing when it has focus again", env.core.isSuppressed(), true);
+    settle("typing focus moved", env);
+  }
+  {
+    // Text in the box that the page did not ship with: the visitor may have
+    // typed it before this file ran (or the page put back a draft or a
+    // shared link's text). Typing, as on any page.
+    const env = await boot({ path: PILOT, ua: UAS.iphone17, touch: 5, coarse: true, autofocus: true, fieldValue: "Maya", test: { config: cfgWith(), now: TODAY, arm: "post_success" } });
+    eq("typing: an autofocused box holding text it did not ship with is typing", env.core.isSuppressed(), true);
+    settle("typing changed box", env);
+  }
+  {
+    // A focused box without autofocus: the visitor or a script focused it
+    // before this file ran. Typing, as on any page.
+    const env = await boot({ path: PILOT, ua: UAS.iphone17, touch: 5, coarse: true, autofocus: true, fieldAttrs: { id: "mainInput" }, test: { config: cfgWith(), now: TODAY, arm: "post_success" } });
+    eq("typing: a focused box the page did not autofocus is typing", env.core.isSuppressed(), true);
+    settle("typing plain box", env);
+  }
+  {
+    // The visitor really is typing: no sheet while the box has the keyboard,
+    // and the next copy once it lets go shows it.
+    const env = await boot({ path: PILOT, ua: UAS.iphone17, touch: 5, coarse: true, autofocus: true, test: { config: cfgWith(), now: TODAY, arm: "post_success" } });
+    env.target("input", env.field);
+    eq("typing: an input event in the box suppresses", env.core.isSuppressed(), true);
+    env.dispatch("utg:action", { action: "copy", method: "button" });
+    await env.advance(20000);
+    eq("typing: no sheet while the visitor types in the box", [env.loads, env.rows("return_offer").length], [[CORE_URL], 0]);
+    env.focus(null);
+    env.dispatch("utg:action", { action: "copy", method: "button" });
+    await env.advance(5000);
+    eq("typing: once the box lets go, the next copy shows the sheet", rowsOf(env, "return_offer"), [["install_ios", "post_success", "rx1:post_success", "en"]]);
+    settle("typing in the box", env);
+  }
+  {
+    // The box loses focus with no focusout (Safari fires none when a focused
+    // element is removed) and another field takes it: the box is still
+    // noted as untouched, yet typing in that other field is typing.
+    const env = await boot({ path: PILOT, ua: UAS.iphone17, touch: 5, coarse: true, autofocus: true, test: { config: cfgWith(), now: TODAY, arm: "post_success" } });
+    env.sandbox.document.activeElement = env.makeEl("input", { type: "text" });
+    eq("typing: another field focused while the untouched box is still noted is typing", env.core.isSuppressed(), true);
+    settle("typing other field, box noted", env);
+  }
+  {
+    // The autofocus watch listens only where a card can show, only while an
+    // untouched autofocused box has focus, and only until it is touched.
+    const WATCH = ["focusout", "input", "pointerdown"];
+    const watchOf = function (e) { return e.docListeners().filter(function (t) { return WATCH.indexOf(t) !== -1; }); };
+    const ps = await boot({ path: PILOT, coarse: true, autofocus: true, test: { config: cfgWith(), now: TODAY, arm: "post_success" } });
+    const ctl = await boot({ path: PILOT, coarse: true, autofocus: true, test: { config: cfgWith(), now: TODAY, arm: "control" } });
+    const msr = await boot({ path: NOT_PILOT, coarse: true, autofocus: true, ls: { utg_return: stateJSON({ act: { bookmark: "2026-12-01" }, actHow: { bookmark: "self_report" } }) } });
+    const plain = await boot({ path: PILOT, coarse: true, test: { config: cfgWith(), now: TODAY, arm: "inline" } });
+    eq("autofocus watch: three listeners, in an arm that can show a card", watchOf(ps), WATCH);
+    eq("autofocus watch: none in the control arm or in measure mode", [watchOf(ctl), msr.core.mode(), watchOf(msr)], [[], "measure", []]);
+    eq("autofocus watch: none when no box has focus", watchOf(plain), []);
+    ps.target("pointerdown", ps.makeEl("button"));
+    eq("autofocus watch: a press elsewhere leaves it in place", watchOf(ps), WATCH);
+    ps.target("pointerdown", ps.field);
+    eq("autofocus watch: gone once the box is touched", watchOf(ps), []);
+    [ps, ctl, msr, plain].forEach(function (e, i) { settle("autofocus watch " + i, e); });
   }
   {
     const env = await boot({ path: PILOT, search: "?utm_source=pinterest&utm_medium=social&utm_campaign=pin1", test: { config: cfgWith(), now: TODAY, arm: "inline" } });
@@ -1934,6 +2191,16 @@ async function part2() {
     const env = await boot({ path: PILOT, touchIcon: "apple-touch-icon-precomposed", test: { config: cfgWith(), now: TODAY, arm: "control" } });
     eq("touch icon: a page that names its own keeps it", env.calls.filter(function (c) { return c.indexOf("link:") === 0; }), ["link:manifest:/manifests/en.webmanifest"]);
     settle("own touch icon", env);
+  }
+  {
+    // Latent (no page names a manifest today): the page's own manifest
+    // stays the one manifest, never re-pointed, and the touch icon does not
+    // depend on this module adding the manifest.
+    const env = await boot({ path: PILOT, ownManifest: "/own.webmanifest", test: { config: cfgWith(), now: TODAY, arm: "control" } });
+    const manifests = env.sandbox.document.head.children.filter(function (c) { return c.tagName === "LINK" && c.getAttribute("rel") === "manifest"; });
+    eq("own manifest: the page keeps its own, untouched, and gets no second one", manifests.map(function (c) { return c.getAttribute("href"); }), ["/own.webmanifest"]);
+    eq("own manifest: the touch icon still goes in, and nothing else", env.calls.filter(function (c) { return c.indexOf("link:") === 0; }), ["link:apple-touch-icon:/assets/pwa/apple-touch-icon.png"]);
+    settle("own manifest", env);
   }
   {
     const env = makeBrowser({ path: PILOT, readyState: "interactive", test: { config: cfgWith(), now: TODAY, arm: "control" } });
@@ -1989,12 +2256,13 @@ async function part2() {
     await pon.flush();
     eq("follow, post_success arm, notifications on: offered, the follow adds a topic", [pon.core.select(), pon.core.ctx().followBody], ["follow", "push"]);
     // Push configured and this browser can take it, but notifications are
-    // not on: following would need them turned on first (push_optin), which
-    // no card states, so the next mechanism is offered, never nothing.
+    // not on: following would need them turned on first, which no card
+    // states, so there is no follow body and the next mechanism is offered,
+    // never nothing. (Changed from a "push_optin" body that no card used.)
     const poff = await boot({ path: PILOT_COLLECTION, collection: true, push: makePushApi({ permission: "default" }), UTG: { saved: makeStore() },
       test: { config: pushFollow, now: TODAY, arm: "post_success" } });
     eq("follow, post_success arm, notifications not on yet: not offered, the next mechanism is",
-      [poff.core.select(), poff.core.ctx().followBody], ["bookmark", "push_optin"]);
+      [poff.core.select(), poff.core.ctx().followBody], ["bookmark", null]);
     [lib, sym, ps, pon, poff].forEach(function (e, i) { settle("follow variants " + i, e); });
   }
 

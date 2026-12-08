@@ -7,23 +7,41 @@
          width of the page's own sections.
      .utg-return--sheet   fixed and centred, 24px above the bottom anchor
          ad (--utg-anchor-h, published by header.js). With
-         .utg-return--top (a narrow screen showing an anchor) it sits under
-         the header (--utg-header-h) instead. z-index 95: under the header
-         (100) and site search (110), over the study contents button (90);
-         the copy toasts (200-300) stay above it.
+         .utg-return--top (a narrow screen showing an anchor) it sits 8px
+         under whatever is pinned at the top of the screen instead:
+         return-ui.js sets where it starts (--utg-return-top) on it, from
+         the full header while that is still in view at the top of a phone
+         page (which --utg-header-h does not count) or from --utg-header-h,
+         and below a stuck style-tab bar or section nav (PINNED_TOP in
+         return-ui.js), which it would otherwise cover.
+         z-index 95: under the header (100) and site search (110), over the
+         study contents button (90); the copy toasts (200-300) stay above
+         it.
 
    While the sheet shows, return-ui.js keeps its height on <html>
    (--utg-return-h) with one class for its place,
-   html.utg-return-sheet-bottom or html.utg-return-sheet-top, and takes
-   both away when it hides or closes. As html.utg-image-selecting does for
-   the image tray, they keep a control reached by keyboard and the page's
-   last lines clear of the sheet, and lift the copy toasts above it.
+   html.utg-return-sheet-bottom or html.utg-return-sheet-top, and at the
+   top where it starts (--utg-return-top), and takes them all away when it
+   hides or closes. As html.utg-image-selecting does for the image tray,
+   they keep a control reached by keyboard and the page's last lines clear
+   of the sheet, and lift the copy toasts above it.
 
    Colours are the site's tokens. The purple ink, the button fill, the
    sheet's edge and its shadow are component variables, set once for each
    theme (dark mode is body.dark-mode). Inline-axis properties are logical,
    so the card mirrors on right-to-left pages.
    ===================================================================== */
+
+/* Where the top sheet starts is read only where it is set, on the sheet
+   and on <html>, never inherited: it can change on every frame while the
+   phone header scrolls away, and an inherited value would restyle the
+   whole page each time. Unset, each var() takes its fallback. A browser
+   without @property inherits it as before. --utg-return-h stays
+   inherited: the copy toasts and the body read it from <html>. */
+@property --utg-return-top {
+  syntax: "*";
+  inherits: false;
+}
 
 .utg-return {
   --utg-return-ink: #6d28d9;
@@ -90,11 +108,14 @@ body.dark-mode .utg-return {
   margin-inline: auto;
 }
 
-/* A generator page's column (main.container) holds results and sections
-   that take its whole width: the card lines up with them. Between a
-   library page's sections the 768px cap matches their text instead. */
-main.container > .utg-return--inline,
-main.container > .utg-return--toolbar {
+/* Right after a generator (its results grid, or the section that holds
+   it) the card lines up with the tool, which takes the whole column
+   (main.container). Between a library page's sections the 768px cap
+   matches their text instead, in that column too. */
+main.container > #resultsGrid + .utg-return--inline,
+main.container > #resultsGrid + .utg-return--toolbar,
+main.container > section:not(.mood-explainers) + .utg-return--inline,
+main.container > section:not(.mood-explainers) + .utg-return--toolbar {
   width: 100%;
 }
 
@@ -121,9 +142,14 @@ main.container > .utg-return--toolbar {
   animation: utg-return-in 0.18s ease-out;
 }
 
+/* Its end stays 40px above the anchor ad wherever it starts, so steps the
+   visitor opens scroll inside it rather than run into the ad. Until
+   return-ui.js measures, it starts under the published header height. */
 .utg-return--sheet.utg-return--top {
   inset-block-end: auto;
-  inset-block-start: calc(8px + var(--utg-header-h, 0px));
+  inset-block-start: var(--utg-return-top, calc(8px + var(--utg-header-h, 0px)));
+  max-height: calc(100vh - 40px - var(--utg-anchor-h, 0px) - var(--utg-return-top, calc(8px + var(--utg-header-h, 0px))));
+  max-height: calc(100dvh - 40px - var(--utg-anchor-h, 0px) - var(--utg-return-top, calc(8px + var(--utg-header-h, 0px))));
 }
 
 @keyframes utg-return-in {
@@ -152,10 +178,11 @@ html.utg-return-sheet-bottom .pt-toast {
   bottom: calc(24px + var(--utg-anchor-h, 0px) + var(--utg-return-h, 0px) + 8px);
 }
 
-/* Under the header: its 8px offset plus the same 6px. Nothing scrolls
-   under the page's end there, so the body keeps its padding. */
+/* Under the header: from where the sheet starts (8px under whatever of
+   the header is on screen), its height plus the same 6px. Nothing
+   scrolls under the page's end there, so the body keeps its padding. */
 html.utg-return-sheet-top {
-  scroll-padding-top: calc(var(--utg-header-h, 0px) + var(--utg-return-h, 0px) + 14px);
+  scroll-padding-top: calc(var(--utg-return-top, 0px) + var(--utg-return-h, 0px) + 6px);
 }
 
 /* ── layout ───────────────────────────────────────────────────────── */

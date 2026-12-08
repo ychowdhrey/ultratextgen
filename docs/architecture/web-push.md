@@ -179,13 +179,13 @@ per collection, `c:<path>` (`c:ko/library/byeol-giho`). A device gets a campaign
 and its locale is listed (empty: all). Test devices never get a real send. `test` records the campaign as tested
 only when at least one test device accepted the message.
 
-A campaign for a collection's topic has to reach every language that follows it. Following a collection does not
-change a reader's language (the locale stays the one stored when they subscribed), so readers of any language can
-follow `c:library/heart-symbols`, and the topic alone says who asked for it. `estimate` shows its followers by
-locale: send one campaign without `--locales`, written for every language there, or one campaign per language,
-each with the topic and that language in `--locales`, until every language listed has one. One campaign with the
-topic and `--locales en` alone would drop everyone else who asked. `--locales` on its own belongs to the general
-topics (`new-symbols` with `--locales en`, as a campaign of its own).
+A campaign to a collection topic takes no `--locales`. The topic (`c:<path>`) already names one page in one
+language, and following it does not change a reader's language (the locale stays the one stored when they
+subscribed), so readers who subscribed in any language can follow `c:library/heart-symbols`, and the topic alone
+says who asked for it: a locale filter would leave out every follower who subscribed in another language.
+`estimate` shows its followers by locale: write the notification for every language listed there. `create` warns when
+`--locales` comes with a collection topic.
+`--locales` belongs to the general topics (`new-symbols` with `--locales en`, as a campaign of its own).
 
 A device's id, from its console on the site:
 
@@ -234,11 +234,11 @@ The answer carries `claimed`, `sent`, `failed`, `gone`, `rate_limited`, `rate_li
 prefixes, enough for `retire` or `mark-test`), `released` (claims put back to wait), `dropped`, `retry_after`
 (seconds until a retry is due), `in_flight` and `waiting` (whether a claim is still out, and whether a delivery
 waits for its retry), `exhausted` (every target claimed), `done`, and the day's budget: `budget_exhausted`,
-`daily_deliveries` and `daily_left`. It carries no counts of what is left, because counting would read every
-subscriber or every open delivery on every call; `get <id>` counts `remaining`, `pending` and `deferred` on
-demand. `send --all` waits out `retry_after` within `--max-minutes` (default 10); a longer wait stops it with
-exit 3 and `next_wait_seconds` (`stopped`: `max_minutes`, or `daily_budget` once the day's budget is spent), and
-running it again then continues.
+`daily_deliveries` and `daily_left` (what the call found left, less what it claimed itself). It carries no counts
+of what is left, because counting would read every subscriber or every open delivery on every call; `get <id>`
+counts `remaining`, `pending` and `deferred` on demand. `send --all` waits out `retry_after` within
+`--max-minutes` (default 10); a longer wait stops it with exit 3 and `next_wait_seconds` (`stopped`:
+`max_minutes`, or `daily_budget` once the day's budget is spent), and running it again then continues.
 
 Claims an interrupted call left are put back after 15 minutes and sent again, so a device it already reached can
 get a second copy; the campaign's one `Topic` header, and a service worker that uses the payload's `g` as its
@@ -272,13 +272,17 @@ lately, the refusals are most likely ours, and `vapid-public` is the first thing
 `/api/push` is an included route in `_routes.json`, so every call is a Functions invocation billed against the
 Workers quota. Readers call it only when they act (subscribe, change topics, unsubscribe, check their status, open
 a notification), never on a page view; each `send` batch is one more. On the Free plan an invocation gets 50
-subrequests (each push is one), 50 D1 queries (a send batch uses at most 10: its writes go in one `batch()`;
-the first request of a UTC day adds the daily cleanup's 9, after its answer) and 10 ms of CPU. Encrypting one
-message took about 0.6 ms of CPU in Node 22 (2026-12-08): about 6 ms for a batch of 10 and 15 ms for the
-default 25, which assumes the Paid plan. On Free, send with `--batch 10` or less and check
-the function's CPU time in the dashboard. A VAPID token is signed once per push service and reused by every later
-call the same isolate serves while more than an hour of it is left, so a warm isolate signs about once per
-service every 11 hours; it is never stored in D1.
+subrequests (each push is one), 50 D1 queries and 10 ms of CPU. A send batch makes 8 D1 queries in mid-campaign, 10
+when it starts or finishes the campaign and 12 when it does both (its claims go in one `batch()` and its outcomes
+in another), and one more when another sender claimed some of its targets first; an isolate's first request adds 2
+(the schema check), the first request an isolate serves each UTC day adds 1 (the daily cleanup's claim), and the one
+request that wins that claim adds the cleanup's 8 more, after its answer (measured on 2026-12-08 under `wrangler` and
+`node:sqlite`, a `batch()` counted as one query).
+Encrypting one message took about 0.6 ms of CPU in Node 22 (2026-12-08): about 6 ms for a batch of 10 and 15 ms for
+the default 25, which assumes the Paid plan. On Free, send with `--batch 10` or less and check the function's CPU
+time in the dashboard. A VAPID token is signed once per push service and reused by every later call the same
+isolate serves while more than an hour of it is left, so a warm isolate signs about once per service every 11
+hours; it is never stored in D1.
 
 D1 on the Free plan allows 5 million rows read and 100,000 rows written a day for the whole account, the
 `/api/name-reports` board included; past either, every D1 query fails until 00:00 UTC. Measured on 2026-12-08
@@ -299,7 +303,8 @@ waiting for a retry cost no more: 2,000 of them, all due, were claimed and recor
 12,999 rows (1,607,397 before the due ones were read in order through an index).
 
 `send` claims at most `PUSH_DAILY_DELIVERIES` deliveries a UTC day, every campaign together, counted in D1 as
-they are claimed. The default, 10,000, is sized for the Free plan:
+they are claimed (a target another sender claimed first counts once, for that sender). The default, 10,000, is
+sized for the Free plan:
 
 | Rows written on one day | |
 |---|---|
@@ -308,8 +313,9 @@ they are claimed. The default, 10,000, is sized for the Free plan:
 | Left for readers (subscribes, topic changes, clicks) and the name board | at least 16,000 |
 
 Once the day's budget is claimed, `send` answers 200 with `budget_exhausted: true` and `retry_after` until
-00:00 UTC, and `send --all` stops with exit 3 and `stopped: daily_budget`; run it again the next day and it
-continues where it stopped. Measured the same way, a 2,000-subscriber campaign under `PUSH_DAILY_DELIVERIES=1000`
+00:00 UTC, and `send --all` stops with exit 3 and `stopped: daily_budget` unless 00:00 UTC falls within its
+`--max-minutes`, in which case it waits and carries on with the next day's budget; run it again the next day and
+it continues where it stopped. Measured the same way, a 2,000-subscriber campaign under `PUSH_DAILY_DELIVERIES=1000`
 stopped at exactly 1,000 deliveries. Two senders at once can each pass the budget by at most one batch. A larger
 campaign needs several days, or the Paid plan and a larger `PUSH_DAILY_DELIVERIES`; the cleanup's daily budget is
 never less than twice it, so old delivery rows are deleted faster than new ones arrive.
@@ -324,12 +330,13 @@ owner's `cleanup` also reads every topic row, to find the ones left without a su
 
 `npm run test:push` (Node 22, `node:sqlite`, no dependencies) checks RFC 8291 Appendix A byte for byte, the RFC
 8292 example token, an independent decrypter, the SSRF table, campaign paths and the whole API over SQLite with a
-fake push service that decrypts every request: one delivery per device with two senders racing, 404, 410, 429
-and 4xx handling, retries and the deliveries dropped from them, rate-limit keys, ownership checks, the daily
-delivery budget, the schema check, retention with its daily budget and after the answer, the query plans of the
-claims, the progress probes and the cleanup, and no endpoint, key, IP address or token in any log line. CI gates
-on it (`validate.yml`, "Run web push tests"). Run `pages dev` with every value as a flag: it serves the
-directory it is given, so a `.dev.vars` there is served too.
+fake push service that decrypts every request: one delivery per device, counted once in the day's budget, with two
+senders racing, 404, 410, 429 and 4xx handling, retries and the deliveries dropped from them (or kept, when the
+reader follows again before the claim), rate-limit keys, ownership checks, the daily delivery budget, the schema
+check, retention with its daily budget and after the answer, the query plans of the claims, the progress probes and
+the cleanup, and no endpoint, key, IP address or token in any log line. CI gates on it (`validate.yml`, "Run web
+push tests"). Run `pages dev` with every value as a flag: it serves the directory it is given, so a `.dev.vars`
+there is served too.
 
 ```sh
 npx wrangler pages dev . --port 8788 --d1 PUSH_DB --persist-to <a directory outside the checkout> \

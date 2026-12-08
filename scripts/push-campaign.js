@@ -220,6 +220,13 @@ function plan(args) {
       for (const f of ['title', 'url', 'topics']) if (!flags[f]) usage('create needs --' + f);
       const payload = { title: flags.title, body: flags.body || '', url: flags.url, topics: list(flags.topics) };
       if (flags.locales !== undefined) payload.locales = list(flags.locales);
+      // A collection topic names one page in one language, and following it never
+      // changes the locale a reader subscribed in, so a locale filter drops followers.
+      const followed = payload.topics.filter((topic) => topic.startsWith('c:'));
+      if (payload.locales && payload.locales.length && followed.length) {
+        process.stderr.write('push-campaign: warning: --locales leaves out the followers of ' + followed.join(', ') +
+          ' who subscribed in another language; a collection topic already names one page in one language, so send it without --locales\n');
+      }
       if (flags.ttl !== undefined) payload.ttl = integer(flags.ttl, 'ttl', 0, Number.MAX_SAFE_INTEGER);
       if (flags.urgency !== undefined) payload.urgency = flags.urgency;
       return { action: 'campaign_create', payload };

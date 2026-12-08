@@ -99,7 +99,7 @@
   const BOOKMARK_BROWSERS = ["chrome", "edge", "firefox", "opera"];
   // The follow bodies a card can state (followBody): notifications already
   // on, or the toolbar's list. return-ui.js mounts a follow card for these
-  // two only, so "push_optin" offers nothing yet.
+  // two only.
   const FOLLOW_CARDS = ["push", "list"];
   // A VAPID public key as the server and the key tool write it: base64url,
   // no padding, of a 65-byte uncompressed P-256 point (first byte 4, so it
@@ -610,8 +610,8 @@
       case "follow":
         // Only where the card's promise is kept for this visitor: the follow
         // adds a topic to notifications already on, or the toolbar lists it
-        // (inline arm only). Anything else (null, or "push_optin", which no
-        // card states) is not offered, so the next mechanism in line is.
+        // (inline arm only). Anything else (followBody null) is not offered,
+        // so the next mechanism in line is.
         return !!(page.isCollection && page.followAvailable && page.topicId && (push.enabled || toolbar.enabled) && !page.following &&
           FOLLOW_CARDS.indexOf(followBody(cfg, pushOn, env, c.arm)) !== -1);
       case "bookmark":
@@ -625,7 +625,8 @@
   }
 
   // The first mechanism in cfg.mechanisms.order that is enabled, not
-  // blocked, available, and has strings in this language
+  // blocked, not excluded (ctx.exclude: the ones the UI refused to mount on
+  // this page view), available, and has strings in this language
   // (ctx.hasStrings(mech)); else null. Nothing at all while a dismissal's
   // quiet date holds (isQuiet).
   function selectMechanism(ctx) {
@@ -635,9 +636,10 @@
     const mechs = isObj(cfg.mechanisms) ? cfg.mechanisms : {};
     const order = Array.isArray(mechs.order) ? mechs.order : [];
     const enabled = isObj(mechs.enabled) ? mechs.enabled : {};
+    const exclude = Array.isArray(c.exclude) ? c.exclude : [];
     for (let i = 0; i < order.length; i++) {
       const mech = order[i];
-      if (!isMech(mech) || enabled[mech] !== true) continue;
+      if (!isMech(mech) || enabled[mech] !== true || exclude.indexOf(mech) !== -1) continue;
       if (isBlocked(mech, c.state, c.today)) continue;
       if (!available(mech, c)) continue;
       if (typeof c.hasStrings !== "function" || c.hasStrings(mech) !== true) continue;
@@ -694,14 +696,15 @@
   // What following does on this page, for the card's wording: "push" only
   // when this visitor's notifications are on (the follow adds a topic),
   // "list" when this visitor will see the list of follows (the toolbar,
-  // which only the inline arm shows), "push_optin" when following would
-  // need notifications turned on first, else null (nothing keeps the
-  // card's promise, so follow is not offered: see available()).
+  // which only the inline arm shows), else null. Null covers a visitor who
+  // could still turn notifications on: no card says "turn them on to
+  // follow", and return-ui.js mounts no follow card without one of the two
+  // bodies, so follow is not offered and the next mechanism in line is
+  // (see available()).
   function followBody(cfg, pushOn, env, arm) {
     const c = isObj(cfg) ? cfg : {};
     if (pushOn) return "push";
     if (isObj(c.toolbar) && c.toolbar.enabled && arm === "inline") return "list";
-    if (isObj(c.push) && c.push.enabled && isObj(env) && env.pushApi) return "push_optin";
     return null;
   }
 
@@ -801,12 +804,16 @@
   // the consent and ad-block messages Funding Choices draws as div overlays
   // at the top of the stack (see isSuppressedNow). A sheet shown under one
   // would be logged as offered while nobody can see it.
+  // Typing, on a touch screen: a focused text field (textFieldFocused),
+  // unless it is an autofocused box nobody has touched yet
+  // (autofocusUntouched): the page focusing it opens no keyboard on a
+  // phone. This narrows spec 6.5, where any focused field counted.
   function isSuppressed(sig) {
     const s = isObj(sig) ? sig : {};
     if (s.imageSelecting || s.printing || s.pdfRendering || s.kanaPdfRendering || s.previewOpen) return true;
     if (s.visibility !== "visible") return true;
     if (s.dialogOpen || s.modalOpen || s.searchOpen) return true;
-    return !!(s.coarsePointer && s.textFieldFocused);
+    return !!(s.coarsePointer && s.textFieldFocused && !s.autofocusUntouched);
   }
 
   // Browser excluded (measure only): "in_app" names every in-app browser,
@@ -880,7 +887,9 @@
   // Modals drawn without <dialog>: Funding Choices' consent and ad-block
   // recovery roots by class, and any modal by its ARIA role (vendors rename
   // classes; the roles are how a screen reader finds them too).
-  const MODAL_SELECTOR = '.fc-consent-root, .fc-ab-root, [role="dialog"][aria-modal="true"], [role="alertdialog"]';
+  const VENDOR_MODAL = ".fc-consent-root, .fc-ab-root";
+  const ARIA_MODAL = '[role="dialog"][aria-modal="true"], [role="alertdialog"]';
+  const MODAL_SELECTOR = VENDOR_MODAL + ", " + ARIA_MODAL;
   const TOUCH_ICON_SELECTOR = 'link[rel="apple-touch-icon"], link[rel="apple-touch-icon-precomposed"]';
   const TOUCH_ICON = "/assets/pwa/apple-touch-icon.png";
   const SOURCE = { post_success: "return_post_success", inline: "return_inline", toolbar: "return_toolbar" };
@@ -912,6 +921,12 @@
   let postTimer = null;
   let postDone = false;
   let pagehideAttached = false;
+  // Mechanisms the UI refused to mount on this page view (mount() gave no
+  // card): never chosen again here (see mountWith).
+  const refused = [];
+  // The autofocused text box nobody has touched yet, else null (see
+  // watchAutofocus).
+  let pristine = null;
 
   function safely(fn) {
     return function () {
@@ -1278,6 +1293,9 @@
     // buffered before this file arrived.
     attachActionListeners();
     drainBuffer();
+    // The one focused field that is not typing (an untouched autofocused
+    // box), noted only where a card can show.
+    if (inExperiment && arm !== "control") watchAutofocus();
 
     // Step 6: the inline offer (post_success waits for an action).
     if (inExperiment && arm === "inline") scheduleInline();
@@ -1563,6 +1581,7 @@
       today: today,
       session: { pushUnavailable: !!readSession().pushOff },
       arm: arm,
+      exclude: refused,
       hasStrings: hasStrings
     });
   }
@@ -1623,14 +1642,15 @@
     if (!select(optimistic)) return Promise.resolve(false); // nothing to offer: the UI is never loaded
     offer = { placement: placement, mech: null, shown: false, resolved: false, handle: null };
     return loadUI().then(function (ui) {
-      return mountWith(ui, placement, 0);
+      return mountWith(ui, placement, 0, false);
     }).catch(function () {
       offer = null;
       return false;
     });
   }
 
-  function mountWith(ui, placement, tries) {
+  // `again`: this is the one choice made after the UI refused a card.
+  function mountWith(ui, placement, tries, again) {
     const mech = select(function (m) { return uiHasStrings(ui, m); });
     if (!mech || !offer) {
       offer = null;
@@ -1643,7 +1663,7 @@
       return false;
     }) : Promise.resolve(true);
     return ready.then(function (ok) {
-      if (!ok) return tries < 2 ? mountWith(ui, placement, tries + 1) : (offer = null, false);
+      if (!ok) return tries < 2 ? mountWith(ui, placement, tries + 1, again) : (offer = null, false);
       if (!offer || offer.placement !== placement) return false;
       if (placement === "post_success" && (isSuppressedNow() || readSession().offerShown)) {
         offer = null;
@@ -1657,7 +1677,18 @@
         handle = null;
       }
       if (!handle) {
-        offer = null; // no safe place on this page: nothing is shown
+        // The UI refused this card (no safe place here, or nothing honest to
+        // say for it on this page). It is not chosen again on this page
+        // view, and the next mechanism in line gets one try, so a chosen
+        // offer never ends as no card while another could show. No row: an
+        // offer row is written only for a card on screen. Never after a
+        // card that did reach the screen (one card per page view).
+        if (refused.indexOf(mech) === -1) refused.push(mech);
+        if (!again && offer && !offer.shown) {
+          offer.mech = null;
+          return mountWith(ui, placement, tries, true);
+        }
+        offer = null; // nothing is shown
         return false;
       }
       offer.handle = handle;
@@ -2162,9 +2193,54 @@
     return out;
   }
 
+  // A Funding Choices root (VENDOR_MODAL): open by its size (vendorOpen).
+  function vendorRoot(el) {
+    try {
+      return typeof el.matches === "function" && el.matches(VENDOR_MODAL);
+    } catch (e) {
+      return false; // judged as any other modal
+    }
+  }
+
+  // A node that names itself a modal by its ARIA role (ARIA_MODAL) is open
+  // at any size on screen, a vendor root included.
+  function ariaModal(el) {
+    try {
+      return typeof el.matches === "function" && el.matches(ARIA_MODAL);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // A vendor root can be a static wrapper with no box of its own around a
+  // fixed overlay and dialog, and that dialog may carry no aria-modal: the
+  // root is open when it, or a direct child, is on screen at overlay size.
+  // An open consent or ad-block message is a full overlay, a large dialog
+  // (an eighth of the viewport or more) or a banner across the window (90%
+  // of its width or more, any height); a small widget the vendor keeps on
+  // screen after the answer (a floating privacy-settings button) must not
+  // hold the sheet back for the whole page view. The viewport is read at
+  // each check; with no size to read, any box on screen counts.
+  function vendorOpen(el) {
+    try {
+      const vw = Number(W.innerWidth) || 0;
+      const vh = Number(W.innerHeight) || 0;
+      const min = vw > 0 && vh > 0 ? (vw * vh) / 8 : 0;
+      const big = function (node) {
+        const r = visibleRect(node);
+        return !!r && (r.width * r.height >= min || (vw > 0 && r.width >= vw * 0.9));
+      };
+      if (big(el)) return true;
+      const kids = el.children || [];
+      for (let j = 0; j < kids.length; j++) if (big(kids[j])) return true;
+    } catch (e) { /* skip this node */ }
+    return false;
+  }
+
   // A visible modal this module did not draw (MODAL_SELECTOR), judged on
   // screen as an ad is, so a vendor node left sized but hidden never holds
-  // the sheet back for good.
+  // the sheet back for good. A vendor root is open by its size (vendorOpen),
+  // and also at any size when it names itself a modal (ariaModal).
   function modalOpen() {
     let nodes = [];
     try {
@@ -2180,7 +2256,7 @@
       } catch (e) {
         ours = false;
       }
-      if (!ours && visibleRect(el)) return true;
+      if (!ours && (vendorRoot(el) ? vendorOpen(el) || (ariaModal(el) && !!visibleRect(el)) : visibleRect(el))) return true;
     }
     return false;
   }
@@ -2202,6 +2278,56 @@
     }
   }
 
+  // A text input, a textarea or editable content.
+  function isField(el) {
+    try {
+      return !!el && isTextFieldLike(el.tagName, typeof el.getAttribute === "function" ? el.getAttribute("type") : "", el.isContentEditable === true);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // An autofocused text input or textarea that still holds what the page
+  // shipped with.
+  function untouchedAutofocus(el) {
+    try {
+      return isField(el) && el.isContentEditable !== true && el.getAttribute("autofocus") !== null &&
+        typeof el.value === "string" && el.value === el.defaultValue;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // A focused text field on a touch screen counts as typing, with one
+  // exception: a box the page focused itself (autofocus) opens no keyboard
+  // on a phone, so until somebody touches it, it holds nothing back. The
+  // page focuses it before this file runs, so it is noted here, once, only
+  // if it still has focus and still holds what the page shipped with (if
+  // not, the visitor may already have typed in it). A press on it, an
+  // input event in it, or its losing focus ends the exception for this
+  // page view, and the listeners go with it. Capture phase: a page handler
+  // that stops the event does not hide it.
+  // Its limit: a press on the autofocused box before the module starts
+  // leaves no event to see, so until the next press, keystroke or blur the
+  // box still counts as untouched, and a post-success sheet (and its offer
+  // row) can show while the keyboard that press opened is up.
+  function watchAutofocus() {
+    try {
+      const active = D.activeElement;
+      if (!untouchedAutofocus(active)) return;
+      pristine = active;
+      const types = ["pointerdown", "input", "focusout"];
+      const end = safely(function (e) {
+        if (!pristine || !e || e.target !== pristine) return;
+        pristine = null;
+        types.forEach(function (type) { D.removeEventListener(type, end, true); });
+      });
+      types.forEach(function (type) { D.addEventListener(type, end, true); });
+    } catch (e) {
+      pristine = null; // every focused field counts as typing
+    }
+  }
+
   function isSuppressedNow() {
     let html = null;
     let body = null;
@@ -2213,12 +2339,7 @@
       vis = String(D.visibilityState || "visible");
       active = D.activeElement;
     } catch (e) { /* defaults */ }
-    let field = false;
-    try {
-      field = !!active && isTextFieldLike(active.tagName, active.getAttribute && active.getAttribute("type"), active.isContentEditable === true);
-    } catch (e) {
-      field = false;
-    }
+    const field = isField(active);
     return isSuppressed({
       imageSelecting: hasClass(html, "utg-image-selecting"),
       printing: hasClass(body, "is-printing"),
@@ -2230,7 +2351,8 @@
       modalOpen: modalOpen(),
       searchOpen: isShown(q(".site-search-results")),
       coarsePointer: mq("(pointer: coarse)"),
-      textFieldFocused: field
+      textFieldFocused: field,
+      autofocusUntouched: pristine !== null && active === pristine
     });
   }
 

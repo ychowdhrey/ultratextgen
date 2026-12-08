@@ -1038,16 +1038,51 @@ try {
       { requests: pushLog.length, a: a.data, b: b.data });
     t(label + ": the claims split the work (sent " + a.data.sent + " + " + b.data.sent + ")", a.data.sent + b.data.sent === 12, [a.data, b.data]);
     t(label + ": the campaign finished as sent", one(fx.sql, "SELECT status FROM push_campaigns").status === "sent");
+    // Both counted the 12 they read; the day's budget keeps only the deliveries made.
+    const counter = Number((one(fx.sql, "SELECT value FROM push_settings WHERE key = ?", "deliveries:" + today()) || {}).value);
+    const made = one(fx.sql, "SELECT COUNT(*) AS n FROM push_deliveries").n;
+    t(label + ": the day's delivery count is the " + made + " deliveries made, not the targets both senders read", made === 12 && counter === made,
+      { counter, made });
+    t(label + ": each sender's daily_left is its budget less what it claimed itself",
+      [a, b].every((sender) => sender.data.daily_left === LIMITS.dailyDeliveriesDefault - sender.data.claimed), [a.data, b.data]);
     // The store alone, without the HTTP layer: two claims at once.
     const fy = freshDb(opts);
     const e2 = makeEnv(fy.db);
     for (let i = 0; i < 6; i++) await enroll(e2, "fcm", ["updates"], "en");
     const c2 = (await admin(e2, { action: "campaign_create", title: "Race 2", url: "/", topics: ["updates"] })).data.campaign.id;
     const campaign = await getCampaign(fy.db, c2);
-    const [x, y] = (await Promise.all([claimBatch(fy.db, campaign, 40, "2026-12-08T00:00:00.000Z"), claimBatch(fy.db, campaign, 40, "2026-12-08T00:00:00.000Z")]))
-      .map((res) => res.claimed);
+    const count = { countKey: "deliveries:race" };
+    const both = await Promise.all([claimBatch(fy.db, campaign, 40, "2026-12-08T00:00:00.000Z", count), claimBatch(fy.db, campaign, 40, "2026-12-08T00:00:00.000Z", count)]);
+    const [x, y] = both.map((res) => res.claimed);
     const overlap = x.filter((s) => y.some((u) => u.id === s.id)).length;
     t(label + ": claimBatch twice at once: 6 claimed in total, none by both", x.length + y.length === 6 && overlap === 0, { x: x.length, y: y.length, overlap });
+    const raced = Number((one(fy.sql, "SELECT value FROM push_settings WHERE key = ?", count.countKey) || {}).value);
+    t(label + ": claimBatch twice at once: the counter holds the 6 claimed and each call's `counted` is its own claims",
+      raced === 6 && both.every((res) => res.counted === res.claimed.length), { counter: raced, counted: both.map((res) => res.counted) });
+    // A partial split, then the deferred path: one claim reads 6 of 10 targets and the other all 10,
+    // then both read the same 4 due deferred rows. Each call that lost a target gives it back, once.
+    let corrections = 0;
+    const fz = freshDb(Object.assign({ seen: (sql) => { if (sql.startsWith("UPDATE push_settings SET value = CAST(value AS INTEGER) -")) corrections++; } }, opts));
+    const e3 = makeEnv(fz.db);
+    for (let i = 0; i < 10; i++) await enroll(e3, "fcm", ["updates"], "en");
+    const c3 = (await admin(e3, { action: "campaign_create", title: "Race 3", url: "/", topics: ["updates"] })).data.campaign.id;
+    const counterOf = (key) => Number((one(fz.sql, "SELECT value FROM push_settings WHERE key = ?", key) || {}).value);
+    const fresh3 = await getCampaign(fz.db, c3);
+    const split = await Promise.all([claimBatch(fz.db, fresh3, 6, "2026-12-08T00:00:00.000Z", { countKey: "deliveries:split" }),
+      claimBatch(fz.db, fresh3, 10, "2026-12-08T00:00:00.000Z", { countKey: "deliveries:split" })]);
+    t(label + ": claims of 6 and 10 at once: the counter holds the 10 claimed, given back once by the call that lost 6",
+      split[0].claimed.length === 6 && split[1].claimed.length === 4 && counterOf("deliveries:split") === 10 &&
+      split.every((res) => res.counted === res.claimed.length) && corrections === 1,
+      { claimed: split.map((res) => res.claimed.length), counter: counterOf("deliveries:split"), corrections });
+    fz.sql.prepare("UPDATE push_deliveries SET status = 'deferred', retry_at = '2026-12-08T00:00:00.000Z' WHERE rowid IN " +
+      "(SELECT rowid FROM push_deliveries WHERE campaign_id = ? LIMIT 4)").run(c3);
+    const due3 = await getCampaign(fz.db, c3);
+    const retried = await Promise.all([claimBatch(fz.db, due3, 10, "2026-12-08T00:00:01.000Z", { countKey: "deliveries:due" }),
+      claimBatch(fz.db, due3, 10, "2026-12-08T00:00:01.000Z", { countKey: "deliveries:due" })]);
+    t(label + ": two claims of the same 4 due rows: the counter holds the 4 claimed",
+      retried[0].claimed.length + retried[1].claimed.length === 4 && counterOf("deliveries:due") === 4 &&
+      retried.every((res) => res.counted === res.claimed.length) && corrections === 2,
+      { claimed: retried.map((res) => res.claimed.length), counter: counterOf("deliveries:due"), corrections });
   }
   await race("concurrent sends (D1 batch)", { batch: true });
   await race("concurrent sends (statement by statement)", { batch: false });
@@ -1569,8 +1604,9 @@ try {
       b.status === 200 && b.data.budget_exhausted === true && c.status === 200 && c.data.budget_exhausted === true && c.data.done === false &&
       c.data.daily_left === 0 && Math.abs(c.data.retry_after - toMidnight) <= 5 && Math.abs(b.data.retry_after - toMidnight) <= 5,
       { b: b.data, c: c.data, toMidnight });
-    t("budget: counted in D1 under the UTC day, in the claim's own batch", Number(one(fx.sql, "SELECT value FROM push_settings WHERE key = ?",
-      "deliveries:" + today()).value) === 3);
+    // A missing row reads as a FAIL here, never a TypeError that ends the run.
+    const counted = one(fx.sql, "SELECT value FROM push_settings WHERE key = ?", "deliveries:" + today());
+    t("budget: counted in D1 under the UTC day, in the claim's own batch", Number((counted || {}).value) === 3, counted || null);
     r = await admin(makeEnv(fx.db, { PUSH_DAILY_DELIVERIES: "lots" }), { action: "campaign_send", id });
     t("budget: an unusable PUSH_DAILY_DELIVERIES answers 503 and claims nothing", r.status === 503 && r.data.error === "bad_daily_deliveries" &&
       pushLog.length === 3, r);
@@ -1605,6 +1641,27 @@ try {
       { code: out.code, summary, stderr: out.stderr.slice(0, 200) });
   }
 
+  // ── ...unless 00:00 UTC falls within --max-minutes: then it waits and carries on ──
+  {
+    let calls = 0;
+    const stub = http.createServer(async (req, res) => {
+      for await (const chunk of req) void chunk;
+      const spent = ++calls === 1; // the first answer spends the day's budget, 1 second before 00:00 UTC
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: true, id: "cmp_aaaaaaaaaa", claimed: spent ? 10 : 5, sent: spent ? 10 : 5, failed: 0, gone: 0, rate_limited: 0,
+        rate_limited_ids: [], released: 0, dropped: 0, retry_after: spent ? 1 : null, in_flight: false, waiting: false, exhausted: !spent, done: !spent,
+        budget_exhausted: spent, daily_deliveries: 10, daily_left: spent ? 0 : 5, reasons: {} }));
+    });
+    await new Promise((resolve) => stub.listen(0, "127.0.0.1", resolve));
+    const out = await cli(["send", "cmp_aaaaaaaaaa", "--all", "--batch", "10", "--max-minutes", "1"], "http://127.0.0.1:" + stub.address().port + "/api/push");
+    stub.close();
+    const lines = out.stdout.trim().split("\n").map((l) => { try { return JSON.parse(l); } catch (err) { return null; } });
+    const summary = lines.length && lines[lines.length - 1] ? lines[lines.length - 1].summary : null;
+    t("CLI send --all: a spent budget whose 00:00 UTC falls within --max-minutes is waited out, and the next day's finishes the campaign (exit 0)",
+      out.code === 0 && calls === 2 && summary && summary.done === true && summary.batches === 2 && summary.sent === 15,
+      { code: out.code, calls, summary, stderr: out.stderr.slice(0, 200) });
+  }
+
   // ── a campaign row changed in D1 by hand is never tested or sent ──
   {
     const fx = freshDb();
@@ -1628,6 +1685,15 @@ try {
         got.data.campaign.id === id, got.data);
       const cancelled = await admin(e, { action: "campaign_cancel", id });
       t("tampered row (" + label + "): campaign_cancel still stops it", cancelled.status === 200 && cancelled.data.campaign.status === "cancelled", cancelled.data);
+      // A draft changed by hand is neither estimated nor approved.
+      const draft = (await admin(e, { action: "campaign_create", title: "Fine", url: "/updates/", topics: ["updates"] })).data.campaign.id;
+      fx.sql.prepare("UPDATE push_campaigns SET " + column + " = ? WHERE id = ?").run(value, draft);
+      const estimated = await admin(e, { action: "campaign_estimate", id: draft });
+      const approved = await admin(e, { action: "campaign_approve", id: draft });
+      const kept = (one(fx.sql, "SELECT status FROM push_campaigns WHERE id = ?", draft) || {}).status;
+      t("tampered row (" + label + "): campaign_estimate and campaign_approve answer 500 bad_campaign_row, and the draft stays a draft",
+        estimated.status === 500 && estimated.data.error === "bad_campaign_row" && approved.status === 500 &&
+        approved.data.error === "bad_campaign_row" && kept === "draft", { estimated: estimated.data, approved: approved.data, kept });
     }
   }
 
@@ -1673,6 +1739,32 @@ try {
       !progPlan.some((d) => /^SCAN (?!CONSTANT ROW$)/.test(d)), progPlan);
     r = await admin(e, { action: "campaign_get", id });
     t("campaign_get still counts: nothing remaining, pending or deferred", r.data.remaining === 0 && r.data.pending === 0 && r.data.deferred === 0, r.data);
+  }
+
+  // ── a waiting delivery is kept when its reader follows again mid-claim ──
+  // The claim reads a due row whose reader no longer follows the topic, and
+  // the reader follows it again before the claim's batch runs. The cursor is
+  // already past them, so a DELETE that did not check again would lose them
+  // the campaign for good.
+  {
+    let comeBack = null;
+    const fx = freshDb({ hold: async (sql) => { if (comeBack && sql.startsWith("SELECT d.subscription_id AS id")) { comeBack(); comeBack = null; } } });
+    const e = makeEnv(fx.db);
+    const d = await enroll(e, "mozilla", ["updates"], "en");
+    const id = (await admin(e, { action: "campaign_create", title: "Back again", url: "/", topics: ["updates"] })).data.campaign.id;
+    const first = await claimBatch(fx.db, await getCampaign(fx.db, id), 10, new Date().toISOString());
+    fx.sql.prepare("UPDATE push_deliveries SET status = 'deferred', retry_at = ? WHERE campaign_id = ?").run(new Date(Date.now() - 1000).toISOString(), id);
+    fx.sql.prepare("DELETE FROM push_topics WHERE subscription_id = ?").run(d.id);
+    comeBack = () => fx.sql.prepare("INSERT INTO push_topics (subscription_id, topic) VALUES (?, 'updates')").run(d.id);
+    const raced = await claimBatch(fx.db, await getCampaign(fx.db, id), 10, new Date().toISOString());
+    const row = one(fx.sql, "SELECT status FROM push_deliveries WHERE campaign_id = ? AND subscription_id = ?", id, d.id);
+    t("waiting: a reader who follows again between the due read and the claim keeps the delivery (the DELETE checks again)",
+      first.claimed.length === 1 && first.exhausted === true && comeBack === null && raced.dropped === 0 && raced.claimed.length === 0 &&
+      !!row && row.status === "deferred", { first: first.claimed.length, dropped: raced.dropped, claimed: raced.claimed.length, row });
+    const next = await claimBatch(fx.db, await getCampaign(fx.db, id), 10, new Date().toISOString());
+    const after = one(fx.sql, "SELECT status FROM push_deliveries WHERE campaign_id = ? AND subscription_id = ?", id, d.id);
+    t("waiting: the next claim takes it for them", next.claimed.length === 1 && next.claimed[0].id === d.id && next.dropped === 0 &&
+      !!after && after.status === "pending", { claimed: next.claimed.length, dropped: next.dropped, after });
   }
 
   // ── a claim reads about `limit` rows, not the registry ─────────────
@@ -1959,6 +2051,28 @@ try {
       data.by_topic["c:library/no-such-collection-zz"] === 2 &&
       show(data.unverified) === show({ topics: { "c:library/no-such-collection-zz": 2 }, locales: { zz: 1 } }),
       { code: out.code, unverified: data && data.unverified, stderr: out.stderr.slice(0, 300) });
+  }
+
+  // ── the CLI warns when --locales comes with a collection topic ─────
+  // Following never changes a reader's locale, so the filter would leave
+  // out the followers who subscribed in another language.
+  {
+    const fx = freshDb();
+    const server = await serve(makeEnv(fx.db));
+    const base = "http://127.0.0.1:" + server.address().port + "/api/push";
+    const create = (topics, locales) => cli(["create", "--title", "New hearts", "--url", "/library/heart-symbols/", "--topics", topics]
+      .concat(locales ? ["--locales", locales] : []), base);
+    const mixed = await create("new-symbols,c:library/heart-symbols", "en");
+    const general = await create("new-symbols", "en");
+    const followed = await create("c:library/heart-symbols");
+    server.close();
+    t("CLI create: --locales with a collection topic warns on stderr, naming it, and the campaign is still created (exit 0)",
+      mixed.code === 0 && /"http_status": 201/.test(mixed.stdout) &&
+      /warning: --locales leaves out the followers of c:library\/heart-symbols who subscribed in another language/.test(mixed.stderr),
+      { code: mixed.code, stderr: mixed.stderr.slice(0, 300) });
+    t("CLI create: no warning for --locales on a general topic, nor for a collection topic without --locales",
+      [general, followed].every((out) => out.code === 0 && /"http_status": 201/.test(out.stdout) && !/warning/.test(out.stderr)),
+      { general: general.stderr.slice(0, 200), followed: followed.stderr.slice(0, 200) });
   }
 } finally {
   globalThis.fetch = realFetch;

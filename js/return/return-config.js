@@ -3,9 +3,10 @@
    module that offers one way back to the site (install, Home Screen,
    bookmark; push and follow are built but held).
 
-   header.js loads this file on every page that runs it, once, after
-   `load` and at idle. This file decides one thing: whether this page view
-   runs the return module at all, and in which mode.
+   Once header.js's loader is switched on (RETURN_LOADER_ON), it loads this
+   file on every page that runs it, once, after `load` and at idle; until
+   then no page loads it. This file decides one thing: whether this page
+   view runs the return module at all, and in which mode.
 
      full      a pilot page. The experiment runs: arm, exposure, at most one
                offer, and the rows below.
@@ -24,13 +25,15 @@
    UltraTextGen.returnConfig and does nothing else: no storage read, no
    script injected. The reason is measurement: GTM does not route any
    return_* event yet, so a run before that change would collect nothing.
-   Turning it on is an owner step, after the GTM change.
+   Turning it on is one owner change, after the GTM change, that also sets
+   RETURN_LOADER_ON = true in header.js; each switch is inert alone.
 
    Test hook: browser tests set window.__UTG_RETURN_TEST__ =
    { config: {...}, now: "YYYY-MM-DD", arm: "inline" } before this file runs.
    `config` is deep-merged over CONFIG (objects merge, arrays and values
    replace), `now` fixes the date and `arm` forces the experiment arm.
-   Nothing else reads it.
+   header.js reads the same hook, with the same plain-object test, to force
+   its loader on; nothing else reads it.
    ===================================================================== */
 (function () {
   "use strict";
@@ -44,7 +47,7 @@
 
   const CONFIG = {
     version: "2026-12-08",
-    enabled: false, // master switch. false: this file does nothing else.
+    enabled: false, // the config switch (RETURN_LOADER_ON in header.js is the other). false: this file does nothing else.
     measureReturns: true, // record returns for visitors who already activated something
     experiment: {
       // 1 to 8 characters of a-z and 0-9 (EXP_ID in return-core.js; the

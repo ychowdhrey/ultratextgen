@@ -25,13 +25,19 @@
        visitor's own "I saved it", the follow line naming the collection;
      - behaviour, through functions sliced out of the shipped file and run
        against stand-ins for the page: the press guard, the sheet's guard
-       (fit, keyboard focus, the <html> classes), settle, closing, Turn
-       off, the toolbar's lists, where an in-flow card goes, Escape and
+       (fit, keyboard focus, the <html> classes), where the sheet starts
+       under the header and below what a page pins at the top, the
+       generator's own controls, settle, closing, Follow coming back, the
+       card's keys, the close button, Turn off, the toolbar's lists, where
+       an in-flow card goes, Escape, what makes the guard look again and
        the sheet's clock, and the phone sheet's "Show me how";
      - hygiene: one strict IIFE, const/let only, no modules, no storage or
        analytics writes, no HTML strings, nothing cancelled but a repeated
        key or an early press, nothing pointing outside this repository,
-       and the stylesheet's placement rules.
+       and the stylesheet's placement rules;
+     - the pilot pages: every element they pin near the top of the screen
+       (sticky or fixed with a top offset, in the stylesheets they link) is
+       one the sheet starts below (PINNED_TOP) or already keeps clear of.
 
    node js/return/returnStrings.test.js    exit 0 when every check passes;
                                            1 on any failure, and 1 when too
@@ -49,7 +55,7 @@ const UI_FILE = path.join(ROOT, "js", "return", "return-ui.js");
 const CSS_FILE = path.join(ROOT, "js", "return", "return.css");
 const CONFIG_FILE = path.join(ROOT, "js", "return", "return-config.js");
 const SYNC_FILE = path.join(ROOT, "scripts", "sync-explorer-strings.js");
-const MIN_CHECKS = 260; // fewer than this means a block was skipped
+const MIN_CHECKS = 330; // fewer than this means a block was skipped
 
 const DASH = String.fromCharCode(0x2014);
 const MECHANISMS = ["push", "install", "install_ios", "install_mac", "follow", "bookmark"];
@@ -359,6 +365,7 @@ function fakeEl(tag, extra) {
     removeEventListener: function () {},
     getBoundingClientRect: function () { return this.rect; },
     matches: function (sel) { return this.selectors.indexOf(sel) !== -1; },
+    querySelector: function () { return null; },
     focus: function () { this.focused++; }
   };
   Object.keys(extra || {}).forEach(function (k) { el[k] = extra[k]; });
@@ -380,6 +387,72 @@ async function attemptAsync(name, fn) {
   } catch (e) {
     check(name + " ran", false, e && e.message);
   }
+}
+
+// A selector list split at its top-level commas (none inside :not() or []).
+function splitSelectors(list) {
+  const out = [];
+  let depth = 0;
+  let cur = "";
+  Array.from(list).forEach(function (ch) {
+    if (ch === "(" || ch === "[") depth++;
+    else if ((ch === ")" || ch === "]") && depth > 0) depth--;
+    if (ch === "," && depth === 0) {
+      out.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  });
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+// Every selector of a stylesheet that pins an element near the top of the
+// screen: in some rule it is position sticky or fixed, and in some rule it
+// has a top offset other than auto (top, inset-block-start, or the first
+// value of inset or inset-block). Rules are read at any depth (inside
+// @media too); comments are left out.
+function topPinnedSelectors(css) {
+  const seen = {};
+  const text = String(css).replace(/\/\*[\s\S]*?\*\//g, "");
+  const re = /([^{}]+)\{([^{}]*)\}/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const prelude = m[1].trim();
+    if (!prelude || prelude.charAt(0) === "@") continue;
+    const decls = {};
+    m[2].split(";").forEach(function (d) {
+      const i = d.indexOf(":");
+      if (i !== -1) decls[d.slice(0, i).trim().toLowerCase()] = d.slice(i + 1).replace(/!important/i, "").trim().toLowerCase();
+    });
+    const first = function (v) { return typeof v === "string" ? v.split(/\s+/)[0] : ""; };
+    const pins = ["sticky", "-webkit-sticky", "fixed"].indexOf(decls.position) !== -1;
+    const offset = [decls.top, decls["inset-block-start"], first(decls.inset), first(decls["inset-block"])].some(function (v) {
+      return typeof v === "string" && v !== "" && v !== "auto";
+    });
+    if (!pins && !offset) continue;
+    splitSelectors(prelude).forEach(function (sel) {
+      const s = seen[sel] || (seen[sel] = { pins: false, offset: false });
+      s.pins = s.pins || pins;
+      s.offset = s.offset || offset;
+    });
+  }
+  return Object.keys(seen).filter(function (sel) { return seen[sel].pins && seen[sel].offset; });
+}
+
+// What a selector's subject (its last compound) names: classes, ids and a
+// type, leaving out what sits inside parentheses or brackets.
+function subjectOf(sel) {
+  let flat = String(sel).replace(/\[[^\]]*\]/g, "");
+  while (/\([^()]*\)/.test(flat)) flat = flat.replace(/\([^()]*\)/g, "");
+  const parts = flat.split(/\s*[\s>+~]\s*/).filter(Boolean);
+  const last = parts.length ? parts[parts.length - 1] : "";
+  return {
+    classes: (last.match(/\.[\w-]+/g) || []).map(function (c) { return c.slice(1); }),
+    ids: (last.match(/#[\w-]+/g) || []).map(function (c) { return c.slice(1); }),
+    tag: ((last.match(/^[a-z][\w-]*/i) || [""])[0]).toLowerCase()
+  };
 }
 
 // WCAG contrast of two sRGB colours, and a colour laid over another.
@@ -456,42 +529,63 @@ async function behaviour(src, blank, T) {
       [true, true, false, false, false, false]);
   });
 
+  // The functions guard() runs, and stand-ins for the page they read: <html>
+  // carries the variables; a sheet, its computed top and bottom. Under the
+  // header its top is where guard() placed it (return.css reads
+  // --utg-return-top, set on the sheet); elsewhere `laid` says.
+  const GUARD_FNS = ["guard", "fits", "edgeOf", "focusUnder", "publish", "placeAt", "topAt", "startBelow", "stuck", "closedHeight", "bandOf",
+    "controlUnder", "hold", "held", "cssPx", "anchorHeight", "headerShown", "headerInView", "keyboardFocused", "call"];
+  const GUARD_CONSTS = ["NARROW_PX", "SETTLE_MS", "SHEET_GAP_PX", "TOP_GAP_PX", "SHEET_BOTTOM", "SHEET_TOP", "SHEET_H", "SHEET_Y", "CONTROL_BAND", "PINNED_TOP"];
+  // An element's `laid` gives its computed position, top and bottom.
+  const guardPage = function (vars) {
+    return {
+      innerWidth: 1280,
+      innerHeight: 900,
+      getComputedStyle: function (el) {
+        const laid = (el && el.laid) || {};
+        const at = el && el.classList && el.classList.contains("utg-return--top") ? el.style.props["--utg-return-top"] : "";
+        return { position: laid.position || "static", top: at || laid.top || "auto", bottom: laid.bottom || "auto", getPropertyValue: function (n) { return vars[n] || ""; } };
+      }
+    };
+  };
+
   // guard() is the one place that decides whether the sheet shows. While
   // it shows, <html> carries its height and its place; whenever it hides
   // or closes, both go. It hides while it cannot fit whole and while a
   // control reached by keyboard is under it; a tapped control never hides
-  // it. Coming into view, or moving, holds its buttons.
+  // it. Coming into view, or moving, holds its buttons. Under the header it
+  // starts 8px below whatever of the header is on screen.
   attempt("the sheet's guard", function () {
     const clock = { t: 10000 };
     const html = fakeEl("html");
     const body = fakeEl("body");
     const vars = { "--utg-anchor-h": "0px", "--utg-header-h": "0px" };
-    const W = {
-      innerWidth: 1280,
-      innerHeight: 900,
-      // <html> carries the variables; a sheet, its computed top and bottom
-      getComputedStyle: function (el) {
-        const laid = (el && el.laid) || {};
-        return { top: laid.top || "auto", bottom: laid.bottom || "auto", getPropertyValue: function (n) { return vars[n] || ""; } };
-      }
+    const W = guardPage(vars);
+    // The phone header's bar and the full header, when the test adds them.
+    const parts = { mini: null, header: null };
+    const D = {
+      documentElement: html,
+      body: body,
+      activeElement: body,
+      querySelector: function (sel) { return sel === ".header-mini" ? parts.mini : sel === "header.header" ? parts.header : null; },
+      querySelectorAll: function () { return []; }
     };
-    const D = { documentElement: html, body: body, activeElement: body, querySelector: function () { return null; } };
     let seenCount = 0;
-    const f = sliced(src, blank,
-      ["guard", "fits", "edgeOf", "focusUnder", "publish", "hold", "held", "cssPx", "anchorHeight", "headerShown", "keyboardFocused", "call"],
-      ["NARROW_PX", "SETTLE_MS", "SHEET_GAP_PX", "SHEET_BOTTOM", "SHEET_TOP", "SHEET_H"], {
-        Date: { now: function () { return clock.t; } },
-        W: W,
-        D: D,
-        seen: function () { seenCount++; },
-        syncTimer: function () {}
-      });
+    const f = sliced(src, blank, GUARD_FNS, GUARD_CONSTS, {
+      Date: { now: function () { return clock.t; } },
+      W: W,
+      D: D,
+      seen: function () { seenCount++; },
+      syncTimer: function () {}
+    });
     const core = { suppressed: false, isSuppressed: function () { return this.suppressed; }, overlapsAd: function () { return false; } };
     const newCard = function (root) {
-      return { closed: false, root: root, core: core, more: null, fitH: 0, edge: null, atTop: false, holdUntil: 0, visible: false, place: null, placeH: "" };
+      return { closed: false, root: root, core: core, more: null, fitH: 0, edge: null, atTop: false, holdUntil: 0, visible: false, at: "", place: null, placeH: "", placeY: "" };
     };
+    // [hidden, showing, <html>'s height, bottom class, top class, <html>'s start]
     const state = function (card) {
-      return [card.root.hidden, card.visible, html.style.props["--utg-return-h"], html.classList.contains("utg-return-sheet-bottom"), html.classList.contains("utg-return-sheet-top")];
+      return [card.root.hidden, card.visible, html.style.props["--utg-return-h"], html.classList.contains("utg-return-sheet-bottom"),
+        html.classList.contains("utg-return-sheet-top"), html.style.props["--utg-return-top"]];
     };
     // 1280x900, no anchor: at the bottom, laid out 24px up, and first seen
     // mid slide-in, whose transform draws the box 8px lower.
@@ -499,7 +593,7 @@ async function behaviour(src, blank, T) {
     root.rect = { left: 400, top: 722, right: 880, bottom: 884, width: 480, height: 162 };
     const card = newCard(root);
     f.guard(card);
-    eq("guard: the sheet shows, and <html> carries its height and its place (bottom)", state(card), [false, true, "162px", true, false]);
+    eq("guard: the sheet shows, and <html> carries its height and its place (bottom), with no start", state(card), [false, true, "162px", true, false, undefined]);
     eq("guard: coming into view holds its buttons for 500 ms", card.holdUntil - clock.t, 500);
     clock.t += 600;
     root.rect = { left: 400, top: 714, right: 880, bottom: 876, width: 480, height: 162 }; // the slide-in is over
@@ -515,34 +609,39 @@ async function behaviour(src, blank, T) {
     copy.selectors = [":focus-visible"];
     D.activeElement = copy;
     f.guard(card);
-    eq("guard: a control reached by keyboard under it hides it, and <html> drops its height and place", state(card), [true, false, undefined, false, false]);
+    eq("guard: a control reached by keyboard under it hides it, and <html> drops its height and place", state(card), [true, false, undefined, false, false, undefined]);
     copy.selectors = [];
     f.guard(card);
-    eq("guard: the same control focused by a tap or click leaves it showing", state(card), [false, true, "162px", true, false]);
+    eq("guard: the same control focused by a tap or click leaves it showing", state(card), [false, true, "162px", true, false, undefined]);
     copy.selectors = [":focus-visible"];
     copy.rect = { left: 754, top: 300, right: 862, bottom: 335, width: 108, height: 35 };
     f.guard(card);
     eq("guard: keyboard focus clear of it leaves it showing", card.visible, true);
     D.activeElement = body;
-    // A phone with an anchor ad: under the header.
+    // A phone with an anchor ad: under the header, here the phone header's
+    // bar (48px, slid in), so it starts 8px under that, at 56px.
     W.innerWidth = 390;
     W.innerHeight = 844;
     vars["--utg-anchor-h"] = "100px";
-    root.laid = { top: "56px" };
+    vars["--utg-header-h"] = "48px";
     root.rect = { left: 12, top: 56, right: 378, bottom: 218, width: 366, height: 162 };
     f.guard(card);
-    eq("guard: under the header, <html> says top", [html.classList.contains("utg-return-sheet-top"), html.classList.contains("utg-return-sheet-bottom"), root.classList.contains("utg-return--top")], [true, false, true]);
+    eq("guard: under the header, <html> says top and where it starts (8px under the 48px bar), and so does the sheet",
+      [state(card), root.classList.contains("utg-return--top"), root.style.props["--utg-return-top"]], [[false, true, "162px", false, true, "56px"], true, "56px"]);
     core.suppressed = true;
     f.guard(card);
-    eq("guard: a busy page hides it, and <html> drops its height and place", state(card), [true, false, undefined, false, false]);
+    eq("guard: a busy page hides it, and <html> drops its height, place and start", state(card), [true, false, undefined, false, false, undefined]);
     core.suppressed = false;
+    clock.t += 600;
+    f.guard(card);
+    eq("guard: shown again where it was, it holds its buttons 500 ms again", [card.visible, card.holdUntil - clock.t], [true, 500]);
+    vars["--utg-header-h"] = "0px";
     // 320x640 with a 424px anchor: 640 - 48 - 424 - 48 (the phone header,
     // counted while it is away) leaves 120px for a 204px sheet.
     const seenBefore = seenCount;
-    const small = body.appendChild(fakeEl("div", { scrollHeight: 202, offsetHeight: 168, clientHeight: 166, laid: { top: "8px" } }));
+    const small = body.appendChild(fakeEl("div", { scrollHeight: 202, offsetHeight: 168, clientHeight: 166 }));
     small.rect = { left: 12, top: 8, right: 308, bottom: 176, width: 296, height: 168 };
-    const header = fakeEl("div", { offsetHeight: 48 });
-    D.querySelector = function (sel) { return sel === ".header-mini" ? header : null; };
+    parts.mini = fakeEl("div", { offsetHeight: 48 });
     W.innerWidth = 320;
     W.innerHeight = 640;
     vars["--utg-anchor-h"] = "424px";
@@ -559,9 +658,404 @@ async function behaviour(src, blank, T) {
     vars["--utg-header-h"] = "0px";
     f.guard(card2);
     eq("guard: nor does it sliding away", card2.visible, true);
+    // 390x700 with the same anchor: 700 - 48 - 424 - 48 leaves 180px, too
+    // little whether the phone header shows or not. Counting the header only
+    // while it shows would find 228px with it away, and the sheet would
+    // come and go as it slides.
+    W.innerHeight = 700;
+    f.guard(card2);
+    const away = card2.visible;
+    vars["--utg-header-h"] = "48px";
+    f.guard(card2);
+    eq("guard: at 390x700 (180px of room for 204px) it stays hidden, the phone header away and shown", [away, card2.visible], [false, false]);
+    vars["--utg-header-h"] = "0px";
   });
 
-  // ui: the line that replaces the buttons is read out once.
+  // On a phone the full header scrolls with the page, drawn above the
+  // sheet (z-index 100 over 95), and nothing publishes its height. Under
+  // the header the sheet starts 8px below whatever of it is on screen, and
+  // <html> carries that start for scroll-padding-top. Below it the sheet
+  // must still fit whole, or it stays hidden.
+  attempt("the sheet under the header", function () {
+    const clock = { t: 20000 };
+    const html = fakeEl("html");
+    const body = fakeEl("body");
+    const vars = { "--utg-anchor-h": "100px", "--utg-header-h": "0px" };
+    const W = guardPage(vars);
+    W.innerWidth = 390;
+    W.innerHeight = 844;
+    const header = fakeEl("header");
+    const mini = fakeEl("div", { offsetHeight: 48 });
+    const D = {
+      documentElement: html,
+      body: body,
+      activeElement: body,
+      querySelector: function (sel) { return sel === ".header-mini" ? mini : sel === "header.header" ? header : null; },
+      querySelectorAll: function () { return []; }
+    };
+    const f = sliced(src, blank, GUARD_FNS, GUARD_CONSTS, {
+      Date: { now: function () { return clock.t; } },
+      W: W,
+      D: D,
+      seen: function () {},
+      syncTimer: function () {}
+    });
+    const core = { isSuppressed: function () { return false; }, overlapsAd: function () { return false; } };
+    // A 204px sheet (the iPhone steps, closed).
+    const root = body.appendChild(fakeEl("div", { scrollHeight: 202, offsetHeight: 168, clientHeight: 166, laid: { bottom: "24px" } }));
+    root.rect = { left: 12, top: 196, right: 378, bottom: 364, width: 366, height: 168 };
+    const card = { closed: false, root: root, core: core, more: null, fitH: 0, edge: null, atTop: false, holdUntil: 0, visible: false, at: "", place: null, placeH: "", placeY: "" };
+    // [on the sheet, on <html>]
+    const start = function () { return [root.style.props["--utg-return-top"], html.style.props["--utg-return-top"]]; };
+    // The full header (188px tall at 390px wide) ending this far down.
+    const headerEnds = function (bottom) { header.rect = { left: 0, top: bottom - 188, right: 390, bottom: bottom, width: 390, height: 188 }; };
+    headerEnds(188);
+    f.guard(card);
+    eq("under the header: at the top of a phone page (the full header ends at 188px) the sheet starts at 196px, on it and on <html>",
+      [card.visible, start()], [true, ["196px", "196px"]]);
+    clock.t += 600;
+    headerEnds(68);
+    f.guard(card);
+    eq("under the header: scrolled 120px (the header ends at 68px) it starts at 76px, and its buttons are held again",
+      [card.visible, start(), card.holdUntil - clock.t], [true, ["76px", "76px"], 500]);
+    headerEnds(-112);
+    f.guard(card);
+    eq("under the header: with the header scrolled away it starts 8px down", start(), ["8px", "8px"]);
+    vars["--utg-header-h"] = "48px";
+    f.guard(card);
+    eq("under the header: with the phone header's bar slid in (48px) it starts 8px under the bar", start(), ["56px", "56px"]);
+    // A sticky header that is both published and on screen (64px) is one
+    // header: the larger of the two counts, never their sum (136px).
+    vars["--utg-header-h"] = "64px";
+    headerEnds(64);
+    f.guard(card);
+    eq("under the header: a header both published and on screen (64px) starts it 8px under it, once", start(), ["72px", "72px"]);
+    headerEnds(-112);
+    vars["--utg-header-h"] = "0px";
+    // 844 - 48 - 424 - 188 leaves 184px under the full header for 204px.
+    vars["--utg-anchor-h"] = "424px";
+    headerEnds(188);
+    f.guard(card);
+    eq("under the header: with 184px left between the full header and a 424px anchor, the 204px sheet stays hidden and <html> carries nothing",
+      [card.visible, root.hidden, html.style.props["--utg-return-top"], html.classList.contains("utg-return-sheet-top")], [false, true, undefined, false]);
+    headerEnds(-112);
+    f.guard(card);
+    eq("under the header: with the header scrolled away (324px left) it shows, 8px down", [card.visible, start()], [true, ["8px", "8px"]]);
+    // No anchor ad: at the bottom, and no start on either.
+    vars["--utg-anchor-h"] = "0px";
+    headerEnds(188);
+    f.guard(card);
+    eq("at the bottom: no start on the sheet or on <html>", [card.visible, root.classList.contains("utg-return--top"), start()], [true, false, [undefined, undefined]]);
+  });
+
+  // The sheet never sits over the generator's own controls (its text box,
+  // "Apply style to" and the style tabs). While any rendered part of one is
+  // in the band the sheet occupies as laid out, the sheet takes its hidden
+  // state; clear of it, it shows and holds its buttons again. The offer row
+  // is written once, the first time it really shows. Steps the visitor
+  // opened count at the closed height, and keyboard focus inside the sheet
+  // keeps it where it is.
+  attempt("the generator's controls", function () {
+    const clock = { t: 30000 };
+    const html = fakeEl("html");
+    const body = fakeEl("body");
+    const vars = { "--utg-anchor-h": "0px", "--utg-header-h": "0px" };
+    const W = guardPage(vars);
+    const LIST = "#mainInput, #scopeControl, #categoryTabs";
+    const controls = [];
+    const D = {
+      documentElement: html,
+      body: body,
+      activeElement: body,
+      querySelector: function () { return null; },
+      querySelectorAll: function (sel) { return sel === LIST ? controls : []; }
+    };
+    let offers = 0;
+    const f = sliced(src, blank, GUARD_FNS.concat(["seen"]), GUARD_CONSTS, {
+      Date: { now: function () { return clock.t; } },
+      W: W,
+      D: D,
+      announce: function () {},
+      watchShortcut: function () {},
+      syncTimer: function () {}
+    });
+    eq("controls: the rule covers the text box, 'Apply style to' and the style tabs", f.CONTROL_BAND, LIST);
+    const core = { isSuppressed: function () { return false; }, overlapsAd: function () { return false; }, offerShown: function () { offers++; } };
+    const box = function (el, l, t, r, b) { el.rect = { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t }; };
+    // 1280x900: at the bottom, laid out 24px up, so its band is 729 to 876.
+    const root = body.appendChild(fakeEl("div", { scrollHeight: 145, offsetHeight: 147, clientHeight: 145, laid: { bottom: "24px" } }));
+    box(root, 400, 729, 880, 876);
+    const card = { closed: false, shown: false, placement: "post_success", mech: "follow", label: null, root: root, core: core, more: null, fitH: 0,
+      edge: null, atTop: false, holdUntil: 0, visible: false, at: "", place: null, placeH: "", placeY: "" };
+    const tabs = fakeEl("div");
+    controls.push(tabs);
+    box(tabs, 412, 760, 868, 807);
+    f.guard(card);
+    eq("controls: with the style tabs in its band the sheet stays hidden, <html> carries nothing and no offer is counted",
+      [card.visible, root.hidden, html.classList.contains("utg-return-sheet-bottom"), html.style.props["--utg-return-h"], offers], [false, true, false, undefined, 0]);
+    box(tabs, 412, 100, 868, 147);
+    f.guard(card);
+    eq("controls: scrolled clear of them, it shows, holds its buttons 500 ms and counts the offer once", [card.visible, card.holdUntil - clock.t, offers], [true, 500, 1]);
+    clock.t += 600;
+    box(tabs, 412, 800, 868, 847);
+    f.guard(card);
+    eq("controls: scrolled back, it hides again and counts no second offer", [card.visible, html.classList.contains("utg-return-sheet-bottom"), offers], [false, false, 1]);
+    clock.t += 600;
+    box(tabs, 412, 100, 868, 147);
+    f.guard(card);
+    eq("controls: clear again, it shows and holds its buttons 500 ms again, still one offer", [card.visible, card.holdUntil - clock.t, offers], [true, 500, 1]);
+    box(tabs, 24, 760, 366, 807);
+    f.guard(card);
+    eq("controls: one beside its band, not in it, leaves it showing", card.visible, true);
+    box(tabs, 500, 800, 500, 800);
+    f.guard(card);
+    eq("controls: one not rendered (no size) leaves it showing", card.visible, true);
+    box(tabs, 412, 800, 712, 800);
+    f.guard(card);
+    eq("controls: one 300px wide but 0px tall is not rendered either: it leaves it showing", card.visible, true);
+    box(tabs, 412, 700, 868, 729);
+    f.guard(card);
+    eq("controls: one whose bottom only touches the band's top (729) leaves it showing", card.visible, true);
+    // Every control counts, not only the first the page lists.
+    const first = fakeEl("textarea");
+    box(first, 41, 100, 349, 200);
+    controls.unshift(first);
+    box(tabs, 412, 760, 868, 807);
+    f.guard(card);
+    eq("controls: the first control clear of the band and the second in it: hidden", card.visible, false);
+    controls.shift();
+    // Steps the visitor opened: the band is judged at the closed height
+    // (147px, as fits() judges the room), so "Show me how" never sends the
+    // sheet away from under the finger that opened it.
+    card.more = { open: true };
+    card.fitH = 147;
+    box(root, 400, 639, 880, 876); // opened, 237px tall from 639
+    box(tabs, 412, 660, 868, 700); // in the opened part, above the closed band
+    f.guard(card);
+    eq("controls: with the steps open, a control only the opened part reaches leaves it showing", card.visible, true);
+    box(tabs, 412, 760, 868, 807); // in the closed band
+    f.guard(card);
+    eq("controls: with the steps open, a control in the closed band still hides it", card.visible, false);
+    card.more = null;
+    box(root, 400, 729, 880, 876);
+    // Keyboard focus inside the sheet (Tab reached its buttons, then the
+    // page scrolled by wheel): it stays, so focus never drops to the page.
+    const own = root.appendChild(fakeEl("button"));
+    D.activeElement = own;
+    f.guard(card);
+    eq("controls: with keyboard focus inside the sheet, a control in its band leaves it showing", card.visible, true);
+    // The room has no such exception: if it shrinks while focus is inside
+    // (a rotation, an anchor ad arriving), the sheet hides and focus
+    // returns to the page.
+    W.innerHeight = 190;
+    f.guard(card);
+    eq("controls: with keyboard focus inside the sheet, a screen too short for it (190px for 147px) still hides it", card.visible, false);
+    W.innerHeight = 900;
+    D.activeElement = body;
+    f.guard(card);
+    eq("controls: with focus back on the page, the same control hides it", card.visible, false);
+    root.removeChild(own);
+    // Mid slide-in the box is drawn 8px lower (737 to 884); the band stays
+    // where the sheet is laid out.
+    box(root, 400, 737, 880, 884);
+    box(tabs, 412, 877, 868, 900);
+    f.guard(card);
+    eq("controls: the band is where the sheet is laid out, not where the slide-in draws it: one just below the band leaves it showing", card.visible, true);
+    box(tabs, 412, 700, 868, 733);
+    f.guard(card);
+    eq("controls: and one reaching into the band's top hides it", card.visible, false);
+    // 390x844 with a 100px anchor ad: under the header, nothing of which is
+    // in view, so 8px down: its band is 8 to 155.
+    W.innerWidth = 390;
+    W.innerHeight = 844;
+    vars["--utg-anchor-h"] = "100px";
+    box(root, 12, 8, 378, 155);
+    controls.length = 0;
+    const input = fakeEl("textarea");
+    controls.push(input);
+    box(input, 41, 73, 349, 173);
+    f.guard(card);
+    eq("controls: under the header, the text box in its band hides it", [card.visible, root.classList.contains("utg-return--top")], [false, true]);
+    box(input, 41, 400, 349, 500);
+    f.guard(card);
+    eq("controls: and with the text box clear of it, it shows; one offer in all", [card.visible, offers], [true, 1]);
+  });
+
+  // Under the header the sheet also starts below what a page pins to the
+  // top of the screen (PINNED_TOP: the bar that holds the style tabs, a
+  // section nav) while it is stuck there, so on a phone with an anchor ad
+  // it can show in a generator's results, clear of the stuck tabs. Content
+  // scrolling with the page never moves it: a sticky element in its place
+  // in the flow is not pinned, and the generator's controls passing
+  // through the band still hide the sheet.
+  attempt("pinned at the top", function () {
+    const clock = { t: 80000 };
+    const html = fakeEl("html");
+    const body = fakeEl("body");
+    const vars = { "--utg-anchor-h": "100px", "--utg-header-h": "0px" };
+    const W = guardPage(vars);
+    W.innerWidth = 390;
+    W.innerHeight = 844;
+    const R = function (l, t, r, b) { return { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t }; };
+    const header = fakeEl("header");
+    header.rect = R(0, -300, 390, -112); // the full header, scrolled away
+    const mini = fakeEl("div", { offsetHeight: 48 }); // the phone header's bar, away (counted by the fit)
+    const controls = [];
+    const queried = [];
+    const D = {
+      documentElement: html,
+      body: body,
+      activeElement: body,
+      querySelector: function (sel) { return sel === ".header-mini" ? mini : sel === "header.header" ? header : null; },
+      querySelectorAll: function (sel) {
+        queried.push(sel);
+        return sel === "#mainInput, #scopeControl, #categoryTabs" ? controls : [];
+      }
+    };
+    let offers = 0;
+    const f = sliced(src, blank, GUARD_FNS.concat(["seen"]), GUARD_CONSTS, {
+      Date: { now: function () { return clock.t; } },
+      W: W,
+      D: D,
+      announce: function () {},
+      watchShortcut: function () {},
+      syncTimer: function () {}
+    });
+    eq("pinned: the list is the bar that holds the style tabs and the cursive page's section nav", f.PINNED_TOP, ".category-section, .cursive-section-nav");
+    const ad = { from: Infinity }; // an ad rect from this far down the screen
+    const core = {
+      isSuppressed: function () { return false; },
+      overlapsAd: function (r) { return r.bottom > ad.from; },
+      offerShown: function () { offers++; }
+    };
+    // A 182px sheet, drawn where it is placed: under the header from its
+    // start (8px under the published header until placed), else 24px up.
+    const size = { h: 182 };
+    const root = body.appendChild(fakeEl("div", { scrollHeight: 180, offsetHeight: 182, clientHeight: 180, laid: { bottom: "24px" } }));
+    root.getBoundingClientRect = function () {
+      if (!root.classList.contains("utg-return--top")) return R(12, 820 - size.h, 378, 820);
+      const t = parseFloat(root.style.props["--utg-return-top"]) || 8 + (parseFloat(vars["--utg-header-h"]) || 0);
+      return R(12, t, 378, t + size.h);
+    };
+    // The sticky section that holds the style tabs (top 57px), and the tabs.
+    const section = fakeEl("div", { laid: { position: "sticky", top: "57px" } });
+    const tabs = fakeEl("div");
+    controls.push(tabs);
+    const stick = function () {
+      section.rect = R(24, 57, 366, 132);
+      tabs.rect = R(24, 73, 366, 120);
+    };
+    const flow = function (top) {
+      section.rect = R(24, top, 366, top + 75);
+      tabs.rect = R(24, top + 16, 366, top + 63);
+    };
+    const card = { closed: false, shown: false, placement: "post_success", mech: "install_ios", label: null, root: root, core: core, more: null, fitH: 0,
+      edge: null, atTop: false, holdUntil: 0, visible: false, at: "", place: null, placeH: "", placeY: "", pinned: [section] };
+    // [on the sheet, on <html>]
+    const start = function () { return [root.style.props["--utg-return-top"], html.style.props["--utg-return-top"]]; };
+    flow(90); // in its place in the flow, 33px below its sticky top: the tabs are in the band
+    f.guard(card);
+    eq("pinned: the tab bar in its place in the flow does not move the start (8px), and the tabs in the band hide the sheet, with no offer",
+      [root.style.props["--utg-return-top"], card.visible, offers], ["8px", false, 0]);
+    stick();
+    f.guard(card);
+    eq("pinned: stuck at 57px to 132px, it moves the start 8px under it (140px), on the sheet and on <html>; the tabs are clear, the sheet shows and counts one offer",
+      [start(), card.visible, offers, html.classList.contains("utg-return-sheet-top"), html.style.props["--utg-return-h"]], [["140px", "140px"], true, 1, true, "182px"]);
+    eq("pinned: appearing there holds its buttons 500 ms", card.holdUntil - clock.t, 500);
+    clock.t += 600;
+    f.guard(card);
+    eq("pinned: still stuck, nothing moves and its buttons are free", [start(), f.held(card)], [["140px", "140px"], false]);
+    flow(-400); // the section scrolled up and away with its part of the page
+    f.guard(card);
+    eq("pinned: no longer stuck, the start is 8px again, and the move holds its buttons", [start(), card.visible, card.holdUntil - clock.t], [["8px", "8px"], true, 500]);
+    clock.t += 600;
+    // The ad check reads the sheet where it moved: an ad from 300px down is
+    // clear of a sheet at 8 to 190, not of one at 140 to 322.
+    stick();
+    ad.from = 300;
+    f.guard(card);
+    eq("pinned: the ad check reads the sheet where it has just moved: below the stuck bar it touches an ad from 300px down and hides", [card.visible, start()[0]], [false, "140px"]);
+    ad.from = Infinity;
+    f.guard(card);
+    eq("pinned: and with that ad gone it shows there", [card.visible, start()], [true, ["140px", "140px"]]);
+    // Two pinned at the top, in document order: under both.
+    const nav = fakeEl("nav", { laid: { position: "sticky", top: "132px" } });
+    nav.rect = R(0, 132, 390, 172);
+    card.pinned = [section, nav];
+    f.guard(card);
+    eq("pinned: a second one stuck right under the first moves the start under both (180px)", start(), ["180px", "180px"]);
+    // Each is judged from the start the ones before it left: one stuck at
+    // 250px to 280px is clear of a sheet at 8px, not of one at 140px.
+    const lower = fakeEl("div", { laid: { position: "sticky", top: "250px" } });
+    lower.rect = R(24, 250, 366, 280);
+    card.pinned = [section, lower];
+    f.guard(card);
+    eq("pinned: one stuck where the moved sheet would be (250px to 280px) moves it again, in document order (288px)", start(), ["288px", "288px"]);
+    card.pinned = [section];
+    f.guard(card);
+    // Steps the visitor opened count at the closed height, as the fit and
+    // the band do: one stuck that only the opened part would reach does not
+    // move the sheet out from under the finger that opened them.
+    flow(-400);
+    const low = fakeEl("div", { laid: { position: "sticky", top: "200px" } });
+    low.rect = R(24, 200, 366, 240);
+    card.pinned = [low];
+    card.more = { open: true };
+    card.fitH = 182;
+    size.h = 300;
+    f.guard(card);
+    eq("pinned: with the steps open (300px), one stuck at 200px, below the closed 182px, leaves the start at 8px", [start()[0], card.visible], ["8px", true]);
+    card.more = null;
+    size.h = 182;
+    f.guard(card);
+    eq("pinned: one stuck at 200px, entirely below the sheet's band (8px to 190px), leaves the start at 8px", start()[0], "8px");
+    low.laid = { position: "sticky", top: "190px" };
+    low.rect = R(24, 190, 366, 230);
+    f.guard(card);
+    eq("pinned: one stuck whose top only touches the sheet's bottom (190px) leaves the start at 8px", start()[0], "8px");
+    // What counts as pinned.
+    const one = fakeEl("div");
+    card.pinned = [one];
+    const startWith = function (laid, rect) {
+      one.laid = laid;
+      one.rect = rect;
+      f.guard(card);
+      return start()[0];
+    };
+    eq("pinned: a fixed element counts wherever its computed top says (0px, drawn from 4px to 60px): the start is 68px",
+      startWith({ position: "fixed", top: "0px" }, R(0, 4, 390, 60)), "68px");
+    eq("pinned: a sticky one with top auto never sticks to the top: no move", startWith({ position: "sticky", top: "auto" }, R(24, 57, 366, 132)), "8px");
+    eq("pinned: a stuck one with no width is not rendered: no move", startWith({ position: "sticky", top: "57px" }, R(24, 57, 24, 132)), "8px");
+    eq("pinned: a stuck one with no height is not rendered: no move", startWith({ position: "sticky", top: "57px" }, R(24, 57, 366, 57)), "8px");
+    eq("pinned: a sticky one 1px off its offset counts as stuck, 2px off does not",
+      [startWith({ position: "sticky", top: "57px" }, R(24, 58, 366, 133)), startWith({ position: "sticky", top: "57px" }, R(24, 59, 366, 134))], ["141px", "8px"]);
+    // With the phone header's bar slid in (48px) the sheet starts at 56px;
+    // one stuck under the bar that ends where the bar does is clear of it.
+    vars["--utg-header-h"] = "48px";
+    eq("pinned: one ending where the bar does (48px) leaves the start 8px under the bar; one 1px lower moves it",
+      [startWith({ position: "sticky", top: "0px" }, R(0, 0, 390, 48)), startWith({ position: "sticky", top: "0px" }, R(0, 0, 390, 49))], ["56px", "57px"]);
+    vars["--utg-header-h"] = "0px";
+    // The fit is judged from where the sheet starts: below a stuck tab bar
+    // (132px) a 500px anchor leaves 844 - 48 - 500 - 132 = 164px for 182px.
+    card.pinned = [section];
+    flow(-400);
+    vars["--utg-anchor-h"] = "500px";
+    f.guard(card);
+    const roomUnderHeader = card.visible;
+    stick();
+    f.guard(card);
+    eq("pinned: with a 500px anchor it fits under the header (248px of room) but not below the stuck tab bar (164px): hidden there, and <html> carries nothing",
+      [roomUnderHeader, card.visible, html.classList.contains("utg-return-sheet-top"), html.style.props["--utg-return-top"]], [true, false, false, undefined]);
+    // At the bottom (no anchor ad) nothing at the top changes anything.
+    vars["--utg-anchor-h"] = "0px";
+    f.guard(card);
+    eq("pinned: at the bottom a stuck tab bar sets no start, on the sheet or on <html>", [card.visible, root.classList.contains("utg-return--top"), start()], [true, false, [undefined, undefined]]);
+    eq("pinned: one offer in all", offers, 1);
+    eq("pinned: the guard reads the list found when the sheet started and never queries it again",
+      queried.filter(function (sel) { return sel === f.PINNED_TOP; }).length, 0);
+  });
+
+  // The line that replaces the buttons is read out once.
   attempt("settle", function () {
     const clock = { t: 5000 };
     const announced = [];
@@ -603,18 +1097,22 @@ async function behaviour(src, blank, T) {
     const body = fakeEl("body");
     const W = { innerWidth: 1280, innerHeight: 900, clearTimeout: function () {}, cancelAnimationFrame: function () {} };
     const D = { documentElement: html, body: body, activeElement: body };
-    const close = function (placement, keyed, backTop) {
-      const f = sliced(src, blank, ["closeCard", "stopTimer", "cancelFrame", "publish", "onScreen", "focusQuietly"], ["SHEET_BOTTOM", "SHEET_TOP", "SHEET_H"], { W: W, D: D }, "let current = null;");
+    const close = function (placement, keyed, backTop, place) {
+      const f = sliced(src, blank, ["closeCard", "stopTimer", "cancelFrame", "publish", "onScreen", "focusQuietly"], ["SHEET_BOTTOM", "SHEET_TOP", "SHEET_H", "SHEET_Y"], { W: W, D: D }, "let current = null;");
       const root = body.appendChild(fakeEl("div"));
       const notNow = root.appendChild(fakeEl("button"));
       const back = body.appendChild(fakeEl("textarea"));
       back.rect = { left: 200, top: backTop, right: 1000, bottom: backTop + 120, width: 800, height: 120 };
       D.activeElement = notNow;
-      html.classList.add("utg-return-sheet-bottom");
+      const at = place || "bottom";
+      html.classList.add("utg-return-sheet-" + at);
       html.style.setProperty("--utg-return-h", "162px");
-      const card = { closed: false, placement: placement, keyed: keyed, root: root, lastOutside: back, timer: 0, timeouts: [], raf: 0, offs: [], place: "bottom", placeH: "162px" };
+      if (at === "top") html.style.setProperty("--utg-return-top", "196px");
+      const card = { closed: false, placement: placement, keyed: keyed, root: root, lastOutside: back, timer: 0, timeouts: [], raf: 0, offs: [],
+        place: at, placeH: "162px", placeY: at === "top" ? "196px" : "" };
       f.closeCard(card);
-      return { back: back.focused, gone: !root.parentNode, html: [html.classList.contains("utg-return-sheet-bottom"), html.style.props["--utg-return-h"]] };
+      return { back: back.focused, gone: !root.parentNode,
+        html: [html.classList.contains("utg-return-sheet-bottom"), html.classList.contains("utg-return-sheet-top"), html.style.props["--utg-return-h"], html.style.props["--utg-return-top"]] };
     };
     eq("closeCard: an in-flow card closed by a click leaves focus where the browser puts it", close("inline", false, 300).back, 0);
     eq("closeCard: an in-flow card closed from the keyboard leaves focus too (the field 1,432px up stays unfocused)", close("inline", true, -1432).back, 0);
@@ -622,7 +1120,114 @@ async function behaviour(src, blank, T) {
     eq("closeCard: a sheet answered from the keyboard hands focus back to the control before it, on screen", close("post_success", true, 300).back, 1);
     eq("closeCard: but never to one scrolled off screen", close("post_success", true, -1432).back, 0);
     const r = close("post_success", false, 300);
-    eq("closeCard: the sheet leaves the page and <html> drops its height and place", [r.gone, r.html], [true, [false, undefined]]);
+    eq("closeCard: the sheet leaves the page and <html> drops its height and place", [r.gone, r.html], [true, [false, false, undefined, undefined]]);
+    const rt = close("post_success", false, 300, "top");
+    eq("closeCard: closed under the header, <html> drops its start too", [rt.gone, rt.html], [true, [false, false, undefined, undefined]]);
+  });
+
+  // When following ends, Follow comes back where Unfollow was, and starts
+  // held like any button that takes another's place.
+  attempt("offerAgain", function () {
+    const clock = { t: 40000 };
+    const focused = [];
+    const D = { body: fakeEl("body"), activeElement: null };
+    const f = sliced(src, blank, ["offerAgain", "hold", "held"], ["SWAP_MS"], {
+      Date: { now: function () { return clock.t; } },
+      D: D,
+      writeActions: function (card) {
+        while (card.actions.firstChild) card.actions.removeChild(card.actions.firstChild);
+        D.activeElement = D.body; // the pressed button is gone, and focus with it
+        card.actions.appendChild(fakeEl("button"));
+      },
+      focusQuietly: function (el) { focused.push(el); }
+    });
+    let looks = 0;
+    const root = fakeEl("div");
+    const card = { closed: false, root: root, holdUntil: 0, schedule: function () { looks++; } };
+    card.body = root.appendChild(fakeEl("div"));
+    card.status = root.appendChild(fakeEl("p"));
+    card.actions = root.appendChild(fakeEl("div"));
+    card.body.hidden = true;
+    D.activeElement = card.actions.appendChild(fakeEl("button")); // Unfollow, just pressed
+    f.offerAgain(card);
+    eq("offerAgain: Follow is back where Unfollow was, held for 400 ms", card.holdUntil - clock.t, 400);
+    eq("offerAgain: the offer shows again, focus goes to its first button, and the guard looks again",
+      [card.status.hidden, card.body.hidden, focused.length === 1 && focused[0] === card.actions.firstChild, looks], [true, false, true, 1]);
+  });
+
+  // A key pressed in the card marks the last input there as the
+  // keyboard's (so closing the sheet hands focus back), and a held Enter or
+  // Space counts once; a pointer press clears the mark.
+  attempt("mountCard", function () {
+    const reg = [];
+    const D = { body: fakeEl("body"), documentElement: fakeEl("html"), activeElement: null };
+    D.activeElement = D.body.appendChild(fakeEl("button")); // Copy, just pressed
+    const f = sliced(src, blank, ["mountCard", "keyInCard", "swallowRepeat", "newCard", "isText"], ["PLACEMENTS", "SHEET_MS", "own"], {
+      UTG: { returnCore: {} },
+      MECH_KEYS: (loadTable(src) || {}).MECH_KEYS,
+      D: D,
+      hasStrings: function () { return true; },
+      tableFor: function () { return en; },
+      findSpot: function () { return null; },
+      closeCard: function () {},
+      build: function (card) { card.root = fakeEl("div"); },
+      liveRegion: function () {},
+      on: function (card, target, type, fn, opts) { reg.push({ card: card, target: target, type: type, fn: fn, opts: opts }); },
+      loadCss: function () { return { then: function () {} }; }
+    }, "let current = null;");
+    const handle = f.mountCard("post_success", "follow", { stringsCode: "en", followBody: "list", title: "Roblox symbols" });
+    const card = reg.length ? reg[0].card : null;
+    const onRoot = function (type) { return reg.filter(function (r) { return !!card && r.target === card.root && r.type === type; })[0]; };
+    const keydown = onRoot("keydown");
+    const pointerdown = onRoot("pointerdown");
+    check("mountCard: the sheet mounts, with a keydown and a pointerdown on the card, through on()", !!handle && !!keydown && !!pointerdown);
+    const press = function (o) {
+      const e = Object.assign({ key: "Enter", repeat: false, ctrlKey: false, metaKey: false, prevented: false }, o);
+      e.preventDefault = function () { e.prevented = true; };
+      keydown.fn(e);
+      return e.prevented;
+    };
+    const first = press({});
+    const keyed = card.keyed;
+    pointerdown.fn({});
+    const cleared = card.keyed;
+    const repeat = press({ repeat: true });
+    eq("mountCard: a key pressed in the card marks it keyed (never cancelled), a pointer press clears that, and a held Enter's repeat is cancelled and marks it again",
+      [first, keyed, cleared, repeat, card.keyed], [false, true, false, true, true]);
+    eq("mountCard: the sheet remembers the control focused before it", card.lastOutside === D.activeElement, true);
+  });
+
+  // The close button is held like the sheet's other buttons: a tap that
+  // lands just after the sheet appeared was aimed at the page.
+  attempt("build", function () {
+    const clock = { t: 60000 };
+    let dismissed = 0;
+    const f = sliced(src, blank, ["build", "make", "pressed", "held", "hold"], ["ROOT_ID", "TITLE_ID", "SETTLE_MS", "CARD_ICON"], {
+      Date: { now: function () { return clock.t; } },
+      D: { createElement: function (t) { return fakeEl(t); } },
+      TITLE_KEY: { bookmark: "bookmarkTitle" },
+      toolbarLinks: function () { return null; },
+      welcome: function () { return fakeEl("div"); },
+      dirOf: function () { return "ltr"; },
+      icon: function () { return fakeEl("svg"); },
+      fill: function () {},
+      writeBody: function () {},
+      writeActions: function () {},
+      dismiss: function () { dismissed++; }
+    });
+    const card = { placement: "post_success", mech: "bookmark", t: en, ctx: { shortcut: "Ctrl + D" }, closed: false, holdUntil: 0, keyed: false };
+    f.build(card);
+    const x = card.root.children.filter(function (n) { return n.className === "utg-return-close"; })[0];
+    const tap = function () {
+      x.listeners.filter(function (l) { return l.type === "click"; }).forEach(function (l) { l.fn({ detail: 1 }); });
+    };
+    f.hold(card, f.SETTLE_MS); // the sheet has just slid in
+    clock.t += 100;
+    tap();
+    const early = dismissed;
+    clock.t += 500;
+    tap();
+    eq("build: the close button ignores a tap 100 ms after the sheet appears, and closes it at 600 ms", [!!x, early, dismissed], [true, 0, 1]);
   });
 
   // Turn off: the card closes only once core says notifications are off.
@@ -707,31 +1312,54 @@ async function behaviour(src, blank, T) {
     D.body = body;
     D.activeElement = body;
     const W = fakeEl("#window");
-    const run = function () {
+    const frames = [];
+    // What the page answers for PINNED_TOP, and each selector it was asked for.
+    const pinQueries = [];
+    D.querySelectorAll = function (sel) {
+      pinQueries.push(sel);
+      return { length: 0, sel: sel, n: pinQueries.length };
+    };
+    const run = function (more) {
       const reg = [];
       const dismissed = [];
-      const f = sliced(src, blank, ["startSheet", "held", "isTextField", "keyboardFocused", "pointed"], ["NAV_KEYS", "LIVE_ID"], {
+      const f = sliced(src, blank, ["startSheet", "held", "isTextField", "keyboardFocused", "pointed"], ["NAV_KEYS", "LIVE_ID", "PINNED_TOP"], {
         Date: { now: function () { return clock.t; } },
         W: W,
         D: D,
         on: function (card, target, type, fn, opts) { reg.push({ target: target, type: type, fn: fn, opts: opts }); },
-        frame: function () { return 0; },
+        frame: function (fn) { frames.push(fn); return 0; },
         guard: function () {},
         syncTimer: function () {},
         dismiss: function (card) { dismissed.push(card); }
       });
       const root = body.appendChild(fakeEl("div"));
-      const card = { closed: false, root: root, visible: true, holdUntil: 0, keyNav: false, px: null, py: null, more: null, offs: [] };
+      const card = { closed: false, root: root, visible: true, holdUntil: 0, keyNav: false, reading: false, px: null, py: null, more: more || null, offs: [] };
       f.startSheet(card);
-      const find = function (target, type, capture) {
-        return reg.filter(function (r) { return r.target === target && r.type === type && !!(r.opts === true || (r.opts && r.opts.capture)) === capture; })[0];
+      const capture = function (r) { return r.opts === true || !!(r.opts && r.opts.capture); };
+      // A listener of the sheet's own, and one that only asks the guard to look again.
+      const find = function (target, type, cap) {
+        return reg.filter(function (r) { return r.target === target && r.type === type && capture(r) === cap && r.fn !== card.schedule; })[0];
       };
-      return { card: card, root: root, reg: reg, dismissed: dismissed, find: find };
+      const looks = function (target, type) {
+        return reg.filter(function (r) { return r.target === target && r.type === type && capture(r) && r.fn === card.schedule; });
+      };
+      return { card: card, root: root, reg: reg, dismissed: dismissed, find: find, looks: looks };
     };
     const key = function (o) {
       return Object.assign({ key: "Escape", target: fakeEl("button"), defaultPrevented: false, isComposing: false, keyCode: 27, ctrlKey: false, metaKey: false, altKey: false }, o);
     };
     const s = run();
+    // What PINNED_TOP finds is looked up once when the sheet starts, and
+    // again when the window is resized, never on every look of the guard.
+    const pinnedAtStart = s.card.pinned;
+    const resize = s.reg.filter(function (r) { return r.target === W && r.type === "resize"; })[0];
+    const beforeResize = [pinQueries.length, frames.length];
+    if (resize) resize.fn({});
+    eq("startSheet: the sheet looks up PINNED_TOP once as it starts, and keeps what it found",
+      [pinQueries.slice(0, 1), !!pinnedAtStart && pinnedAtStart.sel, pinnedAtStart && pinnedAtStart.n], [[".category-section, .cursive-section-nav"], ".category-section, .cursive-section-nav", 1]);
+    eq("startSheet: a resize looks it up again and makes the guard look again at the next frame",
+      [!!resize, pinQueries.length - beforeResize[0], s.card.pinned !== pinnedAtStart && !!s.card.pinned && s.card.pinned.sel, frames.length - beforeResize[1]],
+      [true, 1, ".category-section, .cursive-section-nav", 1]);
     const escape = s.find(D, "keydown", false);
     check("startSheet: Escape is heard on the document while the sheet shows, not only inside it", !!escape && !s.reg.some(function (r) { return r.target === s.root && r.type === "keydown"; }));
     escape.fn(key({}));
@@ -775,6 +1403,42 @@ async function behaviour(src, blank, T) {
     D.activeElement = pressedCopy;
     eq("startSheet: when Copy was pressed with the keyboard, the clock waits from the start", run().card.keyNav, true);
     D.activeElement = body;
+    // A tap or a keystroke in the box that already has focus moves no
+    // focus, yet can make the page busy (core's isSuppressed): the guard
+    // looks again at the next frame, not at the next scroll.
+    const tapped = s.looks(D, "pointerdown");
+    const typed = s.looks(D, "input");
+    const asked = frames.length;
+    tapped.concat(typed).forEach(function (r) { r.fn({}); });
+    eq("startSheet: a press or a keystroke anywhere on the page makes the guard look again at the next frame (capture)",
+      [tapped.length, typed.length, frames.length - asked], [1, 1, 2]);
+    eq("startSheet: every listener on the page goes through on(), so closing the sheet removes it", [D.listeners.length, W.listeners.length], [0, 0]);
+    // Steps the visitor opened are being read: the clock waits, and the
+    // guard measures the sheet's new height.
+    const more = fakeEl("details", { open: false });
+    const m = run(more);
+    const toggle = m.reg.filter(function (r) { return r.target === more && r.type === "toggle"; })[0];
+    const opened = frames.length;
+    more.open = true;
+    toggle.fn({});
+    const reading = m.card.reading;
+    const measured = frames.length - opened;
+    more.open = false;
+    toggle.fn({});
+    eq("startSheet: opening the steps makes the clock wait and the guard look again; closing them lets the clock run",
+      [reading, measured, m.card.reading], [true, 1, false]);
+    // Page Up, Page Down, Home and End move through the page as Space does.
+    const p = run();
+    const pageNav = p.find(D, "keydown", true);
+    const moves = function (k, target) {
+      p.card.keyNav = false;
+      pageNav.fn(key({ key: k, target: target || fakeEl("button") }));
+      return p.card.keyNav;
+    };
+    eq("startSheet: Page Down, Page Up, Home and End move through the page: the clock waits",
+      [moves("PageDown"), moves("PageUp"), moves("Home"), moves("End")], [true, true, true, true]);
+    eq("startSheet: in a text field they move the caret, not the page",
+      [moves("PageDown", fakeEl("textarea")), moves("Home", fakeEl("input")), moves("End", fakeEl("textarea"))], [false, false, false]);
   });
 
   attempt("syncTimer", function () {
@@ -1091,7 +1755,15 @@ async function main() {
   const sheetRule = (css.match(/\.utg-return--sheet\s*\{[^}]*\}/) || [""])[0];
   check("return.css: the sheet clears the anchor ad (--utg-anchor-h in its bottom offset)", /inset-block-end:\s*calc\(24px \+ var\(--utg-anchor-h, 0px\)\)/.test(sheetRule));
   check("return.css: the sheet sits at z-index 95", /z-index:\s*95\s*;/.test(sheetRule));
-  check("return.css: the top placement sits under the header", /\.utg-return--sheet\.utg-return--top\s*\{[^}]*inset-block-start:\s*calc\(8px \+ var\(--utg-header-h, 0px\)\)/.test(css));
+  // Under the header the sheet starts where return-ui.js measured it
+  // (--utg-return-top: 8px under whatever of the header is on screen), and
+  // its height stops 40px above the anchor ad from there.
+  const topRule = (css.match(/\.utg-return--sheet\.utg-return--top\s*\{[^}]*\}/) || [""])[0];
+  check("return.css: the top placement starts where return-ui.js places it, 8px under the published header until then",
+    /inset-block-start:\s*var\(--utg-return-top, calc\(8px \+ var\(--utg-header-h, 0px\)\)\);/.test(topRule));
+  check("return.css: the top placement's height stops 40px above the anchor ad, wherever it starts",
+    /max-height:\s*calc\(100vh - 40px - var\(--utg-anchor-h, 0px\) - var\(--utg-return-top, calc\(8px \+ var\(--utg-header-h, 0px\)\)\)\);/.test(topRule) &&
+    /max-height:\s*calc\(100dvh - 40px - var\(--utg-anchor-h, 0px\) - var\(--utg-return-top, calc\(8px \+ var\(--utg-header-h, 0px\)\)\)\);/.test(topRule));
   check("return.css: dark mode is body.dark-mode and swaps the ink", /body\.dark-mode \.utg-return\s*\{[^}]*--utg-return-ink:/.test(css) && !/html\.dark\b/.test(css));
   check("return.css: logical properties on the inline axis", !/(^|[\s;{])(left|right|margin-left|margin-right|padding-left|padding-right|border-left|border-right)\s*:/m.test(css) && !/text-align:\s*(left|right)/.test(css));
   check("return.css: reduced motion and print rules", /@media \(prefers-reduced-motion: reduce\)/.test(css) && /@media print\s*\{\s*\.utg-return\s*\{\s*display:\s*none !important;/.test(css));
@@ -1114,14 +1786,19 @@ async function main() {
   check("return-ui.js and return.css name the same <html> classes and height for the sheet",
     sheetBottom === "utg-return-sheet-bottom" && sheetTop === "utg-return-sheet-top" && sheetH === "--utg-return-h" &&
     css.indexOf("html." + sheetBottom + " {") !== -1 && css.indexOf("html." + sheetTop + " {") !== -1, [sheetBottom, sheetTop, sheetH].join(", "));
-  // Room for a 2px focus ring drawn 2px out: the sheet's own offset (24px
-  // above the anchor, 8px under the header) plus at least 4px.
+  const sheetY = constOf("SHEET_Y");
+  check("return-ui.js and return.css name the same start for the sheet under the header",
+    sheetY === "--utg-return-top" && css.indexOf("var(" + sheetY + ", ") !== -1, String(sheetY));
+  // Room for a 2px focus ring drawn 2px out: at the bottom the sheet's own
+  // offset (24px above the anchor) plus at least 4px; under the header its
+  // start already holds its 8px, so at least 4px past its height.
   const padBottom = css.match(/html\.utg-return-sheet-bottom\s*\{\s*scroll-padding-bottom:\s*calc\(var\(--utg-return-h, 0px\) \+ var\(--utg-anchor-h, 0px\) \+ (\d+)px\);\s*\}/);
   check("return.css: at the bottom, a control reached by keyboard scrolls clear of the sheet and its focus ring (scroll-padding-bottom)", !!padBottom && Number(padBottom[1]) >= 28, padBottom ? padBottom[1] + "px" : "no rule");
   const bodyPad = css.match(/html\.utg-return-sheet-bottom body\s*\{\s*padding-bottom:\s*calc\(var\(--utg-return-h, 0px\) \+ var\(--utg-anchor-h, 0px\) \+ (\d+)px\);\s*\}/);
   check("return.css: at the bottom, the page's last lines can scroll above the sheet (body padding-bottom)", !!bodyPad && !!padBottom && bodyPad[1] === padBottom[1]);
-  const padTop = css.match(/html\.utg-return-sheet-top\s*\{\s*scroll-padding-top:\s*calc\(var\(--utg-header-h, 0px\) \+ var\(--utg-return-h, 0px\) \+ (\d+)px\);\s*\}/);
-  check("return.css: under the header, a control reached by keyboard scrolls clear of the sheet (scroll-padding-top)", !!padTop && Number(padTop[1]) >= 12, padTop ? padTop[1] + "px" : "no rule");
+  const padTop = css.match(/html\.utg-return-sheet-top\s*\{\s*scroll-padding-top:\s*calc\(var\(--utg-return-top, 0px\) \+ var\(--utg-return-h, 0px\) \+ (\d+)px\);\s*\}/);
+  check("return.css: under the header, a control reached by keyboard scrolls clear of the sheet, measured from where it starts (scroll-padding-top)",
+    !!padTop && Number(padTop[1]) >= 4, padTop ? padTop[1] + "px" : "no rule");
   check("return.css: the top placement adds no body padding", !/html\.utg-return-sheet-top body\s*\{/.test(css));
   check("return.css: the copy toasts show above a bottom sheet, not over its buttons",
     /html\.utg-return-sheet-bottom \.copy-toast,\s*html\.utg-return-sheet-bottom \.symbol-toast,\s*html\.utg-return-sheet-bottom \.pt-toast\s*\{\s*bottom:\s*calc\(24px \+ var\(--utg-anchor-h, 0px\) \+ var\(--utg-return-h, 0px\) \+ 8px\);\s*\}/.test(css));
@@ -1133,15 +1810,110 @@ async function main() {
   const edgeRatio = edge ? contrast(over([Number(edge[1]), Number(edge[2]), Number(edge[3])], Number(edge[4]), card), card) : 0;
   check("return.css: in dark mode the sheet's edge is at least 3:1 against the dark cards (#1e293b)", edgeRatio >= 3, edgeRatio.toFixed(2) + ":1");
   check("return.css: the sheet's border is that edge", /border-color:\s*var\(--utg-return-edge\)/.test(sheetRule) && /\.utg-return\s*\{[^}]*--utg-return-edge:\s*var\(--border-light\)/.test(css));
-  // In flow: as wide as a generator column, and evenly spaced after results.
-  check("return.css: in a generator page's column (main.container) the card takes its full width",
-    /main\.container > \.utg-return--inline,\s*main\.container > \.utg-return--toolbar\s*\{\s*width:\s*100%;\s*\}/.test(css));
+  // In flow: right after a generator, as wide as its column; between a
+  // library page's sections the 768px cap, inside main.container too (a
+  // pilot page has them there); and evenly spaced after results.
+  const fullWidth = [];
+  css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/([^{}]+)\{\s*width:\s*100%;\s*\}/g, function (m, sel) {
+    sel.split(",").map(function (x) { return x.trim(); }).filter(function (x) { return /\.utg-return--(inline|toolbar)$/.test(x); }).forEach(function (x) { fullWidth.push(x); });
+    return m;
+  });
+  eq("return.css: the card takes the column's full width only right after a generator's results grid or its section, never after a library section",
+    fullWidth.sort(), [
+      "main.container > #resultsGrid + .utg-return--inline", "main.container > #resultsGrid + .utg-return--toolbar",
+      "main.container > section:not(.mood-explainers) + .utg-return--inline", "main.container > section:not(.mood-explainers) + .utg-return--toolbar"
+    ].sort());
   check("return.css: right after the results grid (32px of its own padding) the card's top margin is 1rem",
     /#resultsGrid \+ \.utg-return--inline,\s*#resultsGrid \+ \.utg-return--toolbar\s*\{\s*margin-block-start:\s*1rem;\s*\}/.test(css));
   // "Show me how": a 44px target on a coarse pointer (one 0.9rem line at
   // 1.55 is 22.3px, plus 11px above and below).
   check("return.css: 'Show me how' is a 44px target on a coarse pointer", /@media \(pointer: coarse\)\s*\{[\s\S]*?\.utg-return-more > summary\s*\{\s*padding-block:\s*11px;/.test(css) &&
     /\.utg-return-more > summary\s*\{\s*padding-block:\s*7px;[^}]*font-size:\s*0\.9rem;[^}]*line-height:\s*1\.55;/.test(css));
+  // The top sheet's start changes on every frame while the phone header
+  // scrolls away: registered as not inherited, a change restyles <html>
+  // and the sheet, never the whole page. Untyped and with no initial
+  // value, so every var() fallback still applies where it is unset. Its
+  // height stays inherited: the toasts and the body read it from <html>.
+  check("return.css: the sheet's start is registered non-inherited, so moving it never restyles the page",
+    /@property --utg-return-top\s*\{[^}]*inherits:\s*false;[^}]*\}/.test(css));
+  check("return.css: the registration is untyped with no initial value, so the var() fallbacks still apply",
+    /@property --utg-return-top\s*\{\s*syntax:\s*"\*";\s*inherits:\s*false;\s*\}/.test(css));
+  check("return.css: the sheet's height (--utg-return-h) is not registered: the toasts and the body inherit it", !/@property\s+--utg-return-h\b/.test(css));
+
+  // ── what a pilot page pins at the top of the screen ──────────────────
+  // Under the header the sheet starts below the site header and below each
+  // PINNED_TOP element while it is stuck there (return-ui.js). Anything
+  // else a pilot page pins at the top, the sheet (z-index 95) would cover.
+  // So every selector in the stylesheets the pilot pages link that pins an
+  // element near the top (sticky or fixed, with a top offset that is not
+  // auto) and names a class or id found in a pilot page's HTML, or in the
+  // header header.js writes into every page, must be in PINNED_TOP or
+  // below, with the reason the sheet already keeps clear of it. An element
+  // a script adds later is not seen here.
+  const PINNED_ELSEWHERE = {
+    ".header": "the full site header: the sheet starts 8px under its on-screen bottom (topAt)",
+    ".header-mini": "the phone header's bar: header.js publishes its height (--utg-header-h) while it shows, and topAt counts it",
+    ".ad-rail-right": "an ad rail beside the page, shown only at 1600px and wider, never on a phone; the ad guard keeps the sheet off it"
+  };
+  const pinnedTop = String(constOf("PINNED_TOP") || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+  check("return-ui.js: PINNED_TOP names what the sheet starts below", pinnedTop.length > 0, String(constOf("PINNED_TOP")));
+  const pilotPaths = cfg && cfg.pilot && Array.isArray(cfg.pilot.paths) ? cfg.pilot.paths : [];
+  const markup = [read(path.join(ROOT, "header.js")) || ""];
+  const sheets = ["/style.css"];
+  let pagesRead = 0;
+  pilotPaths.forEach(function (p) {
+    const html = read(path.join(ROOT, String(p).replace(/^\/+/, ""), "index.html"));
+    if (typeof html !== "string") return;
+    pagesRead++;
+    markup.push(html);
+    (html.match(/<link\b[^>]*>/gi) || []).forEach(function (tag) {
+      const href = (tag.match(/\bhref="([^"]+)"/i) || [])[1];
+      if (/\brel="stylesheet"/i.test(tag) && href && /^\/(?!\/)/.test(href) && sheets.indexOf(href.split(/[?#]/)[0]) === -1) sheets.push(href.split(/[?#]/)[0]);
+    });
+  });
+  const classes = new Set();
+  const ids = new Set();
+  const tags = new Set();
+  markup.forEach(function (text) {
+    text.replace(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/gi, function (m, a, b) {
+      String(a !== undefined ? a : b).split(/\s+/).filter(Boolean).forEach(function (c) { classes.add(c); });
+      return m;
+    });
+    text.replace(/\bid\s*=\s*(?:"([^"]*)"|'([^']*)')/gi, function (m, a, b) {
+      ids.add(String(a !== undefined ? a : b).trim());
+      return m;
+    });
+    text.replace(/<([a-z][a-z0-9-]*)/gi, function (m, t) {
+      tags.add(t.toLowerCase());
+      return m;
+    });
+  });
+  const pinnedOnPilots = [];
+  let sheetsRead = 0;
+  sheets.forEach(function (href) {
+    const text = read(path.join(ROOT, href.replace(/^\/+/, "")));
+    if (typeof text !== "string") return;
+    sheetsRead++;
+    topPinnedSelectors(text).forEach(function (sel) {
+      const s = subjectOf(sel);
+      // Named on a pilot page; one that names no class or id is kept when
+      // its type is there or it names nothing to look for.
+      const named = s.classes.some(function (c) { return classes.has(c); }) || s.ids.some(function (i) { return ids.has(i); }) ||
+        (!s.classes.length && !s.ids.length && (!s.tag || tags.has(s.tag)));
+      if (named && pinnedOnPilots.indexOf(sel) === -1) pinnedOnPilots.push(sel);
+    });
+  });
+  check("pilot pages: the scan read every pilot page and the stylesheets they link, style.css first",
+    pilotPaths.length > 0 && pagesRead === pilotPaths.length && sheetsRead === sheets.length && sheets[0] === "/style.css",
+    pagesRead + "/" + pilotPaths.length + " pages, " + sheetsRead + "/" + sheets.length + " stylesheets");
+  const unlisted = pinnedOnPilots.filter(function (sel) { return pinnedTop.indexOf(sel) === -1 && !Object.prototype.hasOwnProperty.call(PINNED_ELSEWHERE, sel); });
+  check("pilot pages: every element they pin near the top of the screen is in PINNED_TOP or one the sheet already keeps clear of",
+    unlisted.length === 0, unlisted.join(" | "));
+  const stale = pinnedTop.concat(Object.keys(PINNED_ELSEWHERE)).filter(function (sel) { return pinnedOnPilots.indexOf(sel) === -1; });
+  check("pilot pages: each PINNED_TOP entry and each listed exception is still pinned near the top on a pilot page (the scan finds them)",
+    stale.length === 0, stale.join(" | "));
+  const reasonless = Object.keys(PINNED_ELSEWHERE).filter(function (sel) { return !filled(PINNED_ELSEWHERE, sel); });
+  check("pilot pages: each listed exception states its reason", reasonless.length === 0, reasonless.join(" | "));
 
   // Every file this card adds is tracked text: nothing in it may point
   // outside this repository, and the share event keeps its one writer.
