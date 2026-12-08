@@ -230,6 +230,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:format-marks`
 - `test:functional-parity`
 - `test:game-rules`
+- `test:gate-base-unknown`
 - `test:generator-parity`
 - `test:header-analytics`
 - `test:i18n-faq-schema`
@@ -275,6 +276,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:text-object-grids`
 - `test:tile-unicode`
 - `test:unicode-reference-sets`
+- `test:weekly-pr-digest`
 - `test:word-puzzles`
 - `test:word-search`
 - `test:writing-footprint`
@@ -804,6 +806,9 @@ here so they aren't lost. Update as they're closed or new ones appear.
     Claude Code config")`, ordered before the `docs/` catch-all, still no
     overlap — just proposed now against a roughly 4–5x larger footprint.
     Still not added here for the same additive-diff-to-this-file reason.
+    **Closed in the classifier (2026-12-08, PR #1295):** see #24's closure
+    note. The
+    open question above (an operational-tracks row) is unchanged.
 18. **New this week: two root-level test files unclassified — the counter
     test convention extending beyond `js/`, and the classifier not learning
     it.** PR #824 added `accent-notice.test.html` (repo root, alongside
@@ -834,6 +839,10 @@ here so they aren't lost. Update as they're closed or new ones appear.
     not recur this week. The one-line fix named at first report,
     `("header.test.js", "Core JS")`, is unchanged; still not added here for
     the same additive-diff-to-this-file reason as every prior occurrence.
+    **Closed (2026-12-08, PR #1295) by the pattern rule this entry
+    proposed:** a root
+    `<module>[.<case>].test.(js|html)` inherits `<module>.js`'s lane; see
+    #24's closure note.
 19. **Self-corrected this week, worth a line so it isn't rediscovered from
     scratch: a `node_modules` symlink was briefly committed to `main`, and
     two parallel sessions fixed it independently.** PR #849's branch tip
@@ -882,6 +891,8 @@ here so they aren't lost. Update as they're closed or new ones appear.
     not added here per this review's own additive-diff-to-this-file mandate,
     but worth naming since it's now three distinct root-level files the
     classifier has missed in as many weeks.
+    **Closed (2026-12-08, PR #1295):** `404.js` places in Core JS by its
+    exact name; see #24's closure note.
 22. **New this week: a second root-level verification-stub shape the
     classifier can't see, same root cause as #18/#21.** PR #885 added
     `ad9fa2628bb77566a98c808d72c720c4.txt` — the IndexNow key file, which
@@ -897,6 +908,10 @@ here so they aren't lost. Update as they're closed or new ones appear.
     already frames as "not another one-off entry per engine" — the same
     lesson this exact regex was built to teach and has now needed to
     generalize once already.
+    **Closed (2026-12-08, PR #1295):** `ROOT_VERIFICATION_RE` takes the
+    `.txt` key and two more stub shapes, each narrowed so that a date, a
+    number, a plain word or a word plus a timestamp does not pass; see #24's
+    closure note.
 23. **`infra-review/latest.md` stale again — seventh occurrence, terse as
     the sixth's own note said a further flagging isn't worth its weight.**
     It still held the 2026-09-07 → 2026-09-14 digest when this review ran
@@ -919,6 +934,47 @@ here so they aren't lost. Update as they're closed or new ones appear.
     sitemap")`, in the same style as the `sitemap.xml`/`robots.txt` rows
     already there; not added here per this review's own
     additive-diff-to-this-file mandate.
+    **Closed (2026-12-08, PR #1295), with #17, #18, #21, #22, #25, both
+    #26 entries and the Petal stub of #30.** `scripts/weekly_pr_digest.py`
+    now places root `llms.txt` (SEO / sitemap), `.claude/` and
+    `.github/prompts/` (Repo-scoped Claude Code config), `reportcard.md`
+    (Docs), `compare/` (Compare pages), `ai-writing-footprint-checker/`
+    (Category pages), `404.js` and `decorations-showcase.js` (Core JS) and
+    `package-lock.json` (Scripts / tooling), plus the three tracked root
+    files no rule placed yet: `404.css`, `logo.png` and
+    `.tweet-queue-state.json`. A single root file is matched by its whole
+    name (`ROOT_FILE_LANES`), so a sibling such as `404.json` still raises
+    the signal. Two pattern rules replace one-off entries: a root
+    `<module>[.<case>].test.(js|html)` inherits the lane of `<module>.js`
+    (a test of a module with no rule stays Unclassified), and
+    `ROOT_VERIFICATION_RE` takes the bare-hex stubs (IndexNow, Petal
+    Search), the hyphenated-token stub (Seznam) and `yandex_<hex>`. Each
+    token must switch between a letter and a digit at least three times,
+    as an engine's random token does, so a date, a number, a plain word or
+    a word plus a date or timestamp (`backup20261208120000`, `08dec2026`)
+    does not pass as a stub. A name that looks random (`a1b2c3d4.txt`)
+    still does, and a real token that switches less often reads
+    Unclassified (about one random 10-character hex token in 7), which
+    errs toward the signal. A PR that reports no files gets its own "No
+    files reported" note instead of an Unclassified flag with no path
+    behind it (#1200, see #30). Replayed over the 322 PRs (#942-#1292)
+    merged to `main` from 2026-09-26T00:00Z through `ffa30cd5d0` (the
+    first-parent merge commits, each PR's files from
+    `git diff <merge>^1 <merge>`): 136 carried an Unclassified path before
+    and none after; the digest's new-lane banner goes from 137 PRs to none,
+    with #1200 in the no-files note. Every tracked path places (18,741 at
+    this PR's head, 18,740 on `main` at `ffa30cd5d0`), and no path that
+    placed before changed lane.
+    The digest also names the paths behind each Unclassified flag, so a
+    review no longer rebuilds per-PR file lists by hand to find them.
+    Pinned by `npm run test:weekly-pr-digest` (gating): each new placement,
+    the lane of all 80 rules `main` had, that no rule sits under a broader
+    one, and that a genuinely new path still raises the signal. `compare/`
+    was a genuine new lane at its first PR (#973), which added the Compare
+    row; it kept being flagged afterwards only because no rule followed.
+    Whether `.claude/` gets its own operational-tracks row (#17's open
+    question) stays a human call; the classifier label decides nothing
+    there.
 25. **Review of 2026-10-03 (PRs #942-#992, 44 merged): the same classifier
     gaps, now with counts, plus two new Unclassified paths.** 25 of 44 PRs
     surfaced as Unclassified, and every one of them traces to five path
@@ -948,6 +1004,8 @@ here so they aren't lost. Update as they're closed or new ones appear.
     Input note: `gh pr list` is unavailable in sandboxed sessions (it
     needs GraphQL), so this review rebuilt the same JSON from the REST
     `pulls` endpoints and fed it to `weekly_pr_digest.py` on stdin.
+    **Closed (2026-12-08, PR #1295):** all five path groups place; see
+    #24's closure note.
 26. **Review of 2026-10-10 (PRs #991-#1052, 59 merged): no new lane; the
     Unclassified signal is still the unfixed gaps #24/#25, plus four
     one-off root paths.** 34 of 59 PRs surfaced as Unclassified, and none of
@@ -976,6 +1034,9 @@ here so they aren't lost. Update as they're closed or new ones appear.
     `origin/main` merge commits (`git diff --name-only <parent> <merge>`)
     and cross-checked against the GitHub PR search (60 merged since
     2026-10-03); the digest in `infra-review/` was not regenerated.
+    **Closed (2026-12-08, PR #1295):** root tests, the Seznam stub,
+    `package-lock.json` and `decorations-showcase.js` all place; see #24's
+    closure note.
 
 26. **Review of 2026-10-17 (PRs #1055-#1074, 19 merged): two lane-table
     updates and the classifier gaps again, now on a smaller sample.** 9 of 19
@@ -1007,6 +1068,8 @@ here so they aren't lost. Update as they're closed or new ones appear.
     Input note: `gh pr list` is blocked (GraphQL), so the digest was rebuilt
     from the REST `pulls` and `pulls/<n>/files` endpoints and fed to
     `weekly_pr_digest.py` on stdin, as in #25.
+    **Closed (2026-12-08, PR #1295):** each path named above places; see
+    #24's closure note.
 27. **Review of 2026-10-24 (PRs #1075-#1085, 12 merged since the 10-17
     review): no new lane; the symbol lane's gate changed, and the classifier
     gaps are unchanged.**
@@ -1022,6 +1085,7 @@ here so they aren't lost. Update as they're closed or new ones appear.
       gap #24), `reportcard.md` (#1078; gap #25) and root `renderer.case.test.js`
       (#1080; gaps #18 and #26). The `LANE_RULES` additions named in #24, #25
       and #26 are still unmade; nothing here is a new lane.
+      **Closed 2026-12-08 (PR #1295):** see #24's closure note.
     - **Placed, no map change:** the French Fortnite name checker and
       `vi/library/ky-tu-no` (#1079, #1081), the Wave 0 repairs (#1080, #1062)
       and the character-counter emoji note (#1076).
@@ -1067,6 +1131,7 @@ here so they aren't lost. Update as they're closed or new ones appear.
       one unclassified path; the unclassified paths are only these, so the
       `LANE_RULES` additions named in #24, #25 and #26 would clear the signal.
       Still unmade, per this review's small, additive mandate.
+      **Closed 2026-12-08 (PR #1295):** see #24's closure note.
     Input note: `gh` is not installed; the PR set came from `origin/main`
     first-parent merge commits (73 since 2026-10-24) with per-PR files from
     `git diff <merge>^1 <merge>`, fed to `weekly_pr_digest.py` on stdin. The
@@ -1101,6 +1166,7 @@ here so they aren't lost. Update as they're closed or new ones appear.
       and skills plus `reportcard.md` (gap #25) and root `*.test.js` such as
       `header.test.js` (gap #26). The `LANE_RULES` additions those gaps name
       would clear the signal. Still unmade, per this mandate.
+      **Closed 2026-12-08 (PR #1295):** see #24's closure note.
     Input note: `gh` is not installed; the PR set came from the GitHub MCP
     closed-PR list (13 merged since 2026-10-31) with per-PR files from
     `git diff <merge>^1 <merge>`, fed to `weekly_pr_digest.py` on stdin.
@@ -1162,6 +1228,8 @@ here so they aren't lost. Update as they're closed or new ones appear.
       `LANE_RULES` edit; the routine prompt limits the diff to this file. One
       of the two has to give: either a human lands the rules, or the
       routine prompt is widened to include `scripts/weekly_pr_digest.py`.
+      **Resolved 2026-12-08 by the first option:** the rules landed through
+      PR #1295, the Petal stub included; see #24's closure note.
     Input note: `gh` is not installed; the PR set came from `origin/main`
     first-parent merge commits (27 since 2026-11-07, titles cross-checked
     against the GitHub closed-PR list) with per-PR files from
@@ -1230,6 +1298,7 @@ here so they aren't lost. Update as they're closed or new ones appear.
       `decorations-showcase.js` (gap #26). The decision review #30 asked for
       (land the `LANE_RULES` lines, or widen the routine prompt to
       `scripts/weekly_pr_digest.py`) is still open.
+      **Closed 2026-12-08 (PR #1295):** see #24's closure note.
     Input note: `gh` is unavailable for PR listing; the PR set came from the
     GitHub search API (31 merged since 2026-11-14), with per-PR files from
     `git diff <merge>^1 <merge>` on `origin/main`, fed to
@@ -1270,6 +1339,7 @@ here so they aren't lost. Update as they're closed or new ones appear.
       #1254, #1255, #1263), root `script.coverage-line.test.js` (gap #26;
       #1254). The `LANE_RULES` decision from review #30 is still open; this
       routine's prompt limits the diff to `docs/README.md`.
+      **Closed 2026-12-08 (PR #1295):** see #24's closure note.
     Input note: as last week, the PR set came from the GitHub search API
     (19 merged since 2026-11-21), per-PR files from
     `git diff <merge>^1 <merge>` on `origin/main`, fed to
@@ -1330,6 +1400,10 @@ review's input any more.
 2. For any PR flagged **Unclassified**, that's a **signal**: either a new lane is
    emerging (add a row to the tables above) or the classifier should learn the
    path (add a rule to `LANE_RULES` in `scripts/weekly_pr_digest.py`).
+   A single root file takes a whole-name entry in `ROOT_FILE_LANES` instead,
+   so a sibling of it still raises the signal. A PR listed under "No files
+   reported" is not a new-lane signal: confirm by hand that its merge had no
+   net diff.
 3. If a PR closed a gap, tick it off / update the maturity column.
 4. Note recurring manual work — anything done by hand 3+ weeks running is a
    candidate to systematize (script, backlog column, or doc).
