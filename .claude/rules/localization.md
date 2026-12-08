@@ -1,6 +1,6 @@
 ---
 paths:
-  - "{ar,bs,cs,da,de,es,fi,fr,hi,hr,hu,id,it,ja,ko,ms,nl,no,pl,pt,ro,ru,sk,sr,sv,th,tl,tr,uk,vi,zh-tw}/**"
+  - "{ar,bs,cs,da,de,es,fi,fr,hi,hr,hu,id,it,ja,kk,ko,ms,nl,no,pl,pt,ro,ru,sk,sr,sv,th,tl,tr,uk,vi,zh-tw}/**"
   - "locales/**"
   - "i18n.js"
   - "data/{core_parent_set,locale_qualification_tiers,locale_rule_b_exception,locale_parent_gap_audit,canonical_intents,english_parent_exceptions,parity_catalogue_pages,translation_parity_exceptions,translation_identical_strings,numeric_parity_exceptions,locale_glossary,library_hub_i18n,em_dash_locale_policy}.json"
@@ -248,3 +248,9 @@ discovered in research is never inserted into production copy the same pass.
 long as that line existed. Read the canonical list from
 `data/locale_qualification_tiers.json` (Python) or `scripts/lib/locale-parent-registry.js`'s
 `LOCALES` (Node).
+
+This file's own `paths:` list is the one locale list that cannot read the registry,
+because it is front matter. A locale added to `data/locale_qualification_tiers.json`
+goes into its first glob in the same change, or a session editing that locale's pages
+never loads this file. `npm run audit:claude-context` reports the gap as an ERROR
+(exit 1). `kk`, added on 2026-11-18, was missing from the glob until 2026-12-08.
