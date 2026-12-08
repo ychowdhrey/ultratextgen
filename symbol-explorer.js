@@ -5,7 +5,8 @@
    Provides:
      - UltraTextGen.isoToFlag(code)   — ISO alpha-2 → flag emoji
      - UltraTextGen.toast(msg)        — show a brief toast
-     - UltraTextGen.copyText(text, el, label) — clipboard helper
+     - UltraTextGen.copyText(text, el, label) — clipboard helper; resolves
+       true when the text was written, false when both paths refused
      - UltraTextGen.copySymbol(tile)  — copy data-symbol from a tile
      - UltraTextGen.buildGrids(containerId, groups) — build grid UI
      - UltraTextGen.parseTwemoji(root) — safe twemoji parse wrapper
@@ -918,19 +919,30 @@
   // A copy that neither path completed says so (the localized "failed" string)
   // and records nothing: a copy_text row fires on success, as a share row does,
   // never on intent.
+  //
+  // Returns a promise of the outcome: true once the text was written (and
+  // feedback ran), false when both paths refused. It never rejects. A caller
+  // that adds its own confirmation (a label, a class, a note) does so only
+  // when it resolves true: until 2026-12-08 six callers confirmed on the
+  // press itself, so a refused copy showed this helper's "failed" toast
+  // beside their own "copied" state.
   function copyText(text, el, label, method, opts) {
     label = label || text;
     function viaFallback() {
-      if (fallbackCopy(text)) feedback(el, label, text, method, opts);
-      else showToast(t("failed", "✗ Failed"), null, true);
+      if (fallbackCopy(text)) {
+        feedback(el, label, text, method, opts);
+        return true;
+      }
+      showToast(t("failed", "✗ Failed"), null, true);
+      return false;
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () {
+      return navigator.clipboard.writeText(text).then(function () {
         feedback(el, label, text, method, opts);
+        return true;
       }).catch(viaFallback);
-    } else {
-      viaFallback();
     }
+    return Promise.resolve(viaFallback());
   }
   ns.copyText = copyText;
 

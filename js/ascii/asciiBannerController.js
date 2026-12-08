@@ -263,12 +263,17 @@
     }
     const text = build(lastArt);
     const ns = window.UltraTextGen;
+    let result = null;
     if (ns && typeof ns.copyText === "function") {
-      ns.copyText(text, btn, label, method);
+      result = ns.copyText(text, btn, label, method);
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text);
+      result = navigator.clipboard.writeText(text).then(function () { return true; }, function () { return false; });
     }
-    flash(btn);
+    // Confirm only a copy that happened: copyText resolves true once the text
+    // was written and false when both paths refused (2026-12-08).
+    if (result && typeof result.then === "function") {
+      result.then(function (ok) { if (ok) flash(btn); });
+    }
   }
 
   function step(delta) {

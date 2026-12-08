@@ -99,17 +99,24 @@
     if (!text) return;
 
     var ns = window.UltraTextGen;
+    let result = null;
     if (ns && typeof ns.copyText === "function") {
-      ns.copyText(text, btn, label, "ascii_converter");
+      result = ns.copyText(text, btn, label, "ascii_converter");
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text);
+      result = navigator.clipboard.writeText(text).then(function () { return true; }, function () { return false; });
     }
 
-    btn.classList.add("copied");
-    window.clearTimeout(btn._copiedTimer);
-    btn._copiedTimer = window.setTimeout(function () {
-      btn.classList.remove("copied");
-    }, 1500);
+    // Confirm only a copy that happened: copyText resolves true once the text
+    // was written and false when both paths refused (2026-12-08).
+    if (!result || typeof result.then !== "function") return;
+    result.then(function (ok) {
+      if (!ok) return;
+      btn.classList.add("copied");
+      window.clearTimeout(btn._copiedTimer);
+      btn._copiedTimer = window.setTimeout(function () {
+        btn.classList.remove("copied");
+      }, 1500);
+    });
   }
 
   ready(function () {

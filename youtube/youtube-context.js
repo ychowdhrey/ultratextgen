@@ -280,6 +280,14 @@
       rerenderGeneratorResults();
     });
 
+    // Names the copied style once script.js's .copy-btn handler has answered
+    // this press: it adds "copied" after a write and "copy-error" after a
+    // refusal, whose own status already says it failed. Until 2026-12-08
+    // this said "Copied …" 120 ms after every press, so a screen reader heard
+    // a refused copy announced as copied. Each class stays 1.5 s, so an
+    // earlier press's can still be on the button: the answer is the class
+    // this press adds, or, when it re-adds the one already there, that one.
+    // A change that only removes a class is an earlier press timing out.
     document.addEventListener("click", function (event) {
       const btn = event.target.closest ? event.target.closest(".copy-btn") : null;
       if (!btn || !el.copyAnnounce) return;
@@ -295,9 +303,32 @@
           if (trimmed) name = trimmed;
         }
       }
-      setTimeout(function () {
-        el.copyAnnounce.textContent = "Copied " + name + " to clipboard.";
-      }, 120);
+      const listed = function (value, cls) {
+        return (value || "").split(/\s+/).indexOf(cls) !== -1;
+      };
+      const answered = new MutationObserver(function (records) {
+        for (let i = 0; i < records.length; i++) {
+          // A record holds the list before its change; the next record's,
+          // or for the last one the button's own, is the list after it.
+          const before = records[i].oldValue;
+          const after = i + 1 < records.length ? records[i + 1].oldValue : btn.getAttribute("class");
+          const failed = listed(after, "copy-error");
+          const copied = listed(after, "copied");
+          let answer = null;
+          if (failed && !listed(before, "copy-error")) answer = "failed";
+          else if (copied && !listed(before, "copied")) answer = "copied";
+          // classList.add of a class already there still records a change.
+          // With both on the button, which one came back is unknowable, so
+          // it counts as failed: saying nothing is the safe answer.
+          else if (before === after && (failed || copied)) answer = failed ? "failed" : "copied";
+          if (!answer) continue;
+          answered.disconnect();
+          if (answer === "copied") el.copyAnnounce.textContent = "Copied " + name + " to clipboard.";
+          return;
+        }
+      });
+      answered.observe(btn, { attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+      setTimeout(function () { answered.disconnect(); }, 3000);
     }, true);
 
     if (el.results) {
