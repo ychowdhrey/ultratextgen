@@ -94,9 +94,9 @@ const SELECTION_KEYS = {};
  *  menu) and are not listed. */
 const RETURN_KEYS = {};
 ['installTitle', 'installBody', 'installButton', 'installed', 'iosTitle', 'iosSteps', 'iosMenuNote',
-  'iosPushNote', 'shareIcon', 'addIcon', 'moreIcon', 'bookmarkTitle', 'bookmarkBody', 'copyLink',
+  'iosShowSteps', 'iosPushNote', 'shareIcon', 'addIcon', 'moreIcon', 'bookmarkTitle', 'bookmarkBody', 'copyLink',
   'linkCopied', 'bookmarkDone', 'pushTitle', 'pushBody', 'pushButton', 'pushOn', 'pushOff', 'pushError',
-  'followTitle', 'followBodyPush', 'followBodyList', 'followButton', 'following', 'unfollow',
+  'pushOffError', 'followTitle', 'followBodyPush', 'followBodyList', 'followButton', 'following', 'unfollow',
   'toolbarTitle', 'toolbarFollowing', 'toolbarRecent', 'done', 'thanks', 'notNow',
   'close'].forEach((k) => { RETURN_KEYS[k] = `returnCta.${k}`; });
 
@@ -299,4 +299,6 @@ function run(write) {
   return status;
 }
 
-process.exit(run(process.argv.includes('--write')));
+// exitCode, not exit(): a report written to a pipe is flushed before the
+// process ends, so a caller reading it never gets it cut short.
+process.exitCode = run(process.argv.includes('--write'));

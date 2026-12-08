@@ -12,10 +12,17 @@
          (100) and site search (110), over the study contents button (90);
          the copy toasts (200-300) stay above it.
 
-   Colours are the site's tokens. The purple ink, the button fill and the
-   sheet's shadow are component variables, set once for each theme
-   (dark mode is body.dark-mode). Inline-axis properties are logical, so
-   the card mirrors on right-to-left pages.
+   While the sheet shows, return-ui.js keeps its height on <html>
+   (--utg-return-h) with one class for its place,
+   html.utg-return-sheet-bottom or html.utg-return-sheet-top, and takes
+   both away when it hides or closes. As html.utg-image-selecting does for
+   the image tray, they keep a control reached by keyboard and the page's
+   last lines clear of the sheet, and lift the copy toasts above it.
+
+   Colours are the site's tokens. The purple ink, the button fill, the
+   sheet's edge and its shadow are component variables, set once for each
+   theme (dark mode is body.dark-mode). Inline-axis properties are logical,
+   so the card mirrors on right-to-left pages.
    ===================================================================== */
 
 .utg-return {
@@ -24,6 +31,7 @@
   --utg-return-fill-hover: #5b21b6;
   --utg-return-on-fill: #ffffff;
   --utg-return-tint: rgba(109, 40, 217, 0.1);
+  --utg-return-edge: var(--border-light);
   --utg-return-lift: 0 10px 30px rgba(15, 23, 42, 0.18);
   position: relative;
   box-sizing: border-box;
@@ -49,9 +57,13 @@
   word-break: keep-all;
 }
 
+/* The sheet's edge is the ink at half strength: about 3.1:1 against the
+   dark cards (#1e293b) it floats over, where their shared #334155 border
+   is 1.4:1 and the shadow does not show on a dark page. */
 body.dark-mode .utg-return {
   --utg-return-ink: #c4b5fd;
   --utg-return-tint: rgba(196, 181, 253, 0.12);
+  --utg-return-edge: rgba(196, 181, 253, 0.5);
   --utg-return-lift: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
 
@@ -78,6 +90,21 @@ body.dark-mode .utg-return {
   margin-inline: auto;
 }
 
+/* A generator page's column (main.container) holds results and sections
+   that take its whole width: the card lines up with them. Between a
+   library page's sections the 768px cap matches their text instead. */
+main.container > .utg-return--inline,
+main.container > .utg-return--toolbar {
+  width: 100%;
+}
+
+/* The results grid ends in 32px of its own padding: 1rem more makes the
+   space above the card about what the next section leaves below it. */
+#resultsGrid + .utg-return--inline,
+#resultsGrid + .utg-return--toolbar {
+  margin-block-start: 1rem;
+}
+
 .utg-return--sheet {
   position: fixed;
   z-index: 95;
@@ -89,6 +116,7 @@ body.dark-mode .utg-return {
   margin-inline: auto;
   overflow: auto;
   overscroll-behavior: contain;
+  border-color: var(--utg-return-edge);
   box-shadow: var(--utg-return-lift);
   animation: utg-return-in 0.18s ease-out;
 }
@@ -101,6 +129,33 @@ body.dark-mode .utg-return {
 @keyframes utg-return-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
+}
+
+/* ── while the sheet shows ────────────────────────────────────────── */
+
+/* The image tray's pattern (html.utg-image-selecting): a control reached
+   by keyboard scrolls clear of the sheet, and the page's last lines can
+   scroll above it. 30px is the sheet's 24px offset plus 6px, so a 2px
+   focus ring drawn 2px out stays clear of it too. */
+html.utg-return-sheet-bottom {
+  scroll-padding-bottom: calc(var(--utg-return-h, 0px) + var(--utg-anchor-h, 0px) + 30px);
+}
+
+html.utg-return-sheet-bottom body {
+  padding-bottom: calc(var(--utg-return-h, 0px) + var(--utg-anchor-h, 0px) + 30px);
+}
+
+/* A copy toast shows above the sheet rather than over its buttons. */
+html.utg-return-sheet-bottom .copy-toast,
+html.utg-return-sheet-bottom .symbol-toast,
+html.utg-return-sheet-bottom .pt-toast {
+  bottom: calc(24px + var(--utg-anchor-h, 0px) + var(--utg-return-h, 0px) + 8px);
+}
+
+/* Under the header: its 8px offset plus the same 6px. Nothing scrolls
+   under the page's end there, so the body keeps its padding. */
+html.utg-return-sheet-top {
+  scroll-padding-top: calc(var(--utg-header-h, 0px) + var(--utg-return-h, 0px) + 14px);
 }
 
 /* ── layout ───────────────────────────────────────────────────────── */
@@ -182,6 +237,17 @@ body.dark-mode .utg-return {
 /* A line with drawn controls in it needs room for their boxes. */
 .utg-return-body .utg-return-glyphs {
   line-height: 2;
+}
+
+/* The iPhone steps on a phone's sheet, behind one "Show me how" line: a
+   native disclosure (disclosure in return-ui.js). */
+.utg-return-more > summary {
+  padding-block: 7px;
+  color: var(--utg-return-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.55;
+  cursor: pointer;
 }
 
 /* A drawn control or the shortcut, held on one line with the words next
@@ -359,6 +425,7 @@ body.dark-mode .utg-return {
   height: 18px;
 }
 
+.utg-return-more > summary:focus-visible,
 .utg-return-btn:focus-visible,
 .utg-return-close:focus-visible,
 .utg-return a:focus-visible {
@@ -376,6 +443,11 @@ body.dark-mode .utg-return {
     content: "";
     position: absolute;
     inset: -6px;
+  }
+
+  /* One 22px line and 22px of padding: 44px to touch. */
+  .utg-return-more > summary {
+    padding-block: 11px;
   }
 }
 

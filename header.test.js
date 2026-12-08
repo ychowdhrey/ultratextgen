@@ -822,9 +822,19 @@ t('utg:action: a dispatch that throws never reaches the caller and never costs t
 // The loader ships switched off (RETURN_LOADER_ON), so loaderHarness() forces
 // it on through the test hook, window.__UTG_RETURN_TEST__, the way the browser
 // test does. forced:false leaves the hook unset, as on a visitor's page; src
-// runs another copy of the block (the activation flip).
+// runs another copy of the block. loaderSrcWith(on) is that copy with the
+// switch set either way, so only 'switch off and no hook' reads the value the
+// switch ships with, and every other test holds whichever way it ships.
 
 const LOADER_SRC = slice('  /* @return-loader:begin */', '  /* @return-loader:end */');
+// The declaration, alone on its line, the form scripts/return-browser.test.js
+// parses too.
+const LOADER_SWITCH_RE = /^ {2}const RETURN_LOADER_ON = (true|false);$/gm;
+function loaderSrcWith(on) {
+  const found = LOADER_SRC.match(LOADER_SWITCH_RE) || [];
+  if (found.length !== 1) throw new Error(`RETURN_LOADER_ON must be declared once, alone on its line; found ${found.length}`);
+  return LOADER_SRC.replace(LOADER_SWITCH_RE, `  const RETURN_LOADER_ON = ${on};`);
+}
 
 function loaderHarness(opts) {
   const o = opts || {};
@@ -901,9 +911,13 @@ t('return loader: is called last in both boot branches', () => {
 t('return loader: switch off and no hook: nothing happens', () => {
   // As shipped, on a visitor's page: no buffer, no listener, no idle work, no
   // request, no element and no namespace key, so the page runs as it did
-  // before the module existed. Activation is an owner PR that flips
-  // RETURN_LOADER_ON and `enabled` in js/return/return-config.js together,
-  // and changes this test with them.
+  // before the module existed. This is the one test that reads the shipped
+  // value of the switch. Activation is an owner PR that flips
+  // RETURN_LOADER_ON and `enabled` in js/return/return-config.js together;
+  // in this file it changes exactly this test, and in
+  // js/return/returnCore.test.js the shipped-settings checks, starting with
+  // 'shipped: everything is switched off'.
+  eq((LOADER_SRC.match(LOADER_SWITCH_RE) || []).join(), '  const RETURN_LOADER_ON = false;', 'the shipped switch:');
   for (const readyState of ['interactive', 'complete']) {
     const h = loaderHarness({ forced: false, readyState });
     h.init(); h.init();
@@ -915,7 +929,8 @@ t('return loader: forced only by the hook return-config.js honours, a plain obje
   // The two files read one hook, so they must agree on what counts as one:
   // the loader runs exactly when return-config.js would honour the hook
   // (it then sets UltraTextGen.returnTest; with no config in the hook it
-  // stays switched off and touches nothing else).
+  // stays switched off and touches nothing else). The loader is judged with
+  // its switch off whatever ships, so this check outlives activation.
   const configSrc = fs.readFileSync(path.join(__dirname, 'js', 'return', 'return-config.js'), 'utf8');
   const configHonours = (define) => {
     const w = {};
@@ -925,7 +940,7 @@ t('return loader: forced only by the hook return-config.js honours, a plain obje
     return !!(w.UltraTextGen && w.UltraTextGen.returnTest);
   };
   const loaderRuns = (define) => {
-    const h = loaderHarness({ forced: false });
+    const h = loaderHarness({ forced: false, src: loaderSrcWith(false) });
     define(h.sandbox.window);
     h.init();
     return h;
@@ -939,7 +954,9 @@ t('return loader: forced only by the hook return-config.js honours, a plain obje
     ['a string', 'on', false],
     ['a number', 1, false],
     ['true', true, false],
-    ['a function', function () { return {}; }, false]
+    ['a function', function () { return {}; }, false],
+    ['a Date', new Date(0), true],
+    ['a boxed string', Object('on'), true]
   ];
   for (const [what, value, want] of cases) {
     const define = (w) => { w.__UTG_RETURN_TEST__ = value; };
@@ -951,9 +968,7 @@ t('return loader: forced only by the hook return-config.js honours, a plain obje
   eq(configHonours(throwing), false, 'a hook whose read throws, return-config.js honours it:');
 });
 t('return loader: activation flips one constant; on, with no hook, it runs', () => {
-  const OFF = '  const RETURN_LOADER_ON = false;\n';
-  eq(LOADER_SRC.split(OFF).length - 1, 1, 'the shipped switch, found once:');
-  const h = loaderHarness({ forced: false, src: LOADER_SRC.replace(OFF, '  const RETURN_LOADER_ON = true;\n') });
+  const h = loaderHarness({ forced: false, src: loaderSrcWith(true) });
   h.init();
   eq(Array.isArray(h.ns.returnBuffer), true, 'a buffer:');
   eq(Object.keys(h.docListeners).sort().join(), 'utg:action,utg:savedchange', 'document listeners:');

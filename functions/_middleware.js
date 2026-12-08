@@ -1,6 +1,9 @@
 // ✅ THIS MIDDLEWARE IS LIVE, and its invocation scope is governed by
 // /_routes.json — pathname `/`, plus /api/name-reports (the player report
-// board), whose requests it passes straight to context.next(). Do not add routes to
+// board) and /api/push (the push registry), whose requests it passes straight
+// to context.next(). Those two bill an invocation per request like any other
+// route, which is why neither is called by a page view, only by a reader
+// using its feature. Do not add routes to
 // that include list (or new files under functions/) without checking
 // the Functions invocation budget: every included route bills one
 // Workers-quota invocation per request, and before /_routes.json

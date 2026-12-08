@@ -122,7 +122,7 @@ function pushData(value) {
 // permission, subscribeFails, fetch (url, init, n) => Response | Promise
 function loadWorker(opts = {}) {
   const listeners = {};
-  const rec = { shown: [], opened: [], focused: [], fetches: [], consoleCalls: [], subscribeCalls: [], matchArgs: [], skipped: 0, claimed: 0 };
+  const rec = { shown: [], opened: [], focused: [], fetches: [], consoleCalls: [], subscribeCalls: [], subscribeSettled: 0, matchArgs: [], skipped: 0, claimed: 0 };
   const windows = (opts.windows || []).map((url) => ({
     url,
     focus() {
@@ -139,7 +139,9 @@ function loadWorker(opts = {}) {
       permissionState() { return Promise.resolve(opts.permission || "granted"); },
       subscribe(options) {
         rec.subscribeCalls.push(options);
-        return opts.subscribeFails ? Promise.reject(new Error("AbortError")) : Promise.resolve(fakeSub(NEW_EP, NEW_KEYS, options));
+        return new Promise((resolve) => setTimeout(resolve, 1))
+          .then(() => (opts.subscribeFails ? Promise.reject(new Error("AbortError")) : fakeSub(NEW_EP, NEW_KEYS, options)))
+          .finally(() => { rec.subscribeSettled++; });
       }
     }
   };
@@ -532,7 +534,7 @@ const newSub = () => fakeSub(NEW_EP, NEW_KEYS, OPTIONS);
   ]) {
     const made = await change({ oldSubscription: oldSub(), newSubscription: null }, { fetch: statusThen(first, second) });
     t(`change without a newSubscription when ${name}: one browser subscription with the old options, nothing posted`,
-      made.w.rec.subscribeCalls.length === 1 && made.w.rec.subscribeCalls[0] === OPTIONS && made.bodies.length === 2 &&
+      made.w.rec.subscribeCalls.length === 1 && made.w.rec.subscribeSettled === 1 && made.w.rec.subscribeCalls[0] === OPTIONS && made.bodies.length === 2 &&
       same(made.bodies[0], STATUS_BODY) && same(made.bodies[1], STATUS_BODY) && !made.r.rejected.length, show(made.bodies));
   }
   // A retired row is not a ban: the same as two unreadable answers.
@@ -543,7 +545,7 @@ const newSub = () => fakeSub(NEW_EP, NEW_KEYS, OPTIONS);
     show(goneNew.bodies));
   const goneMade = await change({ oldSubscription: oldSub(), newSubscription: null }, { fetch: statusThen(gone()) });
   t("change when the server retired it, with no newSubscription: one browser subscription with the old options, nothing posted",
-    goneMade.w.rec.subscribeCalls.length === 1 && goneMade.w.rec.subscribeCalls[0] === OPTIONS && goneMade.bodies.length === 1 &&
+    goneMade.w.rec.subscribeCalls.length === 1 && goneMade.w.rec.subscribeSettled === 1 && goneMade.w.rec.subscribeCalls[0] === OPTIONS && goneMade.bodies.length === 1 &&
     same(goneMade.bodies[0], STATUS_BODY) && !goneMade.r.rejected.length, show(goneMade.bodies));
   const goneRefused = await change({ oldSubscription: oldSub(), newSubscription: null }, { fetch: statusThen(gone()), subscribeFails: true });
   t("change when the server retired it and pushManager.subscribe is refused: swallowed, nothing posted",
@@ -605,6 +607,11 @@ const newSub = () => fakeSub(NEW_EP, NEW_KEYS, OPTIONS);
   }
   t(`topics: the worker reads all ${ACCEPTED.length} topics the server accepts, the 224-character one included, and posts each unchanged`,
     read === ACCEPTED.length);
+  const at256 = `c:${seg(254, "a")}`;
+  const c256 = await change({ oldSubscription: oldSub(), newSubscription: newSub() }, { fetch: statusThen(answer(at256)) });
+  t("topics: the worker's own bound is 256 characters: a 256-character topic is passed on unchanged",
+    at256.length === 256 && c256.bodies.length === 2 && c256.bodies[1].action === "subscribe" && same(c256.bodies[1].topics, [at256]),
+    show(c256.bodies.map((b) => b && b.action)));
   let quiet = 0;
   for (const topic of REFUSED) {
     const c = await change({ oldSubscription: oldSub(), newSubscription: newSub() }, { fetch: statusThen(answer(topic), answer(topic)) });

@@ -140,7 +140,7 @@
       moreIcon: "tres puntos",
       bookmarkTitle: "Guarda esta página para la próxima vez",
       bookmarkBody: "Pulsa {shortcut} para guardarla en marcadores.",
-      copyLink: "Copiar enlace",
+      copyLink: "Copiar enlace de página",
       linkCopied: "Enlace copiado",
       bookmarkDone: "Ya la guardé",
       pushTitle: "Entérate de los nuevos estilos y símbolos",
@@ -151,7 +151,7 @@
       pushError: "No se pudieron activar las notificaciones. Inténtalo más tarde.",
       followTitle: "Sigue {name}",
       followBodyPush: "Recibe un aviso cuando esta colección tenga símbolos nuevos.",
-      followBodyList: "La guardamos en la lista de este navegador para tu próxima visita.",
+      followBodyList: "Guardamos esta colección en la lista de este navegador para tu próxima visita.",
       followButton: "Seguir",
       following: "Siguiendo",
       unfollow: "Dejar de seguir",
@@ -161,7 +161,9 @@
       done: "Listo",
       thanks: "Gracias",
       notNow: "Ahora no",
-      close: "Cerrar"
+      close: "Cerrar",
+      iosShowSteps: "Muéstrame cómo",
+      pushOffError: "No se pudieron desactivar las notificaciones. Inténtalo más tarde."
     },
     id: {
       installTitle: "Tambahkan UltraTextGen ke aplikasimu",
@@ -177,7 +179,7 @@
       moreIcon: "tiga titik",
       bookmarkTitle: "Simpan halaman ini untuk nanti",
       bookmarkBody: "Tekan {shortcut} untuk menyimpannya sebagai bookmark.",
-      copyLink: "Salin tautan",
+      copyLink: "Salin tautan halaman",
       linkCopied: "Tautan disalin",
       bookmarkDone: "Sudah kusimpan",
       pushTitle: "Dapatkan kabar gaya dan simbol baru",
@@ -198,14 +200,16 @@
       done: "Selesai",
       thanks: "Terima kasih",
       notNow: "Nanti saja",
-      close: "Tutup"
+      close: "Tutup",
+      iosShowSteps: "Tunjukkan caranya",
+      pushOffError: "Notifikasi gagal dimatikan. Coba lagi nanti."
     },
     ko: {
       installTitle: "UltraTextGen을 앱 목록에 추가하세요",
       installBody: "전용 아이콘이 생기고 앱처럼 열립니다. 같은 사이트이며 계정은 필요 없습니다.",
       installButton: "설치",
       installed: "설치됨",
-      iosTitle: "UltraTextGen을 홈 화면에 추가하세요",
+      iosTitle: "UltraTextGen을 홈 화면에 추가하세요",
       iosSteps: "{share} 버튼을 누른 뒤 {add} 아이콘을 누르세요.",
       iosMenuNote: "버튼이 보이지 않으면 {more} 버튼을 먼저 누르세요.",
       iosPushNote: "그다음 홈 화면에서 열어 알림을 켜세요.",
@@ -214,9 +218,9 @@
       moreIcon: "점 세 개",
       bookmarkTitle: "다음에 볼 수 있게 이 페이지를 저장하세요",
       bookmarkBody: "{shortcut} 키를 누르면 북마크에 추가됩니다.",
-      copyLink: "링크 복사",
+      copyLink: "페이지 링크 복사",
       linkCopied: "링크 복사됨",
-      bookmarkDone: "저장했습니다",
+      bookmarkDone: "이미 저장해 두었습니다",
       pushTitle: "새 스타일과 기호 소식 받기",
       pushBody: "새 스타일이나 기호가 추가되면 가끔 알려 드립니다. 언제든 끌 수 있습니다.",
       pushButton: "켜기",
@@ -235,7 +239,9 @@
       done: "완료",
       thanks: "감사합니다",
       notNow: "나중에",
-      close: "닫기"
+      close: "닫기",
+      iosShowSteps: "방법 보기",
+      pushOffError: "알림을 끄지 못했습니다. 나중에 다시 시도하세요."
     },
     pt: {
       installTitle: "Adicione o UltraTextGen aos seus apps",
@@ -251,7 +257,7 @@
       moreIcon: "três pontos",
       bookmarkTitle: "Salve esta página para a próxima vez",
       bookmarkBody: "Aperte {shortcut} para salvar nos favoritos.",
-      copyLink: "Copiar link",
+      copyLink: "Copiar link da página",
       linkCopied: "Link copiado",
       bookmarkDone: "Já salvei",
       pushTitle: "Fique sabendo de estilos e símbolos novos",
@@ -272,7 +278,9 @@
       done: "Pronto",
       thanks: "Obrigado",
       notNow: "Agora não",
-      close: "Fechar"
+      close: "Fechar",
+      iosShowSteps: "Mostrar como",
+      pushOffError: "Não deu para desativar as notificações. Tente de novo mais tarde."
     },
     ru: {
       installTitle: "Добавьте UltraTextGen в свои приложения",
@@ -288,9 +296,9 @@
       moreIcon: "три точки",
       bookmarkTitle: "Сохраните эту страницу на потом",
       bookmarkBody: "Нажмите {shortcut}, чтобы добавить её в закладки.",
-      copyLink: "Копировать ссылку",
+      copyLink: "Копировать URL страницы",
       linkCopied: "Ссылка скопирована",
-      bookmarkDone: "Уже сохранено",
+      bookmarkDone: "У меня уже в закладках",
       pushTitle: "Узнавайте о новых стилях и символах",
       pushBody: "Изредка сообщаем, когда появляются новые стили или символы. Отключить можно в любой момент.",
       pushButton: "Включить",
@@ -299,7 +307,7 @@
       pushError: "Не удалось включить уведомления. Попробуйте позже.",
       followTitle: "Следите за «{name}»",
       followBodyPush: "Получайте уведомление, когда в подборке появляются новые символы.",
-      followBodyList: "Мы сохраним её в списке этого браузера к вашему следующему визиту.",
+      followBodyList: "Мы сохраним эту подборку в списке этого браузера к вашему следующему визиту.",
       followButton: "Следить",
       following: "Вы следите",
       unfollow: "Не следить",
@@ -309,7 +317,9 @@
       done: "Готово",
       thanks: "Спасибо",
       notNow: "Не сейчас",
-      close: "Закрыть"
+      close: "Закрыть",
+      iosShowSteps: "Как это сделать",
+      pushOffError: "Не удалось выключить уведомления. Попробуйте позже."
     }
   };
   /* @return-strings:end */
@@ -1303,6 +1313,18 @@
     return need <= (W.innerHeight || 0) - SHEET_GAP_PX - anchorHeight() - headerShown();
   }
 
+  // The sheet's anchored edge as laid out, from its computed offset rather
+  // than the box on screen: the slide-in's transform is the sheet
+  // arriving, not moving, and must not hold its buttons a second time.
+  function edgeOf(root, top, r) {
+    try {
+      const cs = W.getComputedStyle(root);
+      const laid = top ? parseFloat(cs.top) : (W.innerHeight || 0) - parseFloat(cs.bottom);
+      if (isFinite(laid)) return laid;
+    } catch (e) { /* the box on screen will do */ }
+    return top ? r.top : r.bottom;
+  }
+
   // A control the visitor reached with the keyboard, outside the sheet,
   // that the sheet would cover even in part (WCAG 2.4.11): the sheet steps
   // aside until focus moves on. A tapped or clicked control never counts.
@@ -1339,7 +1361,7 @@
       root.hidden = true;
       card.edge = null;
     } else {
-      const edge = top ? r.top : r.bottom;
+      const edge = edgeOf(root, top, r);
       if (card.edge === null || card.atTop !== top || Math.abs(edge - card.edge) > 1) hold(card, SETTLE_MS);
       card.edge = edge;
       card.atTop = top;

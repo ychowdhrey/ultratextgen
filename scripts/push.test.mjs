@@ -15,6 +15,7 @@
 import { DatabaseSync } from "node:sqlite";
 import http from "node:http";
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   b64urlEncode, b64urlDecode, concat, encryptPayload, importVapidKeys, vapidAuthHeader, generateVapidKeys,
@@ -678,7 +679,7 @@ try {
     r = await call(e, asked, { ip: nextIp() });
     t("old schema: once replaced, the same isolate runs again (an outdated schema is not remembered)", r.status === 200 && r.data.subscribed === false, r);
     t("schema: the database records the version this build set up (" + SCHEMA_VERSION + ")",
-      one(sqlite, "SELECT value FROM push_settings WHERE key = 'schema_version'").value === String(SCHEMA_VERSION));
+      (one(sqlite, "SELECT value FROM push_settings WHERE key = 'schema_version'") || {}).value === String(SCHEMA_VERSION));
     const idx = rowsOf(sqlite, "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'push_deliveries' AND sql IS NOT NULL").map((x) => x.name);
     t("schema: one index on push_deliveries, (campaign_id, status, retry_at, subscription_id)", show(idx) === '["push_deliveries_due"]' &&
       show(rowsOf(sqlite, "PRAGMA index_info(push_deliveries_due)").map((x) => x.name)) === '["campaign_id","status","retry_at","subscription_id"]', idx);
@@ -701,7 +702,7 @@ try {
     const up = await ensureSchema(d1(sqlite), { version: next, migrations });
     t("schema: a step for the next version adds its column once and records the version", up.ok && up.version === next &&
       rowsOf(sqlite, "PRAGMA table_info(push_campaigns)").some((c) => c.name === "note") &&
-      one(sqlite, "SELECT value FROM push_settings WHERE key = 'schema_version'").value === String(next), up);
+      (one(sqlite, "SELECT value FROM push_settings WHERE key = 'schema_version'") || {}).value === String(next), up);
     sqlite.prepare("UPDATE push_settings SET value = ? WHERE key = 'schema_version'").run(String(SCHEMA_VERSION));
     t("schema: a step whose column is already there counts as applied (a database made by the newer build)",
       (await ensureSchema(d1(sqlite), { version: next, migrations })).ok === true);
@@ -710,9 +711,10 @@ try {
     const old = new DatabaseSync(":memory:");
     old.exec("CREATE TABLE push_deliveries (campaign_id TEXT NOT NULL, subscription_id TEXT NOT NULL, status TEXT NOT NULL, http_status INTEGER, " +
       "attempted_at TEXT, PRIMARY KEY (campaign_id, subscription_id))");
+    const named = await ensureSchema(d1(old)).catch((e) => ({ threw: String((e && e.message) || e) }));
     t("schema: a table without a column this build reads is named, and no index is built on it",
-      show(await ensureSchema(d1(old))) === show({ ok: false, table: "push_deliveries" }) &&
-      !rowsOf(old, "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'push_deliveries_due'").length);
+      show(named) === show({ ok: false, table: "push_deliveries" }) &&
+      !rowsOf(old, "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'push_deliveries_due'").length, named);
   }
 
   const main = freshDb();
@@ -1974,6 +1976,28 @@ for (const ip of ipsUsed) secrets.push(ip);
 const leaks = secrets.filter((s) => s && blob.includes(s));
 t("nothing logged carries an endpoint, a key, an IP, the admin token or more than 8 hex of an id (" + secrets.length + " values checked)", leaks.length === 0, leaks.slice(0, 3));
 t("a send logs its counts", logged.some((l) => { const x = JSON.parse(l); return x.action === "campaign_send" && x.status === 200 && typeof x.sent === "number"; }));
+
+// ── 5. What the owner reads before deploying ──────────────────────
+// Every variable the registry or the CLI reads is named in the runbook, and
+// the middleware's banner names every API route _routes.json sends to
+// Functions (each one bills an invocation per request).
+{
+  const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
+  const runbook = read("docs/architecture/web-push.md");
+  const vars = new Set();
+  for (const f of ["push.js", "_push-crypto.js", "_push-rules.js", "_push-send.js", "_push-store.js"]) {
+    for (const m of read("functions/api/" + f).matchAll(/\benv\.([A-Z][A-Z0-9_]+)/g)) vars.add(m[1]);
+  }
+  for (const m of read("scripts/push-campaign.js").matchAll(/\bprocess\.env\.([A-Z][A-Z0-9_]+)/g)) vars.add(m[1]);
+  const undocumented = Array.from(vars).filter((v) => !runbook.includes("`" + v));
+  t("runbook: every variable the registry and the CLI read is documented (" + vars.size + " read)",
+    vars.size >= 9 && vars.has("PUSH_API_BASE") && vars.has("PUSH_DAILY_DELIVERIES") && undocumented.length === 0, undocumented);
+  const lines = read("functions/_middleware.js").split("\n");
+  const banner = lines.slice(0, lines.findIndex((l) => !l.startsWith("//"))).join("\n");
+  const routes = JSON.parse(read("_routes.json")).include.filter((r) => r !== "/");
+  const unnamed = routes.filter((r) => !banner.includes(r));
+  t("middleware banner names every API route _routes.json includes", routes.includes("/api/push") && unnamed.length === 0, unnamed);
+}
 
 process.stdout.write("\n" + pass + " passed, " + fail + " failed\n");
 process.exit(fail ? 1 : 0);
