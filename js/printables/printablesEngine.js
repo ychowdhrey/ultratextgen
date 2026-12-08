@@ -4076,18 +4076,25 @@
   /* The word tools have no name box, so their recent chip read the page
      title, and three spelling lists were three identical "Spelling Worksheet
      Generator" chips. The chip names the list instead: its first words as
-     the sheet prints them, read by the tool's own reader. The crossword,
-     the scramble and the word search read a list with their
-     normalizeWords(): wordList.parse() (PR #1158), clues on for the
+     the tool reads them, with the tool's own reader and the fold its build
+     uses. The crossword, the scramble and the word search read a list with
+     their normalizeWords(): wordList.parse() (PR #1158), clues on for the
      crossword, then the tool's two rules, that an entry needs a letter or a
-     digit and that a repeat is one word. Spelling reads it with
-     wordList.spelling(), as pdfFilename() names that sheet's file. So a
-     crossword's "apple = a red, crunchy fruit" is "apple", a table's
-     "|:---|:---|" rule or a "======" underline is no word, and fr[ie]nd is
-     "friend". With the parser but not yet the tool's module, parse() and
-     the two rules stand in. Before the parser arrives a line is one entry,
-     split at commas only when it has no clue, so a clue is never split. */
-  const LABEL_CLUE_RE = /\s*[=:\t]\s*|\s+[-\u2013]\s+/;
+     digit and that a repeat is one word. The crossword and the word search
+     fold accents as their grids do (FOLD_GRID), so on a Spanish page "más"
+     and "mas" are one word; the scramble builds without a fold and reads
+     without one. Spelling reads it with wordList.spelling(), as
+     pdfFilename() names that sheet's file. So a crossword's "apple = a red,
+     crunchy fruit" is "apple", a table's "|:---|:---|" rule or a "======"
+     underline is no word, and fr[ie]nd is "friend". The layout can still
+     leave a word off the sheet (one too short to scramble, too long for the
+     grid, or crossing nothing); the chip names the list, not the layout.
+     With the parser but not yet the tool's module, parse() and the two
+     rules stand in, without the fold. Before the parser arrives a line is
+     one entry, split at commas only when it has no clue (the parser's "=",
+     ":", a tab, or a spaced hyphen, en dash or em dash), so a clue is never
+     split. */
+  const LABEL_CLUE_RE = /\s*[=:\t]\s*|\s+[-\u2013\u2014]\s+/;
   function wordListLabel() {
     const box = firstEl([el.cwInput, el.scInput, el.spInput, el.searchInput].filter((x) => x && x.value.trim()));
     if (!box) return "";
@@ -4100,7 +4107,9 @@
     let words;
     if (box === el.spInput && spListNs()) words = spParse().words.map((w) => w.word);
     else if (tool && tool.normalizeWords) {
-      words = (box === el.searchInput ? tool.normalizeWords(box.value, FOLD_GRID, Infinity) : tool.normalizeWords(box.value)).map((w) => w.display);
+      words = (box === el.searchInput ? tool.normalizeWords(box.value, FOLD_GRID, Infinity)
+        : box === el.cwInput ? tool.normalizeWords(box.value, FOLD_GRID)
+        : tool.normalizeWords(box.value)).map((w) => w.display);
     } else {
       let typed;
       if (P && P.parse) typed = P.parse(box.value, box === el.cwInput).map((e) => e.display);
@@ -4112,10 +4121,16 @@
         });
         typed = typed.map((x) => x.replace(/^\s*(?:\d{1,3}[.)]|[-*\u2022])\s*/, ""));
       }
-      // The tools' two rules, read on letters and digits the way their grids are.
+      // The tools' two rules, on a key close to their grids' letters: a mark
+      // stays with its letter (Hindi काल is not कल), and a letter is
+      // uppercased only where it stays one letter (Straße is not Strasse).
+      // The accent fold is the tool module's, so it waits for that module.
       const seen = new Set();
       words = typed.map((x) => x.replace(/[[\]]/g, "").replace(/\s+/g, " ").trim()).filter((x) => {
-        const key = x.replace(/[^\p{L}\p{N}]/gu, "").toLocaleUpperCase();
+        const key = Array.from(x.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}]/gu, ""), (c) => {
+          const u = c.toLocaleUpperCase();
+          return Array.from(u).length === 1 ? u : c;
+        }).join("");
         if (!key || seen.has(key)) return false;
         seen.add(key);
         return true;

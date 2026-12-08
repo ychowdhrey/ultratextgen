@@ -98,7 +98,7 @@ async function main() {
     process.exit(2);
   }
 
-  async function open(url, device, init) {
+  async function open(url, device, init, missing) {
     // 'narrow' is a 390px layout that cannot grow: with isMobile, Chromium
     // widens the layout viewport to fit an overflowing element, which hides
     // exactly the defect an overflow check is looking for.
@@ -110,6 +110,9 @@ async function main() {
     const ctx = await browser.newContext({ ...opts, acceptDownloads: true });
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+    // `missing`: a pattern of this site's own files to answer 404, for the
+    // page as a visitor gets it while a script has not arrived or has failed.
+    if (missing) await ctx.route(missing, (r) => r.fulfill({ status: 404, contentType: 'text/plain', body: '' }));
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -2688,6 +2691,70 @@ async function main() {
       check('a spelling chip leaves out the entries the sheet leaves out', label2 === 'friend, because, said', String(label2));
     } catch (e) {
       check('spelling recent chip: every step ran', false, e.message.split('\n')[0]);
+    }
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  const recentLabel = (page) => page.evaluate(() => { const l = document.querySelector('.pt-recent:not(.pt-saved-strip) .pt-recent-list > li > a.pt-recent-link .pt-recent-label'); return l ? l.textContent : null; });
+  {
+    // On the accent-folding pages the crossword grid holds "más" and "mas"
+    // as one word (FOLD_GRID), and the chip reads the list with the same
+    // fold. Read without it, the chip said "más, mas, solo, …" for a sheet
+    // whose clues are only those of más, solo and esta.
+    const { ctx, page, errors } = await open('/es/imprimibles/crucigrama/', 'desktop');
+    page.setDefaultTimeout(5000);
+    try {
+      await page.fill('#pt-cw-input', 'más = adverbio de cantidad\nmas = pero\nsolo = adjetivo\nsólo = adverbio\nesta = demostrativo\nestá = verbo estar');
+      await page.waitForTimeout(500);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-cw-print')]);
+      await page.waitForTimeout(400);
+      const label = await recentLabel(page);
+      check('a Spanish crossword is remembered by the words its grid folds together', label === 'más, solo, esta', String(label));
+    } catch (e) {
+      check('es crossword recent chip: every step ran', false, e.message.split('\n')[0]);
+    }
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    // Before the parser arrives, a line with a clue is one entry. The em dash
+    // is one of the parser's clue marks: without it the chip split
+    // "apple — a red, crunchy fruit" at its comma. Copy link remembers
+    // the sheet without building it, so it reaches this path.
+    const { ctx, page, errors } = await open('/printables/crossword-maker/', 'desktop', null, /\/js\/printables\/wordList\.js(?:\?|$)/);
+    page.setDefaultTimeout(5000);
+    try {
+      const parser = await page.evaluate(() => !!(window.UltraTextGen || {}).wordList);
+      check('the word-list parser is kept from loading', !parser, String(parser));
+      await page.fill('#pt-cw-input', 'apple — a red, crunchy fruit\nbanana — long, yellow\npear — green\nplum — purple');
+      await page.waitForTimeout(400);
+      await page.locator('.pt-share-row .bubble-btn', { hasText: /copy link/i }).first().click();
+      await page.waitForTimeout(400);
+      const label = await recentLabel(page);
+      check('before the parser loads, an em-dash clue is not split at its comma', label === 'apple, banana, pear, …', String(label));
+    } catch (e) {
+      check('no-parser recent chip: every step ran', false, e.message.split('\n')[0]);
+    }
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    // With the parser but not the word search's module, parse() and the two
+    // rules stand in. Their key keeps ß one letter, as the grid does, so
+    // "Straße" and "Strasse" stay two words; uppercased whole they were one.
+    const { ctx, page, errors } = await open('/printables/word-search-maker/', 'desktop', null, /\/js\/printables\/wordSearch\.js(?:\?|$)/);
+    page.setDefaultTimeout(5000);
+    try {
+      const mods = await page.evaluate(() => { const U = window.UltraTextGen || {}; return [!!U.wordList, !!U.wordSearch]; });
+      check('the parser loads and the word search module does not', mods[0] && !mods[1], JSON.stringify(mods));
+      await page.fill('#pt-search-input', 'Straße\nStrasse\nBus\nAuto');
+      await page.waitForTimeout(400);
+      await page.locator('.pt-share-row .bubble-btn', { hasText: /copy link/i }).first().click();
+      await page.waitForTimeout(400);
+      const label = await recentLabel(page);
+      check('the stand-in reader keeps ß one letter, as the grid does', label === 'Straße, Strasse, Bus, …', String(label));
+    } catch (e) {
+      check('stand-in recent chip: every step ran', false, e.message.split('\n')[0]);
     }
     check('no page errors', !errors.length, errors.join(' | '));
     await ctx.close();
