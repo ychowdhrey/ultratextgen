@@ -29,7 +29,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { fetchBaseArgs } = require('./lib/fetch-base');
+const { fetchBase } = require('./lib/fetch-base');
 const { jsonLdFailures, isPageFile, scanTree } = require('./lib/jsonld-parse');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -60,7 +60,7 @@ function resolveBase(base) {
     // Shallow CI checkouts often don't have the base branch locally at all.
     const branch = base.replace(/^origin\//, '');
     try {
-      git(fetchBaseArgs(ROOT, branch), { stdio: 'ignore' });
+      fetchBase(ROOT, branch);
       const candidate = `origin/${branch}`;
       git(['rev-parse', '--verify', candidate], { stdio: 'ignore' });
       return candidate;

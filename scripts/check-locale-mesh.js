@@ -30,7 +30,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { fetchBaseArgs } = require('./lib/fetch-base');
+const { fetchBase } = require('./lib/fetch-base');
 const { discoverClusters } = require('./lib/translation-clusters');
 const { buildIntentModel } = require('./lib/intent-clusters');
 const { findRewriteCandidates } = require('./lib/locale-link-rewrite');
@@ -53,7 +53,7 @@ function resolveBase(base) {
   } catch {
     const branch = base.replace(/^origin\//, '');
     try {
-      git(fetchBaseArgs(ROOT, branch), { stdio: 'ignore' });
+      fetchBase(ROOT, branch);
       const candidate = `origin/${branch}`;
       git(['rev-parse', '--verify', candidate], { stdio: 'ignore' });
       return candidate;

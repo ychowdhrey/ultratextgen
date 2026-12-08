@@ -38,8 +38,9 @@ The consequences are standing rules:
   base that does not exist and one with no merge base must both exit 2.
 - **A gate fetches a missing base through `scripts/lib/fetch-base.js`, never with
   `git fetch --depth`.** A depth fetch makes a full clone shallow and cuts a deepened
-  one back to its depth. The same suite fails if any script under `scripts/` passes
-  `--depth` to a fetch.
+  one back to its depth. The module fetches with no depth first and deepens only a
+  shallow clone that still has no merge base. The same suite fails if any script under
+  `scripts/` passes `--depth` to a fetch.
 - **Adding a validator is not the same as gating on it.** Before trusting a new
   check, run it against a **deliberately broken input** and watch it go red — then
   confirm CI *gates* on it (`python3 scripts/run-ci-gates.py --only <id>` returns 1

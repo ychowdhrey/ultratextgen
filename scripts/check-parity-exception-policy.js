@@ -32,7 +32,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { fetchBaseArgs } = require('./lib/fetch-base');
+const { fetchBase } = require('./lib/fetch-base');
 const { validateProposedEntry, entryKey, EXCEPTIONS_PATH } = require('./lib/parity-exceptions');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -88,7 +88,7 @@ function main() {
     git(['rev-parse', '--verify', base]);
   } catch {
     try {
-      git(fetchBaseArgs(ROOT, requested.replace(/^origin\//, '')));
+      fetchBase(ROOT, requested.replace(/^origin\//, ''));
       base = `origin/${requested.replace(/^origin\//, '')}`;
       git(['rev-parse', '--verify', base]);
     } catch (e) {

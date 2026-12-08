@@ -77,7 +77,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { fetchBaseArgs } = require('./lib/fetch-base');
+const { fetchBase } = require('./lib/fetch-base');
 const { extractPage, EDITORIAL_SLOTS, joinSlots, classifyPath } = require('./lib/editorial-corpus');
 const { matchBank, loadBank, scorePage, buildContext } = require('./lib/editorial-footprint');
 const { snapshot, compare, posture } = require('./lib/seo-snapshot');
@@ -334,7 +334,7 @@ function resolveBase(base) {
   try { git(['rev-parse', '--verify', base], { stdio: 'ignore' }); return base; } catch { /* fall through */ }
   const branch = base.replace(/^origin\//, '');
   try {
-    git(fetchBaseArgs(ROOT, branch), { stdio: 'ignore' });
+    fetchBase(ROOT, branch);
     const cand = `origin/${branch}`;
     git(['rev-parse', '--verify', cand], { stdio: 'ignore' });
     return cand;

@@ -57,6 +57,8 @@ def resolve_base(base):
             return f"origin/{branch}"
         except subprocess.CalledProcessError as e:
             raise mirror.Unknown(f'could not resolve or fetch base ref "{base}": {e.stderr.strip()}')
+        except OSError as e:  # no node on PATH: the fetch could not run
+            raise mirror.Unknown(f'could not resolve base ref "{base}", and could not run node to fetch it: {e}')
 
 
 def main(argv=None):

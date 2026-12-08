@@ -19,15 +19,23 @@
  *     commits and still had no merge base, so the gate reported UNKNOWN on a
  *     base it had just fetched.
  *
- * So no gate fetches with --depth. A full clone fetches the branch with no
- * depth: only the missing commits travel and the clone stays full. A shallow
- * clone fetches with --deepen=200, which moves its boundary 200 commits further
- * back and never forward, and so reaches a fork point a depth fetch misses.
- * The refspec is explicit either way, so origin/<branch> exists afterwards
- * whatever refspec the clone was made with.
+ * So no gate fetches with --depth. Every clone first fetches the branch with
+ * no depth and an explicit refspec. That fetch writes no shallow boundary, so
+ * it cannot cut history the clone holds; a full clone stays full, and
+ * origin/<branch> exists afterwards whatever refspec the clone was made with.
  *
- *   const { fetchBaseArgs } = require('./lib/fetch-base');
- *   git(fetchBaseArgs(ROOT, branch), { stdio: 'ignore' });   // the gate's own git()
+ * Only a shallow clone that still has no merge base with HEAD after that fetch
+ * (HEAD's own history stops above the fork point, as in a depth-1 clone of a
+ * branch with commits of its own) fetches again with --deepen=200. That second
+ * fetch is the one that can cut: it registers new shallow commits 200 below
+ * the current boundary, and a ref whose history the clone holds deeper than
+ * that loses what lies below them (measured: a fully fetched side branch went
+ * from 303 commits to 112). Fetching with no depth first did not cost more:
+ * on two fixtures a deepen fetch sent the same commits plus 200 below each
+ * boundary (273 new commits against 73, and 723 against 523).
+ *
+ *   const { fetchBase } = require('./lib/fetch-base');
+ *   fetchBase(ROOT, branch);   // throws when git fails, like the gate's own git()
  *
  * The Python gates run it as a command, so the rule has one definition:
  *
@@ -36,26 +44,43 @@
  * Tested by scripts/lib/fetch-base.test.js, which also fails if any script
  * under scripts/ fetches with --depth again.
  */
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 
 const DEEPEN = 200;
 
-function isShallow(cwd) {
-  return execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd, encoding: 'utf8' }).trim() === 'true';
+function refspec(branch) {
+  return `+refs/heads/${branch}:refs/remotes/origin/${branch}`;
 }
 
-// The fetch for one clone, by whether that clone is shallow. Pure, for tests.
-function argsFor(branch, shallow) {
-  const refspec = `+refs/heads/${branch}:refs/remotes/origin/${branch}`;
-  return shallow ? ['fetch', `--deepen=${DEEPEN}`, 'origin', refspec] : ['fetch', 'origin', refspec];
+// The fetch every clone runs first: no depth, so it never writes a shallow boundary.
+function fetchArgs(branch) {
+  return ['fetch', 'origin', refspec(branch)];
 }
 
-// The `git` arguments that fetch origin/<branch> into the clone at `cwd`.
-function fetchBaseArgs(cwd, branch) {
-  return argsFor(branch, isShallow(cwd));
+// The second fetch, for a shallow clone that still has no merge base.
+function deepenArgs(branch) {
+  return ['fetch', `--deepen=${DEEPEN}`, 'origin', refspec(branch)];
 }
 
-module.exports = { fetchBaseArgs, argsFor, isShallow, DEEPEN };
+function isShallow(cwd, env) {
+  return execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd, env, encoding: 'utf8' }).trim() === 'true';
+}
+
+function hasMergeBase(cwd, branch, env) {
+  return spawnSync('git', ['merge-base', 'HEAD', `origin/${branch}`], { cwd, env, stdio: 'ignore' }).status === 0;
+}
+
+// Fetch origin/<branch> into the clone at `cwd`. Throws when a fetch fails, so
+// a gate's existing catch reports UNKNOWN. Returns the fetches it ran, for tests.
+function fetchBase(cwd, branch, env) {
+  const run = (args) => execFileSync('git', args, { cwd, env, stdio: ['ignore', 'ignore', 'pipe'] });
+  run(fetchArgs(branch));
+  if (!isShallow(cwd, env) || hasMergeBase(cwd, branch, env)) return ['fetch'];
+  run(deepenArgs(branch));
+  return ['fetch', 'deepen'];
+}
+
+module.exports = { fetchBase, fetchArgs, deepenArgs, isShallow, hasMergeBase, DEEPEN };
 
 if (require.main === module) {
   const branch = process.argv[2];
@@ -64,7 +89,7 @@ if (require.main === module) {
     process.exit(2);
   }
   try {
-    execFileSync('git', fetchBaseArgs(process.cwd(), branch), { stdio: ['ignore', 'ignore', 'pipe'] });
+    fetchBase(process.cwd(), branch);
     execFileSync('git', ['rev-parse', '--verify', '--quiet', `origin/${branch}^{commit}`], { stdio: 'ignore' });
   } catch (e) {
     console.error(`could not fetch origin/${branch}: ${String(e.stderr || e.message).trim().split('\n').pop()}`);

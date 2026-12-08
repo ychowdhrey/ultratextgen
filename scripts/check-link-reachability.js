@@ -38,7 +38,7 @@
 
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { fetchBaseArgs } = require('./lib/fetch-base');
+const { fetchBase } = require('./lib/fetch-base');
 const G = require('./lib/link-graph.js');
 
 const args = process.argv.slice(2);
@@ -66,7 +66,7 @@ function resolveBase(base) {
   } catch {
     const branch = base.replace(/^origin\//, '');
     try {
-      git(fetchBaseArgs(G.ROOT, branch), { stdio: 'ignore' });
+      fetchBase(G.ROOT, branch);
       const candidate = `origin/${branch}`;
       git(['rev-parse', '--verify', `${candidate}^{commit}`], { stdio: 'ignore' });
       return candidate;

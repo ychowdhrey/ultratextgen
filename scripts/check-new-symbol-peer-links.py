@@ -80,10 +80,13 @@ def resolve_base(requested):
     except subprocess.CalledProcessError:
         # Shallow CI checkouts often don't have the base branch locally at all.
         branch = requested.replace("origin/", "")
-        subprocess.run(
-            ["node", os.path.join(ROOT, "scripts", "lib", "fetch-base.js"), branch],
-            cwd=ROOT, capture_output=True,
-        )
+        try:
+            subprocess.run(
+                ["node", os.path.join(ROOT, "scripts", "lib", "fetch-base.js"), branch],
+                cwd=ROOT, capture_output=True,
+            )
+        except OSError:  # no node on PATH: the fetch could not run; the check below says so
+            pass
         candidate = f"origin/{branch}"
         subprocess.run(
             ["git", "rev-parse", "--verify", candidate],

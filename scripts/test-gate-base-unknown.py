@@ -26,15 +26,18 @@ A gate whose base is missing fetches it first, and the fetch must not damage the
 Until 2026-12-08 21 gates fetched with `--depth=200`, which made a full clone shallow and
 cut a deepened one back to 200 commits. They now share scripts/lib/fetch-base.js, and
 this suite also runs its fixture test (scripts/lib/fetch-base.test.js), which fails if
-any script fetches with --depth again.
+any script fetches with --depth again, and runs each Python gate that calls the module
+with no node on PATH, where a missing base must still be UNKNOWN.
 
     python3 scripts/test-gate-base-unknown.py          (exit 1 on any failure)
 """
 import importlib.util
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
+import tempfile
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 RUNNER = REPO / 'scripts' / 'run-ci-gates.py'
@@ -116,6 +119,24 @@ def main():
                            cwd=REPO, capture_output=True, text=True, timeout=600)
     expect(fetch.returncode == 0 and 'fetch-base: 0 failure(s)' in fetch.stdout,
            f'fetch-base.test.js -> exit {fetch.returncode} (want 0)', fetch.stdout + fetch.stderr)
+
+    # A Python gate runs the module with node. Where node is not on PATH (a hook,
+    # cron, a sudo secure path) the fetch cannot run; the gate must still say
+    # UNKNOWN, not die with a traceback and exit 1.
+    print('\nA Python gate that cannot run node to fetch its base still answers UNKNOWN')
+    me = pathlib.Path(__file__).resolve()
+    callers = sorted(p for p in (REPO / 'scripts').glob('*.py')
+                     if p.resolve() != me and 'fetch-base.js' in p.read_text(encoding='utf-8'))
+    expect(len(callers) >= 5, f'the Python gates that call fetch-base.js are found ({len(callers)})')
+    with tempfile.TemporaryDirectory() as bindir:
+        os.symlink(shutil.which('git'), os.path.join(bindir, 'git'))
+        no_node = dict(os.environ, PATH=bindir)
+        for script in callers:
+            proc = subprocess.run([sys.executable, str(script), '--base', MISSING], cwd=REPO,
+                                  capture_output=True, text=True, env=no_node, timeout=600)
+            expect(proc.returncode == UNKNOWN,
+                   f'{script.name}, no node on PATH, a missing base -> exit {proc.returncode} (want {UNKNOWN})',
+                   proc.stdout + proc.stderr)
 
     print(f'\ngate-base-unknown: {len(based)} base-taking gating step(s), '
           f'{len(FAILS)} failure(s)')

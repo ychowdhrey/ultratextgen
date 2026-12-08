@@ -188,20 +188,42 @@ ran there. The exposure was local runs: a developer's full clone made shallow wi
 word, and a session's deliberate `--deepen` (the remedy for a wrong first-add date, see
 `.claude/rules/tooling-and-gates.md`) silently undone.
 
-*(2026-12-08)* The 21 gates share `scripts/lib/fetch-base.js`. A full clone fetches
-with no depth (only the missing commits travel). A shallow clone fetches with
-`--deepen=200`, which moves its boundary back, never forward. The refspec is explicit
-either way (`+refs/heads/<b>:refs/remotes/origin/<b>`), so `origin/<b>` exists
-afterwards. The Python gates run it as `node scripts/lib/fetch-base.js <branch>`, so
-the rule has one definition. `scripts/lib/fetch-base.test.js` runs the four clone
-shapes plus the command form on fixture repositories and sweeps `scripts/` for any
-`fetch` that passes `--depth`. `test-gate-base-unknown.py` runs it, so it gates as
-`gate_base_unknown_tests`. Proved red twice:
-- the old arguments swapped into the module gave 10 failures, each named;
+*(2026-12-08)* The 21 gates share `scripts/lib/fetch-base.js`. Every clone first
+fetches with no depth and an explicit refspec (`+refs/heads/<b>:refs/remotes/origin/<b>`),
+so `origin/<b>` exists afterwards whatever refspec the clone was made with. A fetch
+with no depth writes no shallow boundary, so it cannot cut history the clone holds,
+and a full clone stays full. Only a shallow clone that still has no merge base with
+HEAD after it (HEAD's own history stops above the fork point, as in a depth-1 clone of
+a branch with commits of its own) fetches again with `--deepen=200`.
+
+That second fetch is the one that can still cut. It registers new shallow commits 200
+below the current boundary, and a ref whose history the clone holds deeper than that
+loses what lies below them. The module's first version deepened every shallow clone
+straight away, and an adversarial review measured the cost: a shallow clone that held
+a side branch in full (303 commits) and had merged it into HEAD (314) came out with
+112 and 214. Fetching with no depth first did not cost more: on two fixtures a deepen
+fetch sent the same commits plus 200 below each boundary, 273 new commits against 73,
+and 723 against 523.
+
+The Python gates run it as `node scripts/lib/fetch-base.js <branch>`, so the rule has
+one definition. When `node` is not on `PATH` (a hook, a cron job, a `sudo` secure
+path), each treats the fetch as failed and reaches its own UNKNOWN (exit 2) rather
+than dying with a traceback and exit 1.
+
+`scripts/lib/fetch-base.test.js` runs six clone shapes and the command form on
+fixture repositories, and sweeps `scripts/` for any `fetch` that passes `--depth`.
+`test-gate-base-unknown.py` runs it, and also runs each Python gate that calls the
+module with a missing base and no `node` on `PATH`; it gates as
+`gate_base_unknown_tests`. Proved red:
+- `--depth=200` in the module: 13 failures, in five of the six shapes (all but the
+  missing base) and the command form;
+- the first version (deepen a shallow clone straight away): the side branch cut to 112
+  and HEAD to 214;
+- no deepen fallback: the depth-1 clone ends with no merge base;
 - the sweep over `main`'s `scripts/` named exactly the 21 gates.
 
 Negative control: a base the remote lacks still fails the fetch and leaves the clone
-unchanged under both the old and the new arguments.
+unchanged.
 
 ## Never assemble the gate list by hand
 
