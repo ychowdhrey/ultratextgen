@@ -308,10 +308,11 @@ jobs:
         continue-on-error: true
         run: npm run test:symbol-pages | tee symbol-pages-tests.log
 
-      # Delta check on EVERY changed page and library page spec: no NEW text escaped twice (an ampersand used as
-      # "and" stored as &amp;amp;, an apostrophe or quotation mark stored as &amp;#39; / &amp;#8216;, or a reference
-      # stored as text in a JSON-LD headline, name or description), which a reader sees as literal entity text. A
-      # reference the page is demonstrating is not a finding. Findings a changed file already had are reported, never
+      # Delta check on EVERY changed page and library page spec: no NEW text escaped twice, which a reader sees as
+      # literal entity text. Two shapes: an ampersand used as "and" (&amp;amp; on a page, &amp; in a JSON-LD
+      # headline, name or description or a spec field), and an apostrophe or quotation mark (&amp;#39; / &amp;#8216;
+      # on a page, &#39; / &#8216; in JSON-LD or a spec). A reference the page is demonstrating is not a finding.
+      # Findings a changed file already had, and findings inside a generated library-hub block, are reported, never
       # failed: main carries some on pages not yet repaired (`npm run audit:double-escape` lists them).
       - name: Run double-escape delta check
         id: double_escape

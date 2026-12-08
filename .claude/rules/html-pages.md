@@ -155,22 +155,27 @@ apostrophe. Text escaped twice shows the reader the reference itself
 (`Kaomoji &amp; faces`, `d&#x27;amour`). Three places decide it:
 
 - **A library page spec stores the plain character** in every field except
-  `paragraphs`, because the generator escapes the rest. A stored `&amp;` reaches
-  the page as `&amp;amp;`.
+  `paragraphs` and `sources`, which the generator emits as HTML; it escapes the
+  rest. A stored `&amp;` reaches the page as `&amp;amp;`.
 - **JSON-LD holds the characters a reader sees, not references**: the block is not
   HTML-decoded, so `"headline": "A &amp; B"` reaches a structured-data reader as
-  `A &amp; B`. The generators write FAQ answers the same way. Keep a reference only
-  where the sentence is about the reference ("escape it as &lt;"), and keep a `<`
-  that would open a tag escaped.
-- **A page that is showing a reference says so**: it names HTML beside it or sets
-  it in `<code>`.
+  `A &amp; B`. The library generator writes FAQ answers the same way, but
+  schema.org lets an answer carry HTML and some pages write it so. The site has not
+  settled on one convention, so the gate does not read answer text. Keep a
+  reference only where the sentence is about the reference ("escape it as &lt;"),
+  and keep a `<` that would open a tag escaped.
+- **A page that is showing a reference says so**: it sets it in `<code>`, or names
+  HTML (or an entity) before it in the same sentence. A later sentence, a heading
+  or a card next to it does not count.
 
-`npm run check:double-escape` fails a PR that adds, to a page or spec it touches,
-one of the two shapes that are never a demonstration (an ampersand used as "and",
-an apostrophe or quotation mark): in page text, in a JSON-LD headline, name or
-description, or in a spec field. Findings a file already had are reported, not
-failed; `npm run audit:double-escape` lists them all. `&amp;lt;`, `&amp;gt;` and
-symbol references are a review item, not a gate; the reason and the counts are in
+`npm run check:double-escape` fails a PR that adds one of the two gated shapes to a
+page or spec it touches. The shapes are an ampersand used as "and" (spaces around
+it, or letters of a script written without spaces) and an apostrophe or quotation
+mark. It reads them in page text and attributes, in a JSON-LD headline, name or
+description, and in a spec field. Findings a file already had are reported, not
+failed, and `npm run audit:double-escape` lists them all. Findings inside a
+generated library-hub block are reported, never failed. `&amp;lt;`, `&amp;gt;` and
+symbol references are a review item, not a gate. The reasons and the counts are in
 `docs/architecture/validation-system.md`.
 
 ## Accessibility and copy rules also apply here

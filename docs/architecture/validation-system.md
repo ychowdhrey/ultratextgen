@@ -236,43 +236,104 @@ its generator escapes again; the library hub builder's `decode()` in `scripts/li
 `<` (not changed yet: the builder and the hubs it writes are one later change); a copy step that escaped text which
 already was HTML (FAQ answers and taglines on ja, ko and th symbol pages); and hand edits. The same class reaches
 JSON-LD, which is not HTML-decoded: `"headline": "Kuss Emoji ... Emoticons &amp; Combos"` gives a structured-data
-reader the text `&amp;`.
+reader the text `&amp;`. Review found a fifth writer: `scripts/fix-source-attribution.js`, which turns each Sources
+link into a JSON-LD citation named after its anchor text, decoded six references, so `&rsquo;` and `&ldquo;` reached
+the name as text. Its decoder now reads every reference exactly once.
 
-`scripts/lib/double_escape.py` is the one definition. It gates **two shapes that are never a demonstration**: an
-ampersand used as "and" (`&amp;amp;` with whitespace either side) and a double-escaped apostrophe or quotation mark.
-It reads them in page text and attributes; one level down (the reference itself) in the JSON-LD fields that are plain
-text (`headline`, `alternativeHeadline`, `name`, `description`, `caption`) and in every library spec field the
-generator escapes. FAQ answer `text` in JSON-LD is not read: the site writes it both ways and a reference there is
-valid HTML. A hit is a demonstration, and is not reported, inside `<code>`, on a copy tile's label, in a run of
-references (`&amp;amp; &amp;lt; &amp;gt;`), or where the same line or string names HTML, XML or an entity word.
+`scripts/lib/double_escape.py` is the one definition. It gates **two shapes**:
 
-**A delta, not a state.** Measured over 4,993 pages and 1,766 specs with this definition: 101 findings in 27 files at
-`29a1de8b67`, before the 2026-12-07 repair (63 in page text on 10 pages, 33 in JSON-LD on 13 pages, 5 in 5 specs),
-none a demonstration; after it, 57 in 16 files (33 on 7 pages, 21 in JSON-LD on 6 pages, 3 specs), all on pages
-and specs that repair did not touch: the library hubs, a few pages and specs left for a later change, and citation
-names on four research studies. The hubs are rebuilt whenever a library page is added, so a state check would turn
-unrelated changes red. The gate therefore counts, per changed page or spec, only the findings beyond those the same
-file had at the merge base (a new file's baseline is empty; a renamed file keeps its old path's), the counting
-`check:tile-unicode` uses. Pre-existing findings are printed and never fail; `npm run audit:double-escape` lists
-them all and exits 0. It fails closed: an unresolvable base or merge base, a failed diff, an unreadable file or base
-version, or a spec that is not JSON exits 2.
+- an ampersand used as "and": `&amp;amp;` with whitespace on both sides, or, in a script written without spaces, a
+  Han, kana, Hangul, Thai, Lao, Khmer or Myanmar letter or CJK punctuation on a side (`コピー&amp;amp;ペースト`);
+- a double-escaped apostrophe or quotation mark.
 
-**What it does not gate, and why.** `&amp;lt;`, `&amp;gt;`, `&amp;nbsp;` and symbol references such as
-`&amp;copy;`. Counted in visible text outside `<code>` at `29a1de8b67`: 1,519 double-escaped references on 526 pages,
-1,245 of them symbol references and 116 `&amp;lt;` or `&amp;gt;`. Reference pages use them on purpose in running
-prose in every locale ("In HTML, use the entity `&amp;copy;`"), and on the two less-than pages that were repaired a
-defect and a demonstration sat in one sentence. No rule over those references separates the two, so they stay a
-review item: the page's own FAQ schema is the reference for which is which.
+It reads them in page text and in attribute values (double or single quotes). It reads them one level down (the
+reference itself) in the JSON-LD fields that are plain text (`headline`, `alternativeHeadline`, `name`,
+`description`, `caption`), and in every library spec field the generator escapes: all but `paragraphs` and
+`sources`, which the generator emits as HTML.
 
-Proof it gates, through `run-ci-gates.py --only double_escape` with the gate's own commit as the base, one probe
-commit each: the pt card heading replayed on a sibling page returned 1; `&amp;` written into a JSON-LD headline
-returned 1; quotation marks escaped twice in ko body text plus an apostrophe in a French meta description returned 1
-(three findings); a second copy of a finding the fr library hub already carries returned 1 (one new, nine
-pre-existing); a word edited beside those nine findings returned 0; a whitespace edit to the English HTML entities
-page plus a new demonstration added to another page returned 0. A base ref that does not resolve returned 1 through
-the runner (the gate's UNKNOWN). Detector lesson: the first "names an entity" test matched `entit` anywhere, which is
-inside `identité` and `identity`, and a French meta description probe passed for that reason. The match is anchored
-to the start of a word, with a test.
+A hit is a demonstration, and is not reported, when:
+
+- it sits inside `<code>`, `<kbd>`, `<pre>` or `<samp>`;
+- it is on a copy tile's label (a `symbol-tile` aria-label, or a `flag-label` that begins with the reference it
+  names);
+- it stands next to another reference escaped the same way;
+- its sentence lists references (three or more in a run, at any escaping level);
+- its own sentence names HTML, XML or an entity word BEFORE it.
+
+Only visible text counts for the last two. A sentence ends at `.` `!` `?` before a space, at a terminator such as
+`。`, or at any tag that is not inline, so text never runs from one card or table cell into the next.
+
+**Generated hub blocks are reported, never failed.** `scripts/build-library-hub.js` writes the text between
+`<!-- library-hub:begin ... -->` and `<!-- library-hub:end -->` from each page's own title and description. Until
+its `decode()` reads every reference, a page whose description holds an apostrophe gives its hub card
+`&amp;#x27;`. The hub has to be rebuilt when a library page is added (its `--check` fails otherwise), and the
+author of that change cannot fix generated output by hand. Such a finding is printed as "generated hub block;
+reported, not failed", and the page the card is built from is still read on its own.
+
+**A delta, not a state.** Measured over 4,993 pages and 1,766 specs with this definition: 107 findings in 27 files at
+`29a1de8b67`, before the 2026-12-07 repair, none a demonstration:
+
+- 40 in page text on 6 pages;
+- 29 in the generated blocks of 4 library hubs;
+- 33 in JSON-LD on 13 pages;
+- 5 in 5 specs.
+
+After the repair: 46 findings in 13 files.
+
+- 12 in page text on 4 pages;
+- the same 29 in hub blocks;
+- 2 in JSON-LD on 2 pages;
+- 3 in 3 specs.
+
+All 46 are on pages and specs left for a later change. Main carries findings, so the gate counts, per changed page
+or spec, only the findings beyond those the same file had at the merge base (a new file's baseline is empty; a
+renamed file keeps its old path's). This is the counting `check:tile-unicode` uses. Pre-existing findings are printed
+and never fail; `npm run audit:double-escape` lists them all and exits 0. The gate fails closed: each of these exits
+2:
+
+- an unresolvable base or merge base;
+- a failed diff;
+- an unreadable file or base version, or one that is not UTF-8;
+- a spec that is not JSON.
+
+**What it does not gate, and why.**
+
+- In page text, `&amp;lt;`, `&amp;gt;`, `&amp;nbsp;` and symbol references such as `&amp;copy;`. Counted in
+  visible text outside `<code>` at `29a1de8b67`: 1,519 double-escaped references on 526 pages, 1,245 of them symbol
+  references and 116 `&amp;lt;` or `&amp;gt;`. Reference pages use them on purpose in running prose in every locale
+  ("In HTML, use the entity `&amp;copy;`"), and on the two less-than pages that were repaired a defect and a
+  demonstration sat in one sentence. No rule over those references separates the two, so they stay a review item.
+- In JSON-LD, a single reference other than the two shapes (`&gt;:(` in a description).
+- FAQ answer `text` in JSON-LD. The library generator writes answers as plain text, but schema.org lets an answer
+  carry HTML, and some pages write it that way. A reference there is not a finding until the site settles on one
+  convention.
+- An ampersand between two Latin letters (`Q&amp;amp;A`) or right after a tag.
+
+Proof it gates (re-run 2026-12-08 with the sentence rule) goes through `run-ci-gates.py --only double_escape`, with
+one probe commit each on the branch head as the base:
+
+| Probe | Exit |
+|---|---|
+| The pt card heading replayed on a sibling page | 1 |
+| `&amp;` written into a JSON-LD headline | 1 |
+| Quotation marks escaped twice in a ko meta description, plus an apostrophe in a French one (three findings) | 1 |
+| The `ko/symbol/hwilcheeo-giho` answer whose NEXT sentence names HTML | 1 |
+| `コピー&amp;amp;ペースト` in a ja meta description | 1 |
+| A tr hub heading escaped twice outside the generated block (the 12 findings inside the block reported, not failed) | 1 |
+| A card escaped twice inside the generated block | 0 |
+| A whitespace edit to the English HTML entities page, plus a new "In HTML, escape the ampersand as `&amp;amp;`" demonstration on another page | 0 |
+| The clean tree | 0 |
+| A base ref that does not resolve (the gate's UNKNOWN, through the runner) | 1 |
+
+Detector lessons:
+
+- The first "names an entity" test matched `entit` anywhere, which is inside `identité` and `identity`, and a French
+  meta description probe passed for that reason. The match is anchored to the start of a word, with a test.
+- The first demonstration rule, "HTML within 300 characters on the same source line", excused a ko answer whose
+  next sentence said HTML. On a hub's one-line card grid, one card's "HTML entities" would have excused the next
+  card. The rule now reads only the hit's own sentence, before the hit, in visible text.
+- Each demonstration test has a twin with the exemption taken away, and the twin must fire. Removing the code of
+  any one exemption fails at least one test.
 
 ## JSON-LD parse check (`check:jsonld-parse`)
 
