@@ -2607,8 +2607,52 @@ async function main() {
       await page.waitForTimeout(400);
       const c2 = await chips();
       check('a word search is remembered by its words, not the page title', c2.length && c2[0][0] === 'because, friend, people, …', JSON.stringify(c2[0]));
+      // The chip reads the list as the tool does (js/printables/wordList.js).
+      // Split on commas first, a spreadsheet row "cat<TAB>a small pet, furry"
+      // gave the chip the words "cat" and "furry".
+      await page.fill('#pt-search-input', 'cat\ta small pet, furry\ndog\tloyal, barks\nowl\twise, hoots\nfox\tred, sly');
+      await page.waitForTimeout(400);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-search-print')]);
+      await page.waitForTimeout(400);
+      const c3 = await chips();
+      check('a word<TAB>clue paste is remembered by its words, not by its clues\' commas', c3.length && c3[0][0] === 'cat, dog, owl, …', JSON.stringify(c3[0]));
     } catch (e) {
       check('recent strip: every step ran', false, e.message.split('\n')[0]);
+    }
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    // The crossword reads "word = clue" with the clue's commas as punctuation,
+    // and its chip has to agree. It read "apple, crunchy fruit, banana, …".
+    const { ctx, page, errors } = await open('/printables/crossword-maker/', 'desktop');
+    page.setDefaultTimeout(5000);
+    try {
+      await page.fill('#pt-cw-input', 'apple = a red, crunchy fruit\nbanana = long, yellow and curved\npear = green or yellow\nplum = small, purple, sweet');
+      await page.waitForTimeout(500);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-cw-print')]);
+      await page.waitForTimeout(400);
+      const label = await page.evaluate(() => { const l = document.querySelector('.pt-recent:not(.pt-saved-strip) .pt-recent-list > li > a.pt-recent-link .pt-recent-label'); return l ? l.textContent : null; });
+      check('a crossword is remembered by its answers, never by a clue\'s commas', label === 'apple, banana, pear, …', String(label));
+    } catch (e) {
+      check('crossword recent chip: every step ran', false, e.message.split('\n')[0]);
+    }
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    // Spelling's fr[ie]nd brackets mark the tricky part; the chip names the word.
+    const { ctx, page, errors } = await open('/printables/spelling-worksheet-generator/', 'desktop');
+    page.setDefaultTimeout(5000);
+    try {
+      await page.fill('#pt-sp-input', 'fr[ie]nd\nbec[au]se\nsaid\nwhen');
+      await page.waitForTimeout(500);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-sp-print')]);
+      await page.waitForTimeout(400);
+      const label = await page.evaluate(() => { const l = document.querySelector('.pt-recent:not(.pt-saved-strip) .pt-recent-list > li > a.pt-recent-link .pt-recent-label'); return l ? l.textContent : null; });
+      check('a spelling list is remembered by its words, without the tricky-part brackets', label === 'friend, because, said, …', String(label));
+    } catch (e) {
+      check('spelling recent chip: every step ran', false, e.message.split('\n')[0]);
     }
     check('no page errors', !errors.length, errors.join(' | '));
     await ctx.close();

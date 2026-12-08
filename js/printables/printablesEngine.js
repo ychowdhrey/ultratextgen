@@ -4076,11 +4076,23 @@
   /* The word tools have no name box, so their recent chip read the page
      title, and three spelling lists were three identical "Spelling Worksheet
      Generator" chips. The chip names the list instead: its first words, the
-     answer side of a "word = clue" line, as the tool reads it. */
+     answer side of a "word = clue" line, as the tool reads it.
+
+     "As the tool reads it" means wordList.parse(), the one parser every word
+     tool uses (PR #1158), with clues on for the crossword. Splitting on commas
+     first, as this did, read a crossword's "apple = a red, crunchy fruit" as
+     the words "apple" and "crunchy fruit", and a spreadsheet row
+     "cat<TAB>a small pet, furry" as "cat" and "furry". Spelling's fr[ie]nd
+     brackets mark a tricky part, not a letter, so the chip drops them. Until
+     the parser arrives a line is an entry, which never splits a clue. */
   function wordListLabel() {
     const box = firstEl([el.cwInput, el.scInput, el.spInput, el.searchInput].filter((x) => x && x.value.trim()));
     if (!box) return "";
-    const words = box.value.split(/[\r\n,;|]+/).map((x) => x.split(/\s*[=:\t]\s*|\s+[-\u2013]\s+/)[0].replace(/^\s*(?:\d{1,3}[.)]|[-*\u2022])\s*/, "").trim()).filter(Boolean);
+    const P = window.UltraTextGen && window.UltraTextGen.wordList;
+    const typed = P && P.parse
+      ? P.parse(box.value, box === el.cwInput).map((e) => e.display)
+      : box.value.split(/\r\n|[\r\n\u2028\u2029]/).map((x) => x.split(/\s*[=:\t]\s*|\s+[-\u2013]\s+/)[0].replace(/^\s*(?:\d{1,3}[.)]|[-*\u2022])\s*/, ""));
+    const words = typed.map((x) => x.replace(/[[\]]/g, "").trim()).filter(Boolean);
     if (!words.length) return "";
     return words.slice(0, 3).join(", ") + (words.length > 3 ? ", \u2026" : "");
   }
