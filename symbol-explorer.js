@@ -900,13 +900,38 @@
     document.body.appendChild(ta);
     ta.select();
     let ok = false;
+    // execCommand fires a native "copy" event. The flag marks it as the
+    // site's own copy, so no manual-copy listener (the one below, or
+    // script.js's where the page loads it) records it as a second row.
+    ns.programmaticCopy = true;
     try { ok = !!document.execCommand("copy"); } catch (e) { ok = false; }
+    ns.programmaticCopy = false;
     document.body.removeChild(ta);
     // Give focus back to the tile or button that was pressed.
     if (focused && typeof focused.focus === "function") focused.focus();
     return ok;
   }
   ns.fallbackCopy = fallbackCopy;
+
+  // A copy the visitor makes without a Copy button: Ctrl+C, the context menu,
+  // a long-press "Copy". script.js records these where it loads and says so
+  // (ns.countsManualCopies), so on those pages this listener stands down and
+  // one copy is one row. On the library and symbol pages that load this
+  // module without script.js, this is the only record of such a copy.
+  // "manual" is not a catalogue method, so trackCopy sends the method and the
+  // Unicode block of the first character, never the selected text. The
+  // site's own textarea copies set ns.programmaticCopy and are skipped.
+  document.addEventListener("copy", function () {
+    if (ns.programmaticCopy || ns.countsManualCopies) return;
+    const selection = window.getSelection ? String(window.getSelection()) : "";
+    if (!selection) return;
+    if (typeof ns.trackCopy === "function") {
+      ns.trackCopy("manual", selection);
+    } else {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ event: "copy_text", copy_method: "manual" });
+    }
+  });
 
   // `method` is the copy_text copy_method; it defaults to "symbol_tile" so
   // existing callers keep their meaning. A caller that copies something other

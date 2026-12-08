@@ -611,6 +611,45 @@ fallback, and a `manual` row per fallback embed copy on the scroll page.
 `check:runtime-smoke` case 19b covers all four modules in up to three clipboard states, plus the
 German zalgo button at 390px. On that `main`, 12 of the 44 assertions for these four modules fail.
 
+### Selection copies on the library and symbol pages (2026-12-08)
+
+A copy made without a Copy button (Ctrl+C, the context menu, a long-press "Copy") was recorded
+only where `script.js` loads: its document `copy` listener sends `trackCopy("manual", selection)`.
+The library and symbol pages load `symbol-explorer.js`, and 3,487 pages in the tree load it
+without `script.js`, so a copy like that recorded nothing there. On the 308 pages that load both,
+a tile copy through `symbol-explorer.js`'s textarea fallback recorded two rows (`manual`, then
+`symbol_tile`), because `script.js`'s listener skipped only its own fallback.
+
+`symbol-explorer.js` now has the same listener, with two rules that keep one copy at one row:
+
+- **One listener per page.** `script.js` sets `UltraTextGen.countsManualCopies` where it
+  registers its listener, and the `symbol-explorer.js` listener stands down when that is set. It
+  reads the flag when the copy happens, so script order (`defer` or not) does not matter.
+- **The site's own copies are not the visitor's.** A textarea fallback sets
+  `UltraTextGen.programmaticCopy` while `execCommand("copy")` runs, and both listeners skip while
+  it is set. `symbol-explorer.js`'s `fallbackCopy` sets it, and so does the local fallback in
+  `decorations-showcase.js` (six of its pages load `symbol-explorer.js` without `script.js`).
+  `script.js` keeps its own flag for its own `writeClipboard`.
+
+The row carries no text. `manual` is not in `CATALOGUE_COPY_METHODS`, so `trackCopy` sends the
+method and the Unicode block of the first character (`copy_item_group`), and `copy_item` stays
+undefined.
+
+**Definition change on the merge date.** On library and symbol pages without `script.js`,
+`copy_text` gains `manual` rows from that date, so their copy counts read higher for the same
+behaviour. On the 308 pages with both scripts, a fallback tile copy loses its extra `manual` row.
+A copy trend on these lanes that crosses the merge date mixes the two definitions. Other modules'
+local fallbacks on pages with `script.js` are unchanged; the convergence step named in the huruf
+section above is still open.
+
+`check:runtime-smoke` case 19c selects the page heading and presses Ctrl+C twice, then presses a
+tile twice through the real textarea fallback, on `/library/arrow-symbols/` (`symbol-explorer.js`
+only) and `/usecase/stylish-name/` (both scripts). On the `main` that preceded this change, 3 of
+its 10 assertions fail: no row for either selection copy on the first page, and
+`manual,symbol_tile` per fallback press on the second. Two plausible wrong versions fail it too:
+without the stand-down the second page records `manual,manual` per selection copy, and without the
+flag both pages record `manual,symbol_tile` per fallback press.
+
 ## Verification
 
 Verified against seven differently-shaped broken inputs — the push moved back before
