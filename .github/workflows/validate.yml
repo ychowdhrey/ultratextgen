@@ -422,6 +422,15 @@ jobs:
         continue-on-error: true
         run: npm run check:runtime-smoke | tee runtime-smoke.log
 
+      # Return to UTG in a real browser (scripts/return-browser.test.js): the
+      # checkout served locally, every third-party request aborted, no push
+      # service contacted. Exits 2 (UNKNOWN), never 0, when Playwright or
+      # Chromium is missing. Gating, no backlog.
+      - name: Run return module browser tests
+        id: return_browser
+        continue-on-error: true
+        run: npm run test:return-browser | tee return-browser.log
+
       # Locale case policy (renderer.js, LOCALE CASE POLICY). Gating, no
       # backlog. The unit tests prove a page without data-case-policy renders
       # byte-identical case output to the pre-policy renderer in every page
@@ -562,6 +571,58 @@ jobs:
         id: share_core_tests
         continue-on-error: true
         run: npm run test:share-core | tee share-core-tests.log
+
+      # Return to UTG (js/return/), headless. Gating, no backlog. The core suite
+      # slices the shipped @return-logic block and runs whole modules in a
+      # sandbox: nothing at all while the module is switched off, arm assignment,
+      # the exposure, offer, visit and action rows with their fixed keys, measure
+      # mode loading no UI, and the notification permission asked only inside a
+      # click. The strings suite holds every pilot locale to all strings of a
+      # card or none, no em dash, and the harvested table equal to locales/*.json.
+      - name: Run return module tests
+        id: return_tests
+        continue-on-error: true
+        run: npm run test:return | tee return-tests.log
+
+      - name: Run return UI string tests
+        id: return_strings_tests
+        continue-on-error: true
+        run: npm run test:return-strings | tee return-strings-tests.log
+
+      # sw.js loaded into a vm with a fake self. Its path, campaign and length
+      # rules are compared with functions/api/_push-rules.js on shared tables,
+      # so the worker and the server cannot drift apart. Gating, no backlog.
+      - name: Run service worker tests
+        id: sw_tests
+        continue-on-error: true
+        run: npm run test:sw | tee sw-tests.log
+
+      # The web app manifests are generated from js/return/return-config.js and
+      # locales/*.json (npm run build:pwa-manifests). The check exits 1 on a
+      # hand edit or a stale file, and 2 when an input it needs is missing. The
+      # icons are drawn once in Chromium (npm run build:pwa-icons) and checked
+      # here without a browser: sizes, opaque or transparent pixels where each
+      # platform needs them, the brand gradient. Gating, no backlog.
+      - name: Run web app manifest check
+        id: pwa_manifests
+        continue-on-error: true
+        run: npm run check:pwa-manifests | tee pwa-manifests.log
+
+      - name: Run web app icon check
+        id: pwa_icons
+        continue-on-error: true
+        run: npm run check:pwa-icons | tee pwa-icons.log
+
+      # The push registry (functions/api/push.js) over node:sqlite with a fake
+      # push service that decrypts every request: the RFC 8291 and RFC 8292
+      # vectors, the push-service host allowlist that stops request forgery,
+      # sending only with the admin token and PUSH_SENDING=on, two senders
+      # racing, and log lines that never carry an endpoint, key, address or
+      # token. Gating, no backlog.
+      - name: Run web push tests
+        id: push_tests
+        continue-on-error: true
+        run: npm run test:push | tee push-tests.log
 
       # The occasion capability matrix and the 20 event pages must agree: every
       # capability declared per page, enabled ones backed by data and a
@@ -1533,6 +1594,10 @@ jobs:
             echo "### symbol-explorer string sync check — \`${{ steps.explorer_strings.outcome }}\`"
             echo "### Saved-items store tests — \`${{ steps.saved_items_tests.outcome }}\`"
             echo "### share-core analytics tests — \`${{ steps.share_core_tests.outcome }}\`"
+            echo "### Return module tests: \`${{ steps.return_tests.outcome }}\` (UI strings: \`${{ steps.return_strings_tests.outcome }}\`, browser: \`${{ steps.return_browser.outcome }}\`)"
+            echo "### Service worker tests: \`${{ steps.sw_tests.outcome }}\`"
+            echo "### Web app manifest check: \`${{ steps.pwa_manifests.outcome }}\` (icons: \`${{ steps.pwa_icons.outcome }}\`)"
+            echo "### Web push tests: \`${{ steps.push_tests.outcome }}\`"
             echo "### image-selection tests — \`${{ steps.image_selection_tests.outcome }}\`"
             echo "### Event capability check — \`${{ steps.event_capabilities.outcome }}\`"
             echo "### Spaced-style native-run tests — \`${{ steps.spaced_native_runs.outcome }}\`"
@@ -1540,7 +1605,7 @@ jobs:
             echo "### name-report board tests — \`${{ steps.name_reports_tests.outcome }}\`"
             echo "### IndexNow submission-policy tests — \`${{ steps.indexnow_tests.outcome }}\`"
             echo '```'
-            cat printables-surface-wiring.log printables-i18n-parity.log printables-i18n-parity-tests.log print-export-properties.log fitted-page-fit.log render-invariants-tests.log practice-row-tests.log share-save-tags.log runtime-smoke.log explorer-strings.log saved-items-tests.log indexnow-tests.log share-core-tests.log image-selection-tests.log event-capabilities.log spaced-native-runs.log game-rules-tests.log name-reports-tests.log
+            cat printables-surface-wiring.log printables-i18n-parity.log printables-i18n-parity-tests.log print-export-properties.log fitted-page-fit.log render-invariants-tests.log practice-row-tests.log share-save-tags.log runtime-smoke.log explorer-strings.log saved-items-tests.log indexnow-tests.log share-core-tests.log return-tests.log return-strings-tests.log return-browser.log sw-tests.log pwa-manifests.log pwa-icons.log push-tests.log image-selection-tests.log event-capabilities.log spaced-native-runs.log game-rules-tests.log name-reports-tests.log
             echo '```'
             echo ""
             echo "### Funding Choices tag check — \`${{ steps.funding_choices.outcome }}\`"
@@ -2047,6 +2112,13 @@ jobs:
           steps.explorer_strings.outcome == 'failure' ||
           steps.saved_items_tests.outcome == 'failure' ||
           steps.share_core_tests.outcome == 'failure' ||
+          steps.return_tests.outcome == 'failure' ||
+          steps.return_strings_tests.outcome == 'failure' ||
+          steps.return_browser.outcome == 'failure' ||
+          steps.sw_tests.outcome == 'failure' ||
+          steps.pwa_manifests.outcome == 'failure' ||
+          steps.pwa_icons.outcome == 'failure' ||
+          steps.push_tests.outcome == 'failure' ||
           steps.image_selection_tests.outcome == 'failure' ||
           steps.event_capabilities.outcome == 'failure' ||
           steps.spaced_native_runs.outcome == 'failure' ||

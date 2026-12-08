@@ -13,17 +13,22 @@
 //
 // Zero dependencies, same idiom as scripts/name-reports.test.mjs.
 import { DatabaseSync } from "node:sqlite";
+import http from "node:http";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import {
   b64urlEncode, b64urlDecode, concat, encryptPayload, importVapidKeys, vapidAuthHeader, generateVapidKeys,
-  sha256Hex, MAX_PLAINTEXT
+  sha256Hex, MAX_PLAINTEXT, VAPID_SHARED_MAX
 } from "../functions/api/_push-crypto.js";
 import {
   isPushHost, validateSubscription, normaliseTopics, normaliseLocale, normaliseSource, validateCampaign,
-  isCampaignPath, buildPayload, cleanText, LIMITS
+  isCampaignPath, buildPayload, cleanText, LIMITS, clientKeys, pushService
 } from "../functions/api/_push-rules.js";
-import { claimBatch, getCampaign } from "../functions/api/_push-store.js";
-import { sendOne, campaignTopic } from "../functions/api/_push-send.js";
+import { claimBatch, getCampaign, visitorId, ensureSchema } from "../functions/api/_push-store.js";
+import { sendOne, sendBatch, campaignTopic, retryAfterSeconds } from "../functions/api/_push-send.js";
 import { onRequestPost, onRequestGet } from "../functions/api/push.js";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 // PASS/FAIL go straight to the streams: console.log is captured below to
 // check what the handler logs.
@@ -172,6 +177,7 @@ const rfcVapid = parseVapid(
 );
 t("RFC 8292 2.4: the RFC's example token verifies under its k", rfcVapid && (await verifyVapid(rfcVapid)), rfcVapid && rfcVapid.claims);
 
+const SUBJECT_UNIT = "mailto:push@example.com";
 const vk = await generateVapidKeys();
 const vEnv = { VAPID_PUBLIC_KEY: vk.publicKey, VAPID_PRIVATE_JWK: JSON.stringify(vk.privateJwk) };
 const keys = await importVapidKeys(vEnv);
@@ -210,6 +216,21 @@ const c3 = await vapidAuthHeader({ endpoint: "https://web.push.apple.com/x", sub
 const c4 = await vapidAuthHeader({ endpoint: fcmEndpoint, subject: "mailto:push@example.com", keys, now: NOW + 11.5 * 3600000, cache });
 t("VAPID cache: one token per push service within an invocation", c1 === c2 && c1 !== c3);
 t("VAPID cache: refreshed once less than an hour is left", c4 !== c1 && parseVapid(c4).claims.exp === NOW_S + 11.5 * 3600 + 43200);
+// Across invocations: a Map that outlives the request (push.js keeps one at
+// module scope), so consecutive sends do not each sign a new token.
+const sharedJwts = new Map();
+const appleEp = "https://web.push.apple.com/QGuhAbCd";
+const sj1 = await vapidAuthHeader({ endpoint: appleEp, subject: SUBJECT_UNIT, keys, now: NOW, cache: new Map(), shared: sharedJwts });
+const sj2 = await vapidAuthHeader({ endpoint: appleEp + "x", subject: SUBJECT_UNIT, keys, now: NOW + 3600000, cache: new Map(), shared: sharedJwts });
+const sj3 = await vapidAuthHeader({ endpoint: appleEp, subject: SUBJECT_UNIT, keys, now: NOW + 11.5 * 3600000, cache: new Map(), shared: sharedJwts });
+t("VAPID shared: a later invocation (its own cache) reuses the token an hour on", sj1 === sj2, [parseVapid(sj1).claims, parseVapid(sj2).claims]);
+t("VAPID shared: refreshed once less than an hour of it is left", sj3 !== sj1 && parseVapid(sj3).claims.exp === NOW_S + 11.5 * 3600 + 43200);
+t("VAPID shared: holds finished strings only, never a pending promise", [...sharedJwts.values()].every((v) => typeof v.value === "string"));
+for (let i = 0; i < VAPID_SHARED_MAX + 8; i++) {
+  await vapidAuthHeader({ endpoint: "https://wns" + i + "-x.notify.windows.com/w/?token=t", subject: SUBJECT_UNIT, keys, now: NOW, shared: sharedJwts });
+}
+t("VAPID shared: bounded to " + VAPID_SHARED_MAX + " tokens, the oldest dropped first", sharedJwts.size === VAPID_SHARED_MAX &&
+  ![...sharedJwts.keys()].some((k) => k.includes("web.push.apple.com")), sharedJwts.size);
 
 const other = await generateVapidKeys();
 t("VAPID keys: missing -> vapid_not_configured", (await codeOf(() => importVapidKeys({}))) === "vapid_not_configured");
@@ -367,26 +388,66 @@ const heavy = buildPayload({ id: "cmp_abcdefghij", title: emoji.repeat(80), body
 t("payload: the largest valid campaign stays far under 3000 octets", heavy.ok && heavy.value.length < 3000, heavy.value && heavy.value.length);
 t("payload: over 3000 octets refused", buildPayload({ id: "cmp_abcdefghij", title: "x".repeat(3001), body: "", url: "/" }).error === "payload_too_large");
 
+// ── 2d. Who is acting: the units rate limits count ─────────────────
+const K = (ip, asn) => clientKeys(ip, asn);
+t("visitor: an IPv4 address is one visitor, its /24 the network", show(K("203.0.113.7")) === show({ visitor: "v4:203.0.113.7", network: "n4:203.0.113.0/24" }), K("203.0.113.7"));
+t("visitor: an IPv6 address counts as its /64, its network as the /48", show(K("2001:db8:1:2:3:4:5:6")) === show({ visitor: "v6:2001:db8:1:2::/64", network: "n6:2001:db8:1::/48" }), K("2001:db8:1:2:3:4:5:6"));
+const same64 = ["2001:db8:1:2::9", "2001:0DB8:0001:0002:ffff:ffff:ffff:ffff", "[2001:db8:1:2::1]", "2001:db8:1:2::1%eth0", "2001:db8:1:2:0:0:0:0"];
+t("visitor: every address of one /64 is the same visitor, however it is written", same64.every((ip) => K(ip).visitor === "v6:2001:db8:1:2::/64"), same64.map((ip) => K(ip).visitor));
+t("visitor: the next /64 is another visitor", K("2001:db8:1:3::1").visitor === "v6:2001:db8:1:3::/64");
+t("visitor: '::' at the front", K("::1").visitor === "v6:0:0:0:0::/64" && K("::").visitor === "v6:0:0:0:0::/64");
+t("visitor: an IPv4-mapped IPv6 address is that IPv4 address", show(K("::ffff:203.0.113.7")) === show(K("203.0.113.7")), K("::ffff:203.0.113.7"));
+t("network: Cloudflare's AS number when it names one", K("203.0.113.7", 13335).network === "as:13335" && K("2001:db8::1", 64500).network === "as:64500" &&
+  K("2001:db8::1", "64500").network === "as:64500");
+t("network: without a usable AS number, the prefix", [0, -1, 1.5, "abc", 4294967296, null, undefined].every((asn) => K("203.0.113.7", asn).network === "n4:203.0.113.0/24"));
+t("visitor: anything that is not an address stays text, bounded", K("not an ip").visitor === "x:not an ip" && K("x".repeat(200)).visitor.length === 66 &&
+  K(undefined).visitor === "x:" && K("256.1.1.1").visitor === "x:256.1.1.1" && K("1:2:3:4:5:6:7:8:9").visitor.startsWith("x:"));
+t("push service: a suffix family is one service, any other host its own", pushService("wns2-par02p.notify.windows.com") === "*.notify.windows.com" &&
+  pushService("web.push.apple.com") === "*.push.apple.com" && pushService("fcm.googleapis.com") === "fcm.googleapis.com");
+
+// ── 2e. Retry-After is taken as the push service gives it ──────────
+t("Retry-After: seconds as given, however long", retryAfterSeconds("120", NOW) === 120 && retryAfterSeconds("7200", NOW) === 7200 &&
+  retryAfterSeconds("86400", NOW) === 86400, [retryAfterSeconds("7200", NOW), retryAfterSeconds("86400", NOW)]);
+t("Retry-After: an HTTP-date 2 h ahead is 7200 s, a day ahead 86400 s", retryAfterSeconds(new Date(NOW + 7200000).toUTCString(), NOW) === 7200 &&
+  retryAfterSeconds(new Date(NOW + 86400000).toUTCString(), NOW) === 86400, retryAfterSeconds(new Date(NOW + 7200000).toUTCString(), NOW));
+t("Retry-After: none or nonsense is the default 60; zero or a past date is 1", retryAfterSeconds(null, NOW) === 60 && retryAfterSeconds("soon", NOW) === 60 &&
+  retryAfterSeconds("0", NOW) === 1 && retryAfterSeconds(new Date(NOW - 5000).toUTCString(), NOW) === 1);
+
 // ── 3. End to end over SQLite and a recording push service ────────
 // A D1-shaped adapter. batch() runs as one transaction with nothing
 // interleaved, as D1's does; `{ batch: false }` leaves it out so the store's
-// statement-by-statement path runs too. `hold(sql)` lets a test pause a query
-// after it has read, to force two senders into the same race every time.
-// Like D1, prepare() touches nothing (the SQL is compiled when it runs, so a
-// batch can create a table and then its index) and bind() returns a new
-// statement.
-function d1(sqlite, { batch = true, hold = null } = {}) {
+// statement-by-statement path runs too. `hold(sql, kind)` lets a test pause
+// right after a statement has run (kind "all", "first" or "run"; never inside
+// a batch), to force two requests into the same race every time. `seen(sql,
+// args)` sees every statement. Like D1, prepare() touches nothing (the SQL is
+// compiled when it runs, so a batch can create a table and then its index)
+// and bind() returns a new statement.
+function d1(sqlite, { batch = true, hold = null, seen = null } = {}) {
   function statement(sql, args) {
     return {
       bind(...a) { return statement(sql, a); },
       async all() {
+        if (seen) seen(sql, args);
         const results = sqlite.prepare(sql).all(...args);
-        if (hold) await hold(sql);
+        if (hold) await hold(sql, "all");
         return { results };
       },
-      async first() { return sqlite.prepare(sql).get(...args) ?? null; },
-      async run() { const r = sqlite.prepare(sql).run(...args); return { meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } }; },
-      runNow() { return { meta: { changes: sqlite.prepare(sql).run(...args).changes } }; }
+      async first() {
+        if (seen) seen(sql, args);
+        const row = sqlite.prepare(sql).get(...args) ?? null;
+        if (hold) await hold(sql, "first");
+        return row;
+      },
+      async run() {
+        if (seen) seen(sql, args);
+        const r = sqlite.prepare(sql).run(...args);
+        if (hold) await hold(sql, "run");
+        return { meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } };
+      },
+      runNow() {
+        if (seen) seen(sql, args);
+        return { meta: { changes: sqlite.prepare(sql).run(...args).changes } };
+      }
     };
   }
   const adapter = { prepare(sql) { return statement(sql, []); } };
@@ -411,26 +472,31 @@ function freshDb(opts) {
 }
 
 const SECRET = "test-admin-token-0123456789-abcdef";
+const SALT = "test-visitor-salt-9876543210-zyxwvu";
 const SUBJECT = "mailto:push-test@example.com";
 const ORIGIN = "https://ultratextgen.com";
 const API = "https://ultratextgen.com/api/push";
 function makeEnv(db, extra) {
   return Object.assign({
-    PUSH_DB: db, PUSH_ADMIN_TOKEN: SECRET, VAPID_PUBLIC_KEY: vk.publicKey,
+    PUSH_DB: db, PUSH_ADMIN_TOKEN: SECRET, PUSH_VISITOR_SALT: SALT, VAPID_PUBLIC_KEY: vk.publicKey,
     VAPID_PRIVATE_JWK: JSON.stringify(vk.privateJwk), VAPID_SUBJECT: SUBJECT, PUSH_SENDING: "on"
   }, extra || {});
 }
 
 let requestsMade = 0;
 const ipsUsed = new Set();
-async function call(env, body, { ip = "203.0.113.7", origin = ORIGIN, admin = false, token } = {}) {
-  const headers = { "content-type": "application/json", "cf-connecting-ip": ip };
+// `asn` stands in for request.cf.asn, the network Cloudflare names.
+async function call(env, body, { ip = "203.0.113.7", origin = ORIGIN, admin = false, token, asn, headers: extra } = {}) {
+  const headers = Object.assign({ "content-type": "application/json", "cf-connecting-ip": ip }, extra || {});
   ipsUsed.add(ip);
+  if (extra && extra["cf-connecting-ipv6"]) ipsUsed.add(extra["cf-connecting-ipv6"]);
   if (origin) headers.origin = origin;
   if (admin) headers["x-admin-token"] = token || SECRET;
   const raw = typeof body === "string" ? body : JSON.stringify(body);
   requestsMade++;
-  const res = await onRequestPost({ request: new Request(API, { method: "POST", headers, body: raw }), env });
+  const request = new Request(API, { method: "POST", headers, body: raw });
+  if (asn !== undefined) Object.defineProperty(request, "cf", { value: { asn } });
+  const res = await onRequestPost({ request, env });
   const text = await res.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
@@ -489,6 +555,7 @@ async function fakeFetch(input, init) {
     const p = plans.get(endpoint)(n);
     res = typeof p === "number" ? { status: p } : p;
   }
+  if (res.delay) await new Promise((r) => setTimeout(r, res.delay));
   pushLog.push({ endpoint, init, headers, body: init.body, status: res.status });
   return new Response(res.body || null, { status: res.status, headers: res.headers || {} });
 }
@@ -501,6 +568,36 @@ const rowsOf = (sql, q, ...a) => sql.prepare(q).all(...a);
 const one = (sql, q, ...a) => sql.prepare(q).get(...a);
 const today = () => new Date().toISOString().slice(0, 10);
 
+// The owner's CLI, run as the owner runs it, against the handler behind a
+// local HTTP server (each request counted, like call()).
+async function serve(env) {
+  const server = http.createServer(async (req, res) => {
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const headers = {};
+    for (const k of ["content-type", "x-admin-token", "origin"]) if (typeof req.headers[k] === "string") headers[k] = req.headers[k];
+    requestsMade++;
+    const response = await onRequestPost({ request: new Request(API, { method: "POST", headers, body: Buffer.concat(chunks) }), env });
+    const body = Buffer.from(await response.arrayBuffer());
+    res.writeHead(response.status, { "content-type": response.headers.get("content-type") || "application/json" });
+    res.end(body);
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return server;
+}
+function cli(args, base) {
+  const childEnv = Object.assign({}, process.env, { PUSH_API_BASE: base, PUSH_ADMIN_TOKEN: SECRET, NO_PROXY: "127.0.0.1,localhost", no_proxy: "127.0.0.1,localhost" });
+  for (const k of ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "NODE_USE_ENV_PROXY"]) delete childEnv[k];
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, ["scripts/push-campaign.js", ...args], { cwd: ROOT, env: childEnv });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (d) => { stdout += d; });
+    child.stderr.on("data", (d) => { stderr += d; });
+    child.on("close", (code) => resolve({ code, stdout, stderr }));
+  });
+}
+
 const realFetch = globalThis.fetch;
 const logged = [];
 const realConsole = { log: console.log, error: console.error, warn: console.warn, info: console.info };
@@ -512,8 +609,18 @@ try {
   t("no PUSH_DB binding: 503 not_configured", r.status === 503 && r.data.error === "not_configured", r);
   r = await admin({}, { action: "campaign_list" });
   t("no PUSH_DB binding: admin actions answer 503 too", r.status === 503 && r.data.error === "not_configured", r);
-  r = await call({ PUSH_DB: freshDb().db, PUSH_ADMIN_TOKEN: "too-short" }, { action: "status" });
+  r = await call({ PUSH_DB: freshDb().db, PUSH_ADMIN_TOKEN: "too-short", PUSH_VISITOR_SALT: SALT }, { action: "status" });
   t("a PUSH_ADMIN_TOKEN under 24 characters: 503 not_configured", r.status === 503, r);
+  // The rate-limit hashes are salted with a secret of their own, never the
+  // admin token the owner's shell holds: without a real one nothing runs.
+  for (const [label, salt] of [["no PUSH_VISITOR_SALT", undefined], ["a PUSH_VISITOR_SALT under 24 characters", "short-salt-0123"],
+    ["a PUSH_VISITOR_SALT equal to the admin token", SECRET]]) {
+    const envSalt = makeEnv(freshDb().db, { PUSH_VISITOR_SALT: salt });
+    if (salt === undefined) delete envSalt.PUSH_VISITOR_SALT;
+    r = await call(envSalt, { action: "status", endpoint: "https://fcm.googleapis.com/fcm/send/x", auth: b64urlEncode(new Uint8Array(16)) });
+    const ra = await admin(envSalt, { action: "campaign_list" });
+    t(label + ": 503 not_configured, public and admin actions alike", r.status === 503 && r.data.error === "not_configured" && ra.status === 503, [r, ra.status]);
+  }
   const g = await onRequestGet({ request: new Request(API), env: {} });
   t("GET: 405 with Allow: POST", g.status === 405 && g.headers.get("allow") === "POST", g.status);
 
@@ -586,23 +693,26 @@ try {
   const owner = (d, extra) => Object.assign({ endpoint: d.endpoint, auth: d.authB64 }, extra || {});
   r = await call(env, Object.assign({ action: "status" }, owner(d1v)), { ip: nextIp() });
   t("status: subscribed, with topics and locale", r.status === 200 && r.data.subscribed === true && r.data.locale === "en" && r.data.topics.length === 2, r);
+  const unknownDev = await device("apple");
+  const unknownStatus = await call(env, Object.assign({ action: "status" }, owner(unknownDev)), { ip: nextIp() });
+  t("status: an unknown endpoint is simply not subscribed", unknownStatus.status === 200 && unknownStatus.data.subscribed === false, unknownStatus);
   r = await call(env, Object.assign({ action: "status" }, owner(d1v, { auth: dSrc.authB64 })), { ip: nextIp() });
-  t("status: the wrong auth 403", r.status === 403 && r.data.error === "forbidden", r);
-  r = await call(env, Object.assign({ action: "status" }, owner(await device("apple"))), { ip: nextIp() });
-  t("status: an unknown endpoint is simply not subscribed", r.status === 200 && r.data.subscribed === false, r);
+  t("status: the wrong auth is answered exactly as an unknown endpoint, so it tells nothing", r.status === unknownStatus.status &&
+    show(r.data) === show(unknownStatus.data), [r, unknownStatus]);
+  const unknownUpdate = await call(env, Object.assign({ action: "update", locale: "de" }, owner(unknownDev)), { ip: nextIp() });
+  t("update: an unknown endpoint 404", unknownUpdate.status === 404 && unknownUpdate.data.error === "not_found", unknownUpdate);
   r = await call(env, Object.assign({ action: "update", topics: ["emoji"], locale: "ko" }, owner(d1v, { auth: dSrc.authB64 })), { ip: nextIp() });
-  t("update: the wrong auth 403, nothing changed", r.status === 403 &&
-    one(main.sql, "SELECT locale FROM push_subscriptions WHERE id = ?", d1v.id).locale === "en", r);
+  t("update: the wrong auth is answered exactly as an unknown endpoint (404), nothing changed", r.status === 404 &&
+    show(r.data) === show(unknownUpdate.data) && one(main.sql, "SELECT locale FROM push_subscriptions WHERE id = ?", d1v.id).locale === "en", r);
   r = await call(env, Object.assign({ action: "update", topics: ["emoji", "c:ko/library/byeol-giho"], locale: "ko" }, owner(d1v)), { ip: nextIp() });
   t("update: the right auth changes topics and locale", r.status === 200 && show(r.data.topics) === '["c:ko/library/byeol-giho","emoji"]' && r.data.locale === "ko", r);
   r = await call(env, Object.assign({ action: "update", topics: [] }, owner(d1v)), { ip: nextIp() });
   t("update: every topic off is allowed (the device stays registered)", r.status === 200 && r.data.topics.length === 0 && r.data.locale === "ko", r);
   r = await call(env, Object.assign({ action: "update" }, owner(d1v)), { ip: nextIp() });
   t("update: nothing to change 400", r.status === 400 && r.data.error === "nothing_to_update", r);
-  r = await call(env, Object.assign({ action: "update", locale: "de" }, owner(await device("fcm"))), { ip: nextIp() });
-  t("update: an unknown endpoint 404", r.status === 404, r);
   r = await call(env, Object.assign({ action: "unsubscribe" }, owner(d1v, { auth: dSrc.authB64 })), { ip: nextIp() });
-  t("unsubscribe: the wrong auth 403, row kept", r.status === 403 && one(main.sql, "SELECT COUNT(*) AS n FROM push_subscriptions WHERE id = ?", d1v.id).n === 1, r);
+  t("unsubscribe: the wrong auth is answered as an unknown endpoint (200, removed false), row kept", r.status === 200 &&
+    r.data.removed === false && one(main.sql, "SELECT COUNT(*) AS n FROM push_subscriptions WHERE id = ?", d1v.id).n === 1, r);
   r = await call(env, Object.assign({ action: "unsubscribe" }, owner(d1v)), { ip: nextIp() });
   t("unsubscribe: the right auth removes row and topics", r.status === 200 && r.data.removed === true &&
     one(main.sql, "SELECT COUNT(*) AS n FROM push_subscriptions WHERE id = ?", d1v.id).n === 0 &&
@@ -691,7 +801,7 @@ try {
   r = await admin(envC, { action: "campaign_create", title: "x", url: "https://evil.example/", topics: ["updates"] });
   t("campaign_create: an absolute URL 400", r.status === 400 && r.data.error === "bad_url", r);
   r = await admin(envC, { action: "campaign_get", id: cA });
-  t("campaign_get: remaining 5, pending 0", r.status === 200 && r.data.remaining === 5 && r.data.pending === 0, r.data);
+  t("campaign_get: remaining 5, pending 0, deferred 0", r.status === 200 && r.data.remaining === 5 && r.data.pending === 0 && r.data.deferred === 0, r.data);
   r = await admin(envC, { action: "campaign_get", id: "cmp_zzzzzzzzzz" });
   t("campaign_get: unknown id 404", r.status === 404, r);
 
@@ -824,7 +934,8 @@ try {
     for (let i = 0; i < 6; i++) await enroll(e2, "fcm", ["updates"], "en");
     const c2 = (await admin(e2, { action: "campaign_create", title: "Race 2", url: "/", topics: ["updates"] })).data.campaign.id;
     const campaign = await getCampaign(fy.db, c2);
-    const [x, y] = await Promise.all([claimBatch(fy.db, campaign, 40, "2026-12-08T00:00:00.000Z"), claimBatch(fy.db, campaign, 40, "2026-12-08T00:00:00.000Z")]);
+    const [x, y] = (await Promise.all([claimBatch(fy.db, campaign, 40, "2026-12-08T00:00:00.000Z"), claimBatch(fy.db, campaign, 40, "2026-12-08T00:00:00.000Z")]))
+      .map((res) => res.claimed);
     const overlap = x.filter((s) => y.some((u) => u.id === s.id)).length;
     t(label + ": claimBatch twice at once: 6 claimed in total, none by both", x.length + y.length === 6 && overlap === 0, { x: x.length, y: y.length, overlap });
   }
@@ -856,12 +967,21 @@ try {
     // cleanup: an emptied row older than 30 days, deliveries older than 180, old rate-limit days
     fx.sql.prepare("UPDATE push_subscriptions SET status = 'gone', endpoint = '', p256dh = '', auth = '', updated_at = ? WHERE id = ?")
       .run(new Date(Date.now() - 40 * 86400000).toISOString(), goneDev.id);
-    fx.sql.prepare("INSERT INTO push_deliveries (campaign_id, subscription_id, status, attempted_at) VALUES ('cmp_oldoldoldo', 'x', 'sent', ?)")
-      .run(new Date(Date.now() - 200 * 86400000).toISOString());
+    const longAgo = new Date(Date.now() - 200 * 86400000).toISOString();
+    fx.sql.prepare("INSERT INTO push_campaigns (id, title, url, topics, locales, ttl, urgency, status, created_at, finished_at) " +
+      "VALUES ('cmp_oldoldoldo', 'Old', '/', '[\"updates\"]', '[]', 60, 'normal', 'sent', ?, ?)").run(longAgo, longAgo);
+    fx.sql.prepare("INSERT INTO push_deliveries (campaign_id, subscription_id, status, attempted_at) VALUES ('cmp_oldoldoldo', 'x', 'sent', ?)").run(longAgo);
+    // drafted long ago and still sending: its old deferred row is a claim it needs
+    fx.sql.prepare("INSERT INTO push_campaigns (id, title, url, topics, locales, ttl, urgency, status, created_at) " +
+      "VALUES ('cmp_slowslowsl', 'Slow', '/', '[\"updates\"]', '[]', 60, 'normal', 'sending', ?)").run(longAgo);
+    fx.sql.prepare("INSERT INTO push_deliveries (campaign_id, subscription_id, status, attempted_at, attempts, retry_at) " +
+      "VALUES ('cmp_slowslowsl', 'x', 'deferred', ?, 1, ?)").run(longAgo, longAgo);
     fx.sql.prepare("INSERT INTO push_limits (visitor, day, kind, count) VALUES ('v', '2026-01-01', 'status', 3)").run();
     r = await admin(e, { action: "cleanup" });
     t("cleanup: old gone row, old delivery and old rate-limit day removed", r.status === 200 && r.data.gone_deleted === 1 &&
       r.data.deliveries_deleted === 1 && r.data.limits_deleted === 1, r.data);
+    t("cleanup: a campaign still sending keeps its delivery rows, however old they are",
+      one(fx.sql, "SELECT COUNT(*) AS n FROM push_deliveries WHERE campaign_id = 'cmp_slowslowsl'").n === 1);
   }
   {
     const fx = freshDb();
@@ -874,15 +994,19 @@ try {
     throttleAll = true;
     r = await admin(e, { action: "campaign_send", id, limit: 40 });
     throttleAll = false;
-    t("429: no request starts after the first 429 (6 in flight, not 12)", pushLog.length === 6, pushLog.length);
+    t("429: no request to that push service starts after its first 429 (6 in flight, not 12)", pushLog.length === 6, pushLog.length);
     t("429: retry_after from Retry-After, not done, nothing counted sent", r.status === 200 && r.data.retry_after === 120 &&
       r.data.done === false && r.data.rate_limited === 6 && r.data.released === 12 && r.data.sent === 0, r.data);
-    t("429: every claim released, so all 12 are still to send", r.data.pending === 0 && r.data.remaining === 12 &&
-      one(fx.sql, "SELECT COUNT(*) AS n FROM push_deliveries").n === 0, r.data);
+    t("429: every claim kept, deferred until Retry-After has passed", r.data.pending === 0 && r.data.deferred === 12 &&
+      one(fx.sql, "SELECT COUNT(*) AS n FROM push_deliveries WHERE status = 'deferred' AND retry_at > ?", new Date().toISOString()).n === 12, r.data);
     pushLog.length = 0;
     r = await admin(e, { action: "campaign_send", id, limit: 40 });
+    t("429: before then a send asks nobody and says how long is left", pushLog.length === 0 && r.data.claimed === 0 && r.data.done === false &&
+      r.data.retry_after > 100 && r.data.retry_after <= 120, r.data);
+    fx.sql.prepare("UPDATE push_deliveries SET retry_at = ? WHERE status = 'deferred'").run(new Date(Date.now() - 1000).toISOString());
+    r = await admin(e, { action: "campaign_send", id, limit: 40 });
     const hits = countBy(pushLog);
-    t("429: the next send delivers all 12, each once", r.data.done === true && r.data.sent === 12 && pushLog.length === 12 && ds.every((d) => hits[d.endpoint] === 1), r.data);
+    t("429: once it has passed, the next send delivers all 12, each once", r.data.done === true && r.data.sent === 12 && pushLog.length === 12 && ds.every((d) => hits[d.endpoint] === 1), r.data);
   }
   {
     const fx = freshDb();
@@ -906,8 +1030,11 @@ try {
     }
     const fr = one(fx.sql, "SELECT * FROM push_subscriptions WHERE id = ?", flaky.id);
     t("5xx: retired after " + LIMITS.failuresToGone + " failures in a row, keys wiped", fr.status === "gone" && fr.endpoint === "" && fr.auth === "", fr);
-    const rr = one(fx.sql, "SELECT status, failure_count FROM push_subscriptions WHERE id = ?", refused.id);
-    t("403 (VAPID refused) never counts against the subscription", rr.status === "active" && rr.failure_count === 0, rr);
+    const rr = one(fx.sql, "SELECT status, failure_count, refused_count, last_status FROM push_subscriptions WHERE id = ?", refused.id);
+    t("403 while that push service has taken none of our messages: never counts against the subscription (it may be our token)",
+      rr.status === "active" && rr.failure_count === 0, rr);
+    t("403: still recorded on the row: refused " + LIMITS.failuresToGone + " times in a row, last status 403",
+      rr.refused_count === LIMITS.failuresToGone && rr.last_status === 403, rr);
     t("403: the push service's reason is reported (BadJwtToken), and only an 8-character id",
       results.some((x) => x.reason === "BadJwtToken" && x.status === 403 && x.id === refused.id.slice(0, 8)), results);
     t("3xx: reported as a failed redirect", results.some((x) => x.reason === "redirect" && x.status === 301), results);
@@ -931,9 +1058,21 @@ try {
     t("stats: refused hosts by name, at most " + LIMITS.rejectedHostNotesPerDay + " a visitor a day, no IP literal",
       show(r.data.rejected_hosts_7d) === '[{"host":"push.newvendor.example","count":3},{"host":"jmt18.google.com","count":1}]', r.data.rejected_hosts_7d);
     t("refused hosts: nothing stored as a subscription", one(fx.sql, "SELECT COUNT(*) AS n FROM push_subscriptions").n === 0);
+    const hostCount = (host) => (one(fx.sql, "SELECT count FROM push_rejected_hosts WHERE host = ?", host) || { count: null }).count;
+    for (let i = 0; i < 5; i++) await call(e, refused("https://push.other-vendor.example/p"), { ip: "2001:db8:5e:1::" + (i + 1) });
+    t("refused hosts: noted at most " + LIMITS.rejectedHostNotesPerDay + " times for one IPv6 /64, whatever address it uses",
+      hostCount("push.other-vendor.example") === LIMITS.rejectedHostNotesPerDay, hostCount("push.other-vendor.example"));
     for (let i = 0; i < LIMITS.rejectedHostsPerDay + 5; i++) await call(e, refused("https://h" + i + ".example/x"), { ip: nextIp() });
     t("refused hosts: at most " + LIMITS.rejectedHostsPerDay + " distinct hosts recorded a day",
       one(fx.sql, "SELECT COUNT(*) AS n FROM push_rejected_hosts").n === LIMITS.rejectedHostsPerDay);
+    // Once the day's distinct hosts have run out, a host already recorded
+    // still counts: filling the table must not freeze the real signal.
+    const was = hostCount("push.newvendor.example");
+    for (let i = 0; i < 4; i++) await call(e, refused("https://push.newvendor.example/push/later" + i), { ip: nextIp() });
+    t("refused hosts: a host recorded before the table filled keeps counting (" + was + " -> " + (was + 4) + ")",
+      hostCount("push.newvendor.example") === was + 4, hostCount("push.newvendor.example"));
+    t("refused hosts: a new host is still not added once the table is full", hostCount("late.example") === null &&
+      (await call(e, refused("https://late.example/x"), { ip: nextIp() })).status === 400 && hostCount("late.example") === null);
     t("the log records the refusal, never the refused host or its URL", logged.some((l) => l.includes('"error":"endpoint_not_allowed"')) &&
       !logged.some((l) => l.includes("newvendor") || l.includes("jmt18") || l.includes("/push/abc123") || l.includes("169.254") || l.includes("meta-data")));
     fx.sql.prepare("INSERT INTO push_rejected_hosts (day, host, count) VALUES ('2026-01-01', 'old.example', 1)").run();
@@ -993,6 +1132,445 @@ try {
     r = await admin(e, { action: "mark_test", id_prefix: "aaaaaaaaaaaa" });
     t("mark_test: a prefix that matches two devices 409", r.status === 409 && r.data.error === "ambiguous", r);
   }
+  // ── one IPv6 /64 is one visitor; one network takes only a share ──
+  {
+    const fx = freshDb();
+    const e = makeEnv(fx.db);
+    let firstRefused = null;
+    for (let i = 0; i <= LIMITS.subscribePerDay; i++) {
+      const res = await call(e, subscribeBody(await device("fcm")), { ip: "2001:db8:77:1::" + (i + 1).toString(16) });
+      if (res.status !== 201) { firstRefused = { i, status: res.status, error: res.data && res.data.error }; break; }
+    }
+    t("rate limit: " + (LIMITS.subscribePerDay + 1) + " addresses of one IPv6 /64 are one visitor (subscribe " + (LIMITS.subscribePerDay + 1) + " is 429)",
+      firstRefused && firstRefused.i === LIMITS.subscribePerDay && firstRefused.status === 429 && firstRefused.error === "rate_limited", firstRefused);
+    r = await call(e, subscribeBody(await device("fcm")), { ip: "2001:db8:77:2::1" });
+    t("rate limit: the next /64 is another visitor", r.status === 201, r);
+    const v64 = await visitorId("v6:2001:db8:77:1::/64", today(), SALT);
+    const counted = one(fx.sql, "SELECT count FROM push_limits WHERE visitor = ? AND kind = 'subscribe'", v64);
+    t("rate limit: one counter for the whole /64, keyed SHA-256(/64 | day | PUSH_VISITOR_SALT)", counted && counted.count === LIMITS.subscribePerDay, counted);
+    const withToken = await visitorId("v6:2001:db8:77:1::/64", today(), SECRET);
+    const perAddress = await visitorId("2001:db8:77:1::1", today(), SECRET);
+    t("rate limit: the admin token the owner's shell holds cannot recompute a stored hash",
+      !one(fx.sql, "SELECT 1 AS x FROM push_limits WHERE visitor IN (?, ?)", withToken, perAddress));
+    // AS64500 is one short of its share of the day's new subscriptions.
+    const net = await visitorId(clientKeys("2001:db8:88:1::1", 64500).network, today(), SALT);
+    fx.sql.prepare("INSERT INTO push_limits (visitor, day, kind, count) VALUES (?, ?, 'new_subscription', ?)")
+      .run(net, today(), LIMITS.newSubscriptionsPerNetworkPerDay - 1);
+    const lastOfShare = await device("apple");
+    r = await call(e, subscribeBody(lastOfShare), { ip: "2001:db8:88:1::1", asn: 64500 });
+    const r2 = await call(e, subscribeBody(await device("apple")), { ip: "198.18.0.9", asn: 64500 });
+    const r3 = await call(e, subscribeBody(await device("apple")), { ip: "2001:db8:88:1::2", asn: 64501 });
+    const r4 = await call(e, subscribeBody(lastOfShare), { ip: "2001:db8:88:3::1", asn: 64500 });
+    t("network share: the network's " + LIMITS.newSubscriptionsPerNetworkPerDay + "th new subscription is taken, the next (another address, same AS) refused, 429 network_cap",
+      r.status === 201 && r2.status === 429 && r2.data.error === "network_cap", [r.status, r2.status, r2.data]);
+    t("network share: another network is still served", r3.status === 201, r3);
+    t("network share: a subscription that already exists can still re-subscribe from the capped network", r4.status === 200, r4);
+    // Pseudo IPv4 (overwrite): the real IPv6 address is read, and only then.
+    const ipv6 = "2001:db8:99:1::5";
+    for (let i = 0; i < 2; i++) {
+      await call(e, Object.assign({ action: "status" }, owner(await device("fcm"))), { ip: "240.10.0." + (i + 1), headers: { "cf-connecting-ipv6": ipv6 } });
+    }
+    const p64 = await visitorId("v6:2001:db8:99:1::/64", today(), SALT);
+    t("Pseudo IPv4: behind a class E stand-in, CF-Connecting-IPv6 names the visitor",
+      (one(fx.sql, "SELECT count FROM push_limits WHERE visitor = ? AND kind = 'status'", p64) || {}).count === 2);
+    await call(e, Object.assign({ action: "status" }, owner(await device("fcm"))), { ip: "198.18.7.7", headers: { "cf-connecting-ipv6": "2001:db8:99:2::1" } });
+    t("Pseudo IPv4: next to a real address, a CF-Connecting-IPv6 header is ignored",
+      !one(fx.sql, "SELECT 1 AS x FROM push_limits WHERE visitor = ?", await visitorId("v6:2001:db8:99:2::/64", today(), SALT)) &&
+      !!one(fx.sql, "SELECT 1 AS x FROM push_limits WHERE visitor = ?", await visitorId("v4:198.18.7.7", today(), SALT)));
+  }
+
+  // ── clicks: once per visitor per campaign, never more than delivered ──
+  {
+    const fx = freshDb();
+    const e = makeEnv(fx.db);
+    for (let i = 0; i < 3; i++) await enroll(e, "fcm", ["updates"], "en");
+    const id = (await admin(e, { action: "campaign_create", title: "Clicks", url: "/", topics: ["updates"] })).data.campaign.id;
+    await admin(e, { action: "campaign_approve", id });
+    r = await admin(e, { action: "campaign_send", id });
+    t("clicks: the campaign reached 3 devices", r.data.sent === 3 && r.data.done === true, r.data);
+    const clicks = () => one(fx.sql, "SELECT clicks FROM push_campaigns WHERE id = ?", id).clicks;
+    for (const ip of ["2001:db8:c1:1::1", "2001:db8:c1:1::2", "2001:db8:c1:1:ffff::3", "2001:db8:c1:1::1"]) {
+      r = await call(e, { action: "click", c: id }, { ip });
+    }
+    t("clicks: four clicks from one /64 count once (and still answer 204)", clicks() === 1 && r.status === 204, clicks());
+    await call(e, { action: "click", c: id }, { ip: "2001:db8:c1:2::1" });
+    t("clicks: another /64 counts", clicks() === 2, clicks());
+    for (const ip of ["198.18.1.1", "198.18.2.1", "198.18.3.1"]) await call(e, { action: "click", c: id }, { ip });
+    t("clicks: never more than the devices the campaign reached (3)", clicks() === 3, clicks());
+  }
+
+  // ── a 4xx counts once its push service is known to take our messages ──
+  {
+    const fx = freshDb();
+    const e = makeEnv(fx.db, { PUSH_SENDING: "off" });
+    const good = await enroll(e, "apple", ["updates"], "en");
+    const bad = await enroll(e, "apple", ["updates"], "en"); // made for someone else's VAPID key
+    const lonely = await enroll(e, "mozilla", ["updates"], "en"); // refused where nothing of ours is accepted
+    const fcmOk = await enroll(e, "fcm", ["updates"], "en");
+    for (const d of [good, bad, lonely, fcmOk]) await admin(e, { action: "mark_test", id: d.id });
+    plans.set(bad.endpoint, () => ({ status: 403, body: '{"reason":"VapidPkHashMismatch"}' }));
+    plans.set(lonely.endpoint, () => ({ status: 401 }));
+    const id = (await admin(e, { action: "campaign_create", title: "Peers", url: "/", topics: ["updates"] })).data.campaign.id;
+    for (let i = 0; i < LIMITS.failuresToGone; i++) r = await admin(e, { action: "campaign_test", id });
+    plans.clear();
+    const rowOf = (d) => one(fx.sql, "SELECT status, failure_count, refused_count, last_status, endpoint, p256dh, auth FROM push_subscriptions WHERE id = ?", d.id);
+    const b = rowOf(bad);
+    t("4xx: refused " + LIMITS.failuresToGone + " times while the same push service took our other messages: retired, keys wiped",
+      b.status === "gone" && b.endpoint === "" && b.p256dh === "" && b.auth === "" && b.last_status === 403, b);
+    const l = rowOf(lonely);
+    t("4xx: refused at a service that took nothing of ours (successes elsewhere do not vouch): kept, not counted",
+      l.status === "active" && l.failure_count === 0 && l.refused_count === LIMITS.failuresToGone && l.last_status === 401, l);
+    t("4xx: the devices that took the message are untouched", rowOf(good).status === "active" && rowOf(good).failure_count === 0 &&
+      rowOf(fcmOk).status === "active" && rowOf(good).last_status === 201, [rowOf(good), rowOf(fcmOk)]);
+    r = await admin(e, { action: "stats" });
+    const acc = r.data.last_accepted_by_service || {};
+    t("stats: when each push service last took one of our messages", typeof acc["*.push.apple.com"] === "string" &&
+      typeof acc["fcm.googleapis.com"] === "string" && acc["updates.push.services.mozilla.com"] === undefined, acc);
+  }
+
+  // ── retire: by hand, one subscription or every one a service refuses ──
+  {
+    const fx = freshDb();
+    const e = makeEnv(fx.db);
+    const ds = [];
+    for (let i = 0; i < 4; i++) ds.push(await enroll(e, "fcm", ["updates"], "en"));
+    const testDev = await enroll(e, "fcm", ["updates"], "en");
+    await admin(e, { action: "mark_test", id: testDev.id });
+    const wns = await enroll(e, "wns", ["updates"], "en");
+    const setRow = (d, refusedN, last) => fx.sql.prepare("UPDATE push_subscriptions SET refused_count = ?, last_status = ? WHERE id = ?").run(refusedN, last, d.id);
+    setRow(ds[0], 6, 400); setRow(ds[1], 6, 400); setRow(testDev, 6, 400); setRow(ds[2], 2, 400); setRow(ds[3], 9, 403); setRow(wns, 7, 400);
+    const st = (d) => one(fx.sql, "SELECT status, endpoint, auth FROM push_subscriptions WHERE id = ?", d.id);
+    r = await admin(e, { action: "retire", host: "fcm.googleapis.com", status: 400, min_refused: 5, dry_run: true });
+    t("retire, dry run: counts 2, retires nothing", r.status === 200 && r.data.matched === 2 && r.data.retired === 0 &&
+      one(fx.sql, "SELECT COUNT(*) AS n FROM push_subscriptions WHERE status = 'gone'").n === 0, r.data);
+    r = await admin(e, { action: "retire", host: "fcm.googleapis.com", status: 400, min_refused: 5 });
+    t("retire in bulk: only active, non-test rows on that host, with that last status, refused that often",
+      r.status === 200 && r.data.retired === 2 && st(ds[0]).status === "gone" && st(ds[0]).endpoint === "" && st(ds[0]).auth === "" &&
+      st(ds[1]).status === "gone" && st(testDev).status === "active" && st(ds[2]).status === "active" && st(ds[3]).status === "active" &&
+      st(wns).status === "active", r.data);
+    t("retire in bulk: their topics dropped", one(fx.sql, "SELECT COUNT(*) AS n FROM push_topics WHERE subscription_id IN (?, ?)", ds[0].id, ds[1].id).n === 0);
+    r = await admin(e, { action: "retire", host: "*.notify.windows.com", status: 400 });
+    t("retire in bulk: a service as stats names it covers every host under it (min_refused defaults to " + LIMITS.failuresToGone + ")",
+      r.status === 200 && r.data.retired === 1 && st(wns).status === "gone", r.data);
+    r = await admin(e, { action: "retire", id_prefix: ds[3].id.slice(0, 12) });
+    t("retire one: by a 12-character id prefix, wiped as a 410 would", r.status === 200 && r.data.retired === 1 && st(ds[3]).status === "gone" &&
+      st(ds[3]).endpoint === "", r);
+    r = await admin(e, { action: "retire", id: ds[3].id });
+    t("retire one: a row already retired 404", r.status === 404 && r.data.error === "not_found", r);
+    for (const [body, error] of [
+      [{ host: "evil.example", status: 400 }, "bad_host"],
+      [{ host: "*.example.com", status: 400 }, "bad_host"],
+      [{ status: 400 }, "bad_host"],
+      [{ host: "fcm.googleapis.com", status: 404 }, "bad_http_status"],
+      [{ host: "fcm.googleapis.com", status: 410 }, "bad_http_status"],
+      [{ host: "fcm.googleapis.com", status: 429 }, "bad_http_status"],
+      [{ host: "fcm.googleapis.com", status: 503 }, "bad_http_status"],
+      [{ host: "fcm.googleapis.com", status: "400" }, "bad_http_status"],
+      [{ host: "fcm.googleapis.com", status: 400, min_refused: 0 }, "bad_min_refused"],
+      [{ host: "fcm.googleapis.com", status: 400, dry_run: "yes" }, "bad_dry_run"],
+      [{ id_prefix: "abcdef" }, "bad_id"],
+      [{}, "bad_id"]
+    ]) {
+      r = await admin(e, Object.assign({ action: "retire" }, body));
+      t("retire refused: " + show(body) + " 400 " + error, r.status === 400 && r.data.error === error, r);
+    }
+    r = await call(e, { action: "retire", id: ds[2].id });
+    t("retire: without the admin token 403, nothing retired", r.status === 403 && st(ds[2]).status === "active", r);
+  }
+
+  // ── an emptied (gone) row stays its browser's ────────────────────
+  {
+    const fx = freshDb();
+    const e = makeEnv(fx.db);
+    const victim = await enroll(e, "apple", ["updates"], "en");
+    plans.set(victim.endpoint, () => 410);
+    const id = (await admin(e, { action: "campaign_create", title: "Gone", url: "/", topics: ["updates"] })).data.campaign.id;
+    await admin(e, { action: "campaign_approve", id });
+    await admin(e, { action: "campaign_send", id });
+    plans.delete(victim.endpoint);
+    const vrow = () => one(fx.sql, "SELECT status, p256dh, auth, auth_hash FROM push_subscriptions WHERE id = ?", victim.id) || {};
+    t("gone: keys wiped, a hash of the auth secret kept", vrow().status === "gone" && vrow().auth === "" && vrow().p256dh === "" &&
+      vrow().auth_hash === await sha256Hex(victim.authB64), vrow());
+    const thief = await device("apple");
+    const unknownAnswer = await call(e, Object.assign({ action: "status" }, owner(await device("apple"))), { ip: nextIp() });
+    r = await call(e, Object.assign({ action: "status" }, owner(victim, { auth: thief.authB64 })), { ip: nextIp() });
+    t("gone: status with the wrong auth is answered exactly as an unknown endpoint", r.status === 200 && show(r.data) === show(unknownAnswer.data), [r.data, unknownAnswer.data]);
+    r = await call(e, Object.assign(subscribeBody(victim), { subscription: { endpoint: victim.endpoint, keys: thief.sub.keys } }), { ip: nextIp() });
+    const after = vrow();
+    t("gone: someone else's keys for its endpoint are refused (409), the row stays gone and empty", r.status === 409 && r.data.error === "key_mismatch" &&
+      after.status === "gone" && after.p256dh === "" && after.auth === "", [r, after]);
+    r = await call(e, Object.assign({ action: "unsubscribe" }, owner(victim, { auth: thief.authB64 })), { ip: nextIp() });
+    t("gone: an unsubscribe with the wrong auth removes nothing (200, removed false)", r.status === 200 && r.data.removed === false &&
+      one(fx.sql, "SELECT COUNT(*) AS n FROM push_subscriptions WHERE id = ?", victim.id).n === 1, r);
+    r = await call(e, subscribeBody(await device("apple"), { replaces: { endpoint: victim.endpoint, auth: thief.authB64 } }), { ip: nextIp() });
+    t("gone: `replaces` with the wrong auth deletes nothing", r.status === 201 && r.data.replaced === false &&
+      one(fx.sql, "SELECT COUNT(*) AS n FROM push_subscriptions WHERE id = ?", victim.id).n === 1, r);
+    r = await call(e, Object.assign({ action: "status" }, owner(victim)), { ip: nextIp() });
+    t("gone: its own browser is told it is gone", r.status === 200 && r.data.subscribed === false && r.data.status === "gone", r);
+    r = await call(e, subscribeBody(victim), { ip: nextIp() });
+    t("gone: its own browser re-subscribes and gets the row back", r.status === 200 && r.data.reactivated === true &&
+      vrow().status === "active" && vrow().auth === victim.authB64, r);
+  }
+
+  // ── one VAPID token per push service, from one call to the next ──
+  {
+    const fx = freshDb();
+    const e = makeEnv(fx.db);
+    for (let i = 0; i < 3; i++) await enroll(e, "apple", ["updates"], "en");
+    const id = (await admin(e, { action: "campaign_create", title: "One token", url: "/", topics: ["updates"] })).data.campaign.id;
+    await admin(e, { action: "campaign_approve", id });
+    pushLog.length = 0;
+    for (let i = 0; i < 3; i++) await admin(e, { action: "campaign_send", id, limit: 1 });
+    const tokens = new Set(pushLog.map((x) => x.headers.authorization));
+    t("VAPID: three consecutive campaign_send calls send one and the same token to web.push.apple.com", pushLog.length === 3 && tokens.size === 1,
+      { requests: pushLog.length, tokens: tokens.size });
+    const p = parseVapid([...tokens][0]);
+    t("VAPID: that token still verifies and has more than an hour left", p && (await verifyVapid(p)) && p.claims.exp - Date.now() / 1000 > 3600, p && p.claims);
+  }
+
+  // ── one device that keeps answering 429 cannot hold a campaign open ──
+  {
+    const fx = freshDb();
+    const e = makeEnv(fx.db);
+    const ds = [];
+    for (let i = 0; i < 30; i++) ds.push(await enroll(e, "apple", ["updates"], "en"));
+    ds.sort((a, b) => (a.id < b.id ? -1 : 1));
+    const stuck = ds[0]; // first in claim order
+    plans.set(stuck.endpoint, () => ({ status: 429, body: '{"reason":"TooManyRequests"}' }));
+    const id = (await admin(e, { action: "campaign_create", title: "Throttled", url: "/", topics: ["updates"] })).data.campaign.id;
+    await admin(e, { action: "campaign_approve", id });
+    pushLog.length = 0;
+    const calls = [];
+    let idle = null;
+    const makeDue = () => fx.sql.prepare("UPDATE push_deliveries SET retry_at = ? WHERE campaign_id = ? AND status = 'deferred'")
+      .run(new Date(Date.now() - 1000).toISOString(), id);
+    for (let i = 0; i < 12; i++) {
+      r = await admin(e, { action: "campaign_send", id, limit: 10 });
+      calls.push(r.data);
+      if (r.status !== 200 || r.data.done) break;
+      // After the first call its deferred rows are due at once, so the next
+      // calls show fresh targets being taken before due retries.
+      if (i === 0) makeDue();
+      if (r.data.claimed === 0) {
+        if (!idle) idle = r.data;
+        makeDue();
+      }
+    }
+    plans.delete(stuck.endpoint);
+    const hits = countBy(pushLog);
+    const first = calls[0];
+    // Which of the other 9 were already in flight when the 429 came back is a
+    // matter of timing; that every one is either sent or kept for later is not.
+    t("429 from one device: the batch names it (12-character prefix), keeps it and every claim not started, and says wait 60 s",
+      first.rate_limited === 1 && show(first.rate_limited_ids) === show([stuck.id.slice(0, 12)]) && first.sent >= 5 &&
+      first.sent + first.released === 10 && first.deferred === first.released && first.retry_after === 60, first);
+    t("429 from one device: fresh targets go before due retries, so the next two batches deliver 10 each", calls[1] && calls[1].sent === 10 &&
+      calls[1].rate_limited === 0 && calls[2] && calls[2].sent === 10 && calls[2].rate_limited === 0, calls.slice(1, 3));
+    t("429 from one device: once only deferred rows are left, a call sends nothing and says how long to wait", idle && idle.sent === 0 &&
+      idle.retry_after >= 1 && idle.retry_after <= 60 && idle.done === false && idle.exhausted === true, idle);
+    const cr = one(fx.sql, "SELECT status, sent, failed FROM push_campaigns WHERE id = ?", id);
+    t("429 from one device: the campaign finishes (status sent): 29 delivered, that one given up as failed", r.data.done === true &&
+      cr.status === "sent" && cr.sent === 29 && cr.failed === 1, { last: r.data, cr, calls: calls.length });
+    t("429 from one device: asked " + LIMITS.rateLimitedTries + " times in all, never more", hits[stuck.endpoint] === LIMITS.rateLimitedTries, hits[stuck.endpoint]);
+    t("429 from one device: every other device received the campaign exactly once", ds.slice(1).every((d) => hits[d.endpoint] === 1), hits);
+    const dr = one(fx.sql, "SELECT status, http_status, attempts FROM push_deliveries WHERE campaign_id = ? AND subscription_id = ?", id, stuck.id) || {};
+    t("429 from one device: its delivery row reads failed, 429, 3 attempts", dr.status === "failed" && dr.http_status === 429 && dr.attempts === 3, dr);
+    const sr = one(fx.sql, "SELECT status, failure_count FROM push_subscriptions WHERE id = ?", stuck.id) || {};
+    t("429 never counts against the subscription", sr.status === "active" && sr.failure_count === 0, sr);
+    t("the log names a throttled device by 8 characters only", logged.some((line) => line.includes('"rate_limited_ids":["' + stuck.id.slice(0, 8) + '"]')));
+
+    // A 429 stops new requests to that push service only.
+    const mk = (d) => ({ id: d.id, endpoint: d.endpoint, p256dh: d.p256dh, auth: d.authB64, host: new URL(d.endpoint).hostname });
+    const apple429 = await device("apple");
+    const fcmA = await device("fcm");
+    const fcmB = await device("fcm");
+    const appleLater = await device("apple");
+    plans.set(apple429.endpoint, () => ({ status: 429, headers: { "retry-after": "30" } }));
+    const pb = buildPayload({ id: "cmp_aaaaaaaaaa", title: "x", body: "", url: "/" }).value;
+    const sb = await sendBatch({
+      subs: [apple429, fcmA, fcmB, appleLater].map(mk), payloadBytes: pb, campaign: { id: "cmp_aaaaaaaaaa", ttl: 60, urgency: "normal" },
+      keys, subject: SUBJECT, fetchImpl: fakeFetch, concurrency: 1
+    });
+    plans.delete(apple429.endpoint);
+    const outcome = (d) => (sb.results.find((x) => x.id === d.id) || {}).outcome;
+    t("429 from one push service: the other service's devices are still sent in the same batch", outcome(fcmA) === "sent" && outcome(fcmB) === "sent", sb);
+    t("429 from one push service: its own later device is not started, and comes back with that service's wait",
+      show(sb.notStarted) === show([{ id: appleLater.id, service: "*.push.apple.com" }]) && sb.retryAfterByService["*.push.apple.com"] === 30, sb);
+  }
+
+  // ── Retry-After over an hour is passed on as given ─────────────────
+  {
+    const fx = freshDb();
+    const e = makeEnv(fx.db);
+    const d = await enroll(e, "mozilla", ["updates"], "en");
+    plans.set(d.endpoint, () => ({ status: 429, headers: { "retry-after": "7200" } }));
+    const id = (await admin(e, { action: "campaign_create", title: "Wait", url: "/", topics: ["updates"] })).data.campaign.id;
+    await admin(e, { action: "campaign_approve", id });
+    r = await admin(e, { action: "campaign_send", id });
+    plans.delete(d.endpoint);
+    const row = one(fx.sql, "SELECT retry_at FROM push_deliveries WHERE campaign_id = ?", id) || {};
+    t("429 with Retry-After 7200: retry_after 7200, not cut to an hour, and the delivery waits the full 2 h", r.data.retry_after === 7200 &&
+      Date.parse(row.retry_at) - Date.now() > 7100000, [r.data.retry_after, row]);
+  }
+
+  // ── a claim reads about `limit` rows, not the registry ─────────────
+  {
+    const seenSql = [];
+    const fx = freshDb({ seen: (sql, args) => seenSql.push({ sql, args }) });
+    const e = makeEnv(fx.db);
+    for (let i = 0; i < 30; i++) await enroll(e, ["fcm", "mozilla", "apple"][i % 3], i % 4 ? ["updates", "emoji"] : ["emoji"], i % 2 ? "ko" : "en");
+    const id = (await admin(e, { action: "campaign_create", title: "Plan", url: "/", topics: ["updates"], locales: ["en", "ko"] })).data.campaign.id;
+    await admin(e, { action: "campaign_approve", id });
+    seenSql.length = 0;
+    r = await admin(e, { action: "campaign_send", id, limit: 10 });
+    const fresh = seenSql.find((x) => /^SELECT s\.id, s\.endpoint, s\.p256dh, s\.auth, s\.host FROM push_subscriptions s WHERE s\.id > \?/.test(x.sql));
+    const plan = fresh ? rowsOf(fx.sql, "EXPLAIN QUERY PLAN " + fresh.sql, ...fresh.args).map((p) => p.detail) : [];
+    t("claim: walks the primary key from the campaign's cursor; no sort, no read through the (status, is_test, locale) index",
+      plan.some((d) => /^SEARCH s USING INDEX sqlite_autoindex_push_subscriptions_1 \(id>\?\)$/.test(d)) &&
+      !plan.some((d) => /TEMP B-TREE|push_subscriptions_target|^SCAN s\b/.test(d)), plan);
+    t("campaign_send: no full count of the registry on a send call", r.status === 200 &&
+      !seenSql.some((x) => /COUNT\(\*\)[^]*FROM push_subscriptions/.test(x.sql)), seenSql.filter((x) => /COUNT/.test(x.sql)).map((x) => x.sql.slice(0, 90)));
+    const cursor = one(fx.sql, "SELECT cursor FROM push_campaigns WHERE id = ?", id).cursor;
+    t("claim: the cursor moved past the 10 claimed", /^[0-9a-f]{64}$/.test(cursor) &&
+      one(fx.sql, "SELECT MAX(subscription_id) AS m FROM push_deliveries WHERE campaign_id = ?", id).m === cursor, cursor);
+    let rounds = 1;
+    while (!r.data.done && rounds < 10) { r = await admin(e, { action: "campaign_send", id, limit: 10 }); rounds++; }
+    const audience = one(fx.sql, "SELECT COUNT(*) AS n FROM push_subscriptions s WHERE EXISTS (SELECT 1 FROM push_topics t WHERE t.subscription_id = s.id AND t.topic = 'updates')").n;
+    t("claim: the cursor walk still reaches every target once (" + audience + ")", r.data.done === true &&
+      one(fx.sql, "SELECT sent FROM push_campaigns WHERE id = ?", id).sent === audience &&
+      one(fx.sql, "SELECT cursor FROM push_campaigns WHERE id = ?", id).cursor === "g", { rounds, data: r.data });
+  }
+
+  // ── an unsubscribe racing subscribe, update or status leaves nothing behind ──
+  async function raceUnsubscribe(label, opts) {
+    let armed = null;
+    const hold = async (sql, kind) => {
+      if (!armed || !armed.match(sql, kind)) return;
+      const a = armed;
+      armed = null;
+      a.reached();
+      await a.gate;
+    };
+    const arm = (match) => {
+      const a = { match };
+      const reached = new Promise((res) => { a.reached = res; });
+      a.gate = new Promise((res) => { a.release = res; });
+      armed = a;
+      return { reached, release: () => a.release() };
+    };
+    const fx = freshDb(Object.assign({ hold }, opts));
+    const e = makeEnv(fx.db);
+    const orphans = () => one(fx.sql, "SELECT COUNT(*) AS n FROM push_topics t WHERE NOT EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.id = t.subscription_id)").n;
+
+    const d = await enroll(e, "fcm", ["updates"], "en");
+    const h = arm(opts.batch === false
+      ? (sql, kind) => kind === "run" && sql.startsWith("INSERT INTO push_subscriptions")
+      : (sql, kind) => kind === "first" && sql.startsWith("SELECT status FROM push_subscriptions WHERE id = ?"));
+    const pendingSub = call(e, subscribeBody(d, { topics: ["emoji", "seasonal"] }), { ip: nextIp() });
+    await h.reached;
+    const un = await call(e, Object.assign({ action: "unsubscribe" }, owner(d)), { ip: nextIp() });
+    h.release();
+    const sr = await pendingSub;
+    t(label + ": subscribe racing unsubscribe: both answered, and no topic row outlives its subscription", un.status === 200 &&
+      (sr.status === 200 || sr.status === 201) && orphans() === 0, { sr: sr.status, un: un.data, orphans: orphans() });
+
+    const d2 = await enroll(e, "mozilla", ["updates"], "en");
+    const h2 = arm((sql, kind) => kind === "first" && sql.startsWith("SELECT * FROM push_subscriptions WHERE id = ?"));
+    const pendingUpd = call(e, Object.assign({ action: "update", topics: ["emoji", "seasonal"] }, owner(d2)), { ip: nextIp() });
+    await h2.reached;
+    const un2 = await call(e, Object.assign({ action: "unsubscribe" }, owner(d2)), { ip: nextIp() });
+    h2.release();
+    const ur = await pendingUpd;
+    t(label + ": update racing unsubscribe: 404 not_found (not 500), no topic row left", un2.data.removed === true && ur.status === 404 &&
+      ur.data.error === "not_found" && orphans() === 0, { ur, orphans: orphans() });
+
+    const d3 = await enroll(e, "apple", ["updates"], "en");
+    const h3 = arm((sql, kind) => kind === "first" && sql.startsWith("SELECT * FROM push_subscriptions WHERE id = ?"));
+    const pendingStatus = call(e, Object.assign({ action: "status" }, owner(d3)), { ip: nextIp() });
+    await h3.reached;
+    await call(e, Object.assign({ action: "unsubscribe" }, owner(d3)), { ip: nextIp() });
+    h3.release();
+    const str = await pendingStatus;
+    t(label + ": status racing unsubscribe: 200 not subscribed (not 500)", str.status === 200 && str.data.subscribed === false, str);
+
+    fx.sql.prepare("INSERT INTO push_topics (subscription_id, topic) VALUES (?, 'updates')").run("9".repeat(64));
+    r = await admin(e, { action: "cleanup" });
+    t(label + ": cleanup removes a topic row with no subscription", r.status === 200 && r.data.orphan_topics_deleted === 1 && orphans() === 0, r.data);
+  }
+  await raceUnsubscribe("D1 batch", { batch: true });
+  await raceUnsubscribe("statement by statement", { batch: false });
+
+  // ── tested means a device took the message ────────────────────────
+  {
+    const fx = freshDb();
+    const e = makeEnv(fx.db, { PUSH_SENDING: "off" });
+    const td = await enroll(e, "fcm", ["updates"], "en");
+    await admin(e, { action: "mark_test", id: td.id });
+    plans.set(td.endpoint, () => 503);
+    const id = (await admin(e, { action: "campaign_create", title: "Untested", url: "/", topics: ["updates"] })).data.campaign.id;
+    r = await admin(e, { action: "campaign_test", id });
+    plans.delete(td.endpoint);
+    t("test send that no device took: 1 device, 0 sent, and test_sent_at stays empty", r.status === 200 && r.data.devices === 1 && r.data.sent === 0 &&
+      !one(fx.sql, "SELECT test_sent_at FROM push_campaigns WHERE id = ?", id).test_sent_at, r.data);
+    r = await admin(e, { action: "campaign_approve", id });
+    t("approve after a test nobody received: still warns not_tested", r.status === 200 && r.data.warning === "not_tested", r.data);
+  }
+
+  // ── retention runs by itself, once a UTC day ─────────────────────
+  {
+    const sqlite = new DatabaseSync(":memory:");
+    const seenSql = [];
+    const db = d1(sqlite, { seen: (sql, args) => seenSql.push({ sql, args }) });
+    await ensureSchema(db);
+    const ago = (days) => new Date(Date.now() - days * 86400000).toISOString();
+    sqlite.prepare("INSERT INTO push_subscriptions (id, endpoint, p256dh, auth, host, locale, status, updated_at) VALUES (?, '', '', '', 'fcm.googleapis.com', 'en', 'gone', ?)")
+      .run("e".repeat(64), ago(40));
+    sqlite.prepare("INSERT INTO push_limits (visitor, day, kind, count) VALUES ('v', ?, 'status', 1)").run(ago(10).slice(0, 10));
+    sqlite.prepare("INSERT INTO push_campaigns (id, title, url, topics, locales, ttl, urgency, status, created_at, finished_at) " +
+      "VALUES ('cmp_oldoldoldo', 'Old', '/', '[\"updates\"]', '[]', 60, 'normal', 'sent', ?, ?)").run(ago(200), ago(200));
+    sqlite.prepare("INSERT INTO push_deliveries (campaign_id, subscription_id, status, attempted_at) VALUES ('cmp_oldoldoldo', 'x', 'sent', ?)").run(ago(200));
+    sqlite.prepare("INSERT INTO push_topics (subscription_id, topic) VALUES (?, 'updates')").run("d".repeat(64));
+    sqlite.prepare("INSERT INTO push_settings (key, value) VALUES ('last_cleanup', ?)").run(ago(1).slice(0, 10));
+    const before = logged.length;
+    r = await call(makeEnv(db), Object.assign({ action: "status" }, owner(await device("fcm"))), { ip: nextIp() });
+    const count = (q) => one(sqlite, q).n;
+    t("retention: the first request of a UTC day runs cleanup (old gone row, rate-limit day, delivery, orphan topic all removed)", r.status === 200 &&
+      count("SELECT COUNT(*) AS n FROM push_subscriptions") === 0 && count("SELECT COUNT(*) AS n FROM push_limits WHERE visitor = 'v'") === 0 &&
+      count("SELECT COUNT(*) AS n FROM push_deliveries") === 0 && count("SELECT COUNT(*) AS n FROM push_topics") === 0 &&
+      one(sqlite, "SELECT value FROM push_settings WHERE key = 'last_cleanup'").value === today(), r);
+    t("retention: the request's log line carries the counts", logged.slice(before).some((line) => {
+      const x = JSON.parse(line);
+      return x.auto_cleanup && x.auto_cleanup.gone_deleted === 1 && x.auto_cleanup.orphan_topics_deleted === 1;
+    }));
+    // A day's run is paid for in D1 rows read: it must find old deliveries
+    // through their campaign, never by reading the whole deliveries table.
+    const delDeliveries = seenSql.filter((x) => /^DELETE FROM push_deliveries\b/.test(x.sql));
+    const delPlan = delDeliveries.flatMap((x) => rowsOf(sqlite, "EXPLAIN QUERY PLAN " + x.sql, ...x.args).map((p) => p.detail));
+    t("retention: old deliveries are found through the primary key, never a scan of the deliveries table", delDeliveries.length === 1 &&
+      delPlan.some((d) => /^SEARCH push_deliveries USING ((COVERING )?INDEX \w+|PRIMARY KEY) \(campaign_id=\?\)$/.test(d)) &&
+      !delPlan.some((d) => /^SCAN push_deliveries\b/.test(d)), delPlan);
+    sqlite.prepare("INSERT INTO push_limits (visitor, day, kind, count) VALUES ('w', ?, 'status', 1)").run(ago(10).slice(0, 10));
+    await call(makeEnv(d1(sqlite)), Object.assign({ action: "status" }, owner(await device("fcm"))), { ip: nextIp() }); // another isolate, same D1
+    t("retention: not a second time the same day, not even from another isolate", count("SELECT COUNT(*) AS n FROM push_limits WHERE visitor = 'w'") === 1);
+  }
+
+  // ── the owner's CLI marks what stats cannot vouch for ────────────
+  {
+    const fx = freshDb();
+    const e = makeEnv(fx.db);
+    await enroll(e, "fcm", ["updates", "c:library/heart-symbols"], "en");
+    await enroll(e, "fcm", ["c:library/no-such-collection-zz"], "zz");
+    await enroll(e, "mozilla", ["c:library/no-such-collection-zz", "c:ko/library/byeol-giho"], "ko");
+    const server = await serve(e);
+    const out = await cli(["stats"], "http://127.0.0.1:" + server.address().port + "/api/push");
+    server.close();
+    let data = null;
+    try { data = JSON.parse(out.stdout); } catch (err) { data = null; }
+    t("CLI stats: followed collections with no page here and unpublished locales are listed apart (exit 0)", out.code === 0 && data &&
+      data.by_topic["c:library/no-such-collection-zz"] === 2 &&
+      show(data.unverified) === show({ topics: { "c:library/no-such-collection-zz": 2 }, locales: { zz: 1 } }),
+      { code: out.code, unverified: data && data.unverified, stderr: out.stderr.slice(0, 300) });
+  }
 } finally {
   globalThis.fetch = realFetch;
   for (const k of Object.keys(realConsole)) console[k] = realConsole[k];
@@ -1003,7 +1581,7 @@ t("one log line per request", logged.length === requestsMade, { logged: logged.l
 t("every log line is one JSON object with evt:push", logged.every((l) => { try { return JSON.parse(l).evt === "push"; } catch (e) { return false; } }),
   logged.find((l) => { try { return JSON.parse(l).evt !== "push"; } catch (e) { return true; } }));
 const blob = logged.join("\n");
-const secrets = [SECRET, vk.privateJwk.d, other.privateJwk.d];
+const secrets = [SECRET, SALT, vk.privateJwk.d, other.privateJwk.d];
 for (const d of devices.values()) secrets.push(d.endpoint, d.tok, d.p256dh, d.authB64, d.id.slice(0, 9));
 for (const ip of ipsUsed) secrets.push(ip);
 const leaks = secrets.filter((s) => s && blob.includes(s));

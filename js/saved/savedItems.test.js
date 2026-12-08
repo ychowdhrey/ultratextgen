@@ -478,10 +478,204 @@ function fullStore(symbols, withStyle) {
   eq(unsaved(quota), false, 'the next write that lands clears it');
 }
 
+/* ---- utg:savedchange says what changed (2026-12-08) -------------------- */
+/* detail gains op ("save" | "unsave" | "clear" | "sync") and itemType (the
+   record's type for a save or an unsave, undefined otherwise) and keeps count
+   and evicted. Still one event per change, so the last event is still the
+   change's own (the cap tests above read events[events.length - 1]). */
+
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+// No event at all reads as an empty one, so a missing dispatch is a FAIL line
+// rather than a TypeError that stops every assertion after it.
+const last = (events) => events[events.length - 1] || { type: undefined, detail: {} };
+
+{
+  const { api, events } = load();
+  api.toggle({ type: 'symbol', value: '★', label: 'Black Star' });
+  eq(events.length, 1, 'op: a save dispatches one event');
+  eq(last(events).type, 'utg:savedchange', 'op: and it is utg:savedchange');
+  eq(Object.keys(last(events).detail), ['count', 'evicted', 'op', 'itemType'], 'op: the detail is { count, evicted, op, itemType }');
+  eq(last(events).detail, { count: 1, evicted: [], op: 'save', itemType: 'symbol' }, 'op: a save says save and its type');
+  api.toggle({ type: 'symbol', value: '★', label: 'Black Star' });
+  eq(last(events).detail, { count: 0, evicted: [], op: 'unsave', itemType: 'symbol' }, 'op: an unsave says unsave and its type');
+  api.set({ type: 'style', value: 'Bold', label: 'Bold' }, true);
+  eq([last(events).detail.op, last(events).detail.itemType], ['save', 'style'], 'op: set(rec, true) is a save of a style');
+  api.set({ type: 'style', value: 'Bold' }, false);
+  eq([last(events).detail.op, last(events).detail.itemType], ['unsave', 'style'], 'op: set(rec, false) is an unsave');
+  api.set({ type: 'printable', value: '/printables/x/', label: 'x' }, true);
+  eq([last(events).detail.op, last(events).detail.itemType], ['save', 'printable'], 'op: a printable save names its type');
+  const before = events.length;
+  api.clear('printable');
+  eq(events.length, before + 1, 'op: a clear dispatches one event');
+  eq(last(events).detail.op, 'clear', 'op: and says clear');
+  ok(has(last(events).detail, 'itemType') && last(events).detail.itemType === undefined, 'op: with itemType present and undefined');
+  api.clear();
+  eq(last(events).detail.op, 'clear', 'op: clear() with no type says clear too');
+}
+
+{
+  const { a, b } = loadTwoTabs();
+  a.api.toggle({ type: 'symbol', value: '♥', label: 'Heart' });
+  b.fire('storage', { key: 'utg_saved_items' });
+  const d = last(b.events).detail;
+  eq([d.op, d.count], ['sync', 1], 'op: another tab\'s change arrives as sync, with the count it read');
+  ok(has(d, 'itemType') && d.itemType === undefined, 'op: a sync names no item type');
+}
+
+{
+  // A save at the cap evicts one record and count does not move: op is what
+  // tells it apart from nothing happening.
+  const { api, events } = load({ utg_saved_items: JSON.stringify(fullStore(199, true)) });
+  api.toggle({ type: 'symbol', value: 'one-more', label: 'one-more' });
+  eq(last(events).detail, { count: 200, evicted: [{ type: 'symbol', value: 's0', label: 's0' }], op: 'save', itemType: 'symbol' },
+    'op: a save at the cap is still a save, with the eviction it caused');
+}
+
+{
+  // The rows are byte for byte what they were.
+  const { api, dataLayer } = load();
+  api.toggle({ type: 'symbol', value: '★', label: 'Black Star' });
+  api.toggle({ type: 'style', value: 'Bold', label: 'Bold' });
+  api.toggle({ type: 'style', value: 'Bold', label: 'Bold' });
+  const rows = dataLayer.map((r) => JSON.stringify(r, (k, v) => (v === undefined ? '<undefined>' : v)));
+  eq(rows, [
+    '{"event":"save_style","item_type":"symbol","item_label":"Black Star","style_name":"<undefined>"}',
+    '{"event":"save_style","item_type":"style","item_label":"Bold","style_name":"Bold"}',
+    '{"event":"unsave_style","item_type":"style","item_label":"Bold","style_name":"Bold"}'
+  ], 'save and unsave rows are unchanged');
+}
+
+/* ---- follow: a followed collection, kept apart from saved items -------- */
+/* { type: "follow", value: "c:<collection path>", label, href, t }. Stored
+   like the others, but a follow pushes no dataLayer row, has a cap of its own
+   (it never counts toward or evicts a saved item, and a saved item never
+   evicts it), and all(), count() and clear() with no type leave it out, so no
+   surface that renders saved items can list one. */
+
+const HEART = { type: 'follow', value: 'c:library/heart-symbols', label: 'Heart Symbols', href: '/library/heart-symbols/' };
+function follows(n, t0) {
+  const list = [];
+  for (let i = n - 1; i >= 0; i--) list.push({ type: 'follow', value: 'c:library/f' + i, label: 'F' + i, href: '/library/f' + i + '/', t: (t0 || 0) + i });
+  return list;
+}
+
+{
+  const { api, dataLayer, events, storage } = load();
+  eq(api.set(HEART, true), true, 'follow: set(rec, true) follows');
+  eq(api.has('follow', 'c:library/heart-symbols'), true, 'follow: has() sees it');
+  eq(dataLayer.length, 0, 'follow: and pushes NO dataLayer row');
+  eq(events.length, 1, 'follow: one utg:savedchange');
+  eq(last(events).detail, { count: 0, evicted: [], op: 'save', itemType: 'follow' }, 'follow: op save, itemType follow, count of saved items only');
+  const stored = JSON.parse(storage.getItem('utg_saved_items')) || [];
+  const s0 = stored[0] || {};
+  eq(stored.length, 1, 'follow: it is stored with the other records');
+  eq([s0.type, s0.value, s0.label, s0.href, typeof s0.t],
+    ['follow', 'c:library/heart-symbols', 'Heart Symbols', '/library/heart-symbols/', 'number'], 'follow: as { type, value, label, href, t }');
+  eq(JSON.parse(storage.getItem('utg_saved_styles')), [], 'follow: and never in the legacy style list');
+  eq(api.set(HEART, true), true, 'follow: following again is a no-op');
+  eq(events.length, 1, 'follow: with no event');
+  eq(api.set(HEART, false), false, 'follow: set(rec, false) unfollows');
+  eq(dataLayer.length, 0, 'follow: still no dataLayer row');
+  eq(events.length, 2, 'follow: one more event');
+  eq(last(events).detail, { count: 0, evicted: [], op: 'unsave', itemType: 'follow' }, 'follow: op unsave, itemType follow');
+  api.toggle(HEART);
+  api.toggle(HEART);
+  eq(dataLayer.length, 0, 'follow: toggle() pushes no row either');
+}
+
+{
+  const { api, dataLayer } = load();
+  eq(api.set({ type: 'follow', value: '★', label: 'x' }, true), null, 'follow: a value that is not a topic id is rejected');
+  eq(api.set({ type: 'follow', value: 'c:', label: 'x' }, true), null, 'follow: an empty topic id is rejected');
+  eq(api.set({ type: 'follow', value: '' }, true), null, 'follow: an empty value is rejected');
+  eq(api.count('follow') + dataLayer.length, 0, 'follow: nothing stored, nothing pushed');
+  const seeded = load({ utg_saved_items: JSON.stringify([{ type: 'follow', value: 'heart', label: 'x', t: 1 }, Object.assign({ t: 2 }, HEART)]) });
+  eq(seeded.api.all('follow').map((r) => r.value), ['c:library/heart-symbols'], 'follow: a malformed stored follow is dropped on read');
+}
+
+{
+  const { api } = load();
+  // The newest record of a type, or an empty label when none was stored.
+  const newest = (type) => api.all(type)[0] || { label: '' };
+  api.set(Object.assign({}, HEART, { label: 'H'.repeat(100) }), true);
+  eq(newest('follow').label.length, 80, 'follow: the label is capped at 80 characters');
+  api.set({ type: 'follow', value: 'c:library/emoji', label: '😀'.repeat(90) }, true);
+  const lbl = newest('follow').label;
+  eq([Array.from(lbl).length, lbl.length], [80, 160], 'follow: capped by code point, never splitting a pair');
+  api.set({ type: 'symbol', value: '★', label: 'S'.repeat(100) }, true);
+  eq(newest('symbol').label.length, 100, 'follow: other types keep their label as given');
+}
+
+{
+  const { api, events } = load({ utg_saved_items: JSON.stringify(fullStore(3, true)) });
+  api.set(HEART, true);
+  eq(api.count(), 4, 'follow: count() counts saved items only');
+  eq(api.count('symbol'), 3, 'follow: count("symbol") is unaffected by follows');
+  eq(api.count('follow'), 1, 'follow: count("follow") counts follows');
+  eq(api.all().some((r) => r.type === 'follow'), false, 'follow: all() never lists a follow');
+  eq(api.all().length, 4, 'follow: all() lists every saved item');
+  eq(api.all('follow').map((r) => r.value), ['c:library/heart-symbols'], 'follow: all("follow") lists follows');
+  eq(last(events).detail.count, 4, 'follow: the event count is count(), not counting the follow');
+  api.clear();
+  eq([api.count(), api.count('follow')], [0, 1], 'follow: clear() empties saved items and keeps follows');
+  eq(last(events).detail.op, 'clear', 'follow: (a clear event)');
+  api.set({ type: 'symbol', value: '★', label: '★' }, true);
+  api.clear('follow');
+  eq([api.count(), api.count('follow')], [1, 0], 'follow: clear("follow") removes follows only');
+}
+
+{
+  // The cap: a full saved list never loses an item to a follow.
+  const { api, events } = load({ utg_saved_items: JSON.stringify(fullStore(200, false)) });
+  api.set(HEART, true);
+  eq([api.count(), api.count('follow')], [200, 1], 'follow: a follow into a full store evicts no saved item');
+  eq(api.lastEvicted(), [], 'follow: lastEvicted() is empty');
+  eq(last(events).detail.evicted, [], 'follow: and so is the event');
+}
+
+{
+  // Follows saved long ago are the oldest records overall. A saved item that
+  // needs room must still never take one.
+  const seed = fullStore(200, false).concat(follows(3, -100));
+  const { api } = load({ utg_saved_items: JSON.stringify(seed) });
+  eq([api.count(), api.count('follow')], [200, 3], 'follow: start with 200 saved items and 3 old follows');
+  api.set({ type: 'style', value: 'Bold', label: 'Bold' }, true);
+  eq(api.lastEvicted(), [{ type: 'symbol', value: 's0', label: 's0' }], 'follow: a style with no older style to give evicts the oldest SAVED item, not a follow');
+  eq(api.count('follow'), 3, 'follow: every follow survives');
+  api.set({ type: 'symbol', value: 'new', label: 'new' }, true);
+  eq(api.count('follow'), 3, 'follow: and survives a symbol save at the cap');
+  eq(api.count(), 200, 'follow: the saved items stay at the cap');
+}
+
+{
+  // Follows never count toward the saved items' cap.
+  const seed = fullStore(199, true).concat(follows(50, 1000));
+  const { api } = load({ utg_saved_items: JSON.stringify(seed) });
+  api.set({ type: 'symbol', value: 'one-more', label: 'one-more' }, true);
+  eq(api.lastEvicted(), [{ type: 'symbol', value: 's0', label: 's0' }], 'follow: 50 follows do not push a saved item out early');
+  eq([api.count(), api.count('follow')], [200, 50], 'follow: 200 saved items and 50 follows side by side');
+}
+
+{
+  // Follows have a cap of their own, and make room among themselves.
+  const seed = follows(200, 100).concat(fullStore(2, true));
+  const { api, events } = load({ utg_saved_items: JSON.stringify(seed) });
+  api.set(HEART, true);
+  eq(api.count('follow'), 200, 'follow: the follows stay at their own cap');
+  eq(api.lastEvicted(), [{ type: 'follow', value: 'c:library/f0', label: 'F0' }], 'follow: the oldest follow makes room');
+  eq(last(events).detail.evicted, [{ type: 'follow', value: 'c:library/f0', label: 'F0' }], 'follow: and the event says so');
+  eq(api.count(), 3, 'follow: no saved item is touched');
+}
+
 /* ---- report ------------------------------------------------------------ */
 
 console.log(`saved-items: ${pass} passed, ${failures.length} failed`);
 if (failures.length) {
   failures.forEach((f) => console.error(`  FAIL  ${f}`));
+  process.exit(1);
+}
+// A run that asserted nothing proves nothing: it is a failure, never a pass.
+if (!pass) {
+  console.error('  FAIL  no assertion ran: the harness is broken, not the module');
   process.exit(1);
 }

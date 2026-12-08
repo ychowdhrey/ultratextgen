@@ -13,12 +13,17 @@
 //   pause | resume               stop or allow every real send, whatever PUSH_SENDING says
 //   stats | cleanup | vapid-public
 //   mark-test <id or id prefix of 12+ hex> [--off]
+//   retire <id or id prefix of 12+ hex>
+//   retire --host H --status 403 [--min-refused 5] [--dry-run]
+//                                retire one subscription, or every one a push service keeps refusing
 //
 // Environment: PUSH_API_BASE (default https://ultratextgen.com/api/push) and
 // PUSH_ADMIN_TOKEN (every command except keys). The token is sent only in the
 // X-Admin-Token header, only over https (or http to localhost), and never
 // after a redirect. Output is JSON (send --all: one JSON line per batch and a
-// final summary line).
+// final summary line). stats adds `unverified`: followed collections with
+// no page in this checkout and locales the site does not publish, which
+// only a script or a typo produces.
 //
 // Exit codes: 0 ok, 1 the API answered non-2xx or could not be reached,
 // 2 usage or configuration, 3 send --all stopped before the campaign was done
@@ -45,13 +50,14 @@ const COMMANDS = {
   resume: {},
   stats: {},
   'mark-test': { arg: 'id or id prefix', bools: ['off'] },
+  retire: { arg: 'id or id prefix', optionalArg: true, flags: ['host', 'status', 'min-refused'], bools: ['dry-run'] },
   cleanup: {},
   'vapid-public': {},
 };
 
 function usage(message) {
   if (message) process.stderr.write('push-campaign: ' + message + '\n\n');
-  const lines = require('fs').readFileSync(__filename, 'utf8').split('\n').slice(1, 16).map((l) => l.replace(/^\/\/ ?/, ''));
+  const lines = require('fs').readFileSync(__filename, 'utf8').split('\n').slice(1, 19).map((l) => l.replace(/^\/\/ ?/, ''));
   process.stderr.write(lines.join('\n') + '\n');
   process.exit(2);
 }
@@ -82,7 +88,7 @@ function parseArgs(argv) {
       usage('unexpected argument: ' + a);
     }
   }
-  if (spec.arg && out.arg === null) usage(command + ' needs <' + spec.arg + '>');
+  if (spec.arg && !spec.optionalArg && out.arg === null) usage(command + ' needs <' + spec.arg + '>');
   return out;
 }
 
@@ -178,21 +184,24 @@ async function sendAll(base, token, id, batch, maxMinutes) {
     totals.batches++;
     for (const k of ['claimed', 'sent', 'failed', 'gone', 'rate_limited']) totals[k] += Number(r.data[k]) || 0;
     if (r.data.done) return finish(0, { done: true });
+    const left = { exhausted: r.data.exhausted, pending: r.data.pending, deferred: r.data.deferred };
     let wait = 0;
     if (r.data.retry_after) {
+      // A push service asked us to slow down, or every target left is
+      // waiting for its retry time: the server says how long.
       wait = Number(r.data.retry_after) * 1000;
       idle = 0;
     } else if (!r.data.claimed) {
       // Claims held by another sender, or left pending by an interrupted run
-      // (the server releases those after 15 minutes).
+      // (the server defers those after 15 minutes).
       idle++;
-      if (idle >= 3) return finish(3, { done: false, stopped: 'no_progress', remaining: r.data.remaining, pending: r.data.pending });
+      if (idle >= 3) return finish(3, Object.assign({ done: false, stopped: 'no_progress' }, left));
       wait = 30000;
     } else {
       idle = 0;
     }
     if (Date.now() + wait >= deadline) {
-      return finish(3, { done: false, stopped: 'max_minutes', remaining: r.data.remaining, pending: r.data.pending });
+      return finish(3, Object.assign({ done: false, stopped: 'max_minutes', next_wait_seconds: Math.ceil(wait / 1000) }, left));
     }
     if (wait) await sleep(wait);
   }
@@ -235,8 +244,46 @@ function plan(args) {
       const target = /^[0-9a-f]{64}$/.test(args.arg) ? { id: args.arg } : { id_prefix: args.arg };
       return { action: 'mark_test', payload: Object.assign(target, { on: !bools.off }) };
     }
+    case 'retire': {
+      const bulk = flags.host !== undefined || flags.status !== undefined || flags['min-refused'] !== undefined || bools['dry-run'];
+      if (args.arg !== null) {
+        if (bulk) usage('retire takes an id, or --host and --status, not both');
+        return { action: 'retire', payload: /^[0-9a-f]{64}$/.test(args.arg) ? { id: args.arg } : { id_prefix: args.arg } };
+      }
+      if (flags.host === undefined || flags.status === undefined) usage('retire needs an id, or --host and --status');
+      const payload = { host: flags.host, status: integer(flags.status, 'status', 400, 499) };
+      if (flags['min-refused'] !== undefined) payload.min_refused = integer(flags['min-refused'], 'min-refused', 1, 1000);
+      if (bools['dry-run']) payload.dry_run = true;
+      return { action: 'retire', payload };
+    }
     default: return usage('unknown command: ' + command);
   }
+}
+
+// What stats counts that this checkout cannot vouch for. A collection topic
+// is c:<path>, followed from the page at <path>/; a locale is "en" or one in
+// the locale registry. Anyone can subscribe with any well-formed topic or
+// locale, so a count here is not demand until the page or locale exists.
+// An unreadable registry is reported as UNKNOWN, never as "nothing found".
+function unverified(data) {
+  const fs = require('fs');
+  const root = path.join(__dirname, '..');
+  const topics = {};
+  for (const [topic, n] of Object.entries(data.by_topic || {})) {
+    if (!topic.startsWith('c:')) continue;
+    if (!fs.existsSync(path.join(root, topic.slice(2), 'index.html'))) topics[topic] = n;
+  }
+  let locales;
+  try {
+    const list = require('./lib/locale-parent-registry.js').LOCALES;
+    if (!Array.isArray(list) || !list.length) throw new Error('empty');
+    const known = new Set(['en'].concat(list));
+    locales = {};
+    for (const [code, n] of Object.entries(data.by_locale || {})) if (!known.has(code)) locales[code] = n;
+  } catch (e) {
+    locales = 'UNKNOWN: the locale registry could not be read';
+  }
+  return { topics, locales };
 }
 
 async function main() {
@@ -248,7 +295,9 @@ async function main() {
   const p = plan(args);
   process.stderr.write('push-campaign: ' + args.command + ' -> ' + new URL(base).origin + '\n');
   if (p.all) return sendAll(base, token, p.all.id, p.all.batch, p.all.minutes);
-  return report(await call(base, token, p.action, p.payload));
+  const r = await call(base, token, p.action, p.payload);
+  if (p.action === 'stats' && r.ok) r.data.unverified = unverified(r.data);
+  return report(r);
 }
 
 main().then(

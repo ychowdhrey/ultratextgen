@@ -47,6 +47,87 @@ export function isPushHost(host) {
   return false;
 }
 
+// The push service a host belongs to: a suffix family (every WNS shard, every
+// *.push.apple.com host) is one service with one way of checking our VAPID
+// token, so it is named by its suffix; any other host is its own service.
+export function pushService(host) {
+  if (typeof host !== "string") return "";
+  for (const suffix of PUSH_HOSTS.suffixes) {
+    if (host.length > suffix.length && host.slice(host.length - suffix.length) === suffix) return "*" + suffix;
+  }
+  return host;
+}
+
+// ── Who is acting: rate-limit keys ────────────────────────────────────────
+
+function parseIPv4(s) {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(s);
+  if (!m) return null;
+  const parts = m.slice(1).map(Number);
+  return parts.every((n) => n <= 255) ? parts : null;
+}
+
+// Eight 16-bit groups, or null. Accepts "::" compression, a trailing dotted
+// IPv4 part, brackets and a zone id.
+function parseIPv6(raw) {
+  let s = raw.toLowerCase();
+  const zone = s.indexOf("%");
+  if (zone !== -1) s = s.slice(0, zone);
+  if (s[0] === "[" && s[s.length - 1] === "]") s = s.slice(1, -1);
+  if (s.indexOf(":") === -1 || !/^[0-9a-f:.]+$/.test(s)) return null;
+  let v4 = null;
+  const lastColon = s.lastIndexOf(":");
+  if (s.indexOf(".", lastColon) !== -1) {
+    v4 = parseIPv4(s.slice(lastColon + 1));
+    if (!v4) return null;
+    s = s.slice(0, lastColon + 1) + "0:0"; // two groups stand in for the IPv4 part
+  }
+  const halves = s.split("::");
+  if (halves.length > 2) return null;
+  const left = halves[0] ? halves[0].split(":") : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  if (halves.length === 1 ? left.length !== 8 : left.length + right.length > 7) return null;
+  const groups = [];
+  for (const g of left.concat(new Array(8 - left.length - right.length).fill("0"), right)) {
+    if (!/^[0-9a-f]{1,4}$/.test(g)) return null;
+    groups.push(parseInt(g, 16));
+  }
+  if (v4) { groups[6] = (v4[0] << 8) | v4[1]; groups[7] = (v4[2] << 8) | v4[3]; }
+  return groups;
+}
+
+// The client a request came from, reduced to the two units rate limits count:
+//   visitor  an IPv4 address, or the /64 of an IPv6 one. A provider hands one
+//            customer (one VPS, one home) a whole /64, so the full address
+//            would give one machine 2^64 identities.
+//   network  the autonomous system Cloudflare names for the request, or
+//            without one the IPv4 /24 or the IPv6 /48: the unit that may take
+//            only a small share of the site-wide daily ceiling.
+// Plain strings; the store hashes them with a server-only secret before they
+// are used, so neither is ever stored.
+export function clientKeys(ip, asn) {
+  const raw = typeof ip === "string" ? ip.trim() : "";
+  let visitor = "x:" + raw.slice(0, 64);
+  let prefix = visitor;
+  const v4 = parseIPv4(raw);
+  const v6 = v4 ? null : parseIPv6(raw);
+  if (v4) {
+    visitor = "v4:" + v4.join(".");
+    prefix = "n4:" + v4.slice(0, 3).join(".") + ".0/24";
+  } else if (v6 && v6.slice(0, 5).every((g) => g === 0) && v6[5] === 0xffff) {
+    const mapped = [v6[6] >> 8, v6[6] & 255, v6[7] >> 8, v6[7] & 255]; // ::ffff:a.b.c.d is IPv4
+    visitor = "v4:" + mapped.join(".");
+    prefix = "n4:" + mapped.slice(0, 3).join(".") + ".0/24";
+  } else if (v6) {
+    const hex = (list) => list.map((g) => g.toString(16)).join(":");
+    visitor = "v6:" + hex(v6.slice(0, 4)) + "::/64";
+    prefix = "n6:" + hex(v6.slice(0, 3)) + "::/48";
+  }
+  const n = Number(asn);
+  const network = Number.isInteger(n) && n > 0 && n < 4294967296 ? "as:" + n : prefix;
+  return { visitor, network };
+}
+
 export const ENDPOINT_MAX = 1024;
 
 // The syntactic half of the endpoint check: an https URL with no userinfo,
@@ -277,17 +358,21 @@ export function buildPayload(campaign) {
 }
 
 export const LIMITS = {
-  subscribePerDay: 10,          // per visitor per day
+  subscribePerDay: 10,          // per visitor (an IPv4 address or an IPv6 /64) per day
   updatePerDay: 30,
   unsubscribePerDay: 10,
   statusPerDay: 60,
   clickPerDay: 60,
   newSubscriptionsPerDay: 5000, // across everyone: a ceiling on how fast the registry can grow
+  newSubscriptionsPerNetworkPerDay: 250, // one network's share of that ceiling (5%), so one network cannot spend it
   sendBatchMax: 40,             // one campaign_send call; see docs/architecture/web-push.md on Workers limits
   sendBatchDefault: 25,
   testDevicesMax: 10,
   topicsMax: 25,                // per subscription and per campaign
   failuresToGone: 5,            // consecutive failures that retire a subscription
+  peerAcceptedWindowMinutes: 60, // a 4xx counts against a subscription only if its push service accepted
+                                 // one of our messages for another subscription this recently
+  rateLimitedTries: 3,          // 429s one device may answer in one campaign before that delivery is given up
   rejectedHostNotesPerDay: 3,   // per visitor: refused push hosts counted for the owner's stats
   rejectedHostsPerDay: 50       // distinct refused hosts recorded per day, across everyone
 };

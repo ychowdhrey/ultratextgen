@@ -30,6 +30,34 @@
    vanish; the cost is one duplicated key, which is cheaper than the
    alternative.
 
+   FOLLOWS (2026-12-08). A collection the visitor follows is kept here too,
+   so it shares the store's persistence, its cross-tab sync and its event:
+
+       { type: "follow",
+         value: "c:library/heart-symbols",  // the collection's topic id
+         label: "Heart Symbols",            // its heading, at most 80 chars
+         href:  "/library/heart-symbols/",  // the page it was followed on
+         t:     1796688000000 }
+
+   A follow is not a saved item, and the store keeps the two apart:
+     - set()/toggle() of a follow push NO dataLayer row (a follow is
+       measured by the return module's own events, not as a save);
+     - follows have a cap of their own (MAX): a follow never counts toward
+       the saved items' cap, a follow never evicts a saved item, and a
+       saved item never evicts a follow;
+     - all(), count() and clear() with no type cover the saved items only.
+       A follow is read with all("follow") / count("follow") / has("follow",
+       id) and cleared with clear("follow"), so no surface that renders
+       saved items can ever list one (every renderer today also asks by
+       type: style, symbol or printable).
+   utg:savedchange fires for a follow like any change, with its own op and
+   itemType, and its detail.count is count(): saved items only.
+
+   EVENT. utg:savedchange on document, detail { count, evicted, op,
+   itemType }: op is "save", "unsave", "clear" or "sync" (another tab
+   changed the store); itemType is the record's type for a save or an
+   unsave, undefined otherwise. One event per change, nothing after it.
+
    No dependencies. Safe to load anywhere, before or after its callers.
    ===================================================================== */
 (function () {
@@ -45,8 +73,28 @@
   // the printables engine already had its own per-page "recent sheets" list
   // that no other surface could see. One store means a teacher's saved sheet
   // sits beside their saved fonts and symbols instead of in a private corner.
-  const TYPES = ["style", "symbol", "collection", "printable"];
+  // "follow" joins on 2026-12-08: a followed collection (see FOLLOWS above).
+  const TYPES = ["style", "symbol", "collection", "printable", "follow"];
   const MAX = 200; // a saved list is a shortlist; past this it is a junk drawer
+  const FOLLOW = "follow";
+  const FOLLOW_LABEL_MAX = 80;
+
+  // Follows and saved items are two budgets in one list: each has its own cap
+  // of MAX, and a record is only ever evicted to make room in its own budget.
+  function sameBudget(a, b) {
+    return (a === FOLLOW) === (b === FOLLOW);
+  }
+  function budgetCount(type) {
+    let n = 0;
+    for (let i = 0; i < items.length; i++) if (sameBudget(items[i].type, type)) n++;
+    return n;
+  }
+  // The records of one type, or with no type the saved items: never a follow
+  // unless follows are asked for by name. all(), count() and the event's
+  // count all read through here, so they cannot disagree.
+  function listOf(type) {
+    return items.filter((r) => (type ? r.type === type : r.type !== FOLLOW));
+  }
 
   function readRaw(key) {
     try {
@@ -60,7 +108,9 @@
   function isRecord(r) {
     return !!r && typeof r === "object"
       && TYPES.indexOf(r.type) !== -1
-      && typeof r.value === "string" && r.value !== "";
+      && typeof r.value === "string" && r.value !== ""
+      // A follow's value is a topic id ("c:<collection path>"), never a glyph.
+      && (r.type !== FOLLOW || (r.value.indexOf("c:") === 0 && r.value.length > 2));
   }
 
   function load() {
@@ -134,12 +184,19 @@
     return -1;
   }
 
-  function emit(evicted) {
+  /* op: "save" | "unsave" | "clear" | "sync". itemType: the record's type for
+     a save or an unsave, undefined otherwise. Both are fixed vocabulary, so a
+     listener (the return module counts a save as a meaningful action) can
+     tell a save from an unsave, a clear or another tab, which count alone
+     could not: at the cap a save evicts one record and count does not move. */
+  function emit(op, itemType, evicted) {
     try {
       // detail.evicted lists the records the cap pushed out to make room
       // (empty when none): enough for a host to say so ("your oldest saved
       // symbol was removed") instead of a record vanishing in silence.
-      document.dispatchEvent(new CustomEvent("utg:savedchange", { detail: { count: items.length, evicted: (evicted || []).slice() } }));
+      document.dispatchEvent(new CustomEvent("utg:savedchange", {
+        detail: { count: listOf().length, evicted: (evicted || []).slice(), op: op, itemType: itemType }
+      }));
     } catch (err) { /* CustomEvent unsupported — callers re-read on next render */ }
   }
 
@@ -150,17 +207,21 @@
   function apply(rec, save) {
     const i = indexOf(rec.type, rec.value);
     const evicted = [];
+    const follow = rec.type === FOLLOW;
     if (save) {
+      const label = rec.label || rec.value;
       items.unshift({
         type: rec.type,
         value: rec.value,
-        label: rec.label || rec.value,
+        // A follow's label is a collection heading: capped, by code point.
+        label: follow ? Array.from(String(label)).slice(0, FOLLOW_LABEL_MAX).join("") : label,
         href: rec.href || "",
         t: Date.now()
       });
       // Usually one record; more only when the stored list was already over
-      // the cap (an older script.js, or a legacy fold, wrote past it).
-      while (items.length > MAX) {
+      // the cap (an older script.js, or a legacy fold, wrote past it). The
+      // cap is counted, and room is made, in the new record's own budget.
+      while (budgetCount(rec.type) > MAX) {
         const gone = evictFor(rec.type);
         if (!gone) break;
         evicted.push(gone);
@@ -170,18 +231,21 @@
     }
     persist();
 
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({
-      // save_style is kept as the event name so the existing GA4 reports and
-      // their history stay continuous. item_type is what separates a saved
-      // symbol from a saved font from here on.
-      event: save ? "save_style" : "unsave_style",
-      item_type: rec.type,
-      item_label: rec.label || rec.value,
-      style_name: rec.type === "style" ? rec.value : undefined
-    });
+    // A follow is not a save: no save_style / unsave_style row for it.
+    if (!follow) {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({
+        // save_style is kept as the event name so the existing GA4 reports and
+        // their history stay continuous. item_type is what separates a saved
+        // symbol from a saved font from here on.
+        event: save ? "save_style" : "unsave_style",
+        item_type: rec.type,
+        item_label: rec.label || rec.value,
+        style_name: rec.type === "style" ? rec.value : undefined
+      });
+    }
     lastEvicted = evicted;
-    emit(evicted);
+    emit(save ? "save" : "unsave", rec.type, evicted);
     return save;
   }
 
@@ -192,11 +256,14 @@
      record itself, at index 0, is never the candidate). Only when T has
      nothing else to give, because other types fill the store, does the
      oldest record overall go. "Oldest" is the smallest saved-at time; on a
-     tie, the one later in the list. Removes one record and returns it. */
+     tie, the one later in the list. Removes one record and returns it.
+     Only records in T's own budget are candidates: a follow never makes room
+     for a saved item, and a saved item never makes room for a follow. */
   function evictFor(type) {
     let pick = -1;
     let pickAny = -1;
     for (let i = 1; i < items.length; i++) {
+      if (!sameBudget(items[i].type, type)) continue;
       const t = items[i].t || 0;
       if (pickAny === -1 || t <= (items[pickAny].t || 0)) pickAny = i;
       if (items[i].type === type && (pick === -1 || t <= (items[pick].t || 0))) pick = i;
@@ -212,19 +279,22 @@
   let lastEvicted = [];
 
   UTG.saved = {
-    /** Every saved record of a type (or all of them), newest first. Returns
-        a copy, so a caller cannot mutate the store by editing the result. */
+    /** Every saved record of a type (or all saved items), newest first.
+        Returns a copy, so a caller cannot mutate the store by editing the
+        result. With no type, follows are left out: read them with
+        all("follow"). */
     all(type) {
-      const list = type ? items.filter((r) => r.type === type) : items.slice();
-      return list.slice().sort((a, b) => (b.t || 0) - (a.t || 0));
+      return listOf(type).sort((a, b) => (b.t || 0) - (a.t || 0));
     },
 
     has(type, value) {
       return indexOf(type, value) !== -1;
     },
 
+    /** How many records of a type, or with no type how many saved items
+        (follows are counted only by count("follow")). */
     count(type) {
-      return type ? items.filter((r) => r.type === type).length : items.length;
+      return listOf(type).length;
     },
 
     /** Add or remove. Returns the resulting state (true = now saved), or
@@ -273,12 +343,15 @@
       return unsaved;
     },
 
+    /** Remove every record of a type, or with no type every saved item.
+        Follows survive clear() and go only with clear("follow"): emptying a
+        saved list must never unfollow a collection. No dataLayer row. */
     clear(type) {
       refresh();
-      items = type ? items.filter((r) => r.type !== type) : [];
+      items = type ? items.filter((r) => r.type !== type) : items.filter((r) => r.type === FOLLOW);
       lastEvicted = [];
       persist();
-      emit();
+      emit("clear");
     }
   };
 
@@ -289,7 +362,7 @@
     window.addEventListener("storage", (e) => {
       if (e.key !== KEY && e.key !== LEGACY_STYLE_KEY && e.key !== null) return;
       refresh();
-      emit();
+      emit("sync");
     });
   } catch (err) { /* no window events (tests) — nothing to keep in step */ }
 })();

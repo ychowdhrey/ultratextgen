@@ -228,17 +228,28 @@ export function isVapidSubject(subject) {
   try { return new URL(subject).protocol === "https:"; } catch (e) { return false; }
 }
 
+// Finished tokens kept across invocations: at most this many (a few push
+// services, plus one per WNS shard), the oldest dropped first.
+export const VAPID_SHARED_MAX = 256;
+
 // "vapid t=<jwt>, k=<public key>" for one push service.
 //   endpoint    the subscription's endpoint; aud is its origin
 //   subject     VAPID_SUBJECT, a mailto: or https: contact for the push service
 //   keys        from importVapidKeys
 //   now         milliseconds since the epoch (default Date.now())
 //   ttlSeconds  token lifetime, default 12 h, never more than 24 h
-//   cache       optional Map shared by one invocation. A token is per push
-//               service (aud), so one send signs once per service, not once
-//               per message; Apple asks senders not to refresh it more often
-//               than hourly.
-export async function vapidAuthHeader({ endpoint, subject, keys, now, ttlSeconds, cache }) {
+//   cache       optional Map for one invocation: may hold a token still being
+//               signed, so the requests of one batch share one signature.
+//   shared      optional Map that outlives the invocation (push.js keeps one
+//               at module scope, so every call an isolate serves reuses it).
+//               It only ever holds finished strings: a promise is never
+//               handed from one request to another.
+// A token is per push service (aud) and is reused while more than an hour
+// of it is left, so a warm isolate signs about once per service every 11 h.
+// Apple asks senders not to refresh it more often than once an hour; a new
+// isolate (another location, or after a deploy) still signs its own, which
+// is the price of never storing a live token where D1 readers could use it.
+export async function vapidAuthHeader({ endpoint, subject, keys, now, ttlSeconds, cache, shared }) {
   const ttl = ttlSeconds === undefined ? VAPID_DEFAULT_SECONDS : ttlSeconds;
   if (!Number.isInteger(ttl) || ttl < 60 || ttl > VAPID_MAX_SECONDS) throw new PushCryptoError("vapid_bad_ttl");
   if (!isVapidSubject(subject)) throw new PushCryptoError("vapid_bad_subject");
@@ -248,16 +259,31 @@ export async function vapidAuthHeader({ endpoint, subject, keys, now, ttlSeconds
   if (!/^https:\/\//.test(aud)) throw new PushCryptoError("bad_endpoint");
 
   const nowSec = Math.floor((now === undefined ? Date.now() : now) / 1000);
+  const usable = (hit) => hit && hit.exp - nowSec >= VAPID_MIN_LEFT && hit.exp - nowSec <= VAPID_MAX_SECONDS;
   const cacheKey = keys.publicKeyB64 + " " + aud + " " + subject;
   if (cache) {
     const hit = cache.get(cacheKey);
-    if (hit && hit.exp - nowSec >= VAPID_MIN_LEFT && hit.exp - nowSec <= VAPID_MAX_SECONDS) return hit.value;
+    if (usable(hit)) return hit.value;
+  }
+  if (shared) {
+    const hit = shared.get(cacheKey);
+    if (usable(hit) && typeof hit.value === "string") {
+      if (cache) cache.set(cacheKey, hit);
+      return hit.value;
+    }
   }
   const exp = nowSec + ttl;
   const value = signVapid(aud, exp, subject, keys);
   if (cache) {
     cache.set(cacheKey, { exp, value });
     value.catch(() => cache.delete(cacheKey));
+  }
+  if (shared) {
+    value.then((token) => {
+      shared.delete(cacheKey); // re-inserted last, so the oldest entry is the first key
+      shared.set(cacheKey, { exp, value: token });
+      while (shared.size > VAPID_SHARED_MAX) shared.delete(shared.keys().next().value);
+    }, () => {});
   }
   return value;
 }

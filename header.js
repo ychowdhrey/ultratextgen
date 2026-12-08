@@ -1132,6 +1132,24 @@
     return payload;
   }
 
+  /* utg:action: the success signal other modules listen for (the return
+     module, js/return/, is the first). It is dispatched on document by the
+     writers below and by trackPrintable, each time AFTER its own dataLayer
+     row, and carries fixed vocabulary only: the action, and its method or
+     its surface and format. Never the copied text, a label, a file name or
+     a URL. A share announces itself the same way from js/share/share-core.js.
+
+     Declared inside this block so every sliced evaluation of it sees the
+     declaration; nothing here calls it at evaluation time. Guarded and
+     caught: a page without CustomEvent, or a listener that throws, must
+     never cost a copy its row or break the copy itself. */
+  function emitAction(detail) {
+    try {
+      if (typeof document === "undefined" || typeof CustomEvent !== "function") return;
+      document.dispatchEvent(new CustomEvent("utg:action", { detail: detail }));
+    } catch (e) { /* a listener must never break a copy */ }
+  }
+
   // Push a copy_text event carrying the item identity. Every copy surface
   // on the site routes through here so the payload shape cannot diverge
   // between them — the reason this is one function and not five pushes.
@@ -1139,6 +1157,9 @@
     var payload = copyPayload(method, text, extra);
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push(payload);
+    // The method only: the text stays out of the signal as it stays out of
+    // copy_item for every non-catalogue method.
+    emitAction({ action: "copy", method: String(method || "") });
   }
 
   // A file saved from a text tool (a .txt of ASCII art, a PNG of it). One
@@ -1158,6 +1179,7 @@
   function trackOutputDownload(surface, format) {
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push(downloadPayload(surface, format));
+    emitAction({ action: "download", surface: String(surface || ""), format: String(format || "") });
   }
 
   /* @copy-identity:end */
@@ -1208,6 +1230,14 @@
       printable_sheet: sheet || "sheet",
       printable_page: page
     });
+    // utg:action (see emitAction): a PNG or PDF that was saved is a download.
+    // "print" fires before the dialog opens, so it is announced as an intent,
+    // never as a printed sheet. Every other step says nothing.
+    if (action === "download_png" || action === "download_pdf") {
+      emitAction({ action: "download", surface: "printable", format: action === "download_png" ? "png" : "pdf" });
+    } else if (action === "print") {
+      emitAction({ action: "print", surface: "printable", intent: true });
+    }
   }
 
   /* Any printables event that is not an output. Same page identity as
@@ -1602,6 +1632,81 @@
     }, false);
   }
 
+  /* @return-loader:begin */
+  /* Return loader. The return module (js/return/) loads the way site search
+     does: off the critical path, from this one hook instead of a script tag
+     on every page. After the window load event and then an idle moment, it
+     injects one small config file, once; that file decides whether anything
+     else loads, and it ships switched off. This loader knows nothing about
+     pilots, arms or offers, and it is the same on every page.
+
+     Until the module arrives, the success signals (utg:action from the
+     trackers above and from share-core.js, utg:savedchange from the saved
+     store) wait in a short buffer, newest kept, so an action taken before
+     the module loaded still counts once it does. return-core.js drains it.
+     A buffered entry keeps fixed vocabulary only: an action's name, method,
+     surface, format, destination and intent flag, or a saved change's op,
+     item type and count. Never text, a label, a record or a URL.
+
+     Nothing at all on the 404 page (served at any URL, so it is recognised
+     by its markup), inside an embed widget, or in a page framed by another
+     page. Exposes ns.returnBuffer and ns.returnConfigRequested, nothing
+     else. */
+  const RETURN_BUFFER_MAX = 20;
+  const RETURN_CONFIG_SRC = "/js/return/return-config.js";
+  const RETURN_ACTION_KEYS = ["action", "method", "surface", "format", "destination", "intent"];
+  const RETURN_SAVED_KEYS = ["op", "itemType", "count"];
+  function returnLoaderSkipped() {
+    try {
+      if (window.top !== window) return true;
+    } catch (e) {
+      return true; // a parent on another origin refused the read: framed
+    }
+    if (document.body && document.body.classList.contains("embed-widget-body")) return true;
+    return !!document.querySelector("main.notfound-page");
+  }
+  function bufferReturnEntry(type, detail, keys) {
+    const buf = ns.returnBuffer;
+    if (!Array.isArray(buf) || !detail || typeof detail !== "object") return;
+    const d = {};
+    keys.forEach(function (k) {
+      const v = detail[k];
+      if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") d[k] = v;
+    });
+    buf.push({ type: type, d: d, t: Date.now() });
+    if (buf.length > RETURN_BUFFER_MAX) buf.splice(0, buf.length - RETURN_BUFFER_MAX);
+  }
+  function initializeReturnLoader() {
+    if (ns.returnBuffer || returnLoaderSkipped()) return;
+    ns.returnBuffer = [];
+    document.addEventListener("utg:action", function (e) {
+      bufferReturnEntry("action", e && e.detail, RETURN_ACTION_KEYS);
+    });
+    document.addEventListener("utg:savedchange", function (e) {
+      bufferReturnEntry("saved", e && e.detail, RETURN_SAVED_KEYS);
+    });
+    function start() {
+      // Checked again here: on a page where this file runs while the HTML is
+      // still being parsed, the 404 markup did not exist yet at boot.
+      if (ns.returnConfigRequested || returnLoaderSkipped()) return;
+      ns.returnConfigRequested = true;
+      const s = document.createElement("script");
+      s.src = RETURN_CONFIG_SRC;
+      s.async = true;
+      // A failed load clears the flag, as site search does; nothing here
+      // retries it on its own.
+      s.onerror = function () { ns.returnConfigRequested = false; };
+      document.head.appendChild(s);
+    }
+    function whenIdle() {
+      if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(start, { timeout: 3000 });
+      else setTimeout(start, 1500);
+    }
+    if (document.readyState === "complete") whenIdle();
+    else window.addEventListener("load", whenIdle, { once: true });
+  }
+  /* @return-loader:end */
+
   if (document.body) {
     initializeSharedHeader();
     initializeCtaTracking();
@@ -1609,6 +1714,7 @@
     initializeLibraryNavTracking();
     initializeKaomojiMoodIndexTracking();
     initializeActiveStateSync();
+    initializeReturnLoader();
   } else {
     document.addEventListener("DOMContentLoaded", function () {
       initializeSharedHeader();
@@ -1617,6 +1723,7 @@
       initializeLibraryNavTracking();
       initializeKaomojiMoodIndexTracking();
       initializeActiveStateSync();
+      initializeReturnLoader();
     });
   }
 })();

@@ -680,8 +680,344 @@ t('library_nav: the payload carries every key, and a path is capped', () => {
   eq(p.library_nav_href.length, 200, 'capped');
 });
 
+// ── utg:action: the success signal behind the return module ──────────────
+//
+// trackCopy, trackOutputDownload and trackPrintable each dispatch one
+// utg:action on document, AFTER their own dataLayer row. The @copy-identity
+// block and trackPrintable are sliced out of the live header.js and run in a
+// vm context whose document records every dispatch, together with how many
+// rows the dataLayer held at that moment, so the order is read from the
+// shipped code rather than assumed.
+
+const vm = require('vm');
+const COPY_BLOCK = slice('/* @copy-identity:begin */', '/* @copy-identity:end */');
+const PRINTABLE_SRC = slice('  function trackPrintable(action, sheet) {', '  function trackPrintableEvent(name, params) {');
+// An undefined value is still a key GTM sees, so it is serialised, not dropped.
+const rowJson = (r) => JSON.stringify(r, (k, v) => (v === undefined ? '<undefined>' : v));
+
+function actionHarness(opts) {
+  const o = opts || {};
+  const events = [];
+  const win = { dataLayer: [], location: { pathname: o.pathname || '/printables/name-tracing/' } };
+  const sandbox = { window: win };
+  if (!o.noDocument) {
+    sandbox.document = {
+      dispatchEvent(e) {
+        if (o.throwOnDispatch) throw new Error('a listener threw');
+        events.push({ type: e.type, detail: e.detail, rowsAtDispatch: win.dataLayer.length });
+        return true;
+      }
+    };
+  }
+  if (!o.noCustomEvent) {
+    sandbox.CustomEvent = function CustomEvent(type, init) { this.type = type; this.detail = init ? init.detail : undefined; };
+  }
+  const api = vm.runInNewContext(
+    `(function () { 'use strict';\n${COPY_BLOCK}\n${PRINTABLE_SRC}\nreturn { emitAction, trackCopy, trackOutputDownload, trackPrintable, copyPayload, downloadPayload }; })()`,
+    sandbox, { filename: 'header.js#utg-action' });
+  return { api, events, win };
+}
+const detailJson = (ev) => JSON.stringify(ev && ev.detail);
+
+t('utg:action: emitAction is declared once, inside the @copy-identity block', () => {
+  eq(/\n  function emitAction\(detail\) \{/.test(COPY_BLOCK), true, 'declared in the block:');
+  eq(SRC.split('function emitAction(').length - 1, 1, 'declarations in header.js:');
+  eq(typeof CI.copyPayload, 'function', 'the shared engine still evaluates the block in an empty context:');
+});
+t('utg:action: evaluating the block dispatches nothing and pushes nothing', () => {
+  const { events, win } = actionHarness();
+  eq(events.length, 0, 'dispatches at evaluation:');
+  eq(win.dataLayer.length, 0, 'rows at evaluation:');
+});
+t('utg:action: a copy dispatches one action carrying the method only, after its row', () => {
+  const { api, events, win } = actionHarness();
+  api.trackCopy('button', 'hello');
+  eq(win.dataLayer.length, 1, 'rows:');
+  eq(events.length, 1, 'dispatches:');
+  eq(events[0].type, 'utg:action', 'event type:');
+  eq(detailJson(events[0]), JSON.stringify({ action: 'copy', method: 'button' }), 'detail:');
+  eq(detailJson(events[0]).includes('hello'), false, 'the copied text is in the detail:');
+  eq(events[0].rowsAtDispatch, 1, 'rows already pushed when it dispatched:');
+});
+t('utg:action: the copy row is byte for byte what it was', () => {
+  const { api, win } = actionHarness();
+  api.trackCopy('button', 'Luna', { style_name: 'Ultra Bold' });
+  eq(rowJson(win.dataLayer[0]), rowJson({
+    event: 'copy_text', copy_method: 'button', copy_item: undefined, copy_item_group: 'Basic Latin',
+    copy_look: undefined, style_name: 'Ultra Bold', label: undefined, copy_collection: undefined,
+    copy_item_count: undefined, copy_has_pair: undefined, template_id: undefined
+  }), 'row:');
+  eq(rowJson(win.dataLayer[0]), rowJson(CI.copyPayload('button', 'Luna', { style_name: 'Ultra Bold' })), 'row vs the pure builder:');
+});
+t('utg:action: a catalogue copy sends its method, never the glyph, and keeps copy_item in the row', () => {
+  const { api, events, win } = actionHarness();
+  api.trackCopy('symbol_tile', '★');
+  eq(detailJson(events[0]), JSON.stringify({ action: 'copy', method: 'symbol_tile' }), 'detail:');
+  eq(detailJson(events[0]).includes('★'), false, 'the glyph is in the detail:');
+  eq(win.dataLayer[0].copy_item, '★', 'the row still carries copy_item:');
+});
+t('utg:action: a copy\'s extra keys never reach the signal; a missing method is ""', () => {
+  const { api, events } = actionHarness();
+  api.trackCopy('button', 'Luna', { style_name: 'Ultra Bold', label: 'Luna', template_id: 't1' });
+  eq(Object.keys(events[0].detail).sort().join(','), 'action,method', 'keys:');
+  api.trackCopy(undefined, 'x');
+  eq(events[1].detail.method, '', 'missing method:');
+});
+t('utg:action: an output download dispatches its surface and format, after its row', () => {
+  const { api, events, win } = actionHarness();
+  api.trackOutputDownload('image_to_ascii', 'txt');
+  eq(rowJson(win.dataLayer[0]), rowJson({ event: 'output_download', download_surface: 'image_to_ascii', download_format: 'txt' }), 'row:');
+  eq(events.length, 1, 'dispatches:');
+  eq(detailJson(events[0]), JSON.stringify({ action: 'download', surface: 'image_to_ascii', format: 'txt' }), 'detail:');
+  eq(events[0].rowsAtDispatch, 1, 'rows already pushed when it dispatched:');
+  api.trackOutputDownload();
+  eq(rowJson(win.dataLayer[1]), rowJson({ event: 'output_download', download_surface: undefined, download_format: undefined }), 'an empty call still clears both keys:');
+  eq(detailJson(events[1]), JSON.stringify({ action: 'download', surface: '', format: '' }), 'and signals empty strings:');
+});
+t('utg:action: a printable PNG and PDF are downloads, print is an intent, each after its row', () => {
+  const { api, events, win } = actionHarness({ pathname: '/printables/name-tracing/' });
+  api.trackPrintable('download_png', 'name_worksheet');
+  api.trackPrintable('download_pdf', 'name_worksheet');
+  api.trackPrintable('print', 'sheet');
+  eq(rowJson(win.dataLayer[0]), rowJson({ event: 'printable_output', printable_action: 'download_png', printable_sheet: 'name_worksheet', printable_page: 'name-tracing' }), 'png row:');
+  eq(rowJson(win.dataLayer[2]), rowJson({ event: 'printable_output', printable_action: 'print', printable_sheet: 'sheet', printable_page: 'name-tracing' }), 'print row:');
+  eq(events.length, 3, 'dispatches:');
+  eq(detailJson(events[0]), JSON.stringify({ action: 'download', surface: 'printable', format: 'png' }), 'png:');
+  eq(detailJson(events[1]), JSON.stringify({ action: 'download', surface: 'printable', format: 'pdf' }), 'pdf:');
+  eq(detailJson(events[2]), JSON.stringify({ action: 'print', surface: 'printable', intent: true }), 'print:');
+  eq(events.map((e) => e.rowsAtDispatch).join(','), '1,2,3', 'each after its own row:');
+});
+t('utg:action: every other printable step pushes its row and dispatches nothing', () => {
+  const { api, events, win } = actionHarness();
+  const steps = ['pdf_saved', 'print_dialog_closed', 'pdf_dialog_closed', 'download_svg', 'share', 'PRINT', '', undefined];
+  steps.forEach((s) => api.trackPrintable(s, 'sheet'));
+  eq(win.dataLayer.length, steps.length, 'rows:');
+  eq(events.length, 0, 'dispatches:');
+});
+t('utg:action: without CustomEvent or document the rows still land and nothing throws', () => {
+  for (const opts of [{ noCustomEvent: true }, { noDocument: true }]) {
+    const { api, events, win } = actionHarness(opts);
+    api.trackCopy('button', 'x');
+    api.trackOutputDownload('kana_chart', 'png');
+    api.trackPrintable('print', 'sheet');
+    eq(win.dataLayer.length, 3, JSON.stringify(opts) + ' rows:');
+    eq(events.length, 0, JSON.stringify(opts) + ' dispatches:');
+  }
+});
+t('utg:action: a dispatch that throws never reaches the caller and never costs the row', () => {
+  const { api, win } = actionHarness({ throwOnDispatch: true });
+  api.trackCopy('button', 'x');
+  api.trackOutputDownload('kana_chart', 'pdf');
+  api.trackPrintable('download_png', 'sheet');
+  eq(win.dataLayer.length, 3, 'rows:');
+});
+
+// ── the return loader ────────────────────────────────────────────────────
+//
+// initializeReturnLoader() runs last at boot, outside every range the other
+// harnesses slice. It is sliced by its own markers and run against a stub
+// document and window, with the load event, the idle callback and the timer
+// fired by hand.
+
+const LOADER_SRC = slice('  /* @return-loader:begin */', '  /* @return-loader:end */');
+
+function loaderHarness(opts) {
+  const o = opts || {};
+  const docListeners = {};
+  const winListeners = [];
+  const appended = [];
+  const idle = [];
+  const timers = [];
+  const ns = {};
+  const notFound = () => (typeof o.notFound === 'function' ? o.notFound() : !!o.notFound);
+  const doc = {
+    readyState: o.readyState || 'interactive',
+    body: { classList: { contains: (c) => (o.bodyClasses || []).indexOf(c) !== -1 } },
+    head: { appendChild(el) { appended.push(el); return el; } },
+    createElement(tag) { return { tagName: String(tag).toUpperCase(), src: '', async: false, onerror: null }; },
+    querySelector(sel) { return sel === 'main.notfound-page' && notFound() ? {} : null; },
+    addEventListener(type, fn) { (docListeners[type] = docListeners[type] || []).push(fn); },
+    dispatchEvent(e) { (docListeners[e.type] || []).forEach((fn) => fn(e)); return true; }
+  };
+  const win = { addEventListener(type, fn, options) { winListeners.push({ type, fn, options }); } };
+  if (o.top === 'throws') Object.defineProperty(win, 'top', { get() { throw new Error('SecurityError'); } });
+  else win.top = o.top === 'other' ? {} : win;
+  if (!o.noIdle) win.requestIdleCallback = (fn, options) => { idle.push({ fn, options }); return idle.length; };
+  const sandbox = {
+    window: win, document: doc, ns,
+    setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+    CustomEvent: function CustomEvent(type, init) { this.type = type; this.detail = init ? init.detail : undefined; }
+  };
+  const init = vm.runInNewContext(`(function () { 'use strict';\n${LOADER_SRC}\nreturn initializeReturnLoader; })()`,
+    sandbox, { filename: 'header.js#return-loader' });
+  return {
+    init, ns, appended, idle, timers, docListeners, winListeners,
+    fire: (type, detail) => (docListeners[type] || []).forEach((fn) => fn({ type, detail })),
+    load: () => winListeners.filter((l) => l.type === 'load').forEach((l) => l.fn()),
+    runIdle: () => { idle.splice(0).forEach((c) => c.fn()); timers.splice(0).forEach((c) => c.fn()); },
+    sandbox
+  };
+}
+const nothingHappened = (h, what) => {
+  eq(h.ns.returnBuffer, undefined, what + ' buffer:');
+  eq(Object.keys(h.docListeners).length, 0, what + ' document listeners:');
+  eq(h.winListeners.length + h.idle.length + h.timers.length, 0, what + ' scheduled work:');
+  h.load(); h.runIdle();
+  eq(h.appended.length, 0, what + ' scripts injected:');
+};
+
+t('return loader: sits outside every range another harness slices', () => {
+  const ranges = [NAV_SRC, FN_SRC, COPY_BLOCK, PRINTABLE_SRC, BROWSE_SRC,
+    slice('  function printableNavKind(link) {', '  function initializePrintableNavTracking()'),
+    slice('  const PRINTABLES_PATH_RE = ', '  function initializePrintableNavTracking()'),
+    slice('  function trackPrintableEvent(name, params) {', '  /* "ultratextgen.com/printables/name-tracing"'),
+    slice('  var PRINTABLE_NAV_SELECTOR', '  function initializeKaomojiMoodIndexTracking()'),
+    slice('  /* @library-nav:begin */', '  /* @library-nav:end */')];
+  ranges.forEach((r, i) => {
+    for (const word of ['initializeReturnLoader', 'returnBuffer', 'return-config']) {
+      if (r.includes(word)) throw new Error(`sliced range ${i} contains ${word}`);
+    }
+  });
+  const at = SRC.indexOf('  /* @return-loader:begin */');
+  eq(at > SRC.indexOf('  function initializeKaomojiMoodIndexTracking()') && at < SRC.lastIndexOf('  if (document.body) {'), true,
+    'between the last initializer and the boot block:');
+});
+t('return loader: is called last in both boot branches', () => {
+  const boot = SRC.slice(SRC.lastIndexOf('  if (document.body) {'));
+  const parts = boot.split('} else {');
+  eq(parts.length, 2, 'two branches:');
+  const calls = (s) => (s.match(/initialize[A-Za-z]+\(\);/g) || []);
+  eq(calls(parts[0]).slice(-1)[0], 'initializeReturnLoader();', 'body branch, last call:');
+  eq(calls(parts[1]).slice(-1)[0], 'initializeReturnLoader();', 'DOMContentLoaded branch, last call:');
+  eq(calls(parts[0]).join(' '), calls(parts[1]).join(' '), 'same sequence in both:');
+});
+t('return loader: nothing is requested before the load event', () => {
+  const h = loaderHarness();
+  h.init();
+  eq(Array.isArray(h.ns.returnBuffer) && h.ns.returnBuffer.length === 0, true, 'an empty buffer exists:');
+  eq(h.appended.length + h.idle.length + h.timers.length, 0, 'work before load:');
+  const loads = h.winListeners.filter((l) => l.type === 'load');
+  eq(loads.length, 1, 'one load listener:');
+  eq(loads[0].options && loads[0].options.once, true, 'registered once:');
+  eq(h.ns.returnConfigRequested, undefined, 'requested flag:');
+});
+t('return loader: after load and an idle moment, exactly one config script', () => {
+  const h = loaderHarness();
+  h.init();
+  h.load();
+  eq(h.idle.length, 1, 'idle callbacks requested:');
+  eq(h.idle[0].options && h.idle[0].options.timeout, 3000, 'idle timeout:');
+  eq(h.appended.length, 0, 'scripts before the idle moment:');
+  h.runIdle();
+  eq(h.appended.length, 1, 'scripts after it:');
+  eq(h.appended[0].tagName, 'SCRIPT', 'tag:');
+  eq(h.appended[0].src, '/js/return/return-config.js', 'src:');
+  eq(h.appended[0].async, true, 'async:');
+  eq(h.ns.returnConfigRequested, true, 'requested flag:');
+  h.load(); h.runIdle(); h.init(); h.load(); h.runIdle();
+  eq(h.appended.length, 1, 'scripts after a second load, idle and init:');
+});
+t('return loader: a page already loaded schedules at once; no idle API waits 1.5 s', () => {
+  const done = loaderHarness({ readyState: 'complete' });
+  done.init();
+  eq(done.winListeners.length, 0, 'load listeners on a complete page:');
+  eq(done.idle.length, 1, 'idle callbacks:');
+  done.runIdle();
+  eq(done.appended.length, 1, 'scripts:');
+  const old = loaderHarness({ noIdle: true });
+  old.init();
+  old.load();
+  eq(old.timers.length, 1, 'timers:');
+  eq(old.timers[0].ms, 1500, 'timer delay:');
+  old.runIdle();
+  eq(old.appended.length, 1, 'scripts:');
+});
+t('return loader: a failed load clears the flag and is not retried by itself', () => {
+  const h = loaderHarness();
+  h.init(); h.load(); h.runIdle();
+  h.appended[0].onerror();
+  eq(h.ns.returnConfigRequested, false, 'flag after onerror:');
+  eq(h.appended.length + h.idle.length + h.timers.length, 1, 'nothing new scheduled or injected:');
+});
+t('return loader: runs once however often it is called', () => {
+  const h = loaderHarness();
+  h.init(); h.init();
+  eq(h.docListeners['utg:action'].length, 1, 'utg:action listeners:');
+  eq(h.docListeners['utg:savedchange'].length, 1, 'utg:savedchange listeners:');
+  eq(h.winListeners.length, 1, 'load listeners:');
+});
+t('return loader: nothing at all on the 404 page, an embed widget or a framed page', () => {
+  const cases = {
+    '404': { notFound: true },
+    'embed widget': { bodyClasses: ['embed-widget-body'] },
+    framed: { top: 'other' },
+    'framed, parent unreadable': { top: 'throws' }
+  };
+  for (const [what, opts] of Object.entries(cases)) {
+    const h = loaderHarness(opts);
+    h.init();
+    nothingHappened(h, what);
+  }
+});
+t('return loader: a 404 that only appears after parsing still loads nothing', () => {
+  let parsed = false;
+  const h = loaderHarness({ notFound: () => parsed });
+  h.init();
+  parsed = true;
+  h.load(); h.runIdle();
+  eq(h.appended.length, 0, 'scripts:');
+});
+t('return loader: the buffer keeps the newest 20 entries', () => {
+  const h = loaderHarness();
+  h.init();
+  for (let i = 0; i < 25; i++) h.fire('utg:action', { action: 'copy', method: 'm' + i });
+  const buf = h.ns.returnBuffer;
+  eq(buf.length, 20, 'length:');
+  eq(buf[0].d.method, 'm5', 'oldest kept:');
+  eq(buf[19].d.method, 'm24', 'newest:');
+  eq(buf.every((e) => e.type === 'action' && typeof e.t === 'number' && Math.abs(Date.now() - e.t) < 60000), true, 'type and timestamp:');
+});
+t('return loader: a buffered entry keeps fixed vocabulary only', () => {
+  const h = loaderHarness();
+  h.init();
+  h.fire('utg:action', { action: 'copy', method: 'button', text: 'Luna Maria', url: 'https://ultratextgen.com/?q=Luna', intent: false, extra: { a: 1 } });
+  h.fire('utg:action', { action: 'share', method: 'pinterest', destination: 'pinterest', intent: true });
+  h.fire('utg:savedchange', { count: 3, evicted: [{ type: 'symbol', value: '★', label: 'Black Star' }], op: 'save', itemType: 'symbol' });
+  h.fire('utg:savedchange', { count: 0, evicted: [], op: 'clear', itemType: undefined });
+  h.fire('utg:action', null);
+  h.fire('utg:action', 'copy');
+  const buf = h.ns.returnBuffer;
+  eq(buf.length, 4, 'a detail that is not an object is not buffered:');
+  eq(JSON.stringify(buf[0].d), JSON.stringify({ action: 'copy', method: 'button', intent: false }), 'action:');
+  eq(JSON.stringify(buf[1].d), JSON.stringify({ action: 'share', method: 'pinterest', destination: 'pinterest', intent: true }), 'share:');
+  eq(JSON.stringify(buf[2]), JSON.stringify({ type: 'saved', d: { op: 'save', itemType: 'symbol', count: 3 }, t: buf[2].t }), 'saved:');
+  eq(JSON.stringify(buf[3].d), JSON.stringify({ op: 'clear', count: 0 }), 'clear:');
+  eq(/Luna|q=|Black Star|★/.test(JSON.stringify(buf)), false, 'text, a URL or a record in the buffer:');
+});
+t('return loader: a copy made before the module loads waits in the buffer as {type, d, t}', () => {
+  // The real writer and the real loader in one context, one stub document.
+  const h = loaderHarness();
+  const w = h.sandbox.window;
+  w.dataLayer = [];
+  w.location = { pathname: '/' };
+  const writers = vm.runInNewContext(`(function () { 'use strict';\n${COPY_BLOCK}\nreturn { trackCopy, trackOutputDownload }; })()`,
+    h.sandbox, { filename: 'header.js#copy-identity' });
+  h.init();
+  writers.trackCopy('symbol_tile', '★');
+  writers.trackOutputDownload('kana_chart', 'pdf');
+  const buf = h.ns.returnBuffer;
+  eq(buf.length, 2, 'entries:');
+  eq(JSON.stringify(buf.map((e) => ({ type: e.type, d: e.d }))), JSON.stringify([
+    { type: 'action', d: { action: 'copy', method: 'symbol_tile' } },
+    { type: 'action', d: { action: 'download', surface: 'kana_chart', format: 'pdf' } }
+  ]), 'entries:');
+  eq(w.dataLayer.length, 2, 'rows:');
+});
+
 console.log('header.js — CTA click tracking + copy_text item identity + browse events + kaomoji steps + library nav\n');
 LINES.forEach((l) => console.log(l));
 console.log(`\n${PASS} passed, ${FAIL} failed`);
+// A run that asserted nothing proves nothing: it is a failure, never a pass.
+if (!PASS) console.log('no assertion ran: the slices or the harness are broken');
 
-process.exit(FAIL ? 1 : 0);
+process.exit(FAIL || !PASS ? 1 : 0);

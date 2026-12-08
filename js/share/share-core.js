@@ -178,6 +178,33 @@
     return String((el && el.lang) || "en").slice(0, 2).toLowerCase();
   }
 
+  /* Every other module learns about a share from one DOM event, utg:action
+     (the same signal header.js sends for a copy, a download or a print),
+     dispatched on document by pushShare AFTER its row and never instead of
+     it: the event name in that row keeps its one writer, here. The detail
+     is fixed vocabulary only: how the share left, where it went, and
+     whether it only opened another site (the methods recorded on intent,
+     whose dialog is composed off-site and never reports back). Never the
+     shared text, the URL or a label.
+
+     Guarded and caught: a page without CustomEvent (the vm sandbox in
+     shareCore.test.js has none), or a listener that throws, must never cost
+     the row or break the share that called this. */
+  const INTENT_METHODS = ["pinterest", "telegram", "vk"];
+  function announceShare(method, destination) {
+    try {
+      if (typeof document === "undefined" || typeof CustomEvent !== "function") return;
+      document.dispatchEvent(new CustomEvent("utg:action", {
+        detail: {
+          action: "share",
+          method: String(method || ""),
+          destination: String(destination || ""),
+          intent: INTENT_METHODS.indexOf(method) !== -1
+        }
+      }));
+    } catch (err) { /* a listener must never break a share */ }
+  }
+
   //   pushShare(method, destination, creation)
   //   pushShare(method, creation)            <- the 2026-09-13 shape, still valid
   function pushShare(method, destination, c) {
@@ -201,6 +228,7 @@
       share_item_type: (c && c.itemType) || "style",
       share_format: (c && c.format) || FORMAT_FOR_METHOD[method] || null
     });
+    announceShare(method, destination || DESTINATION_FOR_METHOD[method] || "");
   }
   UTG.pushShare = pushShare;
 

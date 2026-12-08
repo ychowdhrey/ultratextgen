@@ -1,0 +1,452 @@
+/* =====================================================================
+   return.css: the "Return to UTG" card. js/return/return-ui.js adds this
+   file to <head> on its first mount and shows nothing until it has loaded.
+
+   Placements
+     .utg-return--inline, .utg-return--toolbar   in the page flow, at the
+         width of the page's own sections.
+     .utg-return--sheet   fixed and centred, 24px above the bottom anchor
+         ad (--utg-anchor-h, published by header.js). With
+         .utg-return--top (a narrow screen showing an anchor) it sits under
+         the header (--utg-header-h) instead. z-index 95: under the header
+         (100) and site search (110), over the study contents button (90);
+         the copy toasts (200-300) stay above it.
+
+   Colours are the site's tokens. The purple ink, the button fill and the
+   sheet's shadow are component variables, set once for each theme
+   (dark mode is body.dark-mode). Inline-axis properties are logical, so
+   the card mirrors on right-to-left pages.
+   ===================================================================== */
+
+.utg-return {
+  --utg-return-ink: #6d28d9;
+  --utg-return-fill: #6d28d9;
+  --utg-return-fill-hover: #5b21b6;
+  --utg-return-on-fill: #ffffff;
+  --utg-return-tint: rgba(109, 40, 217, 0.1);
+  --utg-return-lift: 0 10px 30px rgba(15, 23, 42, 0.18);
+  position: relative;
+  box-sizing: border-box;
+  margin: 0;
+  padding-block: 16px;
+  padding-inline: 20px;
+  background: var(--bg-white);
+  color: var(--text-primary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  font-size: 1rem;
+  line-height: 1.5;
+  text-align: start;
+  overflow-wrap: break-word;
+  /* Every placement sets its own width, so the card can be a size
+     container: the buttons take the full width when it is narrow. */
+  container-type: inline-size;
+}
+
+/* Korean wraps between words, never inside one. */
+.utg-return:lang(ko) {
+  word-break: keep-all;
+}
+
+body.dark-mode .utg-return {
+  --utg-return-ink: #c4b5fd;
+  --utg-return-tint: rgba(196, 181, 253, 0.12);
+  --utg-return-lift: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.utg-return *,
+.utg-return *::before,
+.utg-return *::after {
+  box-sizing: border-box;
+}
+
+.utg-return[hidden],
+.utg-return [hidden] {
+  display: none;
+}
+
+/* ── placements ───────────────────────────────────────────────────── */
+
+/* As wide as the column it sits in (a padded container on a generator
+   page), and 1rem clear of each screen edge when that column is the
+   whole page (between a library page's sections). */
+.utg-return--inline,
+.utg-return--toolbar {
+  width: min(768px, 100%, calc(100vw - 2rem));
+  margin-block: 2rem;
+  margin-inline: auto;
+}
+
+.utg-return--sheet {
+  position: fixed;
+  z-index: 95;
+  inset-inline: 0;
+  inset-block-end: calc(24px + var(--utg-anchor-h, 0px));
+  width: min(480px, calc(100% - 24px));
+  max-height: calc(100vh - 48px - var(--utg-anchor-h, 0px) - var(--utg-header-h, 0px));
+  max-height: calc(100dvh - 48px - var(--utg-anchor-h, 0px) - var(--utg-header-h, 0px));
+  margin-inline: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: var(--utg-return-lift);
+  animation: utg-return-in 0.18s ease-out;
+}
+
+.utg-return--sheet.utg-return--top {
+  inset-block-end: auto;
+  inset-block-start: calc(8px + var(--utg-header-h, 0px));
+}
+
+@keyframes utg-return-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ── layout ───────────────────────────────────────────────────────── */
+
+.utg-return-inner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.utg-return-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--utg-return-tint);
+  color: var(--utg-return-ink);
+}
+
+.utg-return-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.utg-return-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.utg-return-title,
+.utg-return-lead {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  margin: 0;
+  padding-inline-end: 28px; /* clear of the close button */
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: normal;
+  text-transform: none;
+  text-wrap: balance;
+}
+
+.utg-return-lead {
+  min-height: 36px;
+  padding-inline-end: 0;
+  font-size: 0.95rem;
+}
+
+.utg-return-body {
+  margin-block-start: 4px;
+}
+
+.utg-return-body p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.utg-return-body p + p {
+  margin-block-start: 6px;
+}
+
+.utg-return-body .utg-return-steps {
+  color: var(--text-primary);
+}
+
+.utg-return-body .utg-return-note {
+  font-size: 0.85rem;
+}
+
+/* A line with drawn controls in it needs room for their boxes. */
+.utg-return-body .utg-return-glyphs {
+  line-height: 2;
+}
+
+/* A drawn control or the shortcut, held on one line with the words next
+   to it (see fill in return-ui.js). */
+.utg-return-run {
+  white-space: nowrap;
+}
+
+/* An iOS control, drawn inline in the steps. */
+.utg-return-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75em;
+  height: 1.75em;
+  margin-inline: 0.15em;
+  border: 1px solid var(--border-light);
+  border-radius: 7px;
+  background: var(--bg-base);
+  color: var(--utg-return-ink);
+  vertical-align: middle;
+}
+
+.utg-return-glyph svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* The bookmark shortcut: <kbd><kbd>Ctrl</kbd> + <kbd>D</kbd></kbd>. */
+.utg-return-kbd {
+  color: var(--text-primary);
+  font: inherit;
+  white-space: nowrap;
+}
+
+.utg-return-kbd kbd {
+  display: inline-block;
+  min-width: 1.9em;
+  padding-block: 1px;
+  padding-inline: 6px;
+  border: 1px solid var(--border-light);
+  border-block-end-width: 2px;
+  border-radius: 6px;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.85em;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.utg-return-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  margin-block-start: 6px;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.utg-return-status:focus {
+  outline: none;
+}
+
+/* The icon sits on the first line when the message takes two. */
+.utg-return-status svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-block-start: calc((1.45em - 18px) / 2);
+  color: var(--utg-return-ink);
+}
+
+.utg-return-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+
+/* A phone-width card: the buttons start under the icon (36px badge plus
+   the 12px gap), so three of them still fit on one row. */
+@container (max-width: 420px) {
+  .utg-return-actions {
+    margin-inline-start: -48px;
+  }
+}
+
+/* ── buttons ──────────────────────────────────────────────────────── */
+
+.utg-return-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  margin: 0;
+  padding-block: 6px;
+  padding-inline: 14px;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  background: var(--bg-white);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.utg-return-btn:hover {
+  background: var(--bg-base);
+}
+
+.utg-return-btn--primary {
+  border-color: var(--utg-return-fill);
+  background: var(--utg-return-fill);
+  color: var(--utg-return-on-fill);
+}
+
+.utg-return-btn--primary:hover {
+  border-color: var(--utg-return-fill-hover);
+  background: var(--utg-return-fill-hover);
+}
+
+.utg-return-btn--quiet {
+  padding-inline: 10px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.utg-return-btn--quiet:hover {
+  background: transparent;
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.utg-return-btn[aria-disabled="true"] {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.utg-return-close {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.utg-return-close:hover {
+  background: var(--bg-base);
+  color: var(--text-primary);
+}
+
+.utg-return-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.utg-return-btn:focus-visible,
+.utg-return-close:focus-visible,
+.utg-return a:focus-visible {
+  outline: 2px solid var(--accent-purple);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .utg-return-btn {
+    min-height: 44px;
+  }
+
+  /* 32px drawn, 44px to touch */
+  .utg-return-close::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+}
+
+/* ── toolbar (held in experiment 1) ───────────────────────────────── */
+
+.utg-return-welcome {
+  margin-block-end: 12px;
+  padding-block-end: 12px;
+  border-block-end: 1px solid var(--border-light);
+}
+
+.utg-return-welcome .utg-return-title {
+  min-height: 32px;
+}
+
+.utg-return-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-block-start: 4px;
+  font-size: 0.875rem;
+}
+
+.utg-return-links-label {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.utg-return-links ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.utg-return a {
+  color: var(--utg-return-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ── the live region (screen readers only) ────────────────────────── */
+
+.utg-return-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .utg-return--sheet {
+    animation: none;
+  }
+
+  .utg-return-btn {
+    transition: none;
+  }
+}
+
+@media print {
+  .utg-return {
+    display: none !important;
+  }
+}

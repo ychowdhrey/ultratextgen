@@ -83,6 +83,23 @@ const SELECTION_KEYS = {};
   'remove', 'addAll', 'removeAll', 'limit', 'tooBig', 'making', 'shared', 'downloaded',
   'shareFailed', 'renderFailed', 'trayLabel', 'setUnavailable'].forEach((k) => { SELECTION_KEYS[k] = `imageSelection.${k}`; });
 
+/** The "Return to UTG" card (js/return/return-ui.js, 2026-12-08) is loaded
+ *  only on a pilot page that has chosen to show it, so its strings travel
+ *  with it, like the selection table. All of them live under ui.returnCta,
+ *  the close label included: a key shared with every locale (such as
+ *  imageSelection.close) would give each of them an entry here, and a
+ *  locale whose entry lacks a card's strings shows no card anyway. So only
+ *  the languages that carry ui.returnCta get an entry. macTitle and
+ *  macStep are English only by design (the Dock step quotes Safari's own
+ *  menu) and are not listed. */
+const RETURN_KEYS = {};
+['installTitle', 'installBody', 'installButton', 'installed', 'iosTitle', 'iosSteps', 'iosMenuNote',
+  'iosPushNote', 'shareIcon', 'addIcon', 'moreIcon', 'bookmarkTitle', 'bookmarkBody', 'copyLink',
+  'linkCopied', 'bookmarkDone', 'pushTitle', 'pushBody', 'pushButton', 'pushOn', 'pushOff', 'pushError',
+  'followTitle', 'followBodyPush', 'followBodyList', 'followButton', 'following', 'unfollow',
+  'toolbarTitle', 'toolbarFollowing', 'toolbarRecent', 'done', 'thanks', 'notNow',
+  'close'].forEach((k) => { RETURN_KEYS[k] = `returnCta.${k}`; });
+
 const TARGETS = [
   { file: path.join(ROOT, 'symbol-explorer.js'), keys: KEYS },
   { file: path.join(ROOT, 'js', 'share', 'image-selection.js'), keys: SELECTION_KEYS, createMissing: true },
@@ -101,7 +118,10 @@ const TARGETS = [
   // The zalgo Copy buttons and the curved-text SVG toast (2026-11-24): one
   // entry per language with a page (zalgo en plus twelve, curved en and fr).
   { file: path.join(ROOT, 'usecase', 'zalgo-text', 'zalgo-text.js'), keys: { failed: 'copyButtons.failed' } },
-  { file: path.join(ROOT, 'js', 'curved', 'curvedTextController.js'), keys: { failed: 'copyButtons.failed' } }
+  { file: path.join(ROOT, 'js', 'curved', 'curvedTextController.js'), keys: { failed: 'copyButtons.failed' } },
+  // The "Return to UTG" card (2026-12-08): one entry per language whose
+  // locale file carries ui.returnCta (en plus the five pilot locales).
+  { file: path.join(ROOT, 'js', 'return', 'return-ui.js'), keys: RETURN_KEYS, createMissing: true }
 ];
 
 /** English is the in-code fallback and ships no copyButtons block, by design
