@@ -667,6 +667,154 @@ function follows(n, t0) {
   eq(api.count(), 3, 'follow: no saved item is touched');
 }
 
+/* ---- a type this version does not know: kept, never read (2026-12-08) -- */
+/* The version before follows dropped every stored record of a type it did
+   not know, then wrote the whole list back on its next write, so a tab still
+   running it (or a rollback to it) deleted every follow. This version keeps a
+   well-formed record of an unknown type (a non-empty string type and a
+   non-empty string value) in memory and in every write, untouched, and never
+   lists, counts, evicts or clears it; set() and toggle() still refuse the
+   type. "future" stands for a type a later version adds. */
+
+const FUTURE = { type: 'future', value: 'f:1', label: 'Later', href: '/later/', t: 3, extra: { kept: true } };
+// The stored records of one type, exactly as stored.
+const storedOf = (storage, type) => (JSON.parse(storage.getItem('utg_saved_items')) || []).filter((r) => r && r.type === type);
+function futures(n, t0) {
+  const list = [];
+  for (let i = n - 1; i >= 0; i--) list.push({ type: 'future', value: 'f:' + i, label: 'F' + i, href: '', t: t0 + i });
+  return list;
+}
+
+{
+  const seed = [FUTURE, { type: 'symbol', value: '★', label: '★', href: '', t: 5 }, Object.assign({ t: 4 }, HEART)];
+  const { api } = load({ utg_saved_items: JSON.stringify(seed) });
+  eq([api.count(), api.count('symbol'), api.count('follow')], [1, 1, 1], 'unknown type: count() and count(type) leave it out');
+  eq(api.count('future'), 0, 'unknown type: count() by its own name is zero');
+  eq(api.all().map((r) => r.type), ['symbol'], 'unknown type: all() never lists it');
+  eq(api.all('future'), [], 'unknown type: nor does all() by its own name');
+  eq(api.has('future', 'f:1'), false, 'unknown type: has() never sees it');
+}
+
+{
+  const { api, storage } = load({ utg_saved_items: JSON.stringify([FUTURE]), utg_saved_styles: JSON.stringify(['Bold']) });
+  eq(api.count('style'), 1, 'unknown type: the legacy fold still reads the old style list beside it');
+  api.set({ type: 'symbol', value: '★', label: '★' }, true);
+  eq(storedOf(storage, 'future'), [FUTURE], 'unknown type: a save writes it back untouched');
+  eq(JSON.parse(storage.getItem('utg_saved_styles')), ['Bold'], 'unknown type: and never into the legacy style list');
+  api.set({ type: 'symbol', value: '★' }, false);
+  eq(storedOf(storage, 'future'), [FUTURE], 'unknown type: an unsave keeps it');
+  api.toggle({ type: 'symbol', value: '♥', label: '♥' });
+  api.toggle({ type: 'symbol', value: '♥', label: '♥' });
+  eq(storedOf(storage, 'future'), [FUTURE], 'unknown type: so do toggle() saves and unsaves');
+}
+
+{
+  const seed = [FUTURE, { type: 'symbol', value: '★', label: '★', href: '', t: 5 }, Object.assign({ t: 4 }, HEART)];
+  const { api, storage, events } = load({ utg_saved_items: JSON.stringify(seed) });
+  api.clear('symbol');
+  eq(storedOf(storage, 'future'), [FUTURE], 'unknown type: clear(type) keeps it');
+  api.clear();
+  eq(storedOf(storage, 'future'), [FUTURE], 'unknown type: clear() keeps it, as it keeps follows');
+  eq(last(events).detail.count, 0, 'unknown type: and the clear event counts nothing it cannot read');
+  api.clear('follow');
+  eq(storedOf(storage, 'future'), [FUTURE], 'unknown type: clear("follow") keeps it');
+  api.clear('future');
+  eq(storedOf(storage, 'future'), [FUTURE], 'unknown type: clear() by its own name keeps it too: clear(type) removes only what all(type) lists');
+  eq(storedOf(storage, 'follow'), [], 'unknown type: (while clear("follow") did remove the follow)');
+}
+
+{
+  // 200 saved items, then 50 unknown records older than every one of them.
+  const { api, storage } = load({ utg_saved_items: JSON.stringify(fullStore(199, true).concat(futures(50, -1000))) });
+  api.set({ type: 'symbol', value: 'one-more', label: 'one-more' }, true);
+  eq(api.lastEvicted(), [{ type: 'symbol', value: 's0', label: 's0' }], 'unknown type: 50 unknown records push no saved item out early');
+  eq(api.count(), 200, 'unknown type: the saved items stay at their cap');
+  eq(storedOf(storage, 'future').length, 50, 'unknown type: and every unknown record is kept');
+}
+
+{
+  // The oldest record overall is an unknown one, and a style has no older
+  // style to give: the oldest SAVED item goes.
+  const seed = fullStore(200, false).concat([Object.assign({}, FUTURE, { t: -100 })]);
+  const { api, storage } = load({ utg_saved_items: JSON.stringify(seed) });
+  api.set({ type: 'style', value: 'Bold', label: 'Bold' }, true);
+  eq(api.lastEvicted(), [{ type: 'symbol', value: 's0', label: 's0' }], 'unknown type: never evicted, even as the oldest record overall');
+  eq(storedOf(storage, 'future').map((r) => r.value), ['f:1'], 'unknown type: it is still stored');
+}
+
+{
+  // Two tabs over one storage: this version, and a later version that knows
+  // one more type. A later release that adds a type is this file with a
+  // longer TYPES list, so that is the stand-in for it.
+  const fs = require('fs');
+  const path = require('path');
+  const vm = require('vm');
+  const src = fs.readFileSync(path.join(__dirname, 'saved-items.js'), 'utf8');
+  const MARK = 'const TYPES = [';
+  eq(src.split(MARK).length - 1, 1, 'unknown type: the later-version stand-in finds exactly one TYPES list to extend');
+  const laterSrc = src.replace(MARK, MARK + '"future", ');
+  const storage = makeStorage({});
+  function tab(code) {
+    const listeners = {};
+    const events = [];
+    const win = {
+      localStorage: storage, dataLayer: [],
+      addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); }
+    };
+    const sandbox = {
+      window: win, localStorage: storage,
+      document: { addEventListener() {}, dispatchEvent(e) { events.push(e); return true; } },
+      CustomEvent: function (type, init) { this.type = type; this.detail = init && init.detail; },
+      Date
+    };
+    sandbox.globalThis = sandbox;
+    vm.createContext(sandbox);
+    vm.runInContext(code, sandbox);
+    return { api: win.UltraTextGen.saved, events, fire: (type, ev) => (listeners[type] || []).forEach((fn) => fn(ev)) };
+  }
+  const now = tab(src);
+  const later = tab(laterSrc);
+  eq(later.api.set({ type: 'future', value: 'f:1', label: 'Later' }, true), true, 'unknown type: the later version saves a record of its new type');
+  now.fire('storage', { key: 'utg_saved_items' });
+  eq(last(now.events).detail, { count: 0, evicted: [], op: 'sync', itemType: undefined }, 'unknown type: this version syncs, counting nothing it cannot read');
+  now.api.set({ type: 'symbol', value: '★', label: '★' }, true);
+  later.fire('storage', { key: 'utg_saved_items' });
+  eq(later.api.has('future', 'f:1'), true, 'unknown type: a save in this version keeps the later version\'s record');
+  eq(later.api.has('symbol', '★'), true, 'unknown type: beside the save itself');
+  now.api.clear();
+  later.fire('storage', { key: 'utg_saved_items' });
+  eq([later.api.has('future', 'f:1'), later.api.has('symbol', '★')], [true, false], 'unknown type: a clear() in this version keeps it, and clears the saved item');
+}
+
+{
+  // Only a well-formed record is kept. Anything else is still dropped on
+  // read, and so is gone after the next write.
+  const junk = [
+    { type: 'future' },                 // no value
+    { type: 'future', value: '' },      // an empty value
+    { type: 'future', value: 7 },       // a value that is not a string
+    { type: '', value: 'x' },           // an empty type
+    { type: 7, value: 'x' },            // a type that is not a string
+    { value: 'x' },                     // no type
+    { type: 'follow', value: 'heart' }, // a known type that fails its own rule
+    { type: 'symbol', value: 5 },       // likewise
+    null, 'future', 7, ['future', 'x']
+  ];
+  const { api, storage } = load({ utg_saved_items: JSON.stringify(junk.concat([FUTURE])) });
+  api.set({ type: 'symbol', value: '★', label: '★' }, true);
+  eq(JSON.parse(storage.getItem('utg_saved_items')).map((r) => r && r.type), ['symbol', 'future'],
+    'unknown type: only a well-formed record is kept; a malformed one is still dropped');
+}
+
+{
+  const { api, storage, dataLayer, events } = load({ utg_saved_items: JSON.stringify([FUTURE]) });
+  eq(api.set({ type: 'future', value: 'f:2', label: 'x' }, true), null, 'unknown type: a caller still cannot save one');
+  eq(api.set({ type: 'future', value: 'f:1' }, false), null, 'unknown type: nor remove the stored one');
+  eq(api.toggle({ type: 'future', value: 'f:1' }), null, 'unknown type: toggle() refuses it as well');
+  eq([dataLayer.length, events.length], [0, 0], 'unknown type: a refused call pushes no row and fires no event');
+  eq(storedOf(storage, 'future'), [FUTURE], 'unknown type: and writes nothing');
+}
+
 /* ---- report ------------------------------------------------------------ */
 
 console.log(`saved-items: ${pass} passed, ${failures.length} failed`);

@@ -3,8 +3,9 @@
 
    Loaded only by js/return/return-config.js, and only when the gate there
    set UltraTextGen.returnMode to "full" (a pilot page) or "measure" (a
-   visitor who already activated a return mechanism, runs the site as an
-   installed app, or opened one of our notifications). It owns:
+   visitor whose stored record shows a return mechanism activated or
+   notifications on, whose visit in this tab was already counted as a
+   return, or who runs the site as an installed app). It owns:
 
      - the experiment: a sticky arm per device, one return_exposure row per
        experiment, and at most one offer per page view;
@@ -89,8 +90,20 @@
   // a stored push subscription, a recorded follow).
   const SELF_ACTIVATIONS = { bookmark: ["self_report", "shortcut"], install_ios: ["self_report"], install_mac: ["self_report"] };
   const ARM_LABEL = /^[a-z0-9]{1,8}:(control|post_success|inline)$/;
+  // The experiment id's format (return-config.js experiment.id). An id
+  // outside it draws no arm, so nothing is offered or measured: the test
+  // holds the shipped id to this pattern.
   const EXP_ID = /^[a-z0-9]{1,8}$/;
+  // detectEnv()'s browser names. browsers.exclude takes these and "in_app".
+  const BROWSERS = ["chrome", "edge", "samsung", "opera", "firefox", "safari", "other"];
   const BOOKMARK_BROWSERS = ["chrome", "edge", "firefox", "opera"];
+  // A VAPID public key as the server and the key tool write it: base64url,
+  // no padding, of a 65-byte uncompressed P-256 point (first byte 4, so it
+  // starts "B" and a letter A to P). Anything else is no key at all, so a
+  // hand-copy error never asks a visitor for a permission it cannot use.
+  const VAPID_KEY = /^B[A-P][A-Za-z0-9_-]{85}$/;
+  // The language a push subscription is stored under (the server's rule).
+  const PUSH_LOCALE = /^[a-z]{2}(-[a-z]{2})?$/;
   const IN_APP = /FBAN|FBAV|Instagram|\bLine\/|KAKAOTALK|NAVER|Snapchat|TikTok|BytedanceWebview|musical_ly|Twitter|GSA\/|Pinterest|LinkedInApp|; wv\)/;
   // Push topics the server accepts (the test compares both lists with
   // functions/api/_push-rules.js): the general ones by name, and a followed
@@ -209,10 +222,13 @@
     return hit ? hit[1].toLowerCase() : "";
   }
 
-  // True when the query carries nothing but utm_* campaign tags: such a URL
-  // is safe to bookmark (no typed text, no state).
+  // True only when the URL has no query at all. A bookmark keeps whatever
+  // the address bar holds: typed text must never be in it, and a return
+  // through a campaign-tagged URL carries that utm_source, so it would read
+  // as the campaign and never as a bookmark return. So the bookmark card is
+  // offered only on a URL without a query (utm tags included).
   function cleanQuery(search) {
-    return queryParams(search).every(function (p) { return /^utm_[a-z_]{1,30}$/.test(p[0]); });
+    return queryParams(search).length === 0;
   }
 
   function topicFromPath(path) {
@@ -445,8 +461,12 @@
 
   // ── stored state ────────────────────────────────────────────────────
 
+  // `quiet`: no offer of any mechanism before this date. A dismissal sets
+  // it (afterDismiss), so a visitor who says "Not now" to one card is not
+  // shown another one on the next page. "" when unset; a record written
+  // before the field existed reads as "".
   function newState(id) {
-    return { v: STATE_VERSION, id: id, arm: null, exposed: {}, days: [], dismiss: {}, never: {}, act: {}, actHow: {}, push: null, recent: [] };
+    return { v: STATE_VERSION, id: id, arm: null, exposed: {}, days: [], dismiss: {}, never: {}, act: {}, actHow: {}, push: null, recent: [], quiet: "" };
   }
 
   function ymdMap(raw, keyOk, max) {
@@ -495,12 +515,19 @@
         sid: typeof raw.push.sid === "string" && /^[0-9a-f]{1,64}$/.test(raw.push.sid) ? raw.push.sid : null,
         h: Number.isInteger(raw.push.h) && raw.push.h >= 0 ? raw.push.h : 0
       };
+      // Both only when set: a record written without them reads as before.
+      // locale: the language the server stored at subscribe (an older record
+      // has none, and the page's language stands in). topicsPending: a topic
+      // change the server has not heard yet; the next session sends it.
+      if (typeof raw.push.locale === "string" && PUSH_LOCALE.test(raw.push.locale)) s.push.locale = raw.push.locale;
+      if (raw.push.topicsPending === true) s.push.topicsPending = true;
     }
     if (Array.isArray(raw.recent)) {
       s.recent = raw.recent.filter(function (r) {
         return isObj(r) && typeof r.p === "string" && r.p.charAt(0) === "/" && r.p.length <= 200 && typeof r.n === "string" && isYmd(r.t);
       }).slice(0, RECENT_MAX).map(function (r) { return { p: r.p, n: chars(r.n, 60), t: r.t }; });
     }
+    s.quiet = isYmd(raw.quiet) ? raw.quiet : "";
     return s;
   }
 
@@ -540,8 +567,18 @@
     return !!(isObj(d) && typeof d.until === "string" && d.until > today);
   }
 
-  // ctx: { cfg, env, state, page, session }. True when this browser, on this
-  // page, can actually do what the mechanism asks.
+  // A dismissal holds every offer back until state.quiet (see newState).
+  function isQuiet(state, today) {
+    const q = isObj(state) ? state.quiet : "";
+    return !isYmd(today) || (isYmd(q) && q > today);
+  }
+
+  function isVapidKey(k) {
+    return typeof k === "string" && VAPID_KEY.test(k);
+  }
+
+  // ctx: { cfg, env, state, page, session, arm }. True when this browser, on
+  // this page, can actually do what the mechanism asks.
   function available(mech, ctx) {
     const c = isObj(ctx) ? ctx : {};
     const cfg = isObj(c.cfg) ? c.cfg : {};
@@ -551,10 +588,11 @@
     const session = isObj(c.session) ? c.session : {};
     const push = isObj(cfg.push) ? cfg.push : {};
     const toolbar = isObj(cfg.toolbar) ? cfg.toolbar : {};
+    const pushOn = isObj(state.push) && state.push.on === true;
     switch (mech) {
       case "push":
-        return !!(push.enabled && push.vapidPublicKey && env.pushApi && !env.inApp && env.notifPermission !== "denied" &&
-          !(isObj(state.push) && state.push.on) && !session.pushUnavailable &&
+        return !!(push.enabled && isVapidKey(push.vapidPublicKey) && env.pushApi && !env.inApp && env.notifPermission !== "denied" &&
+          !pushOn && !session.pushUnavailable &&
           (!env.ios || (env.standalone && versionAtLeast(env.iosVersion, [16, 4]))));
       case "install":
         return !!(env.installEvent && !env.standalone && !env.inApp);
@@ -566,7 +604,10 @@
         return !!(env.mac && !env.ios && env.browser === "safari" && env.safariVersion >= 17 && !env.standalone &&
           page.stringsCode === "en");
       case "follow":
-        return !!(page.isCollection && page.followAvailable && page.topicId && (push.enabled || toolbar.enabled) && !page.following);
+        // Only where the card's promise is kept for this visitor: followBody
+        // names what following does here, and null means nothing does.
+        return !!(page.isCollection && page.followAvailable && page.topicId && (push.enabled || toolbar.enabled) && !page.following &&
+          followBody(cfg, pushOn, env, c.arm) !== null);
       case "bookmark":
         // Desktop browsers whose bookmark key is documented (Ctrl or Cmd + D).
         // Not Safari: Apple documents no such key (Safari 17+ gets
@@ -579,9 +620,11 @@
 
   // The first mechanism in cfg.mechanisms.order that is enabled, not
   // blocked, available, and has strings in this language
-  // (ctx.hasStrings(mech)); else null.
+  // (ctx.hasStrings(mech)); else null. Nothing at all while a dismissal's
+  // quiet date holds (isQuiet).
   function selectMechanism(ctx) {
     const c = isObj(ctx) ? ctx : {};
+    if (isQuiet(c.state, c.today)) return null;
     const cfg = isObj(c.cfg) ? c.cfg : {};
     const mechs = isObj(cfg.mechanisms) ? cfg.mechanisms : {};
     const order = Array.isArray(mechs.order) ? mechs.order : [];
@@ -608,16 +651,21 @@
     };
   }
 
-  // "Not now" or the close button: one more dismissal and a cooldown; the
-  // third dismissal of a mechanism keeps it away for neverDays.
+  // "Not now" or the close button (or the browser's own install or
+  // permission prompt dismissed): one more dismissal and a cooldown; the
+  // third dismissal of a mechanism keeps it away for neverDays. A dismissal
+  // also quiets every offer for dismissDays, so another mechanism is not
+  // put in front of a visitor who just said no to one.
   function afterDismiss(state, mech, today, cooldowns) {
     const s = cloneState(state);
     if (!s || !isMech(mech) || !isYmd(today)) return s;
     const cd = cooldownsOf(cooldowns);
     const prev = s.dismiss[mech] || { n: 0, until: "" };
     const n = prev.n + 1;
-    s.dismiss[mech] = { n: n, until: laterYmd(prev.until, addDays(today, cd.dismissDays)) };
+    const until = addDays(today, cd.dismissDays);
+    s.dismiss[mech] = { n: n, until: laterYmd(prev.until, until) };
     if (n >= cd.maxDismissals) s.never[mech] = laterYmd(s.never[mech], addDays(today, cd.neverDays));
+    s.quiet = laterYmd(s.quiet, until) || "";
     return s;
   }
 
@@ -639,12 +687,14 @@
 
   // What following does on this page, for the card's wording: "push" only
   // when this visitor's notifications are on (the follow adds a topic),
-  // "list" when the toolbar lists follows, "push_optin" when following would
-  // need notifications turned on first, else null.
-  function followBody(cfg, pushOn, env) {
+  // "list" when this visitor will see the list of follows (the toolbar,
+  // which only the inline arm shows), "push_optin" when following would
+  // need notifications turned on first, else null (nothing keeps the
+  // card's promise, so follow is not offered: see available()).
+  function followBody(cfg, pushOn, env, arm) {
     const c = isObj(cfg) ? cfg : {};
     if (pushOn) return "push";
-    if (isObj(c.toolbar) && c.toolbar.enabled) return "list";
+    if (isObj(c.toolbar) && c.toolbar.enabled && arm === "inline") return "list";
     if (isObj(c.push) && c.push.enabled && isObj(env) && env.pushApi) return "push_optin";
     return null;
   }
@@ -673,16 +723,28 @@
 
   // How this visit came back, or null. input: { standalone, utmSource,
   // referrerHost, ownHost, followedHere, act }.
+  //
+  // Two departures from the build spec's order (standalone first, then any
+  // utm_source=web_push), both so the push rows measure push:
+  //   - utm_source=web_push is a push return only for a visitor whose record
+  //     says push was turned on here (act.push). The tag stays in the address
+  //     bar, so a bookmark saved on, or a link shared from, a notification
+  //     landing would otherwise count every later visit through it as push.
+  //   - a notification click is checked before standalone. On iOS push works
+  //     only in the Home Screen app, so a click opens a standalone window and
+  //     would always read as pwa. The app's first launch is recorded apart
+  //     (return_activate), so the install signal does not depend on this.
   function attributeVisit(input) {
     const x = isObj(input) ? input : {};
-    if (x.standalone === true) return { via: "pwa", detail: "confirmed" };
+    const act = isObj(x.act) ? x.act : {};
     const utm = typeof x.utmSource === "string" ? x.utmSource.toLowerCase() : "";
-    if (utm === "web_push") return { via: "push", detail: "confirmed" };
+    if (utm === "web_push" && act.push) return { via: "push", detail: "confirmed" };
+    if (x.standalone === true) return { via: "pwa", detail: "confirmed" };
     const ref = bareHost(x.referrerHost);
     const own = bareHost(x.ownHost);
     const external = ref === "" || ref !== own;
     if (x.followedHere === true && external) return { via: "follow", detail: "inferred" };
-    if (isObj(x.act) && x.act.bookmark && ref === "" && utm === "") return { via: "bookmark", detail: "inferred" };
+    if (act.bookmark && ref === "" && utm === "") return { via: "bookmark", detail: "inferred" };
     return null;
   }
 
@@ -729,12 +791,25 @@
     return x.left - m < y.right && x.right + m > y.left && x.top - m < y.bottom && x.bottom + m > y.top;
   }
 
+  // modalOpen: a visible modal the page did not draw with <dialog>, such as
+  // the consent and ad-block messages Funding Choices draws as div overlays
+  // at the top of the stack (see isSuppressedNow). A sheet shown under one
+  // would be logged as offered while nobody can see it.
   function isSuppressed(sig) {
     const s = isObj(sig) ? sig : {};
     if (s.imageSelecting || s.printing || s.pdfRendering || s.kanaPdfRendering || s.previewOpen) return true;
     if (s.visibility !== "visible") return true;
-    if (s.dialogOpen || s.searchOpen) return true;
+    if (s.dialogOpen || s.modalOpen || s.searchOpen) return true;
     return !!(s.coarsePointer && s.textFieldFocused);
+  }
+
+  // Browser excluded (measure only): "in_app" names every in-app browser,
+  // any other entry one of detectEnv()'s browser names.
+  function isExcludedBrowser(env, exclude) {
+    const e = isObj(env) ? env : {};
+    const list = Array.isArray(exclude) ? exclude : [];
+    return (e.inApp === true && list.indexOf("in_app") !== -1) ||
+      (typeof e.browser === "string" && BROWSERS.indexOf(e.browser) !== -1 && list.indexOf(e.browser) !== -1);
   }
 
   // ── settings, with a default for anything a stale cached config lacks ──
@@ -752,13 +827,17 @@
     const push = obj(c.push);
     const sitePath = function (v, d) { return typeof v === "string" && /^\/(?!\/)[A-Za-z0-9\/_.-]*$/.test(v) ? v : d; };
     const dir = sitePath(pwa.manifestDir, "/manifests/");
+    // Only names isExcludedBrowser() can match; anything else is dropped.
+    const exclude = arr(obj(c.browsers).exclude, ["in_app"]).filter(function (b) {
+      return b === "in_app" || BROWSERS.indexOf(b) !== -1;
+    });
     return {
       enabled: c.enabled === true,
       measureReturns: c.measureReturns !== false,
       experiment: { id: typeof exp.id === "string" ? exp.id : "", allocation: arr(exp.allocation, []) },
       locales: arr(c.locales, ["en"]),
       pageTypes: arr(c.pageTypes, []),
-      browsers: { exclude: arr(obj(c.browsers).exclude, ["in_app"]) },
+      browsers: { exclude: exclude },
       mechanisms: { order: arr(mech.order, []), enabled: obj(mech.enabled) },
       cooldowns: cooldownsOf(c.cooldowns),
       trigger: {
@@ -771,7 +850,8 @@
       pwa: { enabled: pwa.enabled === true, manifestDir: dir.charAt(dir.length - 1) === "/" ? dir : dir + "/" },
       push: {
         enabled: push.enabled === true,
-        vapidPublicKey: typeof push.vapidPublicKey === "string" ? push.vapidPublicKey : "",
+        // A key in any other form is no key: no push card, no prompt.
+        vapidPublicKey: isVapidKey(push.vapidPublicKey) ? push.vapidPublicKey : "",
         endpoint: sitePath(push.endpoint, "/api/push"),
         topics: pushTopics(arr(push.topics, ["updates"]), [])
       }
@@ -791,8 +871,19 @@
   const INLINE_WAIT_MS = 1000;
   const AD_SELECTOR = 'ins.adsbygoogle, div.google-auto-placed, iframe[id^="aswift_"], iframe[id^="google_ads_iframe"], ' +
     '.ad-rail-right, [data-anchor-status="displayed"]';
+  // Modals drawn without <dialog>: Funding Choices' consent and ad-block
+  // recovery roots by class, and any modal by its ARIA role (vendors rename
+  // classes; the roles are how a screen reader finds them too).
+  const MODAL_SELECTOR = '.fc-consent-root, .fc-ab-root, [role="dialog"][aria-modal="true"], [role="alertdialog"]';
+  const TOUCH_ICON_SELECTOR = 'link[rel="apple-touch-icon"], link[rel="apple-touch-icon-precomposed"]';
+  const TOUCH_ICON = "/assets/pwa/apple-touch-icon.png";
   const SOURCE = { post_success: "return_post_success", inline: "return_inline", toolbar: "return_toolbar" };
-  const ONCE = { return_offer: "offerShown", return_visit: "visitLogged", return_action: "actionLogged" };
+  // Once per session. return_offer is once per session per mechanism (see
+  // track()); offerShown stays the post-success sheet's once-per-session gate.
+  const ONCE = { return_visit: "visitLogged", return_action: "actionLogged" };
+  // A topic change that failed for one of these is kept and sent again by
+  // the next session's check; any other failure is not retried.
+  const TRANSIENT = ["rate_limited", "error", "not_configured"];
 
   let started = false;
   let running = false; // the gate said yes and storage works; while false every method does nothing
@@ -1000,18 +1091,21 @@
     const enRaw = pathOfUrl(attrOf('link[rel="alternate"][hreflang="en"]', "href"));
     const enPath = enRaw ? normalizePath(enRaw) : "";
     const h1 = textOf("h1");
+    // The English sibling names the page's kind even where a translated
+    // page sits under a native slug (/es/simbolos-de-corazon/ is a library).
+    const pageType = pageTypeFromPath(enPath || path, SITE_LOCALES);
     return {
       path: path,
       locale: locale,
       stringsCode: stringsKey(locale),
-      // The English sibling names the page's kind even where a translated
-      // page sits under a native slug (/es/simbolos-de-corazon/ is a library).
-      pageType: pageTypeFromPath(enPath || path, SITE_LOCALES),
+      pageType: pageType,
       url: pageUrl(attrOf('link[rel="canonical"]', "href"), path),
       title: chars(h1, 60),
       label: chars(h1, 80),
       cleanUrl: cleanQuery(locationPart("search")),
-      isCollection: !!q("section.mood-explainers .flag-rows"),
+      // A collection is a library page with the explorer's rows. Symbol pages
+      // draw the same rows for one symbol, which nobody follows for new ones.
+      isCollection: pageType === "library" && !!q("section.mood-explainers .flag-rows"),
       topicId: topicFromPath(path)
     };
   }
@@ -1087,10 +1181,20 @@
     const row = returnPayload(event, { mechanism: mech, detail: detail, arm: armLabel(readState(), cfg.experiment.id), locale: rowLocale });
     if (!row) return null;
     const flag = ONCE[event];
-    if (flag) {
+    if (flag || event === "return_offer") {
       const s = readSession();
-      if (s[flag]) return null;
-      s[flag] = 1;
+      if (flag) {
+        if (s[flag]) return null;
+        s[flag] = 1;
+      } else {
+        // Once per mechanism per session, so a second card shown later in
+        // the session has an offer row of its own for its engage and
+        // activate rows.
+        const offered = Array.isArray(s.offered) ? s.offered.filter(isMech) : [];
+        if (!row.return_mechanism || offered.indexOf(row.return_mechanism) !== -1) return null;
+        s.offered = offered.concat([row.return_mechanism]);
+        s.offerShown = 1;
+      }
       if (!writeSession(s)) return null; // cannot remember it: better no row than a duplicate
     }
     try {
@@ -1126,7 +1230,7 @@
     }
     page = buildPage();
     const env = currentEnv();
-    const excluded = env.inApp && cfg.browsers.exclude.indexOf("in_app") !== -1;
+    const excluded = isExcludedBrowser(env, cfg.browsers.exclude);
     pilotFull = m === "full" && cfg.locales.indexOf(page.locale) !== -1 && cfg.pageTypes.indexOf(page.pageType) !== -1 && !excluded;
     mode = pilotFull ? "full" : "measure";
     running = true;
@@ -1262,14 +1366,26 @@
     }
     // One manifest link, never a second, and never re-pointed: WebKit keeps
     // the first manifest it loaded.
-    if (q('link[rel="manifest"]')) return;
+    if (!q('link[rel="manifest"]')) {
+      try {
+        const code = cfg.locales.indexOf(page.locale) !== -1 ? page.locale : "en";
+        const link = D.createElement("link");
+        link.setAttribute("rel", "manifest");
+        link.setAttribute("href", cfg.pwa.manifestDir + code + ".webmanifest");
+        D.head.appendChild(link);
+      } catch (e) { /* no manifest: the browser behaves as before */ }
+    }
+    // The Home Screen icon link Apple documents for iOS and iPadOS, under the
+    // same rule: one, beside the manifest link, never re-pointed, and never
+    // over a touch icon the page names itself. Unverified on a device: that
+    // WebKit uses a touch icon inserted after load, as this one is.
+    if (q(TOUCH_ICON_SELECTOR)) return;
     try {
-      const code = cfg.locales.indexOf(page.locale) !== -1 ? page.locale : "en";
-      const link = D.createElement("link");
-      link.setAttribute("rel", "manifest");
-      link.setAttribute("href", cfg.pwa.manifestDir + code + ".webmanifest");
-      D.head.appendChild(link);
-    } catch (e) { /* no manifest: the browser behaves as before */ }
+      const icon = D.createElement("link");
+      icon.setAttribute("rel", "apple-touch-icon");
+      icon.setAttribute("href", TOUCH_ICON);
+      D.head.appendChild(icon);
+    } catch (e) { /* no icon link: the browser picks its own */ }
   }
 
   function onAppInstalled() {
@@ -1440,6 +1556,7 @@
       },
       today: today,
       session: { pushUnavailable: !!readSession().pushOff },
+      arm: arm,
       hasStrings: hasStrings
     });
   }
@@ -1578,7 +1695,7 @@
       shortcut: shortcutLabel(env),
       pushEnabled: cfg.push.enabled,
       pushOn: pushOn,
-      followBody: followBody(cfg, pushOn, env),
+      followBody: followBody(cfg, pushOn, env, arm),
       returning: isReturningVisitor(s, cfg.toolbar.minVisitDays),
       recent: s.recent.map(function (r) { return { p: r.p, n: r.n }; }),
       followed: followedList()
@@ -1600,7 +1717,7 @@
 
   // The UI calls this when the offer is actually on screen (inline: at
   // least half of it in view; sheet: first visible, not hidden by the ad
-  // guard). The return_offer row is written once per session.
+  // guard). The return_offer row is written once per mechanism per session.
   function offerShown(placement) {
     if (!running || !offer || !offer.mech || PLACEMENTS.indexOf(placement) === -1) return false;
     offer.shown = true;
@@ -1699,24 +1816,106 @@
 
   // ── follow (held: off in experiment 1) ────────────────────────────────
 
+  // A call into return-push.js as a promise: a throw reads as no answer.
+  function attempt(fn) {
+    try {
+      return Promise.resolve(fn());
+    } catch (e) {
+      return Promise.reject(e);
+    }
+  }
+
   function pushTopicsNow() {
     return pushTopics(cfg.push.topics, followRecords().map(function (r) { return r.value; }));
+  }
+
+  // A topic list the server has not taken yet (busy or out of reach): kept,
+  // and sent once by the next session's check (healthCheck).
+  function markPending(topics) {
+    updateState(function (s) {
+      if (!s.push) return null;
+      s.push.topics = pushTopics(topics, []);
+      s.push.topicsPending = true;
+      return s;
+    });
+  }
+
+  // The topic list for the live subscription. No locale: a follow does not
+  // change the language the reader subscribed in, so the server keeps the
+  // one it stored.
+  function sendTopics(P, topics) {
+    return attempt(function () {
+      return P.update({ endpoint: cfg.push.endpoint, topics: topics, hash: fnv1a });
+    }).then(function (r) {
+      const res = isObj(r) ? r : { ok: false, reason: "error" };
+      if (res.ok === true) {
+        updateState(function (s) {
+          if (!s.push) return null;
+          s.push.topics = pushTopics(Array.isArray(res.topics) ? res.topics : topics, []);
+          if (typeof res.locale === "string" && PUSH_LOCALE.test(res.locale)) s.push.locale = res.locale;
+          delete s.push.topicsPending;
+          return s;
+        });
+        return res;
+      }
+      if (res.reason === "not_subscribed") return notSubscribed(P, res, topics);
+      if (TRANSIENT.indexOf(res.reason) !== -1) markPending(topics);
+      return res;
+    }, function () {
+      markPending(topics);
+      return { ok: false, reason: "error" };
+    });
+  }
+
+  // The server holds no live subscription for this browser (update: 404, or
+  // the browser has none). Two cases look alike there:
+  //   - the browser's subscription is not the stored one (its endpoint
+  //     changed and this session's check could not register it again): it
+  //     is registered again now, with these topics and the stored language;
+  //   - it is the stored one, so it was retired (the push service said it
+  //     is gone, or the owner retired it): the server row and the browser's
+  //     subscription are removed and the offer may come back. The reader
+  //     refused nothing, so never.push is not set.
+  function notSubscribed(P, res, topics) {
+    const s = readState();
+    const stored = s && s.push;
+    if (!stored) return Promise.resolve(res);
+    if (Number.isInteger(res.h) && res.h !== stored.h) {
+      markPending(topics); // until the server has them; healthCheck sends the stored topics
+      return attempt(function () {
+        return P.healthCheck({
+          endpoint: cfg.push.endpoint,
+          key: cfg.push.vapidPublicKey,
+          h: stored.h,
+          topics: topics,
+          locale: stored.locale || page.locale,
+          hash: fnv1a
+        });
+      }).then(function (r) {
+        applyHealth(r);
+        return isObj(r) && r.result === "resynced" ? { ok: true, topics: pushTopics(r.topics, []) } : res;
+      }, function () {
+        return res;
+      });
+    }
+    return attempt(function () {
+      return P.unsubscribe({ endpoint: cfg.push.endpoint });
+    }).then(null, function () {
+      return null;
+    }).then(function () {
+      if (clearPush()) track("return_unsubscribe", "push", "expired");
+      return res;
+    });
   }
 
   function syncTopics() {
     const topics = pushTopicsNow();
     return loadPush().then(function (P) {
-      return P.update({ endpoint: cfg.push.endpoint, topics: topics, locale: page.locale });
-    }).then(function (r) {
-      if (r && r.ok) {
-        updateState(function (s) {
-          if (!s.push) return null;
-          s.push.topics = pushTopics(Array.isArray(r.topics) ? r.topics : topics, []);
-          return s;
-        });
-      }
-      return r || null;
+      return sendTopics(P, topics);
     }, function () {
+      markPending(topics);
+      return null;
+    }).then(null, function () {
       return null;
     });
   }
@@ -1771,6 +1970,9 @@
           sid: typeof res.sid === "string" && /^[0-9a-f]{1,64}$/.test(res.sid) ? res.sid : null,
           h: Number.isInteger(res.h) && res.h >= 0 ? res.h : 0
         };
+        // The language the server stored it under: a later re-registration
+        // sends the same one, whatever page it starts from.
+        if (typeof res.locale === "string" && PUSH_LOCALE.test(res.locale)) s.push.locale = res.locale;
         s.act.push = s.act.push || today;
         s.actHow.push = "confirmed";
         delete s.never.push;
@@ -1840,15 +2042,19 @@
     return pushPending;
   }
 
+  // "Turn off". Done only once the browser's subscription is gone (the
+  // client says ok: the server's answer alone is not needed): then cleared,
+  // and not offered again for neverDays. Otherwise nothing changes and the
+  // answer is { ok: false, reason: "error" }, so the UI keeps its Turn off
+  // control rather than show notifications as off while they still arrive.
   function pushUnsubscribe() {
-    if (!running) return Promise.resolve({ ok: false });
+    if (!running) return Promise.resolve({ ok: false, reason: "error" });
     return loadPush().then(function (P) {
       return P.unsubscribe({ endpoint: cfg.push.endpoint });
     }).then(null, function () {
-      return { ok: false };
-    }).then(function () {
-      // Turned off by the visitor: cleared here whatever the server said, and
-      // not offered again for neverDays.
+      return null;
+    }).then(function (r) {
+      if (!isObj(r) || r.ok !== true) return { ok: false, reason: "error" };
       clearPush(function (s) { s.never.push = laterYmd(s.never.push, addDays(today, cfg.cooldowns.neverDays)); });
       track("return_unsubscribe", "push", "user");
       return { ok: true };
@@ -1874,19 +2080,28 @@
   }
 
   // Once per session, for a visitor whose state says push is on. Local and
-  // free; the server hears about it only when the subscription changed.
+  // free; the server hears about it only when the subscription changed, or
+  // when an earlier session could not send a topic change (topicsPending):
+  // that list goes once now, and stays pending if the server is busy again.
   function healthCheck(state) {
     const stored = state.push;
     loadPush().then(function (P) {
-      return P.healthCheck({
-        endpoint: cfg.push.endpoint,
-        key: cfg.push.vapidPublicKey,
-        h: stored.h,
-        topics: stored.topics.length ? stored.topics : pushTopicsNow(),
-        locale: page.locale,
-        hash: fnv1a
+      return attempt(function () {
+        return P.healthCheck({
+          endpoint: cfg.push.endpoint,
+          key: cfg.push.vapidPublicKey,
+          h: stored.h,
+          topics: stored.topics.length ? stored.topics : pushTopicsNow(),
+          locale: stored.locale || page.locale,
+          hash: fnv1a
+        });
+      }).then(function (r) {
+        applyHealth(r);
+        const s = readState();
+        if (isObj(r) && r.result === "ok" && s && s.push && s.push.topicsPending) return sendTopics(P, s.push.topics);
+        return null;
       });
-    }).then(applyHealth, function () { /* no answer: try again next session */ });
+    }).then(null, function () { /* no answer: try again next session */ });
   }
 
   function applyHealth(r) {
@@ -1896,16 +2111,35 @@
     } else if (result === "permission_revoked") {
       if (clearPush()) track("return_unsubscribe", "push", "permission_revoked");
     } else if (result === "resynced") {
+      // Registered again with the stored topics (a pending change included)
+      // and language: what the server now holds is stored as well.
       updateState(function (s) {
         if (!s.push) return null;
         if (Number.isInteger(r.h) && r.h >= 0) s.push.h = r.h;
         if (typeof r.sid === "string" && /^[0-9a-f]{1,64}$/.test(r.sid)) s.push.sid = r.sid;
+        if (Array.isArray(r.topics)) s.push.topics = pushTopics(r.topics, []);
+        if (typeof r.locale === "string" && PUSH_LOCALE.test(r.locale)) s.push.locale = r.locale;
+        delete s.push.topicsPending;
         return s;
       });
     }
   }
 
   // ── the ad guard and suppression, used by the UI for fixed placements ──
+
+  // A node's box while it is on screen (larger than zero, not display:none,
+  // not visibility:hidden), else null.
+  function visibleRect(el) {
+    try {
+      const r = el.getBoundingClientRect();
+      if (!r || !(r.width > 0) || !(r.height > 0)) return null;
+      const cs = W.getComputedStyle ? W.getComputedStyle(el) : null;
+      if (cs && (cs.visibility === "hidden" || cs.display === "none")) return null;
+      return r;
+    } catch (e) {
+      return null; // skip this node
+    }
+  }
 
   function adRects() {
     const out = [];
@@ -1916,16 +2150,33 @@
       return out;
     }
     for (let i = 0; i < nodes.length; i++) {
-      const el = nodes[i];
-      try {
-        const r = el.getBoundingClientRect();
-        if (!r || !(r.width > 0) || !(r.height > 0)) continue;
-        const cs = W.getComputedStyle ? W.getComputedStyle(el) : null;
-        if (cs && (cs.visibility === "hidden" || cs.display === "none")) continue;
-        out.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
-      } catch (e) { /* skip this node */ }
+      const r = visibleRect(nodes[i]);
+      if (r) out.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
     }
     return out;
+  }
+
+  // A visible modal this module did not draw (MODAL_SELECTOR), judged on
+  // screen as an ad is, so a vendor node left sized but hidden never holds
+  // the sheet back for good.
+  function modalOpen() {
+    let nodes = [];
+    try {
+      nodes = D.querySelectorAll(MODAL_SELECTOR);
+    } catch (e) {
+      return false;
+    }
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      let ours = false;
+      try {
+        ours = !!(typeof el.closest === "function" && el.closest(".utg-return"));
+      } catch (e) {
+        ours = false;
+      }
+      if (!ours && visibleRect(el)) return true;
+    }
+    return false;
   }
 
   function overlapsAd(rect, margin) {
@@ -1970,6 +2221,7 @@
       previewOpen: hasClass(body, "preview-open"),
       visibility: vis,
       dialogOpen: !!q("dialog[open]"),
+      modalOpen: modalOpen(),
       searchOpen: isShown(q(".site-search-results")),
       coarsePointer: mq("(pointer: coarse)"),
       textFieldFocused: field

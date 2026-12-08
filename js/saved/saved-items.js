@@ -58,6 +58,18 @@
    changed the store); itemType is the record's type for a save or an
    unsave, undefined otherwise. One event per change, nothing after it.
 
+   A TYPE THIS VERSION DOES NOT KNOW (2026-12-08). The version before
+   follows dropped every stored record of a type it did not know, then wrote
+   the whole list back on its next write, so a tab still running it, or a
+   rollback to it, deletes every follow. This version keeps such a record
+   instead (isStored): a record of an unknown type with a non-empty string
+   type and a non-empty string value is carried in memory and written back
+   untouched, but never listed, counted, evicted or cleared, and set() and
+   toggle() still refuse the type. A later version can then add a type
+   without this one erasing it. A record of a known type is still checked in
+   full, so a later version that needs a new shape adds a type rather than
+   widening an old one.
+
    No dependencies. Safe to load anywhere, before or after its callers.
    ===================================================================== */
 (function () {
@@ -79,10 +91,17 @@
   const FOLLOW = "follow";
   const FOLLOW_LABEL_MAX = 80;
 
+  // A type this version knows. A stored record of any other type was written
+  // by a later version: it is carried, never read (see isStored).
+  function known(type) {
+    return TYPES.indexOf(type) !== -1;
+  }
+
   // Follows and saved items are two budgets in one list: each has its own cap
   // of MAX, and a record is only ever evicted to make room in its own budget.
+  // A record of a type this version does not know is in neither budget.
   function sameBudget(a, b) {
-    return (a === FOLLOW) === (b === FOLLOW);
+    return known(a) && known(b) && (a === FOLLOW) === (b === FOLLOW);
   }
   function budgetCount(type) {
     let n = 0;
@@ -90,10 +109,14 @@
     return n;
   }
   // The records of one type, or with no type the saved items: never a follow
-  // unless follows are asked for by name. all(), count() and the event's
-  // count all read through here, so they cannot disagree.
+  // unless follows are asked for by name, and never a record of a type this
+  // version does not know. all(), count(), clear() and the event's count all
+  // read through here, so they cannot disagree.
+  function listed(r, type) {
+    return known(r.type) && (type ? r.type === type : r.type !== FOLLOW);
+  }
   function listOf(type) {
-    return items.filter((r) => (type ? r.type === type : r.type !== FOLLOW));
+    return items.filter((r) => listed(r, type));
   }
 
   function readRaw(key) {
@@ -113,9 +136,20 @@
       && (r.type !== FOLLOW || (r.value.indexOf("c:") === 0 && r.value.length > 2));
   }
 
+  /* What load() keeps of the stored list (see A TYPE THIS VERSION DOES NOT
+     KNOW): every record isRecord() accepts, and a record of an unknown type
+     with a non-empty string type and a non-empty string value. Only reads go
+     through here; set() and toggle() hold callers to isRecord(). */
+  function isStored(r) {
+    if (isRecord(r)) return true;
+    return !!r && typeof r === "object"
+      && typeof r.type === "string" && r.type !== "" && !known(r.type)
+      && typeof r.value === "string" && r.value !== "";
+  }
+
   function load() {
     const list = readRaw(KEY);
-    const items = Array.isArray(list) ? list.filter(isRecord) : [];
+    const items = Array.isArray(list) ? list.filter(isStored) : [];
 
     // Fold the pre-typed store in. Records already present win, so this can
     // never duplicate or overwrite on a re-read.
@@ -258,7 +292,8 @@
      oldest record overall go. "Oldest" is the smallest saved-at time; on a
      tie, the one later in the list. Removes one record and returns it.
      Only records in T's own budget are candidates: a follow never makes room
-     for a saved item, and a saved item never makes room for a follow. */
+     for a saved item, a saved item never makes room for a follow, and a
+     record of a type this version does not know is in no budget. */
   function evictFor(type) {
     let pick = -1;
     let pickAny = -1;
@@ -288,7 +323,7 @@
     },
 
     has(type, value) {
-      return indexOf(type, value) !== -1;
+      return known(type) && indexOf(type, value) !== -1;
     },
 
     /** How many records of a type, or with no type how many saved items
@@ -343,12 +378,14 @@
       return unsaved;
     },
 
-    /** Remove every record of a type, or with no type every saved item.
-        Follows survive clear() and go only with clear("follow"): emptying a
-        saved list must never unfollow a collection. No dataLayer row. */
+    /** Remove every record of a type, or with no type every saved item:
+        exactly what all(type) lists. Follows survive clear() and go only
+        with clear("follow"): emptying a saved list must never unfollow a
+        collection. A record of a type this version does not know is never
+        removed. No dataLayer row. */
     clear(type) {
       refresh();
-      items = type ? items.filter((r) => r.type !== type) : items.filter((r) => r.type === FOLLOW);
+      items = items.filter((r) => !listed(r, type));
       lastEvicted = [];
       persist();
       emit("clear");

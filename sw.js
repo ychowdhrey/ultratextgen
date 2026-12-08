@@ -42,8 +42,8 @@
   const ICON = "/assets/pwa/icon-192.png";
   const BADGE = "/assets/pwa/badge-96.png";
   const FALLBACK = Object.freeze({ title: "UltraTextGen", body: "", url: "/", campaign: "", tag: "utg-fallback" });
-  const DEFAULT_TOPICS = ["updates"];
-  const DEFAULT_LOCALE = "en";
+  // A status answer the worker could not read (see priorSettings).
+  const UNREADABLE = Object.freeze({});
 
   function noop() { /* errors are swallowed: nothing here may break a click */ }
 
@@ -118,7 +118,12 @@
     return url;
   }
 
-  // Focus a window already on that page, else open one.
+  // Focus a window already on that page, else open one. An open tab is only
+  // focused, never navigated: navigating it would wipe text the reader typed
+  // in the tool, and WindowClient.navigate() rejects for a window this worker
+  // does not control. A click that only focuses a tab loads no page tagged
+  // web_push, so the server's click count can exceed the web_push visits GA4
+  // reports.
   function openPage(target) {
     const clients = self.clients;
     return clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
@@ -159,34 +164,51 @@
       .then(function (state) { return state === "granted"; }, function () { return true; });
   }
 
-  function defaults() {
-    return { topics: DEFAULT_TOPICS.slice(), locale: DEFAULT_LOCALE };
+  // One status answer, read strictly: the topics and locale of a clean
+  // {subscribed: true}, null for a definite answer to stay off, or
+  // UNREADABLE for anything else.
+  function readStatus(body) {
+    if (!body || typeof body !== "object" || Array.isArray(body)) return UNREADABLE;
+    if (body.subscribed === false) return null;
+    if (body.subscribed !== true) return UNREADABLE;
+    const topics = body.topics;
+    if (!Array.isArray(topics) || topics.length > 100) return UNREADABLE;
+    if (!topics.length) return null;
+    for (let i = 0; i < topics.length; i++) {
+      if (typeof topics[i] !== "string" || !topics[i] || topics[i].length > 200) return UNREADABLE;
+    }
+    if (typeof body.locale !== "string" || !LOCALE.test(body.locale)) return UNREADABLE;
+    return { topics: topics.slice(), locale: body.locale };
   }
 
-  // What the server holds for the old subscription. null means stay off:
-  // the server has no record of it (the reader turned push off), or it held
-  // no topic at all. A row the server retired after delivery failures, or an
-  // answer it could not give, resubscribes with the defaults.
+  function askStatus(keys) {
+    return Promise.resolve()
+      .then(function () { return post({ action: "status", endpoint: keys.endpoint, auth: keys.auth }); })
+      .then(function (res) {
+        if (!res || !res.ok || typeof res.json !== "function") return UNREADABLE;
+        return Promise.resolve(res.json()).then(readStatus);
+      })
+      .catch(function () { return UNREADABLE; });
+  }
+
+  // What the server confirmed for the old subscription, or null to stay off.
+  // The worker never guesses: it resubscribes only with the topics and locale
+  // of a clean {subscribed: true} answer. An answer it cannot read (the
+  // request fails, a non-OK status, a body that is not JSON or not that
+  // shape, a malformed topic or locale) is asked for once more; if the second
+  // is no better, it stays off. So does every definite answer to stay off:
+  // the server has no record (the reader turned push off), the subscription
+  // held no topic, or the server retired it ("gone"), which happens after
+  // repeated failed deliveries or by the owner's hand, and the worker cannot
+  // tell which. Staying off sends no subscribe and no `replaces`, so nothing
+  // the server holds is deleted on a guess. The page's once-per-session
+  // health check registers the new endpoint with the stored topics and
+  // locale on the reader's next visit.
   function priorSettings(keys) {
-    return post({ action: "status", endpoint: keys.endpoint, auth: keys.auth }).then(function (res) {
-      if (!res || !res.ok || typeof res.json !== "function") return defaults();
-      return res.json().then(function (body) {
-        if (!body || typeof body !== "object") return defaults();
-        if (body.subscribed === true) {
-          const topics = body.topics;
-          if (!Array.isArray(topics) || !topics.length) return null;
-          for (let i = 0; i < topics.length; i++) {
-            if (typeof topics[i] !== "string" || !topics[i] || topics[i].length > 200) return defaults();
-          }
-          return {
-            topics: topics.slice(0, 100),
-            locale: typeof body.locale === "string" && LOCALE.test(body.locale) ? body.locale : DEFAULT_LOCALE
-          };
-        }
-        if (body.status === "gone") return defaults();
-        return null;
-      }, defaults);
-    }, defaults);
+    return askStatus(keys).then(function (first) {
+      if (first !== UNREADABLE) return first;
+      return askStatus(keys).then(function (second) { return second === UNREADABLE ? null : second; });
+    });
   }
 
   function resubscribe(event) {

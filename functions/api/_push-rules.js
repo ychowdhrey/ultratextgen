@@ -338,6 +338,19 @@ export function validateCampaign(body) {
   return { ok: true, value: { title, body: text, url: body.url, topics: topics.value, locales, ttl, urgency } };
 }
 
+// A stored campaign's title, body, path, TTL and urgency exactly as
+// validateCampaign leaves them. A row changed in D1 by hand fails this and is
+// never tested, approved or sent: its text and path go to every device, and
+// its TTL and urgency into a header of every request.
+export function isStoredCampaign(c) {
+  if (!c || typeof c.title !== "string" || typeof c.body !== "string") return false;
+  if (!c.title.length || cleanText(c.title) !== c.title || charLength(c.title) > TITLE_MAX) return false;
+  if (cleanText(c.body) !== c.body || charLength(c.body) > BODY_TEXT_MAX) return false;
+  if (!isCampaignPath(c.url)) return false;
+  if (!Number.isInteger(c.ttl) || c.ttl < TTL_MIN || c.ttl > TTL_MAX) return false;
+  return URGENCIES.indexOf(c.urgency) !== -1;
+}
+
 // The notification the service worker shows. Short keys keep it well under
 // the 4096-octet record: v version, t title, b body, u path, c campaign id
 // (sent back on click), g tag (a newer notification for the same campaign
@@ -374,5 +387,37 @@ export const LIMITS = {
                                  // one of our messages for another subscription this recently
   rateLimitedTries: 3,          // 429s one device may answer in one campaign before that delivery is given up
   rejectedHostNotesPerDay: 3,   // per visitor: refused push hosts counted for the owner's stats
-  rejectedHostsPerDay: 50       // distinct refused hosts recorded per day, across everyone
+  rejectedHostsPerDay: 50,      // distinct refused hosts recorded per day, across everyone
+  rejectedParentsPerDay: 20,    // once those are taken: distinct parent domains ("*.google.com") a day
+  dailyDeliveriesDefault: 10000, // PUSH_DAILY_DELIVERIES when unset: deliveries claimed per UTC day, every
+                                 // campaign together (D1 Free plan arithmetic: docs/architecture/web-push.md)
+  dailyDeliveriesMax: 10000000,
+  purgeRowsPerDay: 20000        // most rows one cleanup deletes from each table; never less than twice the
+                                // daily delivery ceiling (purgeRows), so the purge always outruns the sends
 };
+
+// PUSH_DAILY_DELIVERIES: how many deliveries campaign_send may claim in one
+// UTC day. Unset or empty is the default; anything but a whole number from 1
+// to dailyDeliveriesMax is refused rather than guessed at.
+export function dailyDeliveries(raw) {
+  if (raw === undefined || raw === null || raw === "") return { ok: true, value: LIMITS.dailyDeliveriesDefault };
+  const s = String(raw).trim();
+  const n = /^\d{1,9}$/.test(s) ? Number(s) : NaN;
+  if (!Number.isInteger(n) || n < 1 || n > LIMITS.dailyDeliveriesMax) return { ok: false, error: "bad_daily_deliveries" };
+  return { ok: true, value: n };
+}
+
+// Rows one cleanup may delete from each table: LIMITS.purgeRowsPerDay, and
+// never less than twice the day's delivery ceiling, so a raised ceiling
+// cannot leave the delivery table growing faster than it is purged.
+export function purgeRows(raw) {
+  const ceiling = dailyDeliveries(raw);
+  return Math.max(LIMITS.purgeRowsPerDay, 2 * (ceiling.ok ? ceiling.value : LIMITS.dailyDeliveriesDefault));
+}
+
+// Where a refused push host is counted once the day's host list is full:
+// its last two labels, "fcm2.googleapis.com" -> "*.googleapis.com".
+export function parentDomain(host) {
+  if (typeof host !== "string" || !HOSTNAME.test(host)) return null;
+  return "*." + host.split(".").slice(-2).join(".");
+}

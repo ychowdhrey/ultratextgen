@@ -27,12 +27,18 @@
 //     network as SHA-256(key | day | PUSH_VISITOR_SALT). The salt is a
 //     server-only secret nobody needs to hold, and the hash cannot be turned
 //     back into an address without it.
-//   - a push host the allowlist refused is counted per day by hostname only.
+//   - a push host the allowlist refused is counted per day by hostname only,
+//     or, once the day's list is full, by its parent domain.
+//
+// Tables are created on first use. The schema's version is kept in
+// push_settings ("schema_version"): a later build that needs a new column
+// adds an additive step to MIGRATIONS, and a database made before a column
+// this build reads answers 503 schema_outdated instead of wrong answers.
 
 import { sha256Hex } from "./_push-crypto.js";
-import { LIMITS, isTopic, isLocale } from "./_push-rules.js";
+import { LIMITS, isTopic, isLocale, isStoredCampaign } from "./_push-rules.js";
 
-const SCHEMA = [
+const TABLES = [
   `CREATE TABLE IF NOT EXISTS push_subscriptions (
      id TEXT PRIMARY KEY,
      endpoint TEXT NOT NULL,
@@ -51,13 +57,11 @@ const SCHEMA = [
      failure_count INTEGER NOT NULL DEFAULT 0,
      refused_count INTEGER NOT NULL DEFAULT 0
    )`,
-  `CREATE INDEX IF NOT EXISTS push_subscriptions_target ON push_subscriptions (status, is_test, locale)`,
   `CREATE TABLE IF NOT EXISTS push_topics (
      subscription_id TEXT NOT NULL,
      topic TEXT NOT NULL,
      PRIMARY KEY (subscription_id, topic)
    )`,
-  `CREATE INDEX IF NOT EXISTS push_topics_topic ON push_topics (topic, subscription_id)`,
   `CREATE TABLE IF NOT EXISTS push_campaigns (
      id TEXT PRIMARY KEY,
      title TEXT NOT NULL,
@@ -91,17 +95,17 @@ const SCHEMA = [
      retry_at TEXT,
      PRIMARY KEY (campaign_id, subscription_id)
    )`,
-  `CREATE INDEX IF NOT EXISTS push_deliveries_status ON push_deliveries (campaign_id, status)`,
   `CREATE TABLE IF NOT EXISTS push_settings (
      key TEXT PRIMARY KEY,
      value TEXT
    )`,
+  // Keyed day first, so the purge of old days is a range read, not a scan.
   `CREATE TABLE IF NOT EXISTS push_limits (
      visitor TEXT NOT NULL,
      day TEXT NOT NULL,
      kind TEXT NOT NULL,
      count INTEGER NOT NULL DEFAULT 0,
-     PRIMARY KEY (visitor, day, kind)
+     PRIMARY KEY (day, visitor, kind)
    )`,
   // Push hosts a browser offered that the allowlist refused: the hostname
   // only, never the URL, so a browser moving to a new push service shows up
@@ -113,7 +117,46 @@ const SCHEMA = [
      host TEXT NOT NULL,
      count INTEGER NOT NULL DEFAULT 0,
      PRIMARY KEY (day, host)
+   )`,
+  // Once a day's push_rejected_hosts is full: refusals by parent domain
+  // ("*.googleapis.com"), capped too, so junk hosts cannot hide a real one.
+  `CREATE TABLE IF NOT EXISTS push_rejected_parents (
+     day TEXT NOT NULL,
+     parent TEXT NOT NULL,
+     count INTEGER NOT NULL DEFAULT 0,
+     PRIMARY KEY (day, parent)
    )`
+];
+
+// Created once the columns they cover are known to exist (an index on a
+// column an old table lacks would fail before the probe could say so).
+const INDEXES = [
+  `CREATE INDEX IF NOT EXISTS push_subscriptions_target ON push_subscriptions (status, is_test, locale)`,
+  `CREATE INDEX IF NOT EXISTS push_topics_topic ON push_topics (topic, subscription_id)`,
+  // One index serves every read of a campaign's deliveries: the due retries
+  // in claim order (a range read that stops at the batch size), whether any
+  // claim is in flight or waiting, the next retry time, and the purge.
+  `CREATE INDEX IF NOT EXISTS push_deliveries_due ON push_deliveries (campaign_id, status, retry_at, subscription_id)`,
+  `DROP INDEX IF EXISTS push_deliveries_status`
+];
+
+// The schema this build reads. A build that needs more adds the statements
+// that bring a version n - 1 database to n as MIGRATIONS[n] and raises
+// SCHEMA_VERSION; ensureSchema applies the steps a database has not had.
+// Additive only (ALTER TABLE ... ADD COLUMN, CREATE ... IF NOT EXISTS): a row
+// an older build wrote stays readable, and a build rolled back still runs.
+export const SCHEMA_VERSION = 1;
+const MIGRATIONS = {};
+const VERSION_KEY = "schema_version";
+
+// The columns this build reads that the first build of these tables did not
+// have. Without them the answers would be wrong rather than refused (an
+// unsubscribe that reports success and leaves the row active), so a
+// database that lacks one fails closed: ensureSchema names the table.
+const PROBES = [
+  ["push_subscriptions", "auth_hash, last_status, refused_count"],
+  ["push_campaigns", "cursor"],
+  ["push_deliveries", "attempts, retry_at"]
 ];
 
 // Several statements in one round trip when the binding can, else in order.

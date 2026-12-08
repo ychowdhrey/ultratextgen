@@ -104,7 +104,7 @@
     "test:sw": "node scripts/sw.test.mjs",
     "build:pwa-manifests": "node scripts/build-pwa-manifests.js --write",
     "check:pwa-manifests": "node scripts/build-pwa-manifests.js --check",
-    "build:pwa-icons": "node scripts/build-pwa-icons.js",
+    "build:pwa-icons": "node scripts/build-pwa-icons.js --write",
     "check:pwa-icons": "node scripts/build-pwa-icons.js --check",
     "check:event-capabilities": "node scripts/check-event-capabilities.js",
     "build:event-capability-matrix": "node scripts/check-event-capabilities.js --write",

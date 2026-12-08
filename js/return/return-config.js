@@ -9,12 +9,15 @@
 
      full      a pilot page. The experiment runs: arm, exposure, at most one
                offer, and the rows below.
-     measure   any other page, for a visitor who already activated a return
-               mechanism (stored state), runs the site as an installed app,
-               or arrived from one of our notifications. dataLayer rows only
+     measure   any other page, for a visitor whose stored record shows a
+               return mechanism activated or notifications turned on, whose
+               visit in this tab was already counted as a return, or who
+               runs the site as an installed app. dataLayer rows only
                (return_visit, return_action, return_unsubscribe, and
                return_activate for a first launch as an installed app): no
-               element is added and no UI file is loaded.
+               element is added and no UI file is loaded. Every pilot
+               visitor has a stored record, the control arm too, but one
+               with nothing activated can give no row, so it does not count.
      (none)    everything else. Nothing more is loaded and nothing is stored.
 
    Everything ships off. With `enabled: false` this file sets
@@ -44,7 +47,10 @@
     enabled: false, // master switch. false: this file does nothing else.
     measureReturns: true, // record returns for visitors who already activated something
     experiment: {
-      id: "rx1", // changing it re-randomises everyone
+      // 1 to 8 characters of a-z and 0-9 (EXP_ID in return-core.js; the
+      // test holds this id to it). Any other id runs no experiment at all.
+      // Changing it re-randomises everyone.
+      id: "rx1",
       allocation: [["control", 34], ["post_success", 33], ["inline", 33]]
     },
     pilot: {
@@ -276,15 +282,35 @@
   }
 
   let path = "/";
-  let search = "";
   try {
     path = normalizePath(window.location.pathname);
-    search = String(window.location.search || "");
   } catch (e) {
     path = "/";
   }
   const paths = CONFIG.pilot && Array.isArray(CONFIG.pilot.paths) ? CONFIG.pilot.paths : [];
   const inPilot = paths.indexOf(path) !== -1;
+
+  function parsed(raw) {
+    try {
+      const o = typeof raw === "string" ? JSON.parse(raw) : null;
+      return isPlainObject(o) ? o : null;
+    } catch (e) {
+      return null; // corrupt: as if absent
+    }
+  }
+
+  // Something a row can come from: the stored record shows an activation
+  // (a dated act key) or notifications on, or this tab's session record
+  // says the visit was already counted as a return (via).
+  function canMeasure(rawState, rawSession) {
+    const st = parsed(rawState);
+    const act = st && isPlainObject(st.act) ? st.act : {};
+    const activated = Object.keys(act).some(function (k) { return typeof act[k] === "string"; });
+    const pushOn = !!st && isPlainObject(st.push) && st.push.on === true;
+    const sess = parsed(rawSession);
+    const counted = !!sess && typeof sess.via === "string" && sess.via !== "";
+    return activated || pushOn || counted;
+  }
 
   // Storage refused (a SecurityError on the getter, or no storage at all)
   // means no state, no offers and no rows, so nothing more is loaded.
@@ -294,9 +320,10 @@
     const ls = window.localStorage;
     const ss = window.sessionStorage;
     if (ls && ss) {
-      hasState = ls.getItem(STATE_KEY) !== null;
-      ss.getItem(SESSION_KEY);
+      const rawState = ls.getItem(STATE_KEY);
+      const rawSession = ss.getItem(SESSION_KEY);
       storageOK = true;
+      hasState = canMeasure(rawState, rawSession);
     }
   } catch (e) {
     storageOK = false;
@@ -313,15 +340,16 @@
     if (window.navigator && window.navigator.standalone === true) standalone = true;
   } catch (e) { /* not iOS */ }
 
-  const fromPush = /[?&]utm_source=web_push(&|$)/.test(search);
-
+  // A notification click needs no case of its own: it is a push return only
+  // for a visitor whose record shows push turned on (return-core.js
+  // attributeVisit), and that record already counts above.
   let mode = null;
   if (storageOK) {
     if (inPilot) mode = "full";
-    else if (CONFIG.measureReturns && (hasState || standalone || fromPush)) mode = "measure";
+    else if (CONFIG.measureReturns && (hasState || standalone)) mode = "measure";
   }
   UTG.returnMode = mode;
-  UTG.returnGate = { path: path, inPilot: inPilot, hasState: hasState, standalone: standalone, fromPush: fromPush, mode: mode };
+  UTG.returnGate = { path: path, inPilot: inPilot, hasState: hasState, standalone: standalone, mode: mode };
   if (!mode || UTG.returnCore || UTG.returnCoreRequested) return;
 
   UTG.returnCoreRequested = true;

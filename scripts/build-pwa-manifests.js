@@ -9,8 +9,8 @@
  *
  * Inputs
  *   js/return/return-config.js  its `locales: [...]` list, the locales the return
- *                               module serves. Until that file exists the default
- *                               list below is used, and every run says so.
+ *                               module serves. There is no fallback list: without
+ *                               this file every mode exits 2.
  *   locales/<code>.json         ui.returnCta.appDescription, the manifest's
  *                               description. English is EN_DESCRIPTION below.
  *   <code>/index.html           the start page (index.html for en): its <html lang>
@@ -34,7 +34,9 @@
  * every listed locale: a listed locale without its description or its
  * manifest file exits 2, and a manifest that differs from a fresh render
  * (a hand edit), a manifest no listed locale produces, or a config whose
- * pwa.manifestDir is not /manifests/ exits 1.
+ * pwa.manifestDir is not /manifests/ exits 1. In every mode a missing or
+ * unreadable input, the config included, exits 2 and nothing is written or
+ * removed.
  */
 'use strict';
 
@@ -44,8 +46,6 @@ const path = require('path');
 const CONFIG_FILE = 'js/return/return-config.js';
 const OUT_DIR = 'manifests';
 const MANIFEST_URL_DIR = '/manifests/';
-// Used only while CONFIG_FILE does not exist.
-const DEFAULT_LOCALES = ['en', 'ko', 'id', 'es', 'ru', 'pt'];
 
 const EN_DESCRIPTION = 'Fancy fonts, symbols and text styles to copy and paste.';
 const APP_NAME = 'UltraTextGen';
@@ -90,15 +90,16 @@ if (!fs.existsSync(ROOT) || !fs.statSync(ROOT).isDirectory()) usage(`--root ${RO
 
 const inputErrors = []; // exit 2: an input is missing or unusable
 const drift = []; // exit 1: the output disagrees with its inputs
-const notes = [];
 
 // The `locales: [...]` list of the return config, read as text: string
-// literals only, exactly one list. Anything else is an unusable input.
+// literals only, exactly one list. A missing file or anything else is an
+// unusable input: a stale list here would pass --check while the return
+// module links manifests that do not exist.
 function readLocaleList() {
   const file = path.join(ROOT, CONFIG_FILE);
   if (!fs.existsSync(file)) {
-    notes.push(`${CONFIG_FILE} does not exist; using the default list ${DEFAULT_LOCALES.join(', ')}`);
-    return DEFAULT_LOCALES.slice();
+    inputErrors.push(`${CONFIG_FILE} does not exist, so there is no list of locales to build`);
+    return null;
   }
   const text = fs.readFileSync(file, 'utf8');
   const lists = [...text.matchAll(/\blocales\s*:\s*\[([^\]]*)\]/g)];
@@ -234,16 +235,16 @@ function main() {
   }
   for (const icon of ICONS) {
     if (!fs.existsSync(path.join(ROOT, icon.src))) {
-      inputErrors.push(`${icon.src.slice(1)} (a manifest icon) does not exist; run node scripts/build-pwa-icons.js`);
+      inputErrors.push(`${icon.src.slice(1)} (a manifest icon) does not exist; run node scripts/build-pwa-icons.js --write`);
     }
   }
 
   const outDir = path.join(ROOT, OUT_DIR);
   const present = fs.existsSync(outDir) ? fs.readdirSync(outDir).filter((f) => f.endsWith('.webmanifest')).sort() : [];
   const skippedFiles = new Set(skipped.map((c) => `${c}.webmanifest`));
-  const strays = present.filter((f) => !expected.has(f) && !skippedFiles.has(f));
-
-  for (const n of notes) console.log(`note: ${n}`);
+  // A stray is judged only against a list that could be read: without one,
+  // every manifest would look unlisted.
+  const strays = listed ? present.filter((f) => !expected.has(f) && !skippedFiles.has(f)) : [];
 
   if (mode === 'check') {
     for (const code of skipped) {

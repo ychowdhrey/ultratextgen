@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// sw.test.mjs: the service worker's handlers, run against the server's own rules.
+// sw.test.mjs: the service worker's handlers, run against the server's own
+// rules, and the two PWA build scripts run on temporary copies.
 //
 //   node scripts/sw.test.mjs
 //
@@ -11,10 +12,18 @@
 // rules are compared with that module on shared tables, so the worker and the
 // server cannot drift apart unnoticed.
 //
+// Then it runs scripts/build-pwa-manifests.js --root on a temporary copy of
+// its inputs (without js/return/return-config.js every mode must exit 2 and
+// write or remove nothing), and a copy of scripts/build-pwa-icons.js in a
+// temporary directory (a bare run lists what it would write and writes
+// nothing). The checkout is never written.
+//
 // Zero dependencies. One PASS/FAIL line per assertion; exits 1 on any failure,
 // and 1 when no assertion ran.
 
-import { readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
@@ -416,12 +425,16 @@ const PATHS = [
 
 // ── 9. pushsubscriptionchange ───────────────────────────────────────────────
 
-function statusThen(statusResponse) {
+// Answers the status requests in order (the last answer repeats; an Error is
+// a request that fails) and every subscribe with 201.
+function statusThen(...answers) {
+  let n = 0;
   return (url, init) => {
     const body = JSON.parse(init.body);
     if (body.action === "status") {
-      if (statusResponse instanceof Error) throw statusResponse;
-      return statusResponse;
+      const answer = answers[Math.min(n++, answers.length - 1)];
+      if (answer instanceof Error) throw answer;
+      return answer;
     }
     return response(201, { ok: true, id: "x".repeat(64), created: true, replaced: true });
   };
@@ -462,29 +475,64 @@ const newSub = () => fakeSub(NEW_EP, NEW_KEYS, OPTIONS);
   t("change without a newSubscription: posts the subscription it just made",
     c.bodies.length === 2 && c.bodies[1].subscription.endpoint === NEW_EP && c.bodies[1].locale === "pt", show(c.bodies[1]));
 }
+// The worker never guesses settings. It subscribes only with the topics and
+// locale of a clean {subscribed: true} answer, and only then sends `replaces`
+// (which deletes the old row on the server). An answer it cannot read is
+// asked for once more; a second unreadable answer means stay off.
 {
-  const fallbacks = [
-    ["status request fails", new TypeError("Failed to fetch")],
-    ["status answers 503", response(503, { error: "not_configured" })],
-    ["status body is not JSON", response(200)],
-    ["the server retired the old subscription (gone)", response(200, { ok: true, subscribed: false, status: "gone" })]
+  const STATUS_BODY = { action: "status", endpoint: OLD_EP, auth: OLD_KEYS.auth };
+  const active = () => response(200, { ok: true, subscribed: true, id: "a".repeat(64), status: "active", topics: ["c:ko/library/byeol-giho", "updates"], locale: "ko" });
+  const CONFIRMED = {
+    action: "subscribe",
+    subscription: { endpoint: NEW_EP, expirationTime: null, keys: NEW_KEYS },
+    topics: ["c:ko/library/byeol-giho", "updates"],
+    locale: "ko",
+    source: "sw_resubscribe",
+    replaces: { endpoint: OLD_EP, auth: OLD_KEYS.auth }
+  };
+  const clean = await change({ oldSubscription: oldSub(), newSubscription: newSub() }, { fetch: statusThen(active()) });
+  t("change when the server confirms an active row: one status, then subscribe with exactly its topics and locale, and replaces",
+    clean.bodies.length === 2 && same(clean.bodies[0], STATUS_BODY) && same(clean.bodies[1], CONFIRMED) && !clean.r.rejected.length, show(clean.bodies));
+
+  const unreadable = [
+    ["the status request fails", () => new TypeError("Failed to fetch")],
+    ["status answers 503", () => response(503, { error: "not_configured" })],
+    ["status answers 429", () => response(429, { error: "rate_limited" })],
+    ["the status body is not JSON", () => response(200)],
+    ["the status body is JSON null", () => response(200, null)],
+    ["the status body is an array", () => response(200, [])],
+    ["the answer has no subscribed field", () => response(200, { ok: true, status: "active", topics: ["updates"], locale: "ko" })],
+    ["subscribed is not a boolean", () => response(200, { ok: true, subscribed: "true", topics: ["updates"], locale: "ko" })],
+    ["topics is not an array", () => response(200, { ok: true, subscribed: true, topics: "updates", locale: "ko" })],
+    ["a topic is not a string", () => response(200, { ok: true, subscribed: true, topics: ["updates", 7], locale: "ko" })],
+    ["a topic is empty", () => response(200, { ok: true, subscribed: true, topics: ["updates", ""], locale: "ko" })],
+    ["a topic is longer than 200 characters", () => response(200, { ok: true, subscribed: true, topics: ["updates", "c:" + "a".repeat(199)], locale: "ko" })],
+    ["there are more than 100 topics", () => response(200, { ok: true, subscribed: true, topics: Array.from({ length: 101 }, (_, i) => `c:library/t${i}`), locale: "ko" })],
+    ["the locale is missing", () => response(200, { ok: true, subscribed: true, topics: ["updates", "emoji"] })],
+    ["the locale is one the server would refuse", () => response(200, { ok: true, subscribed: true, topics: ["updates", "emoji"], locale: "not a locale" })]
   ];
-  for (const [name, answer] of fallbacks) {
-    const c = await change({ oldSubscription: oldSub(), newSubscription: newSub() }, { fetch: statusThen(answer) });
-    const sub = c.bodies[1];
-    t(`change when ${name}: resubscribes with topics [updates] and locale en`,
-      c.bodies.length === 2 && !!sub && sub.action === "subscribe" && same(sub.topics, ["updates"]) && sub.locale === "en" &&
-      same(sub.replaces, { endpoint: OLD_EP, auth: OLD_KEYS.auth }) && !c.r.rejected.length, show(c.bodies));
+  for (const [name, answer] of unreadable) {
+    const off = await change({ oldSubscription: oldSub(), newSubscription: newSub() }, { fetch: statusThen(answer(), answer()) });
+    t(`change when ${name} twice: asks once more, then stays off (no subscribe, no replaces)`,
+      off.bodies.length === 2 && same(off.bodies[0], STATUS_BODY) && same(off.bodies[1], STATUS_BODY) && !off.r.rejected.length, show(off.bodies));
+    const retry = await change({ oldSubscription: oldSub(), newSubscription: newSub() }, { fetch: statusThen(answer(), active()) });
+    t(`change when ${name} once: asks once more, then subscribes with the server's confirmed topics and locale`,
+      retry.bodies.length === 3 && same(retry.bodies[1], STATUS_BODY) && same(retry.bodies[2], CONFIRMED) && !retry.r.rejected.length, show(retry.bodies));
   }
-  const badLocale = await change({ oldSubscription: oldSub(), newSubscription: newSub() },
-    { fetch: statusThen(response(200, { ok: true, subscribed: true, topics: ["updates", "emoji"], locale: "not a locale" })) });
-  t("change: a locale the server would refuse becomes en, topics kept",
-    badLocale.bodies[1] && badLocale.bodies[1].locale === "en" && same(badLocale.bodies[1].topics, ["updates", "emoji"]), show(badLocale.bodies[1]));
+  const noNew = await change({ oldSubscription: oldSub(), newSubscription: null },
+    { fetch: statusThen(new TypeError("Failed to fetch"), new TypeError("Failed to fetch")) });
+  t("change without a newSubscription when status fails twice: no browser subscription is made, nothing is posted",
+    noNew.w.rec.subscribeCalls.length === 0 && noNew.bodies.length === 2 && noNew.bodies.every((b) => b.action === "status") && !noNew.r.rejected.length,
+    show(noNew.bodies));
 }
 {
   const stayOff = [
     ["the server has no record (the reader turned push off)", { oldSubscription: oldSub(), newSubscription: newSub() },
       { fetch: statusThen(response(200, { ok: true, subscribed: false })) }, 1],
+    ["the server retired the old subscription (gone)", { oldSubscription: oldSub(), newSubscription: newSub() },
+      { fetch: statusThen(response(200, { ok: true, subscribed: false, status: "gone" })) }, 1],
+    ["the server retired it, with no newSubscription", { oldSubscription: oldSub(), newSubscription: null },
+      { fetch: statusThen(response(200, { ok: true, subscribed: false, status: "gone" })) }, 1],
     ["the subscription held no topic", { oldSubscription: oldSub(), newSubscription: newSub() },
       { fetch: statusThen(response(200, { ok: true, subscribed: true, topics: [], locale: "en" })) }, 1],
     ["there is no oldSubscription", { oldSubscription: null, newSubscription: newSub() }, {}, 0],
@@ -521,6 +569,88 @@ const newSub = () => fakeSub(NEW_EP, NEW_KEYS, OPTIONS);
     notes.every((n) => n.options.icon === ICON && n.options.badge === BADGE));
   await new Promise((resolve) => setImmediate(resolve));
   t("no unhandled promise rejection", unhandled.length === 0, unhandled.join(" | "));
+}
+
+// ── 11. build-pwa-manifests.js: a missing config never passes ───────────────
+
+// Runs a script with node. NODE_PATH is dropped so that nothing here can
+// reach a browser: a bare icon run must not need one.
+function runScript(file, args, opts = {}) {
+  const env = Object.assign({}, process.env);
+  delete env.NODE_PATH;
+  const r = spawnSync(process.execPath, [file, ...args], Object.assign({ encoding: "utf8", env, timeout: 60000 }, opts));
+  return { status: r.status, out: `${r.stdout || ""}${r.stderr || ""}${r.error ? r.error.message : ""}` };
+}
+
+{
+  // A copy of every input the real manifests are built from, so that the only
+  // thing wrong once the config is gone is the config: a remembered locale
+  // list would match this copy and pass.
+  const site = mkdtempSync(path.join(os.tmpdir(), "utg-pwa-manifests-"));
+  const copy = (rel) => {
+    mkdirSync(path.dirname(path.join(site, rel)), { recursive: true });
+    copyFileSync(path.join(ROOT, rel), path.join(site, rel));
+  };
+  const has = (rel) => existsSync(path.join(site, rel));
+  const run = (...args) => runScript(path.join(ROOT, "scripts/build-pwa-manifests.js"), [...args, "--root", site]);
+  try {
+    const codes = readdirSync(path.join(ROOT, "manifests")).filter((f) => f.endsWith(".webmanifest")).map((f) => f.slice(0, -".webmanifest".length));
+    copy("js/return/return-config.js");
+    for (const code of codes) {
+      copy(code === "en" ? "index.html" : `${code}/index.html`);
+      if (code !== "en") copy(`locales/${code}.json`);
+      copy(`manifests/${code}.webmanifest`);
+    }
+    for (const f of ["icon-192.png", "icon-512.png", "maskable-192.png", "maskable-512.png"]) copy(`assets/pwa/${f}`);
+
+    const control = run("--check");
+    t(`manifests: --check on a copy of the inputs exits 0 (${codes.length} locales)`, codes.length > 0 && control.status === 0, control.out);
+
+    renameSync(path.join(site, "js/return/return-config.js"), path.join(site, "return-config.js.away"));
+    writeFileSync(path.join(site, "manifests/zz.webmanifest"), "{}\n"); // a file only a remembered list would delete
+    const check = run("--check");
+    t("manifests: --check without js/return/return-config.js exits 2, never 0 on a remembered list",
+      check.status === 2 && /return-config\.js does not exist/.test(check.out) && !/match their inputs/.test(check.out), check.out);
+    t("manifests: without a list, no manifest is called a stray", !/^DRIFT/m.test(check.out), check.out);
+    const dry = run();
+    t("manifests: a dry run without the config exits 2", dry.status === 2, dry.out);
+    const write = run("--write");
+    t("manifests: --write without the config exits 2 and writes or removes nothing",
+      write.status === 2 && has("manifests/zz.webmanifest") && codes.every((c) => has(`manifests/${c}.webmanifest`)) && !/^(wrote|removed) /m.test(write.out),
+      write.out);
+  } catch (e) {
+    t("manifests: the copy of the inputs could be made", false, e.message);
+  } finally {
+    rmSync(site, { recursive: true, force: true });
+  }
+}
+
+// ── 12. build-pwa-icons.js writes only when asked ───────────────────────────
+
+{
+  // A copy of the script in a temporary directory: its outputs resolve next to
+  // it, so even a run that wrote would never touch the checkout.
+  const dir = mkdtempSync(path.join(os.tmpdir(), "utg-pwa-icons-"));
+  try {
+    const committed = readdirSync(path.join(ROOT, "assets/pwa")).sort();
+    mkdirSync(path.join(dir, "scripts"));
+    const script = path.join(dir, "scripts/build-pwa-icons.js");
+    copyFileSync(path.join(ROOT, "scripts/build-pwa-icons.js"), script);
+    const bare = runScript(script, [], { cwd: dir });
+    const listed = (bare.out.match(/^would write assets\/pwa\/\S+/gm) || []).map((l) => l.slice("would write assets/pwa/".length)).sort();
+    t("icons: a bare run exits 0", bare.status === 0, bare.out);
+    t(`icons: a bare run lists every output --write would write (the ${committed.length} files in assets/pwa)`,
+      committed.length > 0 && same(listed, committed), show({ listed, committed }));
+    t("icons: a bare run writes nothing", !existsSync(path.join(dir, "assets")), show(existsSync(path.join(dir, "assets")) ? readdirSync(path.join(dir, "assets"), { recursive: true }) : []));
+    const mixed = runScript(script, ["--check", "--write"], { cwd: dir });
+    t("icons: --check with --write is a usage error (exit 2)", mixed.status === 2, mixed.out);
+    const empty = runScript(script, ["--only", ""], { cwd: dir });
+    t("icons: an empty --only is a usage error (exit 2), not a write of everything", empty.status === 2 && !existsSync(path.join(dir, "assets")), empty.out);
+  } catch (e) {
+    t("icons: the copy of the script could be made", false, e.message);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 finish();

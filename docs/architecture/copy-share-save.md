@@ -25,7 +25,7 @@ other specialized generators actually do.
 | module | owns |
 |---|---|
 | `js/share/share-core.js` | `buildShareUrl`, `shareCreation`, `shareCreationAsImage`, `renderCreationImage`, the button factories, the `?style=` reader, both delegated click handlers. Lifted **verbatim** out of `script.js`; it is now the only definition. Dependency-free. |
-| `js/saved/saved-items.js` | the typed store `{type, value, label, href, t}` with `type` in `style \| symbol \| collection`, identity on `(type, value)` — so one glyph saved under two locale labels is one record. `UltraTextGen.saved.{all,has,count,toggle,set,clear}`, fires `utg:savedchange` (and re-emits another tab's `storage` event as one). A control calls `set(rec, on)` with the state it showed; see *A press is an intent* below. |
+| `js/saved/saved-items.js` | the typed store `{type, value, label, href, t}` with `type` in `style \| symbol \| collection \| printable \| follow`, identity on `(type, value)`, so one glyph saved under two locale labels is one record. `UltraTextGen.saved.{all,has,count,toggle,set,clear}`; without a type, `all()`, `count()` and `clear()` cover saved items only, never a `follow` (follows, and records of a type the store does not know: *The cap evicts by type* below). Fires `utg:savedchange` with detail `{count, evicted, op, itemType}` (and re-emits another tab's `storage` event as one, with `op: "sync"`). A control calls `set(rec, on)` with the state it showed; see *A press is an intent* below. |
 | `symbol-explorer.js` | a Save star per tile, Share + "Select and share image" per section (see *Image content comes from deliberate selection* below; until 2026-10-01 this was a whole-section image button), the saved-symbols strip, the incoming `?symbol=` deep link — attached **at runtime** to markup the generators already emit. |
 
 **Nothing here edits a page's content**, and that was a design constraint rather than
@@ -225,16 +225,44 @@ window before another tab's `storage` event arrives. `test:saved-items` and
 
 ## The cap evicts by type (2026-10-27)
 
-The store is one list with one cap of 200 records across every type. Trimming the
+The store is one list. Its saved items share one cap of 200 records across every
+saved type; follows have their own cap of 200 (2026-12-08, below). Trimming the
 list's tail on save evicted the oldest record of **any** type, so a visitor who
 saved 200 symbols silently lost a font style saved earlier. A save of type T now
 evicts the oldest record of type T (smallest saved-at time); only when T has
-nothing older to give, because other types fill the store, does the oldest record
-overall go. The write no longer slices by position either. What was evicted is
+nothing older to give, because other saved types fill the cap, does the oldest saved
+item overall go. The write no longer slices by position either. What was evicted is
 reported, never silent: `utg:savedchange` carries `detail.evicted` (a list of
 `{type, value, label}`, empty when nothing went) and `UTG.saved.lastEvicted()`
 returns the same, so a host can tell the visitor. No host shows it yet; that needs
 a localized string. `test:saved-items` asserts it.
+
+**2026-12-08: follows have their own budget.** A followed collection is a record in
+this store, `{type: "follow", value: "c:<collection path>", label, href, t}` with
+the label capped at 80 characters, written by the return module's follow control
+(`js/return/return-core.js`), but it is not a saved item. Follows have their own
+cap of 200: a follow never counts toward the saved items' cap, never evicts a saved
+item, and is never evicted by one. Without a type, `all()`, `count()` and
+`clear()` cover saved items only; a follow is read with `all("follow")`,
+`count("follow")` and `has("follow", id)` and removed by an unfollow or
+`clear("follow")`, so emptying a saved list never unfollows a collection. A follow
+pushes no `save_style` row; the return module measures follows with its own
+events. `utg:savedchange` fires for a follow like any change, and its detail is
+`{count, evicted, op, itemType}`: `op` is `save`, `unsave`, `clear` or `sync`
+(another tab changed the store), `itemType` is the record's type on a save or an
+unsave and undefined otherwise, and `count` is `count()`, saved items only.
+
+**A type the store does not know is kept, never read (2026-12-08).** The store
+before follows dropped every stored record of a type it did not know and wrote the
+whole list back on its next write, so a tab still running that version, or a
+rollback to it, deletes every follow. The store now keeps a record of an unknown
+type that has a non-empty string type and a non-empty string value: it stays in
+memory and is written back untouched, but is never listed, counted, evicted or
+cleared, and `set()` and `toggle()` still refuse the type. A later version can add
+a type without this one erasing it. A known type is still checked in full on read,
+so a new record shape needs a new type, never a wider rule for an existing one.
+`test:saved-items` asserts both notes, including a tab running a later version
+beside this one.
 
 ## A refused write says so (2026-11-07)
 

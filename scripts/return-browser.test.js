@@ -23,13 +23,16 @@
  *      record or address; "Copy link" copies the clean canonical address
  *   3  inline card: mounted below the fold without moving anything, counted
  *      only once it is on screen; the bookmark key thanks the visitor
- *   4  control arm: one exposure row, no UI file, no card; a locale page
- *      gets its own manifest and locale
+ *   4  control arm: one exposure row, no UI file, no card; the manifest and
+ *      Home Screen icon links in every arm; a locale page gets its own
+ *      manifest and locale
  *   5  ad guard: hidden while an ad overlaps the sheet, back when it goes,
  *      above a displayed anchor ad (at the top on a phone)
  *   6  storage refused: no page error, no mode, nothing loaded or shown
- *   7  measure mode: a stored record, a notification click and a first
- *      launch as an installed app give rows and nothing else
+ *   7  measure mode: a stored activation, a notification click from a
+ *      visitor who turned push on here and a first launch as an installed
+ *      app give rows and nothing else; a record with nothing activated, or
+ *      the notification tag alone, loads nothing past the gate
  *   8  one card per platform: iPhone, Android with the install prompt,
  *      Windows and Mac Chrome, Mac Safari; no card without strings (ar);
  *      a right-to-left page mirrors the card
@@ -129,9 +132,14 @@ const NON_PILOT = ['/', '/printables/name-tracing/', '/library/heart-symbols/'];
 const NON_PILOT_LIB = '/library/heart-symbols/';
 const PUSH_QUERY = '?utm_source=web_push&utm_medium=notification&utm_campaign=cmp_abcdefghij';
 const APP_START = '/?utm_source=pwa&utm_medium=app&utm_campaign=home_screen';
+// The opaque 180px icon iOS and iPadOS put on the Home Screen; the module
+// links it beside the manifest (no test page names a touch icon of its own).
+const TOUCH_ICON_HREF = '/assets/pwa/apple-touch-icon.png';
 const SENTINEL = 'Qz7TypedSentinel';
 const FAST = { trigger: { delayMs: 300, minDwellMs: 0 } };
-const DUMMY_VAPID = 'B' + 'Q'.repeat(86); // never used: "Turn on" is never pressed
+// The shape of a real key (base64url of a 65-byte P-256 point: "B", then A
+// to P), so the module offers push; never used: "Turn on" is never pressed.
+const DUMMY_VAPID = 'BE' + 'Q'.repeat(85);
 
 // A visitor who said "I saved it" a week ago, assigned the inline arm.
 const SEEDED = {
@@ -139,6 +147,25 @@ const SEEDED = {
   days: ['2026-12-01'], dismiss: {}, never: {}, act: { bookmark: '2026-12-01' }, actHow: { bookmark: 'self_report' },
   push: null, recent: []
 };
+
+// A visitor who turned notifications on here on 2026-12-01 and has since
+// turned them off again (push: null, so no subscription check runs).
+const SEEDED_PUSH = Object.assign({}, SEEDED, {
+  id: 'abcdefghij34', act: { push: '2026-12-01' }, actHow: { push: 'confirmed' }
+});
+
+// A pilot visitor who was shown the experiment and activated nothing.
+const SEEDED_NONE = Object.assign({}, SEEDED, { id: 'abcdefghij56', act: {}, actHow: {} });
+
+// A visitor with notifications on (turned on here on 2026-12-01), no arm yet.
+// Paired with SESSION_CHECKED, this session's subscription check counts as
+// done, so nothing asks the push server anything.
+const SEEDED_PUSH_ON = {
+  v: 1, id: 'abcdefghij78', arm: null, exposed: {}, days: ['2026-12-01'], dismiss: {}, never: {},
+  act: { push: '2026-12-01' }, actHow: { push: 'confirmed' },
+  push: { on: true, topics: ['updates'], since: '2026-12-01', sid: 'ab12cd34', h: 12345 }, recent: []
+};
+const SESSION_CHECKED = { pc: 1 };
 
 const UA = {
   chromeWindows: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
@@ -253,7 +280,8 @@ const SAFETY = () => {
     }
   } catch (e) { /* no PushManager here */ }
   try {
-    const SEL = '[id^="utg-return"], [class*="utg-return"], link[rel="manifest"], link[href*="/js/return/"], script[src*="/js/return/"]';
+    const SEL = '[id^="utg-return"], [class*="utg-return"], link[rel="manifest"], link[rel="apple-touch-icon"], ' +
+      'link[href*="/js/return/"], script[src*="/js/return/"]';
     const seen = (window.__returnDom = []);
     const name = (n) => n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') +
       (n.getAttribute('src') ? ' ' + n.getAttribute('src') : '') + (n.getAttribute('href') ? ' ' + n.getAttribute('href') : '');
@@ -361,6 +389,13 @@ async function newContext(o) {
         if (window.localStorage.getItem('utg_return') === null) window.localStorage.setItem('utg_return', s);
       } catch (e) { /* no storage */ }
     }, JSON.stringify(o.state));
+  }
+  if (o.session) {
+    await ctx.addInitScript((s) => {
+      try {
+        if (window.sessionStorage.getItem('utg_return_s') === null) window.sessionStorage.setItem('utg_return_s', s);
+      } catch (e) { /* no storage */ }
+    }, JSON.stringify(o.session));
   }
   if (o.standalone) await ctx.addInitScript(STANDALONE);
   if (o.rtl) await ctx.addInitScript(RTL);
@@ -736,10 +771,19 @@ async function scenarioShippedOff() {
   // A page with no hook shows the loader switch as shipped; the config file
   // read through an empty hook ({} forces the loader and changes no setting)
   // shows `enabled` and the pilot list as shipped.
+  let declared = null;
+  try {
+    const m = fs.readFileSync(path.join(ROOT, 'header.js'), 'utf8').match(/^ {2}const RETURN_LOADER_ON = (true|false);$/m);
+    declared = m ? m[1] === 'true' : null;
+  } catch (e) {
+    declared = null;
+  }
   const bare = await openPage({ url: NON_PILOT[0], device: 'desktop' });
   await idle(bare.page, 300);
   const loaderOn = await bare.page.evaluate(() => Array.isArray((window.UltraTextGen || {}).returnBuffer));
   await bare.ctx.close();
+  check(`S1 header.js declares its loader switch (${declared}), and with no hook the loader runs exactly when it is on`,
+    declared !== null && loaderOn === declared, { declared, loaderRan: loaderOn });
   const probe = await openPage({ url: NON_PILOT[0], device: 'desktop', hook: {} });
   await waitConfig(probe.page);
   const shipped = await probe.page.evaluate(() => {
@@ -812,10 +856,12 @@ async function scenarioPostSuccess() {
   const pre = await page.evaluate(() => ({
     bip: window.__bip,
     manifest: Array.from(document.querySelectorAll('link[rel="manifest"]')).map((l) => l.getAttribute('href')),
+    touch: Array.from(document.querySelectorAll('link[rel="apple-touch-icon"]')).map((l) => l.getAttribute('href')),
     trigger: window.UltraTextGen.returnConfig.trigger
   }));
-  check('S2 the install prompt is captured (default prevented) and one manifest link added',
-    pre.bip.prevented === true && pre.manifest.join() === '/manifests/en.webmanifest', pre);
+  check('S2 the install prompt is captured (default prevented); one manifest link and one Home Screen icon link added',
+    pre.bip.prevented === true && pre.manifest.join() === '/manifests/en.webmanifest' &&
+    pre.touch.join() === TOUCH_ICON_HREF, pre);
   await page.evaluate(TIMELINE);
   await copyTile(page);
   await waitCard(page, true, 30000);
@@ -842,7 +888,8 @@ async function scenarioPostSuccess() {
   const closed = await attempt(() => waitGone(page));
   const st = await stored(page);
   const d = st.state && st.state.dismiss && st.state.dismiss.install;
-  check(`S2 "Not now" removes the sheet and stores one dismissal until ${DISMISS_UNTIL}`, closed && !!d && d.n === 1 && d.until === DISMISS_UNTIL, { closed, dismiss: d });
+  check(`S2 "Not now" removes the sheet, stores one dismissal until ${DISMISS_UNTIL} and quiets every offer as long`,
+    closed && !!d && d.n === 1 && d.until === DISMISS_UNTIL && st.state.quiet === DISMISS_UNTIL, { closed, dismiss: d, quiet: st.state && st.state.quiet });
   rows = await rowsOf(page);
   const eng = pick(rows, 'return_engage');
   check('S2 one return_engage (install, dismiss)', eng.length === 1 && rowIs(eng[0], 'install', 'dismiss', 'rx1:post_success', 'en'), rows.map(brief));
@@ -974,10 +1021,12 @@ async function scenarioControl() {
     exp.length === 1 && rows.length === 1 && rowIs(exp[0], null, 'library', 'rx1:control', 'en'), rows.map(brief));
   const s = await page.evaluate(() => ({
     card: !!document.querySelector('.utg-return'),
-    manifest: Array.from(document.querySelectorAll('link[rel="manifest"]')).map((l) => l.getAttribute('href'))
+    manifest: Array.from(document.querySelectorAll('link[rel="manifest"]')).map((l) => l.getAttribute('href')),
+    touch: Array.from(document.querySelectorAll('link[rel="apple-touch-icon"]')).map((l) => l.getAttribute('href'))
   }));
-  check('S4 no card and no UI file; the manifest link is added in every arm',
-    !s.card && onlyScripts(rec) && s.manifest.join() === '/manifests/en.webmanifest', { files: returnFiles(rec), s });
+  check('S4 no card and no UI file; the manifest and Home Screen icon links are added in every arm',
+    !s.card && onlyScripts(rec) && s.manifest.join() === '/manifests/en.webmanifest' && s.touch.join() === TOUCH_ICON_HREF,
+    { files: returnFiles(rec), s });
   const st = await stored(page);
   check('S4 the arm and the exposure date are stored',
     !!st.state && !!st.state.arm && st.state.arm.exp === 'rx1' && st.state.arm.name === 'control' && st.state.exposed.rx1 === TODAY, st.state);
@@ -1135,18 +1184,36 @@ async function scenarioMeasure() {
       Object.keys(st.state.dismiss).length === 0 && st.state.recent.length === 0, st.state);
     await checkRowsAndErrors('S7 stored record:', page, rec);
 
+    // The notification tag stays in the address bar, so a bookmark saved on
+    // a notification landing, or a link shared from one, carries it too. For
+    // a visitor who never turned push on here it is not a push return, and
+    // with a tag in the URL it is not a bookmark return either.
     const tab = await openPage({ ctx, url: NON_PILOT_LIB + PUSH_QUERY });
     await waitCore(tab.page, 'measure');
     await idle(tab.page, 500);
     await copyTile(tab.page);
     await tab.page.waitForTimeout(1200);
     rows = await rowsOf(tab.page);
+    check('S7 the notification tag (new tab) for a visitor who never turned push on: no return_visit, no return_action',
+      rows.length === 0, rows.map(brief));
+    check('S7 ... no UI file, no page error', onlyScripts(tab.rec) && tab.rec.errors.length === 0, { files: returnFiles(tab.rec), errors: tab.rec.errors });
+    await ctx.close();
+  }
+  {
+    const { ctx, page, rec } = await openPage({ url: NON_PILOT_LIB + PUSH_QUERY, device: 'desktop', state: SEEDED_PUSH, hook: hook(null) });
+    await waitCore(page, 'measure');
+    await idle(page, 500);
+    await copyTile(page);
+    await page.waitForTimeout(1200);
+    const rows = await rowsOf(page);
     const v = pick(rows, 'return_visit');
     const a = pick(rows, 'return_action');
-    check('S7 a notification click (new tab): one return_visit (push, confirmed) and one return_action (push, copy)',
+    check('S7 a notification click from a visitor who turned push on here: one return_visit (push, confirmed) and one return_action (push, copy)',
       v.length === 1 && rowIs(v[0], 'push', 'confirmed', 'rx1:inline', 'en') && a.length === 1 && rowIs(a[0], 'push', 'copy', 'rx1:inline', 'en') &&
       rows.length === 2, rows.map(brief));
-    check('S7 ... no UI file, no page error', onlyScripts(tab.rec) && tab.rec.errors.length === 0, { files: returnFiles(tab.rec), errors: tab.rec.errors });
+    check('S7 ... no UI file and no request to the push endpoint', onlyScripts(rec) && pushEndpointHits === 0,
+      { files: returnFiles(rec), pushHits: pushEndpointHits });
+    await checkRowsAndErrors('S7 push return:', page, rec);
     await ctx.close();
   }
   {
@@ -1158,16 +1225,26 @@ async function scenarioMeasure() {
       { mode, files: returnFiles(rec) });
     await ctx.close();
   }
-  {
-    const { ctx, page, rec } = await openPage({ url: NON_PILOT_LIB + PUSH_QUERY, device: 'desktop', hook: hook(null) });
-    await waitCore(page, 'measure');
-    await idle(page, 500);
+  // Nothing a row can come from: the gate stops before return-core.js. A
+  // notification tag alone counts only for a visitor whose record shows push
+  // turned on, and a record with nothing activated gives no row.
+  for (const c of [
+    { name: 'no record, the notification tag', url: NON_PILOT_LIB + PUSH_QUERY, state: null },
+    { name: 'a record with nothing activated', url: NON_PILOT_LIB, state: SEEDED_NONE }
+  ]) {
+    const { ctx, page, rec } = await openPage({ url: c.url, device: 'desktop', state: c.state || undefined, hook: hook(null) });
+    await waitConfig(page);
+    await idle(page, 1200);
+    await copyTile(page);
+    await page.waitForTimeout(600);
+    const mode = await page.evaluate(() => window.UltraTextGen.returnMode);
     const rows = await rowsOf(page);
     const st = await stored(page);
-    const v = pick(rows, 'return_visit');
-    check('S7 no record, a notification click: one return_visit (push, confirmed), no arm, and no record created',
-      v.length === 1 && rowIs(v[0], 'push', 'confirmed', null, 'en') && rows.length === 1 && st.state === null, { rows: rows.map(brief), state: st.state });
-    check('S7 ... no page error', rec.errors.length === 0, rec.errors);
+    check(`S7 ${c.name}: no mode, return-core.js never requested, no row`,
+      mode === null && returnFiles(rec).join() === '/js/return/return-config.js' && rows.length === 0,
+      { mode, files: returnFiles(rec), rows: rows.map(brief) });
+    check(`S7 ... the stored record is left as it was, no page error`,
+      JSON.stringify(st.state) === JSON.stringify(c.state) && rec.errors.length === 0, { state: st.state, errors: rec.errors });
     await ctx.close();
   }
   {
@@ -1302,6 +1379,55 @@ async function scenarioPlatforms() {
     await ctx.close();
   }
   {
+    // One "Not now" holds every offer back, not only the one refused: the
+    // bookmark card, next in line on this browser, stays away too.
+    const { ctx, page, rec } = await sheetOn('desktop', { prompt: 'dismissed' });
+    let c = await cardState(page);
+    check('S8 Windows Chrome with the install prompt: the install card comes first', !!c && c.mech === 'install', c);
+    await page.locator('#utg-return .utg-return-btn--quiet').click();
+    const closed = await attempt(() => waitGone(page));
+    const st = await stored(page);
+    const d = st.state && st.state.dismiss && st.state.dismiss.install;
+    check(`S8 ... "Not now" stores the dismissal and quiets every offer until ${DISMISS_UNTIL}`,
+      closed && !!d && d.until === DISMISS_UNTIL && st.state.quiet === DISMISS_UNTIL, st.state);
+    const tab = await openPage({ ctx, url: PILOT_LIB });
+    await waitCore(tab.page);
+    await emitCopy(tab.page);
+    await tab.page.waitForTimeout(1500);
+    c = await cardState(tab.page);
+    const rows = await rowsOf(tab.page);
+    check('S8 ... a new tab, a copy, no install prompt: no bookmark card either, and no offer row',
+      !c && pick(rows, 'return_offer').length === 0, { card: c, rows: rows.map(brief) });
+    check('S8 ... no page error', rec.errors.length === 0 && tab.rec.errors.length === 0, rec.errors.concat(tab.rec.errors));
+    await ctx.close();
+  }
+  {
+    // Experiment 2's settings (push and follow on) for a reader who has not
+    // turned notifications on, in the post-success arm (no toolbar list). The
+    // follow card may only say it notifies once push is on, so either it has
+    // an honest sentence here or the next mechanism is offered: a chosen
+    // offer that no card can show must never leave the page with nothing.
+    const config = Object.assign({}, FAST, {
+      mechanisms: { order: ['follow', 'bookmark'], enabled: { follow: true, bookmark: true } },
+      push: { enabled: true, vapidPublicKey: DUMMY_VAPID }
+    });
+    const { ctx, page, rec } = await openPage({ url: PILOT_LIB, device: 'desktop', notifications: true, hook: hook('post_success', config) });
+    await waitCore(page);
+    await emitCopy(page);
+    await attempt(() => waitCard(page, true, 6000));
+    const c = await cardState(page);
+    const why = await page.evaluate(() => {
+      const core = window.UltraTextGen.returnCore;
+      const x = core.ctx && core.ctx();
+      return { selected: core.select ? core.select() : null, followBody: x ? x.followBody : null };
+    });
+    check('S8 collection page, push configured but not turned on (post-success arm): a card is shown, follow or the next in line, never nothing',
+      !!c && (c.mech === 'follow' || c.mech === 'bookmark'), { card: c, why });
+    check('S8 ... no request to the push endpoint, no page error', pushEndpointHits === 0 && rec.errors.length === 0,
+      { pushHits: pushEndpointHits, errors: rec.errors });
+    await ctx.close();
+  }
+  {
     const { ctx, page, rec } = await sheetOn('macChrome');
     const c = await cardState(page);
     check('S8 Mac Chrome: the bookmark card with ⌘ + D', !!c && c.mech === 'bookmark' && c.kbd === '⌘ + D' && rec.errors.length === 0, { c, errors: rec.errors });
@@ -1373,7 +1499,13 @@ function cellSetup(mech, size) {
     case 'install_mac': return { device: phone ? 'narrowSafariMac' : 'macSafari' };
     case 'bookmark': return { device: phone ? 'narrowChrome' : 'desktop' };
     case 'push': return { device: phone ? 'pixel' : 'desktop', notifications: true, config: { push: { enabled: true, vapidPublicKey: DUMMY_VAPID } } };
-    case 'follow': return { device: phone ? 'pixel' : 'desktop', config: { toolbar: { enabled: true } } };
+    // The follow card says what following does here, and in a post-success
+    // sheet that is notifications already on (the toolbar's list shows only
+    // in the inline arm). Only follow is in order.
+    case 'follow': return {
+      device: phone ? 'pixel' : 'desktop', state: SEEDED_PUSH_ON, session: SESSION_CHECKED,
+      config: { push: { enabled: true, vapidPublicKey: DUMMY_VAPID } }
+    };
     default: throw new Error(`no setup for ${mech}`);
   }
 }
@@ -1386,7 +1518,7 @@ async function cardCell(mech, theme, size) {
   try {
     const opened = await openPage({
       url: PILOT_LIB, device: setup.device, dark: theme === 'dark', notifications: !!setup.notifications, dsf: dsf(),
-      hook: hook('post_success', config)
+      state: setup.state, session: setup.session, hook: hook('post_success', config)
     });
     ctx = opened.ctx;
     const { page, rec } = opened;
@@ -1401,7 +1533,7 @@ async function cardCell(mech, theme, size) {
     const dark = await page.evaluate(() => document.body.classList.contains('dark-mode'));
     if (dark !== (theme === 'dark')) problems.push(`dark mode is ${dark ? 'on' : 'off'}`);
     if (rec.errors.length) problems.push('page errors: ' + rec.errors.join(' / '));
-    if (mech === 'push') {
+    if (mech === 'push' || mech === 'follow') {
       const calls = await page.evaluate(() => window.__returnTestPushSubscribe || 0);
       if (calls) problems.push('PushManager subscribe was called');
     }

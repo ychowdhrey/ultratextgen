@@ -2,10 +2,15 @@
 /*
  * build-pwa-icons.js: render the installed-app icons from one SVG source.
  *
- *   node scripts/build-pwa-icons.js                     # write every assets/pwa/ output
+ *   node scripts/build-pwa-icons.js --write             # write every assets/pwa/ output
  *   node scripts/build-pwa-icons.js --only <file>[,...] # write only these outputs
+ *   node scripts/build-pwa-icons.js                     # dry run: list what --write would write
  *   node scripts/build-pwa-icons.js --check             # 0 when every output is sound, 1 when one is not
  *   node scripts/build-pwa-icons.js --check --dir <dir> # the same check on another directory
+ *
+ * A bare run writes nothing. Two Chromium builds encode the same drawing
+ * differently, so a render on another machine rewrites every PNG with
+ * different bytes and no visible change: write only what you mean to change.
  *
  * The icons recreate logo.png (a white "U" on the --accent-purple -> --accent-blue
  * gradient) as vector art, so every size is drawn, not upscaled from the 180px
@@ -13,7 +18,9 @@
  * the same native SVG/Canvas path the site uses for visual output: no image
  * library is involved.
  *
- * Outputs (referenced by the web app manifests, by sw.js and by iOS):
+ * Outputs (the icons and maskables are listed in the web app manifests, icon-192
+ * and the badge are shown by sw.js, and apple-touch-icon.png is linked by the
+ * return module on the pages where it runs; nothing else references it):
  *   icon-192.png, icon-512.png           purpose "any": rounded square, transparent corners
  *   maskable-192.png, maskable-512.png   purpose "maskable": full-bleed, glyph inside the 80% safe zone
  *   apple-touch-icon.png                 180x180, opaque and full-bleed, from the maskable source:
@@ -33,9 +40,9 @@
  * encode the same drawing differently, so that comparison would fail on every
  * machine but the one that drew the icons.
  *
- * Exit codes: 0 sound; 1 a problem (missing, wrong size, corrupt, wrong
- * pixels); 2 nothing could be checked (--dir does not exist) or bad usage, or
- * playwright is missing for a build.
+ * Exit codes: 0 sound, written, or a dry run; 1 a problem (missing, wrong
+ * size, corrupt, wrong pixels); 2 nothing could be checked (--dir does not
+ * exist) or bad usage, or playwright is missing for a build.
  */
 'use strict';
 
@@ -262,7 +269,7 @@ function check(dir) {
   else if (fs.readFileSync(svg, 'utf8') !== SOURCES.any + '\n') { console.error(`FAIL ${shown(svg)} differs from the "any" source in this script`); bad++; }
   else console.log(`ok   ${shown(svg)}`);
   if (!examined) { console.error('build-pwa-icons: UNKNOWN, nothing was checked.'); process.exit(2); }
-  if (bad) { console.error(`build-pwa-icons: ${bad} problem(s). Run: node scripts/build-pwa-icons.js`); process.exit(1); }
+  if (bad) { console.error(`build-pwa-icons: ${bad} problem(s). Run: node scripts/build-pwa-icons.js --write (or --only <file>[,...])`); process.exit(1); }
   console.log(`build-pwa-icons: ${OUTPUTS.length} icons and ${SVG_FILE} are sound.`);
 }
 
@@ -296,8 +303,16 @@ async function build(only) {
   }
 }
 
+// What --write would write, and nothing else: no browser, no file.
+function dryRun() {
+  for (const o of OUTPUTS) console.log(`would write assets/pwa/${o.file} (${o.size}x${o.size})`);
+  console.log(`would write assets/pwa/${SVG_FILE}`);
+  console.log('build-pwa-icons: dry run, nothing written. Pass --write to render every output, ' +
+    '--only <file>[,...] to render some, --check to verify.');
+}
+
 function usage(message) {
-  console.error(`build-pwa-icons: ${message}\nUsage: node scripts/build-pwa-icons.js [--only <file>[,...]] | --check [--dir <dir>]`);
+  console.error(`build-pwa-icons: ${message}\nUsage: node scripts/build-pwa-icons.js [--write | --only <file>[,...]] | --check [--dir <dir>]`);
   process.exit(2);
 }
 
@@ -310,18 +325,20 @@ const valueOf = (flag) => {
 };
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--only' || args[i] === '--dir') i++;
-  else if (args[i] !== '--check') usage(`unknown argument ${args[i]}`);
+  else if (args[i] !== '--check' && args[i] !== '--write') usage(`unknown argument ${args[i]}`);
 }
 
 if (args.includes('--check')) {
-  if (args.includes('--only')) usage('--only builds; it does not combine with --check');
+  if (args.includes('--only') || args.includes('--write')) usage('--check only reads; it does not combine with --write or --only');
   const dir = valueOf('--dir');
   check(dir ? path.resolve(dir) : OUT);
 } else {
   if (args.includes('--dir')) usage('--dir is for --check');
   const onlyArg = valueOf('--only');
-  const only = onlyArg ? onlyArg.split(',').map((s) => s.trim()).filter(Boolean) : null;
+  const only = onlyArg === null ? null : onlyArg.split(',').map((s) => s.trim()).filter(Boolean);
   const known = OUTPUTS.map((o) => o.file).concat(SVG_FILE);
+  if (only && !only.length) usage('--only needs at least one file');
   if (only) for (const f of only) if (!known.includes(f)) usage(`--only ${f}: not an output (${known.join(', ')})`);
-  build(only).catch((e) => { console.error(e); process.exit(1); });
+  if (only || args.includes('--write')) build(only).catch((e) => { console.error(e); process.exit(1); });
+  else dryRun();
 }

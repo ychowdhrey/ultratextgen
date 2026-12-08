@@ -10,7 +10,7 @@
    It talks to /api/push (functions/api/push.js) with the browser's own
    PushSubscription, read at call time:
      subscribe    { action, subscription: sub.toJSON(), topics, locale, source, replaces? }
-     update       { action, endpoint, auth, topics, locale }
+     update       { action, endpoint, auth, topics, locale? }
      unsubscribe  { action, endpoint, auth }
      status       { action, endpoint, auth }
    The endpoint and the auth secret go to that one same-origin URL and
@@ -21,12 +21,23 @@
 
    Results are plain objects for return-core.js, which owns every row and
    every write to storage:
-     subscribe()   { ok: true, sid, topics, h }
+     subscribe()   { ok: true, sid, topics, locale, h }
                    { ok: false, reason: "denied" | "dismissed" | "not_configured"
                                         | "conflict" | "rate_limited" | "rejected"
                                         | "unsupported" | "error" }
+                   (not_configured also for a key that is not a VAPID public
+                   key, found before any permission request)
+     update()      { ok: true, topics, locale }
+                   { ok: false, reason: "not_subscribed", h? } when the server
+                   holds no live subscription for this browser (h: the live
+                   subscription's endpoint hash, when there is one), else
+                   { ok: false, reason } as for subscribe
+     unsubscribe() { ok: true, removed } once the browser's subscription is
+                   gone (removed: the server deleted its row), else
+                   { ok: false, reason: "error" }
      healthCheck() { result: "ok" | "unsupported" | "permission_revoked" | "expired"
-                             | "key_changed" | "resynced" | "error", h?, sid? }
+                             | "key_changed" | "resynced" | "error", h?, sid?,
+                     topics?, locale? }
 
    A page view makes no request to /api/push. The check reads only the
    browser's own permission and subscription; the server hears about it
@@ -179,6 +190,21 @@
     }
   }
 
+  // dropLocal, with the answer: true once the browser no longer holds the
+  // subscription (unsubscribe() said so, or none is left when asked again).
+  function removeLocal(sub) {
+    let p;
+    try {
+      p = sub && typeof sub.unsubscribe === "function" ? sub.unsubscribe() : false;
+    } catch (e) {
+      p = false;
+    }
+    return Promise.resolve(p).then(function (v) { return v === true; }, function () { return false; }).then(function (gone) {
+      if (gone) return true;
+      return currentSubscription().then(function (left) { return !left; }, function () { return false; });
+    });
+  }
+
   function currentSubscription() {
     const sw = swContainer();
     if (!sw || typeof sw.getRegistration !== "function") return Promise.resolve(null);
@@ -293,6 +319,7 @@
             ok: true,
             sid: typeof res.data.id === "string" ? res.data.id : null,
             topics: Array.isArray(res.data.topics) ? res.data.topics : topicsOf(o),
+            locale: typeof res.data.locale === "string" && LOCALE.test(res.data.locale) ? res.data.locale : localeOf(o),
             h: hashOf(o, json.endpoint)
           };
         }
@@ -350,6 +377,10 @@
   function subscribe(opts) {
     if (inFlight) return inFlight;
     const o = isObj(opts) ? opts : {};
+    // A key the push service cannot take would spend the visitor's one
+    // permission prompt on nothing: checked first, synchronously, so the
+    // click's activation is untouched.
+    if (!keyBytes(o.key)) return Promise.resolve({ ok: false, reason: "not_configured" });
     if (!supported()) return Promise.resolve({ ok: false, reason: "unsupported" });
     let perm;
     let reg;
@@ -384,7 +415,10 @@
   // ── unsubscribe, update, status ───────────────────────────────────────
 
   // The server first, then the browser's own subscription whatever the
-  // server answered: a visitor who turns notifications off is off.
+  // server answered: a visitor who turns notifications off is off. ok only
+  // once the browser's subscription is gone, since that is what stops
+  // delivery; the server's answer alone decides nothing. No subscription
+  // to read is ok; one that could not be read (an error) is not.
   function unsubscribe(opts) {
     return currentSubscription().then(function (sub) {
       if (!sub) return { ok: true, removed: false };
@@ -392,8 +426,8 @@
       const server = owner ? post(endpointPath(opts), { action: "unsubscribe", endpoint: owner.endpoint, auth: owner.auth }) :
         Promise.resolve({ status: 0, data: null });
       return server.then(function (res) {
-        return dropLocal(sub).then(function () {
-          return { ok: true, removed: accepted(res) && res.data.removed === true };
+        return removeLocal(sub).then(function (gone) {
+          return gone ? { ok: true, removed: accepted(res) && res.data.removed === true } : { ok: false, reason: "error" };
         });
       });
     }).then(null, function () {
@@ -402,18 +436,25 @@
   }
 
   // New topic list (a follow added or removed) for the live subscription.
+  // A locale only when the caller passes one: otherwise the server keeps
+  // the one it stored. A 404 means the server holds no live subscription
+  // for this browser; h (the live endpoint's hash) lets the caller tell a
+  // subscription the browser replaced from one the server retired.
   function update(opts) {
     const o = isObj(opts) ? opts : {};
     return currentSubscription().then(function (sub) {
       const owner = ownerOf(sub);
       if (!owner) return { ok: false, reason: "not_subscribed" };
-      const body = { action: "update", endpoint: owner.endpoint, auth: owner.auth, locale: localeOf(o) };
+      const body = { action: "update", endpoint: owner.endpoint, auth: owner.auth };
+      const locale = typeof o.locale === "string" ? o.locale.toLowerCase() : "";
+      if (LOCALE.test(locale)) body.locale = locale;
       if (Array.isArray(o.topics)) body.topics = o.topics.filter(function (x) { return typeof x === "string"; });
       return post(endpointPath(o), body).then(function (res) {
         if (accepted(res)) {
           return { ok: true, topics: Array.isArray(res.data.topics) ? res.data.topics : [], locale: String(res.data.locale || "") };
         }
-        return { ok: false, reason: res.status === 404 ? "not_subscribed" : reasonFor(res.status) };
+        if (res.status === 404) return { ok: false, reason: "not_subscribed", h: hashOf(o, owner.endpoint) };
+        return { ok: false, reason: reasonFor(res.status) };
       });
     }).then(null, function () {
       return { ok: false, reason: "error" };
@@ -476,7 +517,15 @@
       }
       if (!json) return { result: "error" };
       return post(path, { action: "subscribe", subscription: json, topics: topicsOf(o), locale: localeOf(o), source: RESYNC_SOURCE }).then(function (res) {
-        if (accepted(res)) return { result: "resynced", h: h, sid: typeof res.data.id === "string" ? res.data.id : null };
+        if (accepted(res)) {
+          return {
+            result: "resynced",
+            h: h,
+            sid: typeof res.data.id === "string" ? res.data.id : null,
+            topics: Array.isArray(res.data.topics) ? res.data.topics : topicsOf(o),
+            locale: typeof res.data.locale === "string" && LOCALE.test(res.data.locale) ? res.data.locale : localeOf(o)
+          };
+        }
         if (res.status === 400 || res.status === 409) {
           // The server will not take this subscription (a push host it does
           // not accept, or a key it does not match): it can never deliver,

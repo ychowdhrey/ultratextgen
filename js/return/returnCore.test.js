@@ -151,13 +151,15 @@ function sliceLogic(src) {
 
 const EXPORTS = [
   "STATE_KEY", "SESSION_KEY", "SITE_LOCALES", "PAGE_TYPES", "ARMS", "OFFER_MECHANISMS", "MECHANISMS", "EVENTS",
-  "DETAILS", "PLACEMENTS", "BOOKMARK_BROWSERS", "IN_APP", "GENERAL_TOPICS", "TOPIC",
+  "DETAILS", "PLACEMENTS", "BOOKMARK_BROWSERS", "IN_APP", "GENERAL_TOPICS", "TOPIC", "EXP_ID", "BROWSERS", "VAPID_KEY",
+  "PUSH_LOCALE",
   "normalizePath", "localeFromPath", "pageTypeFromPath", "stringsKey", "lang2", "hostOf", "pathOfUrl", "utmSource",
   "cleanQuery", "topicFromPath", "isTopic", "pushTopics", "versionAtLeast", "detectEnv", "isBookmarkShortcut",
   "shortcutLabel", "isTextFieldLike", "fnv1a", "validAllocation", "assignArm", "armLabel", "idFromBytes", "isYmd",
   "addDays", "newState", "normalizeState", "withDay", "withRecent", "isReturningVisitor", "isBlocked", "available",
   "selectMechanism", "afterDismiss", "afterIgnored", "canSelfActivate", "followBody", "returnPayload",
-  "attributeVisit", "isQualifyingAction", "rectsOverlap", "isSuppressed", "settings"
+  "attributeVisit", "isQualifyingAction", "rectsOverlap", "isSuppressed", "settings", "isQuiet", "isVapidKey",
+  "isExcludedBrowser"
 ];
 
 const LOGIC_SRC = sliceLogic(SRC.core);
@@ -241,7 +243,10 @@ function part1() {
   eq("utmSource is case-folded", L.utmSource("?a=1&utm_source=WEB_PUSH"), "web_push");
   eq("utmSource empty", L.utmSource(""), "");
   eq("cleanQuery empty", L.cleanQuery(""), true);
-  eq("cleanQuery utm only", L.cleanQuery("?utm_source=x&utm_medium=y"), true);
+  // Changed from true: a bookmark keeps the tag, and a return through it
+  // carries utm_source, so it reads as the campaign and never as a bookmark
+  // return. The bookmark card is offered only on a URL without a query.
+  eq("cleanQuery: a campaign-tagged URL is not clean", L.cleanQuery("?utm_source=x&utm_medium=y"), false);
   eq("cleanQuery typed text is not clean", L.cleanQuery("?q=hello"), false);
   eq("cleanQuery mixed is not clean", L.cleanQuery("?utm_source=x&q=1"), false);
   eq("cleanQuery lone ?", L.cleanQuery("?"), true);
@@ -360,6 +365,9 @@ function part1() {
   let moved = 0;
   ids.slice(0, 1000).forEach(function (id) { if (L.assignArm(id, "rx1", ALLOC) !== L.assignArm(id, "rx2", ALLOC)) moved++; });
   check("assignArm re-randomises when the experiment id changes", moved > 400 && moved < 900, String(moved));
+  [["rx1", true], ["rx2", true], ["a1b2c3d4", true], ["rx-2", false], ["exp_2", false], ["rx2push01", false], ["RX1", false], ["", false]].forEach(function (x) {
+    eq("EXP_ID: experiment id " + show(x[0]), L.EXP_ID.test(x[0]), x[1]);
+  });
   eq("armLabel", L.armLabel({ arm: { exp: "rx1", name: "inline" } }, "rx1"), "rx1:inline");
   eq("armLabel for another experiment", L.armLabel({ arm: { exp: "rx0", name: "inline" } }, "rx1"), undefined);
   eq("armLabel with no arm", L.armLabel({}, "rx1"), undefined);
@@ -396,6 +404,8 @@ function part1() {
   const s0 = L.newState("abcdefghijkl");
   const s1 = L.afterDismiss(s0, "install", TODAY, CD);
   eq("afterDismiss once", s1.dismiss.install, { n: 1, until: "2026-12-22" });
+  eq("afterDismiss: every offer is quiet for dismissDays", s1.quiet, "2026-12-22");
+  eq("afterDismiss: the quiet date never moves earlier", L.afterDismiss(L.normalizeState(Object.assign({}, s0, { quiet: "2027-01-31" })), "bookmark", TODAY, CD).quiet, "2027-01-31");
   eq("afterDismiss leaves the input alone", s0.dismiss, {});
   const s2 = L.afterDismiss(s1, "install", "2026-12-23", CD);
   eq("afterDismiss twice", s2.dismiss.install, { n: 2, until: "2027-01-06" });
@@ -405,6 +415,12 @@ function part1() {
   eq("afterDismiss with other cooldowns", L.afterDismiss(s0, "bookmark", TODAY, { dismissDays: 7, maxDismissals: 1, neverDays: 30 }).never.bookmark, "2027-01-07");
   const i1 = L.afterIgnored(s0, "bookmark", TODAY, CD);
   eq("afterIgnored: short cooldown, not a dismissal", i1.dismiss.bookmark, { n: 0, until: "2026-12-11" });
+  eq("afterIgnored: no quiet date (an ignored card may be followed by another mechanism)", i1.quiet, "");
+  eq("isQuiet: before the quiet date", L.isQuiet({ quiet: "2026-12-22" }, TODAY), true);
+  eq("isQuiet: on the quiet date it is over", L.isQuiet({ quiet: "2026-12-22" }, "2026-12-22"), false);
+  eq("isQuiet: no quiet date", L.isQuiet({}, TODAY), false);
+  eq("isQuiet: an empty quiet date", L.isQuiet({ quiet: "" }, TODAY), false);
+  eq("isQuiet: no valid today holds everything back", L.isQuiet({}, "yesterday"), true);
   eq("afterIgnored keeps a dismissal count", L.afterIgnored(s2, "install", "2026-12-24", CD).dismiss.install.n, 2);
   eq("afterIgnored never shortens a longer cooldown", L.afterIgnored(s1, "install", TODAY, CD).dismiss.install.until, "2026-12-22");
   eq("afterIgnored sets no never", L.afterIgnored(s0, "bookmark", TODAY, CD).never, {});
@@ -416,14 +432,14 @@ function part1() {
     mechanisms: { order: ["push", "install", "install_ios", "install_mac", "follow", "bookmark"],
       enabled: { push: true, install: true, install_ios: true, install_mac: true, follow: true, bookmark: true } },
     toolbar: { enabled: false }, pwa: { enabled: true },
-    push: { enabled: true, vapidPublicKey: "BKEY", endpoint: "/api/push", topics: ["updates"] }
+    push: { enabled: true, vapidPublicKey: DUMMY_VAPID, endpoint: "/api/push", topics: ["updates"] }
   });
   const PAGE = { isCollection: false, followAvailable: false, following: false, topicId: "c:category/bold-fonts", cleanUrl: true, stringsCode: "en" };
   function av(mech, ua, flags, extra) {
     const x = extra || {};
     return L.available(mech, {
       cfg: x.cfg || CFG, env: L.detectEnv(ua, flags || {}), state: x.state || {}, page: Object.assign({}, PAGE, x.page || {}),
-      session: x.session || {}
+      session: x.session || {}, arm: x.arm
     });
   }
   eq("available push: Chrome Android", av("push", UA.chromeAndroid, { pushApi: true, notifPermission: "default" }), true);
@@ -435,8 +451,37 @@ function part1() {
   eq("available push: iPhone in Safari", av("push", UA.iphone17, { pushApi: true }), false);
   eq("available push: iPhone Home Screen app 17", av("push", UA.iphone17, { pushApi: true, standalone: true }), true);
   eq("available push: iPhone Home Screen app 16.3", av("push", UA.iphone163, { pushApi: true, standalone: true }), false);
-  eq("available push: switched off", av("push", UA.chromeAndroid, { pushApi: true }, { cfg: L.settings({ push: { enabled: false, vapidPublicKey: "BKEY" } }) }), false);
+  eq("available push: switched off", av("push", UA.chromeAndroid, { pushApi: true }, { cfg: L.settings({ push: { enabled: false, vapidPublicKey: DUMMY_VAPID } }) }), false);
   eq("available push: no key", av("push", UA.chromeAndroid, { pushApi: true }, { cfg: L.settings({ push: { enabled: true, vapidPublicKey: "" } }) }), false);
+  // A key the push service cannot take is no key: no card, so no prompt is
+  // spent on it. Each of these is a hand-copy error of a real key.
+  const BAD_KEYS = [
+    ["not a key", "BAD-KEY"],
+    ["a standard base64 character", VAPID.slice(0, 10) + "+" + VAPID.slice(11)],
+    ["truncated", VAPID.slice(0, 80)],
+    ["padded", VAPID + "="],
+    ["first byte 5", "B" + "Q".repeat(86)],
+    ["the private key's length", VAPID.slice(0, 43)]
+  ];
+  BAD_KEYS.forEach(function (k) {
+    eq("settings: a malformed VAPID key is no key (" + k[0] + ")", L.settings({ push: { enabled: true, vapidPublicKey: k[1] } }).push.vapidPublicKey, "");
+    eq("available push: a malformed VAPID key (" + k[0] + ")", av("push", UA.chromeAndroid, { pushApi: true }, { cfg: L.settings({ push: { enabled: true, vapidPublicKey: k[1] } }) }), false);
+  });
+  eq("settings: a well-formed VAPID key is kept", L.settings({ push: { vapidPublicKey: VAPID } }).push.vapidPublicKey, VAPID);
+  eq("settings: the dummy key in these tests is well-formed", L.isVapidKey(DUMMY_VAPID), true);
+  const keyRng = seeded(65);
+  let allKeys = true;
+  let noOthers = true;
+  for (let i = 0; i < 300; i++) {
+    const kb = Buffer.alloc(65);
+    for (let j = 0; j < 65; j++) kb[j] = keyRng() & 255;
+    kb[0] = 4;
+    if (!L.isVapidKey(b64url(kb))) allKeys = false;
+    kb[0] = (5 + (i % 255)) % 256; // every first byte but 4
+    if (L.isVapidKey(b64url(kb))) noOthers = false;
+  }
+  check("VAPID_KEY: every base64url 65-byte point that starts 0x04 is a key (300 random)", allKeys);
+  check("VAPID_KEY: no 65 bytes that start otherwise is (300 random)", noOthers);
   eq("available install: captured prompt", av("install", UA.chromeWin, { installEvent: true }), true);
   eq("available install: no prompt", av("install", UA.chromeWin, {}), false);
   eq("available install: standalone", av("install", UA.chromeWin, { installEvent: true, standalone: true }), false);
@@ -452,7 +497,17 @@ function part1() {
   eq("available install_mac: Chrome on a Mac", av("install_mac", UA.chromeMac), false);
   eq("available install_mac: iPad", av("install_mac", UA.ipadDesktop, { maxTouchPoints: 5 }), false);
   eq("available install_mac: English only", av("install_mac", UA.safariMac17, {}, { page: { stringsCode: "ko" } }), false);
-  eq("available follow: collection, store, push on", av("follow", UA.chromeWin, {}, { page: { isCollection: true, followAvailable: true } }), true);
+  // Push is switched on in CFG and the browser can take it, so following
+  // would offer notifications (push_optin): what the card promises exists.
+  eq("available follow: collection, store, push can be turned on", av("follow", UA.chromeWin, { pushApi: true }, { page: { isCollection: true, followAvailable: true } }), true);
+  eq("available follow: push switched on but this browser cannot take it, no toolbar", av("follow", UA.chromeWin, {}, { page: { isCollection: true, followAvailable: true } }), false);
+  const TB = L.settings({ toolbar: { enabled: true } });
+  const COLL = { isCollection: true, followAvailable: true };
+  eq("available follow: toolbar on, inline arm (the toolbar lists follows)", av("follow", UA.chromeWin, {}, { cfg: TB, page: COLL, arm: "inline" }), true);
+  eq("available follow: toolbar on, post_success arm (never shown the list)", av("follow", UA.chromeWin, {}, { cfg: TB, page: COLL, arm: "post_success" }), false);
+  eq("available follow: toolbar on, no arm", av("follow", UA.chromeWin, {}, { cfg: TB, page: COLL }), false);
+  eq("available follow: notifications on, post_success arm (the follow adds a topic)",
+    av("follow", UA.chromeWin, {}, { cfg: TB, page: COLL, arm: "post_success", state: { push: { on: true } } }), true);
   eq("available follow: not a collection", av("follow", UA.chromeWin, {}, { page: { followAvailable: true } }), false);
   eq("available follow: already following", av("follow", UA.chromeWin, {}, { page: { isCollection: true, followAvailable: true, following: true } }), false);
   eq("available follow: no topic", av("follow", UA.chromeWin, {}, { page: { isCollection: true, followAvailable: true, topicId: null } }), false);
@@ -471,7 +526,7 @@ function part1() {
     const x = extra || {};
     return L.selectMechanism({
       cfg: x.cfg || CFG, env: L.detectEnv(ua, flags || {}), state: x.state || {}, page: Object.assign({}, PAGE, x.page || {}),
-      session: {}, today: TODAY, hasStrings: x.hasStrings === undefined ? function () { return true; } : x.hasStrings
+      session: {}, today: x.today || TODAY, arm: x.arm, hasStrings: x.hasStrings === undefined ? function () { return true; } : x.hasStrings
     });
   }
   eq("selectMechanism: push comes first when it can", sel(UA.chromeAndroid, { pushApi: true, installEvent: true }), "push");
@@ -482,8 +537,16 @@ function part1() {
   eq("selectMechanism: Safari 17 on a Mac in Korean", sel(UA.safariMac17, {}, { page: { stringsCode: "ko" } }), null);
   eq("selectMechanism: in-app", sel(UA.instagram, {}), null);
   eq("selectMechanism: Firefox Android", sel(UA.firefoxAndroid, {}), null);
+  // A mechanism's own cooldown alone (an ignored card, or a record written
+  // before the quiet date existed) still lets the next mechanism through. A
+  // dismissal also sets state.quiet, which holds every mechanism back:
   eq("selectMechanism: skips a cooled-down mechanism",
     sel(UA.chromeWin, { installEvent: true }, { state: { dismiss: { install: { n: 1, until: "2026-12-22" } } } }), "bookmark");
+  const dismissedInstall = L.afterDismiss(L.newState("abcdefghijkl"), "install", TODAY, CD);
+  eq("selectMechanism: after a dismissal, nothing else is offered that day", sel(UA.chromeWin, { installEvent: true }, { state: dismissedInstall }), null);
+  eq("selectMechanism: nor the next day", sel(UA.chromeWin, { installEvent: true }, { state: dismissedInstall, today: "2026-12-09" }), null);
+  eq("selectMechanism: when the quiet date passes, the next mechanism may show", sel(UA.chromeWin, {}, { state: dismissedInstall, today: "2026-12-22" }), "bookmark");
+  eq("selectMechanism: a quiet date alone holds everything", sel(UA.chromeWin, { installEvent: true }, { state: { quiet: "2026-12-10" } }), null);
   eq("selectMechanism: skips an activated mechanism", sel(UA.chromeWin, { installEvent: true }, { state: { act: { install: TODAY } } }), "bookmark");
   eq("selectMechanism: skips a mechanism without strings",
     sel(UA.chromeWin, { installEvent: true }, { hasStrings: function (m) { return m !== "install"; } }), "bookmark");
@@ -527,9 +590,19 @@ function part1() {
   check("returnPayload accepts every detail of its own vocabulary", true);
 
   // ── attribution and qualifying actions ───────────────────────────────
-  eq("attributeVisit: standalone", L.attributeVisit({ standalone: true, utmSource: "web_push" }), { via: "pwa", detail: "confirmed" });
-  eq("attributeVisit: notification", L.attributeVisit({ utmSource: "web_push", referrerHost: "x.com" }), { via: "push", detail: "confirmed" });
-  eq("attributeVisit: notification, any case", L.attributeVisit({ utmSource: "WEB_PUSH" }), { via: "push", detail: "confirmed" });
+  const PUSHED = { push: "2026-12-01" };
+  eq("attributeVisit: standalone", L.attributeVisit({ standalone: true }), { via: "pwa", detail: "confirmed" });
+  // Checked before standalone (a departure from the spec's order): on iOS a
+  // notification click always opens the Home Screen app.
+  eq("attributeVisit: a notification click that opens the app is a push return",
+    L.attributeVisit({ standalone: true, utmSource: "web_push", act: PUSHED }), { via: "push", detail: "confirmed" });
+  eq("attributeVisit: the tag in the app, with no push record, is an app visit", L.attributeVisit({ standalone: true, utmSource: "web_push" }), { via: "pwa", detail: "confirmed" });
+  eq("attributeVisit: notification", L.attributeVisit({ utmSource: "web_push", referrerHost: "x.com", act: PUSHED }), { via: "push", detail: "confirmed" });
+  eq("attributeVisit: notification, any case", L.attributeVisit({ utmSource: "WEB_PUSH", act: PUSHED }), { via: "push", detail: "confirmed" });
+  // The tag stays in the address bar: a bookmark or a shared link made on a
+  // notification landing carries it, and no push record means no push here.
+  eq("attributeVisit: the notification tag without a push record is not a push return", L.attributeVisit({ utmSource: "web_push", referrerHost: "" }), null);
+  eq("attributeVisit: nor is a bookmark saved with that tag", L.attributeVisit({ utmSource: "web_push", referrerHost: "", act: { bookmark: TODAY } }), null);
   eq("attributeVisit: follower, no referrer", L.attributeVisit({ followedHere: true, referrerHost: "", ownHost: "ultratextgen.com" }), { via: "follow", detail: "inferred" });
   eq("attributeVisit: follower from search", L.attributeVisit({ followedHere: true, referrerHost: "google.com", ownHost: "ultratextgen.com" }), { via: "follow", detail: "inferred" });
   eq("attributeVisit: follower moving inside the site", L.attributeVisit({ followedHere: true, referrerHost: "www.ultratextgen.com", ownHost: "ultratextgen.com" }), null);
@@ -582,6 +655,13 @@ function part1() {
     never: { bookmark: "2027-06-06" }, act: { install: TODAY }, actHow: { install: "confirmed" },
     push: { on: true, topics: ["updates"], since: TODAY, sid: null, h: 12 }, recent: [{ p: "/a/", n: "A", t: TODAY }]
   });
+  eq("normalizeState keeps a quiet date", L.normalizeState({ v: 1, id: "abcdefghijkl", quiet: "2026-12-22" }).quiet, "2026-12-22");
+  eq("normalizeState: a record from before the quiet date existed reads as none", L.normalizeState({ v: 1, id: "abcdefghijkl" }).quiet, "");
+  eq("normalizeState: a bad quiet date is dropped", L.normalizeState({ v: 1, id: "abcdefghijkl", quiet: "soon" }).quiet, "");
+  const pl = L.normalizeState({ v: 1, id: "abcdefghijkl", push: { on: true, topics: ["updates"], since: TODAY, sid: SID, h: 5, locale: "zh-tw", topicsPending: true } }).push;
+  eq("normalizeState keeps the push language and a pending topic change", [pl.locale, pl.topicsPending], ["zh-tw", true]);
+  const pb = L.normalizeState({ v: 1, id: "abcdefghijkl", push: { on: true, topics: ["updates"], locale: "Korean", topicsPending: "yes" } }).push;
+  eq("normalizeState drops a bad push language and a non-true pending flag", ["locale" in pb, "topicsPending" in pb], [false, false]);
   let st = L.newState("abcdefghijkl");
   for (let k = 0; k < 40; k++) st = L.withDay(st, L.addDays("2026-10-01", k));
   eq("withDay keeps the last 30 distinct days", [st.days.length, st.days[0], st.days[29]], [30, "2026-10-11", "2026-11-09"]);
@@ -600,7 +680,7 @@ function part1() {
   eq("rectsOverlap: no rect", L.rectsOverlap(null, R, 12), false);
   const calm = { visibility: "visible" };
   eq("isSuppressed: calm page", L.isSuppressed(calm), false);
-  ["imageSelecting", "printing", "pdfRendering", "kanaPdfRendering", "previewOpen", "dialogOpen", "searchOpen"].forEach(function (k) {
+  ["imageSelecting", "printing", "pdfRendering", "kanaPdfRendering", "previewOpen", "dialogOpen", "modalOpen", "searchOpen"].forEach(function (k) {
     const sig = Object.assign({}, calm);
     sig[k] = true;
     eq("isSuppressed: " + k, L.isSuppressed(sig), true);
@@ -615,8 +695,22 @@ function part1() {
   eq("settings refuses an off-site endpoint", L.settings({ push: { endpoint: "https://evil.example/x" } }).push.endpoint, "/api/push");
   eq("settings refuses a protocol-relative manifest dir", L.settings({ pwa: { manifestDir: "//evil.example/" } }).pwa.manifestDir, "/manifests/");
   eq("settings adds the manifest dir's slash", L.settings({ pwa: { manifestDir: "/m" } }).pwa.manifestDir, "/m/");
+  eq("settings: browsers.exclude keeps only names it can match", L.settings({ browsers: { exclude: ["in_app", "samsung", "Chrome", "netscape", 7] } }).browsers.exclude, ["in_app", "samsung"]);
+  eq("settings: browsers.exclude defaults to in-app browsers", L.settings({}).browsers.exclude, ["in_app"]);
+  const browsersSeen = Object.keys(UAS).map(function (k) { return L.detectEnv(UAS[k], {}).browser; });
+  check("BROWSERS: every browser detectEnv names is in the list browsers.exclude takes", browsersSeen.every(function (b) { return L.BROWSERS.indexOf(b) !== -1; }), show(browsersSeen));
+  eq("isExcludedBrowser: in-app browsers by in_app", L.isExcludedBrowser(L.detectEnv(UA.instagram, {}), ["in_app"]), true);
+  eq("isExcludedBrowser: a named browser", L.isExcludedBrowser(L.detectEnv(UA.samsung, {}), ["in_app", "samsung"]), true);
+  eq("isExcludedBrowser: Chrome by name", L.isExcludedBrowser(L.detectEnv(UA.chromeWin, {}), ["chrome"]), true);
+  eq("isExcludedBrowser: a browser not on the list", L.isExcludedBrowser(L.detectEnv(UA.chromeWin, {}), ["in_app", "samsung"]), false);
+  eq("isExcludedBrowser: in-app, but the list names none", L.isExcludedBrowser(L.detectEnv(UA.webview, {}), ["firefox"]), false);
+  eq("isExcludedBrowser: no list", L.isExcludedBrowser(L.detectEnv(UA.instagram, {}), null), false);
   eq("followBody: push on", L.followBody(CFG, true, {}), "push");
-  eq("followBody: toolbar", L.followBody(L.settings({ toolbar: { enabled: true } }), false, {}), "list");
+  eq("followBody: toolbar, inline arm", L.followBody(L.settings({ toolbar: { enabled: true } }), false, {}, "inline"), "list");
+  eq("followBody: toolbar, post_success arm (no toolbar there)", L.followBody(L.settings({ toolbar: { enabled: true } }), false, {}, "post_success"), null);
+  eq("followBody: toolbar, control arm", L.followBody(L.settings({ toolbar: { enabled: true } }), false, {}, "control"), null);
+  eq("followBody: push on, post_success arm", L.followBody(L.settings({ toolbar: { enabled: true } }), true, {}, "post_success"), "push");
+  eq("followBody: toolbar off for this arm, push can be turned on", L.followBody(CFG, false, { pushApi: true }, "post_success"), "push_optin");
   eq("followBody: push needs turning on", L.followBody(CFG, false, { pushApi: true }), "push_optin");
   eq("followBody: nothing", L.followBody(L.settings({}), false, {}), null);
   eq("canSelfActivate bookmark self_report", L.canSelfActivate("bookmark", "self_report"), true);
@@ -693,6 +787,9 @@ for (let i = 1; i < 65; i++) KEY_BYTES[i] = i;
 const OTHER_KEY_BYTES = Buffer.from(KEY_BYTES);
 OTHER_KEY_BYTES[64] = 200;
 const VAPID = b64url(KEY_BYTES);
+// Well-formed (base64url of 65 bytes starting 0x04) but no real point: the
+// format is all the core checks.
+const DUMMY_VAPID = "BA" + "A".repeat(85);
 const AUTH = b64url(Buffer.alloc(16, 7));
 const P256DH = b64url(Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 9)]));
 const EP_OLD = "https://fcm.googleapis.com/fcm/send/old-endpoint-123";
@@ -731,20 +828,27 @@ function makeStorage(init, mode) {
   return { api: api, data: data, stats: stats };
 }
 
-function makeSub(endpoint, keyBytes, log) {
-  return {
+// o.unsubscribe: how the browser's unsubscribe() answers. Default: true,
+// and the subscription is gone. "reject": it rejects and the subscription
+// stays. "false": false, and it stays. "false-gone": false, yet it is gone.
+function makeSub(endpoint, keyBytes, log, o) {
+  const x = o || {};
+  const sub = {
     endpoint: endpoint,
     options: { userVisibleOnly: true, applicationServerKey: keyBytes ? new Uint8Array(keyBytes).buffer : null },
     toJSON: function () { return { endpoint: endpoint, expirationTime: null, keys: { p256dh: P256DH, auth: AUTH } }; },
     unsubscribe: function () {
       log.push("sub.unsubscribe:" + endpoint);
-      return Promise.resolve(true);
+      if (x.unsubscribe === "reject") return Promise.reject(new Error("unsubscribe failed"));
+      if (x.unsubscribe !== "false" && typeof x.onGone === "function") x.onGone(sub);
+      return Promise.resolve(x.unsubscribe !== "false" && x.unsubscribe !== "false-gone");
     }
   };
+  return sub;
 }
 
 // The browser's push pieces. p: { permission, answer, existing: {endpoint, key} | null,
-// noRegistration, callbackOnly }
+// noRegistration, registrationFails, callbackOnly, unsubscribe (see makeSub) }
 function makePushApi(p) {
   const log = [];
   const N = function Notification() {};
@@ -759,7 +863,8 @@ function makePushApi(p) {
     }
     return Promise.resolve(answer);
   };
-  let current = p.existing ? makeSub(p.existing.endpoint, p.existing.key, log) : null;
+  const subOpts = { unsubscribe: p.unsubscribe, onGone: function (sub) { if (current === sub) current = null; } };
+  let current = p.existing ? makeSub(p.existing.endpoint, p.existing.key, log, subOpts) : null;
   const pm = {
     getSubscription: function () {
       log.push("getSubscription");
@@ -767,7 +872,7 @@ function makePushApi(p) {
     },
     subscribe: function (opts) {
       log.push("pm.subscribe:" + (opts && opts.userVisibleOnly) + ":" + (opts && opts.applicationServerKey ? opts.applicationServerKey.length : 0));
-      current = makeSub(p.newEndpoint || EP_NEW, opts.applicationServerKey, log);
+      current = makeSub(p.newEndpoint || EP_NEW, opts.applicationServerKey, log, subOpts);
       return Promise.resolve(current);
     }
   };
@@ -785,6 +890,7 @@ function makePushApi(p) {
     },
     getRegistration: function (scope) {
       log.push("getRegistration:" + scope);
+      if (p.registrationFails) return Promise.reject(new Error("InvalidStateError"));
       return Promise.resolve(p.noRegistration ? undefined : reg);
     }
   };
@@ -801,6 +907,36 @@ function makePushApi(p) {
       N.permission = "granted";
       status.handlers.slice().forEach(function (fn) { fn({ type: "change" }); });
     }
+  };
+}
+
+// A modal drawn without <dialog>. The stub's querySelectorAll returns it
+// when the selector asked for names `match`, so a part dropped from the
+// core's selector is a modal it no longer sees.
+function modalEl(match, o) {
+  const x = o || {};
+  return {
+    match: match,
+    rect: x.rect || { left: 0, top: 0, right: 1000, bottom: 800, width: 1000, height: 800 },
+    computed: x.computed || { visibility: "visible", display: "block" },
+    getBoundingClientRect: function () { return this.rect; },
+    closest: function (sel) { return sel === ".utg-return" && x.ours ? {} : null; }
+  };
+}
+
+// UltraTextGen.saved as the core uses it: typed records, identity on (type, value).
+function makeStore() {
+  const saved = [];
+  return {
+    records: saved,
+    has: function (type, value) { return saved.some(function (r) { return r.type === type && r.value === value; }); },
+    set: function (rec, on) {
+      const i = saved.findIndex(function (r) { return r.type === rec.type && r.value === rec.value; });
+      if (on && i === -1) saved.push(rec);
+      if (!on && i !== -1) saved.splice(i, 1);
+      return !!on;
+    },
+    all: function (type) { return saved.filter(function (r) { return r.type === type; }); }
   };
 }
 
@@ -863,6 +999,9 @@ function makeBrowser(o) {
   const body = makeEl("body", {}, { classes: opts.bodyClasses || [] });
   const h1 = makeEl("h1", {}, { text: opts.h1 || "Bold Fonts" });
   const ads = opts.ads || [];
+  const modals = opts.modals || [];
+  // A touch icon the page names itself (opts.touchIcon is its rel).
+  if (opts.touchIcon) head.children.push(makeEl("link", { rel: opts.touchIcon, href: "/own-icon.png" }));
 
   function onAppend(c) {
     if (c.tagName === "SCRIPT") {
@@ -932,10 +1071,16 @@ function makeBrowser(o) {
       if (sel === "h1") return h1;
       if (sel === "section.mood-explainers .flag-rows") return opts.collection ? makeEl("div") : null;
       if (sel === "dialog[open]") return opts.dialogOpen ? makeEl("dialog") : null;
+      if (sel === "link[rel=\"apple-touch-icon\"], link[rel=\"apple-touch-icon-precomposed\"]") {
+        return head.children.filter(function (c) { return c.tagName === "LINK" && /^apple-touch-icon(-precomposed)?$/.test(c.getAttribute("rel")); })[0] || null;
+      }
       if (sel === ".site-search-results") return null;
       return null;
     },
-    querySelectorAll: function (sel) { return /adsbygoogle/.test(sel) ? ads : []; },
+    querySelectorAll: function (sel) {
+      if (/adsbygoogle/.test(sel)) return ads;
+      return modals.filter(function (m) { return sel.indexOf(m.match) !== -1; });
+    },
     addEventListener: function (t, fn) { addL(listeners.document, t, fn); },
     removeEventListener: function (t, fn) { removeL(listeners.document, t, fn); },
     dispatchEvent: function (ev) {
@@ -979,7 +1124,7 @@ function makeBrowser(o) {
     requestIdleCallback: function (fn) { return sandbox.setTimeout(fn, 50); },
     crypto: { getRandomValues: function (a) { for (let i = 0; i < a.length; i++) a[i] = rng() & 255; return a; } },
     atob: function (s) { return Buffer.from(s, "base64").toString("binary"); },
-    getComputedStyle: function () { return { visibility: "visible", display: "block" }; },
+    getComputedStyle: function (el) { return el && el.computed ? el.computed : { visibility: "visible", display: "block" }; },
     addEventListener: function (t, fn) {
       calls.push("window.addEventListener:" + t);
       addL(listeners.window, t, fn);
@@ -1106,6 +1251,18 @@ function stateJSON(extra) {
   }, extra || {}));
 }
 
+// The stored push record, or {} when there is none: a check that reads it
+// after a reverted fix cleared it reports a failure instead of stopping the run.
+function pushOf(env) {
+  const s = env.state();
+  return s && s.push ? s.push : {};
+}
+
+// The cards the stub UI was asked to mount, or [] when the UI never loaded.
+function mountsOf(env) {
+  return env.UTG && env.UTG.returnUI ? env.UTG.returnUI.mounts : [];
+}
+
 const ALL_ROWS = [];
 const VOCAB = {
   return_exposure: null, return_offer: null, return_engage: null, return_activate: null, return_visit: null, return_action: null, return_unsubscribe: null
@@ -1133,6 +1290,9 @@ async function part2() {
       [false, false, false, false, false]);
     eq("shipped: experiment rx1 at 34/33/33", [C.experiment.id, C.experiment.allocation], ["rx1", [["control", 34], ["post_success", 33], ["inline", 33]]]);
     check("shipped: the allocation is valid", L.validAllocation(C.experiment.allocation));
+    // An id outside EXP_ID draws no arm: nothing would be offered or measured,
+    // with nothing to say so.
+    check("shipped: the experiment id has the format arms are drawn for (EXP_ID)", L.EXP_ID.test(C.experiment.id), C.experiment.id);
     eq("shipped: mechanism order", C.mechanisms.order, ["push", "install", "install_ios", "install_mac", "follow", "bookmark"]);
     eq("shipped: pilot locales", C.locales, ["en", "ko", "id", "es", "ru", "pt"]);
     eq("shipped: no push key", C.push.vapidPublicKey, "");
@@ -1200,6 +1360,33 @@ async function part2() {
     settle("gate non-pilot", env);
   }
   {
+    // Every pilot visitor has a record, the control arm included. One with
+    // nothing activated can give no row, so off the pilot nothing loads.
+    const env = await boot({ path: NOT_PILOT, ls: { utg_return: stateJSON({ arm: { exp: "rx1", name: "control" } }) } });
+    eq("gate: a record with nothing activated, off the pilot: no mode", [env.UTG.returnMode, env.UTG.returnGate.hasState], [null, false]);
+    eq("gate: a record with nothing activated: nothing loaded or written", [env.loads, env.ls.stats.set, env.ss.stats.set, env.rows().length], [[], 0, 0, 0]);
+    settle("gate inactive record", env);
+  }
+  {
+    const env = await boot({ path: NOT_PILOT, ls: { utg_return: stateJSON({ push: { on: true, topics: ["updates"], since: TODAY, sid: SID, h: 1 } }) } });
+    eq("gate: notifications on are something to measure", [env.UTG.returnMode, env.UTG.returnGate.hasState], ["measure", true]);
+    settle("gate push on", env);
+  }
+  {
+    // A return this tab already counted (a follow return stores no act key)
+    // keeps its first qualifying action measurable on a page off the pilot.
+    const env = await boot({ path: NOT_PILOT, ls: { utg_return: stateJSON() }, ss: { utg_return_s: JSON.stringify({ att: 1, via: "follow", detail: "inferred" }) } });
+    eq("gate: a session already counted as a return", env.UTG.returnMode, "measure");
+    env.dispatch("utg:action", { action: "copy", method: "button" });
+    eq("gate: its first qualifying action is recorded", rowsOf(env, "return_action"), [["follow", "copy", "rx1:inline", "en"]]);
+    settle("gate counted session", env);
+  }
+  {
+    const env = await boot({ path: NOT_PILOT, ls: { utg_return: "{not json" }, ss: { utg_return_s: "{nor this" } });
+    eq("gate: a corrupt record and session count as none", [env.UTG.returnMode, env.loads], [null, []]);
+    settle("gate corrupt", env);
+  }
+  {
     const env = await boot({ path: PILOT, test: { config: JSON.parse("{\"enabled\": true, \"__proto__\": {\"polluted\": 1}}"), now: TODAY } });
     eq("test hook: a __proto__ key reaches no prototype", vm.runInContext("({}).polluted", env.ctx), undefined);
     settle("test hook", env);
@@ -1217,12 +1404,15 @@ async function part2() {
     const link = env.calls.indexOf("link:manifest:/manifests/en.webmanifest");
     check("full: the install listener goes in before the manifest link", bip !== -1 && link !== -1 && bip < link, show(env.calls));
     eq("full: one manifest link", env.calls.filter(function (c) { return c.indexOf("link:manifest") === 0; }).length, 1);
+    eq("full: one touch icon link", env.calls.filter(function (c) { return c.indexOf("link:apple-touch-icon") === 0; }), ["link:apple-touch-icon:/assets/pwa/apple-touch-icon.png"]);
+    check("full: the touch icon goes in beside the manifest link", env.calls.indexOf("link:apple-touch-icon:/assets/pwa/apple-touch-icon.png") === link + 1, show(env.calls));
+    check("full: the touch icon is a file in this repository", fs.existsSync(path.join(ROOT, "assets", "pwa", "apple-touch-icon.png")));
     eq("full: no UI before the inline wait", env.loads, [CORE_URL]);
     await env.advance(1100);
     eq("full: the UI loads for the inline offer", env.loads, [CORE_URL, UI_URL]);
-    eq("full: the bookmark card is mounted inline", env.UTG.returnUI.mounts.map(function (m) { return [m.placement, m.mech]; }), [["inline", "bookmark"]]);
+    eq("full: the bookmark card is mounted inline", mountsOf(env).map(function (m) { return [m.placement, m.mech]; }), [["inline", "bookmark"]]);
     eq("full: the UI was asked for strings in its own language", env.calls.indexOf("hasStrings:bookmark:en") !== -1, true);
-    const c = env.UTG.returnUI.mounts[0].ctx;
+    const c = (mountsOf(env)[0] || { ctx: { env: {} } }).ctx;
     eq("full: the card's context", [c.mode, c.placement, c.mechanism, c.arm, c.locale, c.stringsCode, c.url, c.shortcut, c.pageType, c.dir, c.env.browser],
       ["full", "inline", "bookmark", "inline", "en", "en", "https://ultratextgen.com/category/bold-fonts/", "Ctrl + D", "category", "ltr", "chrome"]);
     eq("full: one offer row", rowsOf(env, "return_offer"), [["bookmark", "inline", "rx1:inline", "en"]]);
@@ -1253,7 +1443,7 @@ async function part2() {
   {
     const env = await boot({ path: PILOT, seed: 99 });
     const s = env.state();
-    eq("arm: drawn from the id, as assignArm says", s.arm.name, L.assignArm(s.id, "rx1", env.UTG.returnConfig.experiment.allocation));
+    eq("arm: drawn from the id, as assignArm says", (s.arm || {}).name, L.assignArm(s.id, "rx1", env.UTG.returnConfig.experiment.allocation));
     settle("natural arm", env);
   }
 
@@ -1264,6 +1454,7 @@ async function part2() {
     eq("dismiss: accepted", env.core.dismiss("bookmark"), true);
     eq("dismiss: one engage row", rowsOf(env, "return_engage"), [["bookmark", "dismiss", "rx1:inline", "en"]]);
     eq("dismiss: cooldown stored", env.state().dismiss.bookmark, { n: 1, until: "2026-12-22" });
+    eq("dismiss: every offer is quiet until the same date", env.state().quiet, "2026-12-22");
     env.fireWindow({ type: "pagehide" });
     eq("dismiss: pagehide adds no ignore", env.state().dismiss.bookmark, { n: 1, until: "2026-12-22" });
     settle("dismiss", env);
@@ -1274,6 +1465,7 @@ async function part2() {
     env.fireWindow({ type: "pagehide" });
     eq("ignore: shown, unanswered, then pagehide: a short cooldown", env.state().dismiss.bookmark, { n: 0, until: "2026-12-11" });
     eq("ignore: no row", env.rows("return_engage").length, 0);
+    eq("ignore: no quiet date", env.state().quiet, "");
     settle("ignore", env);
   }
   {
@@ -1284,13 +1476,64 @@ async function part2() {
     eq("ignored(): once, not twice", env.state().dismiss.bookmark, { n: 0, until: "2026-12-11" });
     settle("ignored", env);
   }
+  {
+    // "Not now" on one card: no other card on the next page, that day or the
+    // next, until the quiet date passes.
+    const bip = function () { return { type: "beforeinstallprompt", preventDefault: function () {}, prompt: function () {}, userChoice: Promise.resolve({ outcome: "dismissed" }) }; };
+    const p1 = await boot({ path: PILOT, test: { config: cfgWith(), now: TODAY, arm: "inline" } });
+    p1.fireWindow(bip());
+    await p1.advance(1100);
+    eq("quiet: page 1 offers install", mountsOf(p1).map(function (m) { return m.mech; }), ["install"]);
+    eq("quiet: Not now", p1.core.dismiss("install"), true);
+    const p2 = await boot({ path: "/library/music-symbols/", ls: Object.fromEntries(p1.ls.data), ss: Object.fromEntries(p1.ss.data), test: { config: cfgWith(), now: TODAY, arm: "inline" } });
+    p2.fireWindow(bip());
+    await p2.advance(5000);
+    eq("quiet: page 2 in the same session shows no card of any kind", [p2.loads, p2.core.select(), p2.rows("return_offer").length], [[CORE_URL], null, 0]);
+    const d2 = await boot({ path: PILOT, ls: Object.fromEntries(p1.ls.data), test: { config: cfgWith(), now: "2026-12-09", arm: "inline" } });
+    await d2.advance(5000);
+    eq("quiet: nor the next day", [d2.loads, d2.rows("return_offer").length], [[CORE_URL], 0]);
+    const after = await boot({ path: PILOT, ls: Object.fromEntries(p1.ls.data), test: { config: cfgWith(), now: "2026-12-22", arm: "inline" } });
+    await after.advance(1100);
+    eq("quiet: once the quiet date passes, the next mechanism may show", mountsOf(after).map(function (m) { return m.mech; }), ["bookmark"]);
+    [p1, p2, d2, after].forEach(function (e, i) { settle("quiet " + i, e); });
+  }
+  {
+    const p1 = await boot({ path: PILOT, test: { config: cfgWith(), now: TODAY, arm: "post_success" } });
+    p1.dispatch("utg:action", { action: "copy", method: "button" });
+    await p1.advance(9000);
+    eq("quiet, post_success: the sheet", mountsOf(p1).map(function (m) { return m.mech; }), ["bookmark"]);
+    p1.core.dismiss("bookmark");
+    const d2 = await boot({ path: PILOT, ls: Object.fromEntries(p1.ls.data), test: { config: cfgWith(), now: "2026-12-09", arm: "post_success" } });
+    d2.fireWindow({ type: "beforeinstallprompt", preventDefault: function () {}, prompt: function () {}, userChoice: Promise.resolve({ outcome: "dismissed" }) });
+    d2.dispatch("utg:action", { action: "copy", method: "button" });
+    await d2.advance(20000);
+    eq("quiet, post_success: the next day's copy brings no other sheet", [d2.loads, d2.rows("return_offer").length], [[CORE_URL], 0]);
+    settle("quiet post_success", p1);
+    settle("quiet post_success next day", d2);
+  }
+  {
+    // A card shown and left (pagehide: ignored, no quiet date) lets another
+    // mechanism show on the next page of the session, with its own offer row.
+    const p1 = await boot({ path: PILOT, test: { config: cfgWith(), now: TODAY, arm: "inline" } });
+    await p1.advance(1100);
+    p1.fireWindow({ type: "pagehide" });
+    const p2 = await boot({ path: "/library/music-symbols/", ls: Object.fromEntries(p1.ls.data), ss: Object.fromEntries(p1.ss.data), test: { config: cfgWith(), now: TODAY, arm: "inline" } });
+    p2.fireWindow({ type: "beforeinstallprompt", preventDefault: function () {}, prompt: function () {}, userChoice: Promise.resolve({ outcome: "accepted" }) });
+    await p2.advance(1100);
+    eq("offer rows: page 2 shows install", mountsOf(p2).map(function (m) { return m.mech; }), ["install"]);
+    eq("offer rows: the second mechanism has its own offer row", rowsOf(p2, "return_offer"), [["install", "inline", "rx1:inline", "en"]]);
+    eq("offer rows: the session lists both", p2.session().offered, ["bookmark", "install"]);
+    eq("offer rows: still once per mechanism", p2.core.offerShown("inline"), false);
+    settle("offer rows page 1", p1);
+    settle("offer rows page 2", p2);
+  }
 
   // ── the UI's strings and the UI file itself ──────────────────────────
   {
     const env = await boot({ path: PILOT, test: { config: cfgWith(), now: TODAY, arm: "inline" }, uiStrings: function () { return false; } });
     await env.advance(1100);
     eq("strings: the UI is loaded to answer for its strings", env.loads.indexOf(UI_URL) !== -1, true);
-    eq("strings: with none for this language nothing is mounted", env.UTG.returnUI.mounts.length, 0);
+    eq("strings: with none for this language nothing is mounted", mountsOf(env).length, 0);
     eq("strings: and select() agrees", env.core.select(), null);
     eq("strings: no offer row", env.rows("return_offer").length, 0);
     settle("no strings", env);
@@ -1409,14 +1652,41 @@ async function part2() {
     settle("measure next", next);
   }
   {
+    // Changed: a notification tag with no record behind it is no push return
+    // (attributeVisit needs the record's act.push), so no row could come of
+    // it and nothing loads. A notification only reaches a visitor whose
+    // record shows push on, and that record opens measure mode itself.
     const env = await boot({ path: NOT_PILOT, search: "?utm_source=web_push&utm_medium=notification&utm_campaign=cmp_abcdefghij" });
+    eq("notification tag, no record: nothing runs", [env.UTG.returnMode, env.loads, env.ls.stats.set, env.ss.stats.set, env.rows().length], [null, [], 0, 0, 0]);
+    settle("notification tag, no record", env);
+  }
+  {
+    const api = makePushApi({ permission: "granted", existing: { endpoint: EP_OLD, key: KEY_BYTES } });
+    const stored = stateJSON({ act: { push: "2026-12-01" }, actHow: { push: "confirmed" }, push: { on: true, topics: ["updates"], since: "2026-12-01", sid: SID, h: L.fnv1a(EP_OLD) } });
+    const env = await boot({ path: NOT_PILOT, ua: UAS.chromeAndroid, push: api, ls: { utg_return: stored }, search: "?utm_source=web_push&utm_medium=notification&utm_campaign=cmp_abcdefghij" });
     eq("measure from a notification: mode", env.UTG.returnMode, "measure");
-    eq("measure from a notification: confirmed push visit", rowsOf(env, "return_visit"), [["push", "confirmed", undefined, "en"]]);
+    eq("measure from a notification: confirmed push visit", rowsOf(env, "return_visit"), [["push", "confirmed", "rx1:inline", "en"]]);
     env.dispatch("utg:savedchange", { op: "save", itemType: "symbol", count: 1 });
-    eq("measure from a notification: a save counts", rowsOf(env, "return_action"), [["push", "save", undefined, "en"]]);
-    eq("measure from a notification: no stored record created", [env.ls.data.has("utg_return"), env.ls.stats.set], [false, 0]);
-    eq("measure from a notification: no UI", env.loads, [CORE_URL]);
+    eq("measure from a notification: a save counts", rowsOf(env, "return_action"), [["push", "save", "rx1:inline", "en"]]);
+    eq("measure from a notification: no UI", env.loads.indexOf(UI_URL), -1);
     settle("measure from a notification", env);
+  }
+  {
+    const env = await boot({ path: NOT_PILOT, ls: { utg_return: stateJSON({ act: { bookmark: "2026-12-01" }, actHow: { bookmark: "self_report" } }) }, search: "?utm_source=web_push&utm_medium=notification" });
+    eq("a notification tag without a push record: measured, not a push return", [env.UTG.returnMode, env.rows("return_visit").length], ["measure", 0]);
+    settle("notification tag without push", env);
+  }
+  {
+    // iOS: push works only in the Home Screen app, so a notification click
+    // opens a standalone window. It is still a push return, not pwa.
+    const stored = stateJSON({ arm: null, act: { install: "2026-12-01", push: "2026-12-02" }, actHow: { install: "confirmed", push: "confirmed" },
+      push: { on: true, topics: ["updates"], since: "2026-12-02", sid: SID, h: 1 } });
+    const env = await boot({ path: NOT_PILOT, standalone: true, iosStandalone: true, ua: UAS.iphone17, touch: 5, ls: { utg_return: stored }, search: "?utm_source=web_push&utm_medium=notification" });
+    eq("notification click into the iOS app: a push return", rowsOf(env, "return_visit"), [["push", "confirmed", undefined, "en"]]);
+    env.dispatch("utg:action", { action: "copy", method: "button" });
+    eq("notification click into the iOS app: its action is push's", rowsOf(env, "return_action"), [["push", "copy", undefined, "en"]]);
+    eq("notification click into the iOS app: no second install", env.rows("return_activate").length, 0);
+    settle("notification into the app", env);
   }
   {
     // The manifest opens the locale homepage, which is not a pilot page, and
@@ -1520,13 +1790,13 @@ async function part2() {
     // that owns their state, and refuses the rows only the core observes.
     const env = await boot({ path: PILOT, uiAutoShow: false, test: { config: cfgWith(), now: TODAY, arm: "inline" } });
     await env.advance(1100);
-    eq("public track: the card is mounted, not yet shown", [env.UTG.returnUI.mounts.length, env.rows("return_offer").length], [1, 0]);
+    eq("public track: the card is mounted, not yet shown", [mountsOf(env).length, env.rows("return_offer").length], [1, 0]);
     const before = env.rows().length;
     eq("public track: core-owned rows are refused", ["return_exposure", "return_visit", "return_action", "return_unsubscribe"].map(function (e) { return env.core.track(e, "bookmark", "copy"); }), [false, false, false, false]);
     eq("public track: a refusal writes nothing", env.rows().length, before);
     eq("public track: an offer row for another mechanism is refused", env.core.track("return_offer", "install", "inline"), false);
     eq("public track: the offer row goes through offerShown", env.core.track("return_offer", "bookmark", "inline"), true);
-    eq("public track: the offer row is once per session", env.core.track("return_offer", "bookmark", "inline"), false);
+    eq("public track: the offer row is once per session for its mechanism", env.core.track("return_offer", "bookmark", "inline"), false);
     eq("public track: one offer row", rowsOf(env, "return_offer"), [["bookmark", "inline", "rx1:inline", "en"]]);
     eq("public track: a confirmed activation is refused", env.core.track("return_activate", "bookmark", "confirmed"), false);
     eq("public track: self_report goes through activate()", env.core.track("return_activate", "bookmark", "self_report"), true);
@@ -1551,7 +1821,7 @@ async function part2() {
     env.fireWindow(ev);
     eq("install: the browser's mini-infobar is held back", log, ["preventDefault"]);
     await env.advance(1100);
-    eq("install: the captured prompt makes install the offer", env.UTG.returnUI.mounts.map(function (m) { return m.mech; }), ["install"]);
+    eq("install: the captured prompt makes install the offer", mountsOf(env).map(function (m) { return m.mech; }), ["install"]);
     const p = env.core.installPrompt();
     eq("install: prompt() runs inside the click", log, ["preventDefault", "prompt"]);
     eq("install: accepted", await p, "accepted");
@@ -1583,9 +1853,9 @@ async function part2() {
     await env.advance(7900);
     eq("post-success: nothing before the dwell time", env.loads, [CORE_URL]);
     await env.advance(200);
-    eq("post-success: the sheet after the dwell time", env.UTG.returnUI.mounts.map(function (m) { return [m.placement, m.mech]; }), [["post_success", "bookmark"]]);
+    eq("post-success: the sheet after the dwell time", mountsOf(env).map(function (m) { return [m.placement, m.mech]; }), [["post_success", "bookmark"]]);
     eq("post-success: one offer row", rowsOf(env, "return_offer"), [["bookmark", "post_success", "rx1:post_success", "en"]]);
-    eq("post-success: the session remembers the offer", env.session().offerShown, 1);
+    eq("post-success: the session remembers the offer", [env.session().offerShown, env.session().offered], [1, ["bookmark"]]);
     const same = await boot({ path: "/library/music-symbols/", ls: Object.fromEntries(env.ls.data), ss: Object.fromEntries(env.ss.data), test: { config: cfgWith(), now: TODAY } });
     same.dispatch("utg:action", { action: "copy", method: "button" });
     await same.advance(20000);
@@ -1604,8 +1874,62 @@ async function part2() {
     env.body.classList.remove("is-printing");
     env.dispatch("utg:savedchange", { op: "save", itemType: "style", count: 2 });
     await env.advance(10000);
-    eq("post-success: the next action tries again", env.UTG.returnUI.mounts.map(function (m) { return m.placement; }), ["post_success"]);
+    eq("post-success: the next action tries again", mountsOf(env).map(function (m) { return m.placement; }), ["post_success"]);
     settle("post-success suppressed", env);
+  }
+  {
+    // Funding Choices draws its consent and ad-block messages as div modals
+    // at the top of the stack, not as <dialog>.
+    const modals = [modalEl(".fc-consent-root")];
+    const env = await boot({ path: PILOT, modals: modals, test: { config: cfgWith(), now: TODAY, arm: "post_success" } });
+    eq("modal: a consent message suppresses", env.core.isSuppressed(), true);
+    env.dispatch("utg:action", { action: "copy", method: "button" });
+    await env.advance(20000);
+    eq("modal: no sheet and no offer row under it", [env.loads, env.rows("return_offer").length], [[CORE_URL], 0]);
+    modals.length = 0;
+    eq("modal: answered, the page is calm again", env.core.isSuppressed(), false);
+    env.dispatch("utg:action", { action: "copy", method: "button" });
+    await env.advance(5000);
+    eq("modal: the next action shows the sheet", rowsOf(env, "return_offer"), [["bookmark", "post_success", "rx1:post_success", "en"]]);
+    settle("modal consent", env);
+  }
+  {
+    const cases = [
+      ["the ad-block recovery message", modalEl(".fc-ab-root"), true],
+      ["any aria-modal dialog", modalEl("[role=\"dialog\"][aria-modal=\"true\"]"), true],
+      ["an alert dialog", modalEl("[role=\"alertdialog\"]"), true],
+      ["a vendor root left sized but hidden", modalEl(".fc-consent-root", { computed: { visibility: "hidden", display: "block" } }), false],
+      ["a vendor root set to display:none", modalEl(".fc-consent-root", { computed: { visibility: "visible", display: "none" } }), false],
+      ["a vendor root with no box", modalEl(".fc-consent-root", { rect: { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 } }), false],
+      ["a dialog inside the return card itself", modalEl("[role=\"dialog\"][aria-modal=\"true\"]", { ours: true }), false]
+    ];
+    for (const c of cases) {
+      const env = await boot({ path: PILOT, modals: [c[1]], test: { config: cfgWith(), now: TODAY, arm: "control" } });
+      eq("modal: " + c[0] + (c[2] ? " suppresses" : " does not suppress"), env.core.isSuppressed(), c[2]);
+      settle("modal " + c[0], env);
+    }
+  }
+  {
+    const env = await boot({ path: PILOT, search: "?utm_source=pinterest&utm_medium=social&utm_campaign=pin1", test: { config: cfgWith(), now: TODAY, arm: "inline" } });
+    await env.advance(5000);
+    eq("campaign landing: no bookmark card (the bookmark would keep the tag)", [env.loads, env.core.select()], [[CORE_URL], null]);
+    settle("campaign landing", env);
+  }
+  {
+    const cfgX = cfgWith({ browsers: { exclude: ["in_app", "chrome"] } });
+    const env = await boot({ path: PILOT, ua: UAS.chromeWin, test: { config: cfgX, now: TODAY, arm: "inline" } });
+    await env.advance(5000);
+    eq("excluded by name: Chrome is measured only, nothing stored or shown", [env.core.mode(), env.ls.data.has("utg_return"), env.rows().length, env.loads],
+      ["measure", false, 0, [CORE_URL]]);
+    const ff = await boot({ path: PILOT, ua: UAS.firefoxWin, test: { config: cfgX, now: TODAY, arm: "inline" } });
+    eq("excluded by name: another browser still runs the pilot", ff.core.mode(), "full");
+    settle("excluded chrome", env);
+    settle("excluded chrome, firefox", ff);
+  }
+  {
+    const env = await boot({ path: PILOT, touchIcon: "apple-touch-icon-precomposed", test: { config: cfgWith(), now: TODAY, arm: "control" } });
+    eq("touch icon: a page that names its own keeps it", env.calls.filter(function (c) { return c.indexOf("link:") === 0; }), ["link:manifest:/manifests/en.webmanifest"]);
+    settle("own touch icon", env);
   }
   {
     const env = makeBrowser({ path: PILOT, readyState: "interactive", test: { config: cfgWith(), now: TODAY, arm: "control" } });
@@ -1640,13 +1964,36 @@ async function part2() {
     eq("follow: no push call without push", env.fetches.length, 0);
     settle("follow", env);
   }
+  {
+    const followCfg = cfgWith({ toolbar: { enabled: true }, mechanisms: { order: ["follow", "bookmark"], enabled: { follow: true, bookmark: true } } });
+    const lib = await boot({ path: PILOT_COLLECTION, collection: true, UTG: { saved: makeStore() }, test: { config: followCfg, now: TODAY, arm: "inline" } });
+    eq("collection: a library page with the explorer's rows", [lib.core.ctx().isCollection, lib.core.select()], [true, "follow"]);
+    eq("collection: in the inline arm, following lists it in the toolbar", lib.core.ctx().followBody, "list");
+    // A symbol page draws the same rows for one symbol: nothing to follow.
+    const sym = await boot({ path: "/symbol/dirham-sign/", collection: true, UTG: { saved: makeStore() }, test: { config: followCfg, now: TODAY, arm: "inline" } });
+    eq("collection: a symbol page with the same rows is no collection", [sym.core.ctx().isCollection, sym.core.select()], [false, "bookmark"]);
+    // The post_success arm never shows the toolbar, so its list would be a
+    // promise nobody sees.
+    const ps = await boot({ path: PILOT_COLLECTION, collection: true, UTG: { saved: makeStore() }, test: { config: followCfg, now: TODAY, arm: "post_success" } });
+    eq("follow, post_success arm, push off: not offered", [ps.core.select(), ps.core.ctx().followBody], ["bookmark", null]);
+    const api = makePushApi({ permission: "granted", existing: { endpoint: EP_OLD, key: KEY_BYTES } });
+    const stored = stateJSON({ arm: { exp: "rx1", name: "post_success" }, act: { push: "2026-12-01" }, actHow: { push: "confirmed" },
+      push: { on: true, topics: ["updates"], since: "2026-12-01", sid: SID, h: L.fnv1a(EP_OLD) } });
+    const pushFollow = cfgWith(Object.assign({}, PUSH_CONFIG, { mechanisms: { order: ["follow", "bookmark"], enabled: { follow: true, bookmark: true } } }));
+    const pon = await boot({ path: PILOT_COLLECTION, collection: true, ua: UAS.chromeAndroid, push: api, ls: { utg_return: stored }, UTG: { saved: makeStore() },
+      test: { config: pushFollow, now: TODAY, arm: "post_success" } });
+    await pon.flush();
+    eq("follow, post_success arm, notifications on: offered, the follow adds a topic", [pon.core.select(), pon.core.ctx().followBody], ["follow", "push"]);
+    [lib, sym, ps, pon].forEach(function (e, i) { settle("follow variants " + i, e); });
+  }
 
   // ── push: the once-per-session check ─────────────────────────────────
   async function health(name, pushOpts, extra) {
     const x = extra || {};
     const api = makePushApi(pushOpts);
-    const stored = stateJSON({ act: { push: "2026-12-01" }, actHow: { push: "confirmed" }, push: { on: true, topics: ["updates"], since: "2026-12-01", sid: SID, h: L.fnv1a(EP_OLD) } });
-    const env = await boot({ path: x.path || NOT_PILOT, ua: UAS.chromeAndroid, push: api, ls: { utg_return: stored }, ss: x.ss, respond: x.respond, test: { config: cfgWith(PUSH_CONFIG), now: TODAY } });
+    const push = Object.assign({ on: true, topics: ["updates"], since: "2026-12-01", sid: SID, h: L.fnv1a(EP_OLD) }, x.locale ? { locale: x.locale } : {});
+    const stored = stateJSON({ act: { push: "2026-12-01" }, actHow: { push: "confirmed" }, push: push });
+    const env = await boot({ path: x.path || NOT_PILOT, ua: UAS.chromeAndroid, push: api, ls: { utg_return: stored }, ss: x.ss, respond: x.respond, pushFails: x.pushFails, test: { config: cfgWith(PUSH_CONFIG), now: TODAY } });
     await env.flush();
     return { env: env, api: api };
   }
@@ -1655,7 +2002,7 @@ async function part2() {
     eq("health ok: return-push.js loaded for the check", r.env.loads, [CORE_URL, PUSH_URL]);
     eq("health ok: no request at all", r.env.fetches.length, 0);
     eq("health ok: no rows", r.env.rows().length, 0);
-    eq("health ok: still on", r.env.state().push.on, true);
+    eq("health ok: still on", pushOf(r.env).on, true);
     const again = await boot({ path: NOT_PILOT, ua: UAS.chromeAndroid, push: r.api, ls: Object.fromEntries(r.env.ls.data), ss: Object.fromEntries(r.env.ss.data), test: { config: cfgWith(PUSH_CONFIG), now: TODAY } });
     eq("health: once per session", again.loads, [CORE_URL]);
     settle("health ok", r.env);
@@ -1683,7 +2030,8 @@ async function part2() {
       { respond: function (url, body) { return { status: 200, data: { ok: true, id: SID2, created: false, topics: body.topics, locale: body.locale } }; } });
     eq("health changed: one subscribe, with the stored topics", r.env.fetches.map(function (f) { return [f.url, f.method, f.body.action, f.body.topics, f.body.locale, f.body.source, f.body.subscription.endpoint]; }),
       [["/api/push", "POST", "subscribe", ["updates"], "en", "return_resync", EP_NEW]]);
-    eq("health changed: hash and id updated, no row", [r.env.state().push.h, r.env.state().push.sid, r.env.rows().length], [L.fnv1a(EP_NEW), SID2, 0]);
+    eq("health changed: hash and id updated, no row", [pushOf(r.env).h, pushOf(r.env).sid, r.env.rows().length], [L.fnv1a(EP_NEW), SID2, 0]);
+    eq("health changed: a record without a language sent the page's, and keeps the server's answer", pushOf(r.env).locale, "en");
     const next = await boot({ path: NOT_PILOT, ua: UAS.chromeAndroid, push: r.api, ls: Object.fromEntries(r.env.ls.data), test: { config: cfgWith(PUSH_CONFIG), now: "2026-12-09" } });
     eq("health changed: the next session makes no request", next.fetches.length, 0);
     settle("health changed", r.env, { push: true });
@@ -1702,6 +2050,164 @@ async function part2() {
     check("health key rotated: the browser's subscription is dropped", r.api.log.indexOf("sub.unsubscribe:" + EP_OLD) !== -1);
     eq("health key rotated: expired row, cleared", [rowsOf(r.env, "return_unsubscribe"), r.env.state().push], [[["push", "expired", "rx1:inline", "en"]], null]);
     settle("health key", r.env, { push: true });
+  }
+  {
+    const r = await health("changed, ko reader", { permission: "granted", existing: { endpoint: EP_NEW, key: KEY_BYTES } },
+      { locale: "ko", respond: function (url, body) { return { status: 200, data: { ok: true, id: SID2, created: false, topics: body.topics, locale: body.locale } }; } });
+    eq("health changed: the resync keeps the reader's language, on an English page", r.env.fetches.map(function (f) { return [f.body.action, f.body.locale]; }), [["subscribe", "ko"]]);
+    eq("health changed: the language stays stored", pushOf(r.env).locale, "ko");
+    settle("health changed ko", r.env, { push: true });
+  }
+  {
+    const r = await health("update direct", { permission: "granted", existing: { endpoint: EP_OLD, key: KEY_BYTES } }, {
+      respond: function (url, body) { return body.locale === "ko" ? { status: 200, data: { ok: true, id: SID, topics: body.topics, locale: "ko" } } : { status: 404, data: { error: "not_found" } }; }
+    });
+    const P = r.env.UTG.returnPush;
+    eq("update(): a language goes only when the caller names one", [await P.update({ topics: ["updates"], locale: "ko" }), r.env.fetches[0].body.locale],
+      [{ ok: true, topics: ["updates"], locale: "ko" }, "ko"]);
+    const gone = await P.update({ topics: ["updates"], locale: "Korean" });
+    eq("update(): a malformed language is left out", "locale" in r.env.fetches[1].body, false);
+    eq("update(): a 404 names the live subscription's endpoint hash", gone, { ok: false, reason: "not_subscribed", h: L.fnv1a(EP_OLD) });
+    settle("update direct", r.env, { push: true });
+  }
+
+  // ── push: Turn off is done only when the subscription is gone ────────
+  {
+    const r = await health("off, no push file", { permission: "granted", existing: { endpoint: EP_OLD, key: KEY_BYTES } }, { pushFails: true });
+    eq("turn off, return-push.js missing: not done", await r.env.core.push.unsubscribe(), { ok: false, reason: "error" });
+    eq("turn off, return-push.js missing: still on, not refused, no row",
+      [pushOf(r.env).on, r.env.state().never.push, r.env.rows("return_unsubscribe").length], [true, undefined, 0]);
+    settle("off no push file", r.env);
+  }
+  {
+    const r = await health("off, registration fails", { permission: "granted", existing: { endpoint: EP_OLD, key: KEY_BYTES }, registrationFails: true });
+    eq("turn off, the subscription cannot be read: not done", await r.env.core.push.unsubscribe(), { ok: false, reason: "error" });
+    eq("turn off, the subscription cannot be read: still on, no row", [pushOf(r.env).on, r.env.state().never.push, r.env.rows("return_unsubscribe").length], [true, undefined, 0]);
+    settle("off registration fails", r.env);
+  }
+  for (const how of [["rejects", "reject", undefined], ["resolves false, server offline", "false", function () { return { status: 0 }; }]]) {
+    const r = await health("off, " + how[0], { permission: "granted", existing: { endpoint: EP_OLD, key: KEY_BYTES }, unsubscribe: how[1] }, { respond: how[2] });
+    eq("turn off, the browser's unsubscribe() " + how[0] + ": not done", await r.env.core.push.unsubscribe(), { ok: false, reason: "error" });
+    eq("turn off, " + how[0] + ": the subscription is still there", !!r.api.current(), true);
+    eq("turn off, " + how[0] + ": still on, not refused, no row", [pushOf(r.env).on, r.env.state().never.push, r.env.rows("return_unsubscribe").length], [true, undefined, 0]);
+    settle("off " + how[0], r.env, { push: true });
+  }
+  {
+    const r = await health("off, false but gone", { permission: "granted", existing: { endpoint: EP_OLD, key: KEY_BYTES }, unsubscribe: "false-gone" });
+    eq("turn off, unsubscribe() said false but no subscription is left: done", await r.env.core.push.unsubscribe(), { ok: true });
+    eq("turn off: cleared, refused for neverDays, one row", [r.env.state().push, r.env.state().never.push, rowsOf(r.env, "return_unsubscribe")],
+      [null, "2027-06-06", [["push", "user", "rx1:inline", "en"]]]);
+    settle("off false but gone", r.env, { push: true });
+  }
+
+  // ── push: the key is checked before anything is asked ────────────────
+  {
+    const r = await health("key check", { permission: "granted", existing: { endpoint: EP_OLD, key: KEY_BYTES } });
+    const P = r.env.UTG.returnPush;
+    const got = [];
+    for (const k of ["BAD-KEY", "", null, VAPID.slice(0, 80), "B" + "Q".repeat(86)]) got.push((await P.subscribe({ key: k })).reason);
+    eq("return-push subscribe(): a malformed key is not_configured", got, ["not_configured", "not_configured", "not_configured", "not_configured", "not_configured"]);
+    eq("return-push subscribe(): and nothing is asked or registered first", r.api.log.filter(function (l) { return l === "requestPermission" || l.indexOf("register:") === 0; }), []);
+    settle("key check", r.env);
+  }
+  {
+    const api = makePushApi({ permission: "default", answer: "granted" });
+    const env = await boot({ path: PILOT, ua: UAS.chromeAndroid, push: api, test: { config: cfgWith({ push: { enabled: true, vapidPublicKey: "BAD-KEY" }, mechanisms: { enabled: { push: true } } }), now: TODAY, arm: "inline" } });
+    await env.advance(1100);
+    eq("malformed key in the config: no push card", mountsOf(env).map(function (m) { return m.mech; }), []);
+    eq("malformed key in the config: subscribe asks nothing", [await env.core.push.subscribe({ placement: "inline" }), api.log.indexOf("requestPermission")], [{ ok: false, reason: "unavailable" }, -1]);
+    settle("malformed key", env);
+  }
+
+  // ── push: a follow when the server no longer has the subscription ────
+  // A follower with notifications on, on a collection page (control arm,
+  // so nothing is mounted). x: { respond, pushOpts, ss, push }
+  async function pushReader(x) {
+    const o = x || {};
+    const api = makePushApi(Object.assign({ permission: "granted", existing: { endpoint: EP_OLD, key: KEY_BYTES } }, o.pushOpts || {}));
+    const push = Object.assign({ on: true, topics: ["updates"], since: "2026-12-01", sid: SID, h: L.fnv1a(EP_OLD) }, o.push || {});
+    const stored = stateJSON({ arm: { exp: "rx1", name: "control" }, act: { push: "2026-12-01" }, actHow: { push: "confirmed" }, push: push });
+    const store = makeStore();
+    const env = await boot({ path: PILOT_COLLECTION, collection: true, h1: "Aesthetic Symbols", ua: UAS.chromeAndroid, push: api, ls: { utg_return: stored }, ss: o.ss,
+      respond: o.respond, UTG: { saved: store }, test: { config: cfgWith(PUSH_CONFIG), now: TODAY, arm: "control" } });
+    await env.flush();
+    return { env: env, api: api, store: store };
+  }
+  const FOLLOWED = ["c:library/aesthetic-symbols", "updates"];
+  {
+    // The server retired the subscription (the push service said gone, or
+    // the owner retired it): update answers 404 for the very endpoint stored.
+    const r = await pushReader({ respond: function (url, body) {
+      if (body.action === "update") return { status: 404, data: { error: "not_found" } };
+      if (body.action === "unsubscribe") return { status: 200, data: { ok: true, removed: true } };
+      return { status: 500, data: { error: "unexpected" } };
+    } });
+    eq("update 404, same subscription: the session check made no request", r.env.fetches.length, 0);
+    await r.env.core.follow(true);
+    await r.env.flush();
+    eq("update 404, same subscription: the server is asked to delete the retired row", r.env.fetches.map(function (f) { return [f.body.action, f.body.endpoint, f.body.auth]; }),
+      [["update", EP_OLD, AUTH], ["unsubscribe", EP_OLD, AUTH]]);
+    check("update 404, same subscription: the browser's subscription is dropped", r.api.log.indexOf("sub.unsubscribe:" + EP_OLD) !== -1);
+    eq("update 404, same subscription: push is off, and not refused", [r.env.state().push, r.env.state().act.push, r.env.state().never.push], [null, undefined, undefined]);
+    eq("update 404, same subscription: an expired row", rowsOf(r.env, "return_unsubscribe"), [["push", "expired", "rx1:control", "en"]]);
+    eq("update 404, same subscription: the push offer can come back", r.env.core.select(), "push");
+    settle("update 404 same", r.env, { push: true });
+  }
+  {
+    // The browser replaced the subscription and this session's check could
+    // not register it (pc: the check already ran): registered again, with
+    // the new topics, not dropped.
+    const r = await pushReader({
+      pushOpts: { existing: { endpoint: EP_NEW, key: KEY_BYTES } },
+      ss: { utg_return_s: JSON.stringify({ pc: 1 }) },
+      respond: function (url, body) {
+        if (body.action === "update") return { status: 404, data: { error: "not_found" } };
+        if (body.action === "subscribe") return { status: 200, data: { ok: true, id: SID2, created: false, reactivated: false, replaced: false, topics: body.topics, locale: body.locale } };
+        return { status: 500, data: { error: "unexpected" } };
+      }
+    });
+    eq("update 404, replaced subscription: no request before the follow", r.env.fetches.length, 0);
+    await r.env.core.follow(true);
+    await r.env.flush();
+    eq("update 404, replaced subscription: registered again with the new topics", r.env.fetches.map(function (f) { return [f.body.action, f.body.topics, f.body.locale, f.body.source]; }),
+      [["update", FOLLOWED, undefined, undefined], ["subscribe", FOLLOWED, "en", "return_resync"]]);
+    const p = pushOf(r.env);
+    eq("update 404, replaced subscription: stored as the server now holds it", [p.on, p.h, p.sid, p.topics, p.locale, p.topicsPending], [true, L.fnv1a(EP_NEW), SID2, FOLLOWED, "en", undefined]);
+    eq("update 404, replaced subscription: nothing dropped, no row",
+      [r.env.rows("return_unsubscribe").length, r.api.log.filter(function (l) { return l.indexOf("sub.unsubscribe") === 0; }).length], [0, 0]);
+    settle("update 404 replaced", r.env, { push: true });
+  }
+  for (const fx of [[429, "rate_limited", { error: "rate_limited" }], [503, "not_configured", { error: "not_configured" }], [0, "network", undefined]]) {
+    const r = await pushReader({ respond: function (url, body) {
+      return body.action === "update" ? { status: fx[0], data: fx[2] } : { status: 500, data: { error: "unexpected" } };
+    } });
+    await r.env.core.follow(true);
+    await r.env.flush();
+    const p = pushOf(r.env);
+    eq("update " + fx[1] + ": the new topics are kept and marked pending", [p.on, p.topics, p.topicsPending], [true, FOLLOWED, true]);
+    eq("update " + fx[1] + ": nothing dropped, no row",
+      [r.env.rows("return_unsubscribe").length, r.api.log.filter(function (l) { return l.indexOf("sub.unsubscribe") === 0; }).length], [0, 0]);
+    settle("update " + fx[1], r.env, { push: true });
+    if (fx[0] !== 429) continue;
+    const next = await boot({ path: NOT_PILOT, ua: UAS.chromeAndroid, push: r.api, ls: Object.fromEntries(r.env.ls.data), UTG: { saved: r.store }, test: { config: cfgWith(PUSH_CONFIG), now: "2026-12-09" } });
+    await next.flush();
+    eq("update rate_limited, next session: the check sends the stored topics once, with no language",
+      next.fetches.map(function (f) { return [f.body.action, f.body.topics, "locale" in f.body]; }), [["update", FOLLOWED, false]]);
+    eq("update rate_limited, next session: the flag is cleared", [pushOf(next).topicsPending, pushOf(next).topics], [undefined, FOLLOWED]);
+    const third = await boot({ path: NOT_PILOT, ua: UAS.chromeAndroid, push: r.api, ls: Object.fromEntries(next.ls.data), UTG: { saved: r.store }, test: { config: cfgWith(PUSH_CONFIG), now: "2026-12-10" } });
+    await third.flush();
+    eq("update rate_limited, the session after: no request", third.fetches.length, 0);
+    settle("update rate_limited next", next, { push: true });
+    settle("update rate_limited after", third);
+  }
+  {
+    const r = await pushReader({ respond: function (url, body) {
+      return body.action === "update" ? { status: 400, data: { error: "bad_topics" } } : { status: 500, data: { error: "unexpected" } };
+    } });
+    await r.env.core.follow(true);
+    await r.env.flush();
+    eq("update refused (400): not retried", pushOf(r.env).topicsPending, undefined);
+    settle("update 400", r.env, { push: true });
   }
 
   // ── push: subscribe from the card ────────────────────────────────────
@@ -1734,6 +2240,7 @@ async function part2() {
     });
     const s = r.env.state();
     eq("subscribe granted: stored", [s.push.on, s.push.topics, s.push.since, s.push.sid, s.push.h, s.act.push], [true, ["updates"], TODAY, SID, L.fnv1a(EP_NEW), TODAY]);
+    eq("subscribe granted: the language the server stored it under", s.push.locale, "en");
     eq("subscribe granted: one activation row", rowsOf(r.env, "return_activate"), [["push", "confirmed", "rx1:inline", "en"]]);
     const everything = JSON.stringify([Array.from(r.env.ls.data.values()), Array.from(r.env.ss.data.values()), r.env.rows()]);
     check("subscribe granted: the endpoint and keys stay out of storage and the dataLayer",
@@ -1770,9 +2277,13 @@ async function part2() {
     await env.core.follow(true);
     await env.flush();
     const upd = env.fetches.filter(function (f) { return f.body.action === "update"; });
-    eq("follow with push on: the server gets the new topic list", upd.map(function (f) { return [f.body.endpoint, f.body.auth, f.body.topics, f.body.locale]; }),
-      [[EP_NEW, AUTH, ["c:library/aesthetic-symbols", "updates"], "en"]]);
-    eq("follow with push on: stored topics follow", env.state().push.topics, ["c:library/aesthetic-symbols", "updates"]);
+    // Changed from sending the page's language: a follow does not change the
+    // language the reader subscribed in, so no locale goes and the server
+    // keeps the one it stored (owner decision; a collection-topic campaign
+    // takes no language filter).
+    eq("follow with push on: the server gets the new topic list, and no language", upd.map(function (f) { return [f.body.endpoint, f.body.auth, f.body.topics, "locale" in f.body]; }),
+      [[EP_NEW, AUTH, ["c:library/aesthetic-symbols", "updates"], false]]);
+    eq("follow with push on: stored topics follow", pushOf(env).topics, ["c:library/aesthetic-symbols", "updates"]);
     settle("follow with push", env, { push: true });
   }
   {
@@ -1795,7 +2306,7 @@ async function part2() {
     r.api.grantLater();
     await r.env.flush();
     eq("late grant: completes the subscription once", [r.env.fetches.length, rowsOf(r.env, "return_activate")], [1, [["push", "confirmed", "rx1:inline", "en"]]]);
-    eq("late grant: stored", r.env.state().push.on, true);
+    eq("late grant: stored", pushOf(r.env).on, true);
     r.api.grantLater();
     await r.env.flush();
     eq("late grant: a second change does nothing", r.env.fetches.length, 1);

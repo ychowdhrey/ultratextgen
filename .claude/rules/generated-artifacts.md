@@ -49,6 +49,8 @@ is a second source of truth. When you find one of these, find its generator.
 | the "Occasions" word-list chips on the word scramble and spelling makers (between `occasion word lists` markers) | `node scripts/build-occasion-wordlists.js --write`, from the word-search hand-off words in `data/event_page_specs/` | `test:spelling` (each chip must equal its spec's list) |
 | `js/style-coverage.js` (what each style does to every plain letter and digit, read by the per-card coverage line) | `npm run build:style-coverage` — runs each character through `renderAny`; re-run after any `styles.js` or `renderer.js` change | `check:style-coverage`, `test:coverage-line` |
 | `_root.html` | `npm run build` (a copy of `index.html`) | — |
+| `manifests/<code>.webmanifest` (the web app manifests, one per language the return module serves) | `npm run build:pwa-manifests`, from `locales` in `js/return/return-config.js`, each language's `ui.returnCta.appDescription` and its start page's `lang` and `dir` | `check:pwa-manifests` |
+| `assets/pwa/*` (the app and maskable icons, the Home Screen icon, the notification badge, `icon.svg`) | `npm run build:pwa-icons` for all, or `node scripts/build-pwa-icons.js --only <file>` for one. A bare run is a dry run: two Chromium builds encode the same drawing with different bytes, so write only what you mean to change | `check:pwa-icons` (decodes every PNG and checks size, corners and colours; never compares bytes) |
 
 ## Two traps
 
