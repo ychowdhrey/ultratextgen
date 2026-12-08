@@ -57,7 +57,6 @@ LANE_RULES = [
     ("terms/", "Root pages"),
     ("favicon.ico", "Root pages"),
     ("apple-touch-icon.png", "Root pages"),
-    ("logo.png", "Root pages"),
     ("discord/", "Platform pages"),
     ("facebook/", "Platform pages"),
     ("instagram/", "Platform pages"),
@@ -104,9 +103,7 @@ LANE_RULES = [
     ("docs/", "Docs"),
     ("CLAUDE.md", "Docs"),
     ("README", "Docs"),  # README.md + locale variants (README.<lang>.md)
-    ("reportcard.md", "Docs"),  # the public report card; Known gaps #25
     ("style.css", "Styling"),
-    ("404.css", "Styling"),
     ("symbol-explorer", "Symbol explorer"),
     ("renderer.js", "Core JS"),
     ("styles.js", "Core JS"),
@@ -118,32 +115,47 @@ LANE_RULES = [
     ("accent-notice.js", "Core JS"),
     ("i18n.js", "Core JS"),
     ("decorators.js", "Core JS"),
-    ("decorations-showcase.js", "Core JS"),
-    ("404.js", "Core JS"),  # the 404 page's own script; Known gaps #21
     ("ads.txt", "Ads / monetization"),
     (".gitignore", "CI / automation"),
-    # State file of the (paused) tweet-queue workflow, written by its runs.
-    (".tweet-queue-state.json", "CI / automation"),
     # Visual/printable output modules (must precede the generic "js/" rule).
     ("js/curved/", "Visual & printable assets"),
     ("js/bubble/", "Visual & printable assets"),
     ("js/cursive/", "Visual & printable assets"),
     ("js/", "Core JS"),
     ("package.json", "Scripts / tooling"),
-    ("package-lock.json", "Scripts / tooling"),
     ("sitemap.xml", "SEO / sitemap"),
     ("robots.txt", "SEO / sitemap"),
-    # The root of the generated llms.txt tree (npm run build:llms). Its
-    # per-locale and per-section files already match a locale or lane prefix;
-    # the root file read as Unclassified on six PRs in its first week and on
-    # 21 in its third. Known gaps #24.
-    ("llms.txt", "SEO / sitemap"),
     ("_redirects", "Routing"),
     ("_routes.json", "Routing"),
     ("_headers", "Routing"),
     ("functions/", "Routing"),
     ("locales/", "i18n"),
 ]
+
+# Root-level files matched by their WHOLE name, not as a prefix. Every
+# LANE_RULES entry is a prefix, so a `404.js` entry there would also place
+# `404.json` or `404.js.map`, and a stray sibling would lose the Unclassified
+# signal. The older root-file entries in LANE_RULES stay prefixes on purpose:
+# `README` places README.<lang>.md and `symbol-explorer` places its .js and
+# .css. Added 2026-12-08 for files the weekly reviews kept listing as
+# Unclassified (docs/README.md, Known gaps #21, #24-#26), plus the three
+# tracked root files no rule placed yet (`logo.png`, `404.css`,
+# `.tweet-queue-state.json`).
+ROOT_FILE_LANES = {
+    # The root of the generated llms.txt tree (npm run build:llms). Its
+    # per-locale and per-section files already match a locale or lane
+    # prefix; the root file read as Unclassified on six PRs in its first
+    # week and on 21 in its third. Known gaps #24.
+    "llms.txt": "SEO / sitemap",
+    "reportcard.md": "Docs",                  # the public report card; #25
+    "404.js": "Core JS",                      # the 404 page's own script; #21
+    "404.css": "Styling",
+    "decorations-showcase.js": "Core JS",     # #26
+    "logo.png": "Root pages",
+    "package-lock.json": "Scripts / tooling",  # #26
+    # State file of the (paused) tweet-queue workflow, written by its runs.
+    ".tweet-queue-state.json": "CI / automation",
+}
 
 # Locale directories (`fr/`, `zh-tw/`, ...) used to be enumerated here one at
 # a time, and a new locale launch reliably showed up as Unclassified until
@@ -167,19 +179,34 @@ LOCALE_DIR_RE = re.compile(r"^[a-z]{2}(-[a-z]{2})?/")
 # reasoning as LOCALE_DIR_RE below. See docs/README.md's "Search-engine
 # webmaster verification" operational-tracks row.
 #
-# Widened 2026-12-08 after three more shapes read as Unclassified on review
-# after review (Known gaps #22, #26, #30): a `.txt` stub (the IndexNow key
-# `ad9fa…c4.txt`, PR #885), a bare short hex name with no engine prefix
-# (Petal Search, `ff044916b7.txt` / `.html`, PRs #1195 and #1197), and an
-# engine prefix with hyphens and an opaque mixed-case token (Seznam,
-# `seznam-wmt-<token>.txt`, PR #1005). One alternation per shape, still
-# root-level only, still `.html`/`.txt` only.
+# Widened 2026-12-08 for the stub shapes that read as Unclassified on review
+# after review (Known gaps #22, #26, #30), and narrowed in the same change so
+# that an ordinary root file still raises the signal. One alternation per
+# shape, root level only:
+#   1. engine prefix + hex token, `.html`: `naver<hex>`, `google<hex>`,
+#      `yandex_<hex>` (`yandex_aa326290e0338f4f.html` is in this repo's
+#      history). The lookahead/backreference pair takes the whole run of
+#      lowercase letters as the prefix and never hands letters back, so a
+#      word ending in a-f ("code") cannot lend them to the token, and the
+#      token must hold a letter, so a word plus a date or timestamp
+#      (`backup20261208120000.html`) is not a stub. A real token that
+#      starts with five or more letters can fall short of 12 and read
+#      Unclassified: that errs toward the signal.
+#   2. a bare hex token holding a letter AND a digit, `.html` or `.txt`: the
+#      IndexNow key (`ad9fa…c4.txt`, PR #885) and Petal Search
+#      (`ff044916b7.txt` / `.html`, PRs #1195 and #1197). A date or a plain
+#      number (`20261208.txt`) is not one.
+#   3. a hyphenated engine prefix + an opaque token holding a digit AND a
+#      capital, `.html` or `.txt`: Seznam (`seznam-wmt-<token>.txt`, PR
+#      #1005). A long lowercase word (`team-responsibilities.html`) is not
+#      one.
 ROOT_VERIFICATION_RE = re.compile(
     r"^(?:"
-    r"[a-z]+_?[0-9a-f]{12,}"                 # engine prefix + hex: naver…, google…, yandex_…
-    r"|[0-9a-f]{8,}"                         # bare hex: IndexNow key, Petal Search
-    r"|[a-z]+(?:-[a-z]+)*-[A-Za-z0-9]{16,}"  # engine prefix + opaque token: seznam-wmt-…
-    r")\.(?:html|txt)$"
+    r"(?=(?P<engine>[a-z]+))(?P=engine)_?(?=[0-9a-f]*[a-f])[0-9a-f]{12,}\.html"
+    r"|(?=[0-9a-f]*[a-f])(?=[0-9a-f]*[0-9])[0-9a-f]{8,}\.(?:html|txt)"
+    r"|[a-z]+(?:-[a-z]+)*-(?=[A-Za-z0-9]*[0-9])(?=[A-Za-z0-9]*[A-Z])"
+    r"[A-Za-z0-9]{16,}\.(?:html|txt)"
+    r")$"
 )
 
 # Zero-dependency unit tests that sit at the repo root beside the module they
@@ -189,20 +216,31 @@ ROOT_VERIFICATION_RE = re.compile(
 # Before this rule each new root test read as Unclassified (Known gaps #18,
 # #26) because exact-prefix rules such as `header.js` never match
 # `header.test.js`. A test whose module has no rule stays Unclassified, so the
-# signal for a genuinely new root module survives.
+# signal for a genuinely new root module survives. Only `.test.js` and
+# `.test.html` qualify, the two kinds the root holds: a root `.test.py` would
+# not belong to `<module>.js`, so it stays a signal.
 ROOT_TEST_RE = re.compile(
-    r"^([A-Za-z0-9_-]+)(?:\.[A-Za-z0-9_-]+)*\.test\.(?:js|mjs|html|py)$"
+    r"^([A-Za-z0-9_-]+)(?:\.[A-Za-z0-9_-]+)*\.test\.(?:js|html)$"
 )
 
 # A lane label used when no rule matched any of a PR's files. These are the
 # signal the review is looking for: work that doesn't fit a known lane.
 UNCLASSIFIED = "Unclassified — possible new lane (signal!)"
 
+# A PR whose input carried no file list at all: a merge with no net diff
+# (#1200 merged that way, Known gaps #30), or a list the API did not return.
+# It cannot be a new lane, so it gets its own label and its own note rather
+# than the Unclassified flag with no path behind it.
+NO_FILES = "No files reported"
+
 
 def _rule_lane(path):
-    """The lane of the first LANE_RULES entry matching `path`, or None."""
+    """The lane of an exact ROOT_FILE_LANES name, else of the first LANE_RULES
+    prefix `path` starts with, else None."""
+    if path in ROOT_FILE_LANES:
+        return ROOT_FILE_LANES[path]
     for prefix, lane in LANE_RULES:
-        if path.startswith(prefix) or ("/" not in prefix and path == prefix):
+        if path.startswith(prefix):
             return lane
     return None
 
@@ -270,7 +308,7 @@ def build_digest(prs, since, until):
     # Group PRs by lane.
     by_lane = {}
     for pr in prs:
-        lanes = classify_paths(pr_files(pr)) or {UNCLASSIFIED}
+        lanes = classify_paths(pr_files(pr)) or {NO_FILES}
         for lane in lanes:
             by_lane.setdefault(lane, []).append(pr)
 
@@ -279,9 +317,10 @@ def build_digest(prs, since, until):
     lines.append("")
     lines.append("| Lane | PRs |")
     lines.append("|---|---|")
+    last = {NO_FILES: 1, UNCLASSIFIED: 2}
     ordered = sorted(
         by_lane.items(),
-        key=lambda kv: (kv[0] == UNCLASSIFIED, -len(kv[1]), kv[0]),
+        key=lambda kv: (last.get(kv[0], 0), -len(kv[1]), kv[0]),
     )
     for lane, items in ordered:
         lines.append(f"| {lane} | {len(items)} |")
@@ -294,6 +333,14 @@ def build_digest(prs, since, until):
             "belongs in `docs/README.md`."
         )
         lines.append("")
+    if NO_FILES in by_lane:
+        nums = ", ".join(f"#{p.get('number', '?')}" for p in by_lane[NO_FILES])
+        lines.append(
+            f"> **{len(by_lane[NO_FILES])} PR(s) reported no changed files** "
+            f"({nums}): a merge with no net diff, or a file list the input did "
+            "not carry. Not counted as a new lane; check them by hand."
+        )
+        lines.append("")
 
     # Per-PR detail.
     lines.append("## Merged PRs")
@@ -302,7 +349,7 @@ def build_digest(prs, since, until):
         num = pr.get("number", "?")
         title = pr.get("title", "(no title)")
         url = pr.get("url", "")
-        lanes = sorted(classify_paths(pr_files(pr)) or {UNCLASSIFIED})
+        lanes = sorted(classify_paths(pr_files(pr)) or {NO_FILES})
         files = pr_files(pr)
         head = f"- **#{num}** [{title}]({url})" if url else f"- **#{num}** {title}"
         lines.append(head)
@@ -324,7 +371,8 @@ def build_digest(prs, since, until):
     lines.append("")
     lines.append(
         "1. For each **Unclassified** PR: is this a new lane, or a path the "
-        "classifier should learn? Update `docs/README.md` and/or `LANE_RULES`."
+        "classifier should learn? Update `docs/README.md` and/or `LANE_RULES` "
+        "(`ROOT_FILE_LANES` for a single root file)."
     )
     lines.append(
         "2. Did any PR close a gap in `docs/README.md` → Known gaps? Tick it off."
