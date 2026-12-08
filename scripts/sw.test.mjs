@@ -8,9 +8,9 @@
 // clients stub, a fetch recorder, a pushManager stub) and fires every event
 // it listens to: install, activate, push, notificationclick and
 // pushsubscriptionchange. Payloads come from buildPayload() in
-// functions/api/_push-rules.js, and the worker's path, campaign and length
-// rules are compared with that module on shared tables, so the worker and the
-// server cannot drift apart unnoticed.
+// functions/api/_push-rules.js, and the worker's path, campaign, length and
+// topic rules are compared with that module on shared tables, so the worker
+// and the server cannot drift apart unnoticed.
 //
 // Then it runs scripts/build-pwa-manifests.js --root on a temporary copy of
 // its inputs (without js/return/return-config.js every mode must exit 2 and
@@ -475,10 +475,14 @@ const newSub = () => fakeSub(NEW_EP, NEW_KEYS, OPTIONS);
   t("change without a newSubscription: posts the subscription it just made",
     c.bodies.length === 2 && c.bodies[1].subscription.endpoint === NEW_EP && c.bodies[1].locale === "pt", show(c.bodies[1]));
 }
-// The worker never guesses settings. It subscribes only with the topics and
-// locale of a clean {subscribed: true} answer, and only then sends `replaces`
-// (which deletes the old row on the server). An answer it cannot read is
-// asked for once more; a second unreadable answer means stay off.
+// The worker never guesses settings. It posts a subscribe only with the
+// topics and locale of a clean {subscribed: true} answer, and only then sends
+// `replaces` (which deletes the old row on the server). An answer it cannot
+// read is asked for once more. A second unreadable answer, like a row the
+// server retired ("gone"), keeps a browser subscription (the one the browser
+// handed over, or one made with the old options) and posts nothing: the
+// page's health check registers it on the reader's next visit. A definite
+// answer to stay off (no record, no topic) makes no subscription at all.
 {
   const STATUS_BODY = { action: "status", endpoint: OLD_EP, auth: OLD_KEYS.auth };
   const active = () => response(200, { ok: true, subscribed: true, id: "a".repeat(64), status: "active", topics: ["c:ko/library/byeol-giho", "updates"], locale: "ko" });
@@ -506,34 +510,56 @@ const newSub = () => fakeSub(NEW_EP, NEW_KEYS, OPTIONS);
     ["topics is not an array", () => response(200, { ok: true, subscribed: true, topics: "updates", locale: "ko" })],
     ["a topic is not a string", () => response(200, { ok: true, subscribed: true, topics: ["updates", 7], locale: "ko" })],
     ["a topic is empty", () => response(200, { ok: true, subscribed: true, topics: ["updates", ""], locale: "ko" })],
-    ["a topic is longer than 200 characters", () => response(200, { ok: true, subscribed: true, topics: ["updates", "c:" + "a".repeat(199)], locale: "ko" })],
+    ["a topic is longer than 256 characters", () => response(200, { ok: true, subscribed: true, topics: ["updates", "c:" + "a".repeat(255)], locale: "ko" })],
     ["there are more than 100 topics", () => response(200, { ok: true, subscribed: true, topics: Array.from({ length: 101 }, (_, i) => `c:library/t${i}`), locale: "ko" })],
     ["the locale is missing", () => response(200, { ok: true, subscribed: true, topics: ["updates", "emoji"] })],
     ["the locale is one the server would refuse", () => response(200, { ok: true, subscribed: true, topics: ["updates", "emoji"], locale: "not a locale" })]
   ];
   for (const [name, answer] of unreadable) {
-    const off = await change({ oldSubscription: oldSub(), newSubscription: newSub() }, { fetch: statusThen(answer(), answer()) });
-    t(`change when ${name} twice: asks once more, then stays off (no subscribe, no replaces)`,
-      off.bodies.length === 2 && same(off.bodies[0], STATUS_BODY) && same(off.bodies[1], STATUS_BODY) && !off.r.rejected.length, show(off.bodies));
+    const kept = await change({ oldSubscription: oldSub(), newSubscription: newSub() }, { fetch: statusThen(answer(), answer()) });
+    t(`change when ${name} twice: asks once more, then posts nothing (no subscribe, no replaces) and keeps the browser's new subscription`,
+      kept.bodies.length === 2 && same(kept.bodies[0], STATUS_BODY) && same(kept.bodies[1], STATUS_BODY) && kept.w.rec.subscribeCalls.length === 0 &&
+      !kept.r.rejected.length, show(kept.bodies));
     const retry = await change({ oldSubscription: oldSub(), newSubscription: newSub() }, { fetch: statusThen(answer(), active()) });
     t(`change when ${name} once: asks once more, then subscribes with the server's confirmed topics and locale`,
       retry.bodies.length === 3 && same(retry.bodies[1], STATUS_BODY) && same(retry.bodies[2], CONFIRMED) && !retry.r.rejected.length, show(retry.bodies));
   }
-  const noNew = await change({ oldSubscription: oldSub(), newSubscription: null },
-    { fetch: statusThen(new TypeError("Failed to fetch"), new TypeError("Failed to fetch")) });
-  t("change without a newSubscription when status fails twice: no browser subscription is made, nothing is posted",
-    noNew.w.rec.subscribeCalls.length === 0 && noNew.bodies.length === 2 && noNew.bodies.every((b) => b.action === "status") && !noNew.r.rejected.length,
-    show(noNew.bodies));
+  // Without a newSubscription the browser holds none: the worker makes one
+  // with the old options, posts nothing, and the next visit registers it.
+  for (const [name, first, second] of [
+    ["status fails twice", new TypeError("Failed to fetch"), new TypeError("Failed to fetch")],
+    ["status answers 503 twice", response(503, { error: "not_configured" }), response(503, { error: "not_configured" })]
+  ]) {
+    const made = await change({ oldSubscription: oldSub(), newSubscription: null }, { fetch: statusThen(first, second) });
+    t(`change without a newSubscription when ${name}: one browser subscription with the old options, nothing posted`,
+      made.w.rec.subscribeCalls.length === 1 && made.w.rec.subscribeCalls[0] === OPTIONS && made.bodies.length === 2 &&
+      same(made.bodies[0], STATUS_BODY) && same(made.bodies[1], STATUS_BODY) && !made.r.rejected.length, show(made.bodies));
+  }
+  // A retired row is not a ban: the same as two unreadable answers.
+  const gone = () => response(200, { ok: true, subscribed: false, status: "gone" });
+  const goneNew = await change({ oldSubscription: oldSub(), newSubscription: newSub() }, { fetch: statusThen(gone()) });
+  t("change when the server retired the old subscription (gone): one status, nothing posted, the browser's new subscription kept",
+    goneNew.bodies.length === 1 && same(goneNew.bodies[0], STATUS_BODY) && goneNew.w.rec.subscribeCalls.length === 0 && !goneNew.r.rejected.length,
+    show(goneNew.bodies));
+  const goneMade = await change({ oldSubscription: oldSub(), newSubscription: null }, { fetch: statusThen(gone()) });
+  t("change when the server retired it, with no newSubscription: one browser subscription with the old options, nothing posted",
+    goneMade.w.rec.subscribeCalls.length === 1 && goneMade.w.rec.subscribeCalls[0] === OPTIONS && goneMade.bodies.length === 1 &&
+    same(goneMade.bodies[0], STATUS_BODY) && !goneMade.r.rejected.length, show(goneMade.bodies));
+  const goneRefused = await change({ oldSubscription: oldSub(), newSubscription: null }, { fetch: statusThen(gone()), subscribeFails: true });
+  t("change when the server retired it and pushManager.subscribe is refused: swallowed, nothing posted",
+    goneRefused.w.rec.subscribeCalls.length === 1 && goneRefused.bodies.length === 1 && !goneRefused.r.rejected.length, show(goneRefused.bodies));
 }
 {
   const stayOff = [
     ["the server has no record (the reader turned push off)", { oldSubscription: oldSub(), newSubscription: newSub() },
       { fetch: statusThen(response(200, { ok: true, subscribed: false })) }, 1],
-    ["the server retired the old subscription (gone)", { oldSubscription: oldSub(), newSubscription: newSub() },
-      { fetch: statusThen(response(200, { ok: true, subscribed: false, status: "gone" })) }, 1],
-    ["the server retired it, with no newSubscription", { oldSubscription: oldSub(), newSubscription: null },
-      { fetch: statusThen(response(200, { ok: true, subscribed: false, status: "gone" })) }, 1],
+    ["the server has no record, with no newSubscription", { oldSubscription: oldSub(), newSubscription: null },
+      { fetch: statusThen(response(200, { ok: true, subscribed: false })) }, 1],
+    ["the answer is subscribed false with a status other than gone, with no newSubscription", { oldSubscription: oldSub(), newSubscription: null },
+      { fetch: statusThen(response(200, { ok: true, subscribed: false, status: "active" })) }, 1],
     ["the subscription held no topic", { oldSubscription: oldSub(), newSubscription: newSub() },
+      { fetch: statusThen(response(200, { ok: true, subscribed: true, topics: [], locale: "en" })) }, 1],
+    ["the subscription held no topic, with no newSubscription", { oldSubscription: oldSub(), newSubscription: null },
       { fetch: statusThen(response(200, { ok: true, subscribed: true, topics: [], locale: "en" })) }, 1],
     ["there is no oldSubscription", { oldSubscription: null, newSubscription: newSub() }, {}, 0],
     ["the old subscription has no auth key", { oldSubscription: fakeSub(OLD_EP, { p256dh: OLD_KEYS.p256dh }, OPTIONS), newSubscription: newSub() }, {}, 0],
@@ -542,7 +568,7 @@ const newSub = () => fakeSub(NEW_EP, NEW_KEYS, OPTIONS);
   ];
   for (const [name, event, opts, wantFetches] of stayOff) {
     const c = await change(event, opts);
-    t(`change when ${name}: no subscribe (${wantFetches} request${wantFetches === 1 ? "" : "s"})`,
+    t(`change when ${name}: no browser subscription, no subscribe posted (${wantFetches} request${wantFetches === 1 ? "" : "s"})`,
       c.w.rec.fetches.length === wantFetches && c.w.rec.subscribeCalls.length === 0 && !c.bodies.some((b) => b && b.action === "subscribe") && !c.r.rejected.length,
       show(c.bodies));
   }
@@ -550,6 +576,45 @@ const newSub = () => fakeSub(NEW_EP, NEW_KEYS, OPTIONS);
     { fetch: statusThen(response(200, { ok: true, subscribed: true, topics: ["updates"], locale: "en" })), subscribeFails: true });
   t("change: a refused pushManager.subscribe is swallowed and nothing is posted after the status",
     refused.w.rec.subscribeCalls.length === 1 && refused.bodies.length === 1 && !refused.r.rejected.length, show(refused.bodies));
+}
+// The worker reads every topic the server's own rule (isTopic) accepts, the
+// longest included, and posts it back unchanged. A topic the server refuses
+// is either unreadable to the worker or passed on unchanged for the server to
+// refuse, and one past the worker's own bound (256 characters) never leaves.
+{
+  const seg = (n, ch) => ch.repeat(n);
+  const LONGEST = `c:${seg(60, "a")}/${seg(80, "b")}/${seg(80, "c")}`;
+  t("topics: the server's longest collection topic is 224 characters (one more in any segment is refused)",
+    LONGEST.length === 224 && rules.isTopic(LONGEST) && !rules.isTopic(`c:${seg(61, "a")}/${seg(80, "b")}/${seg(80, "c")}`) &&
+    !rules.isTopic(`c:${seg(60, "a")}/${seg(81, "b")}/${seg(80, "c")}`) && !rules.isTopic(`c:${seg(60, "a")}/${seg(80, "b")}/${seg(81, "c")}`) &&
+    !rules.isTopic(`${LONGEST}/d`), String(LONGEST.length));
+  const ACCEPTED = [...rules.GENERAL_TOPICS, "c:a/b", "c:library/heart-symbols", "c:ko/library/byeol-giho", "c:zh-tw/library/0-9",
+    `c:${seg(60, "a")}/${seg(80, "b")}`, LONGEST];
+  const REFUSED = ["Updates", "updates ", "c:", "c:library", "c:Library/heart-symbols", "c:a/b/c/d", "c:a//b", "c:a/b/",
+    `c:${seg(61, "a")}/b`, `c:a/${seg(81, "b")}`, `c:${seg(255, "a")}`, `c:${seg(60, "a")}/${seg(80, "b")}/${seg(80, "c")}/${seg(40, "d")}`];
+  t(`topics: the table holds ${ACCEPTED.length} topics the server accepts (every general topic among them) and ${REFUSED.length} it refuses`,
+    rules.GENERAL_TOPICS.length > 0 && ACCEPTED.every((x) => rules.isTopic(x)) && !REFUSED.some((x) => rules.isTopic(x)),
+    show(ACCEPTED.filter((x) => !rules.isTopic(x)).concat(REFUSED.filter((x) => rules.isTopic(x)))));
+  const answer = (topic) => response(200, { ok: true, subscribed: true, status: "active", topics: [topic], locale: "ko" });
+  const label = (topic) => `${show(topic.length > 32 ? `${topic.slice(0, 32)}...` : topic)} (${topic.length} characters)`;
+  let read = 0;
+  for (const topic of ACCEPTED) {
+    const c = await change({ oldSubscription: oldSub(), newSubscription: newSub() }, { fetch: statusThen(answer(topic)) });
+    if (c.bodies.length === 2 && c.bodies[1].action === "subscribe" && same(c.bodies[1].topics, [topic]) && !c.r.rejected.length) read++;
+    else t(`topics: the worker reads ${label(topic)}`, false, show(c.bodies.map((b) => b && b.action)));
+  }
+  t(`topics: the worker reads all ${ACCEPTED.length} topics the server accepts, the 224-character one included, and posts each unchanged`,
+    read === ACCEPTED.length);
+  let quiet = 0;
+  for (const topic of REFUSED) {
+    const c = await change({ oldSubscription: oldSub(), newSubscription: newSub() }, { fetch: statusThen(answer(topic), answer(topic)) });
+    const unreadable = c.bodies.length === 2 && c.bodies.every((b) => b && b.action === "status");
+    const passedOn = c.bodies.length === 2 && c.bodies[1].action === "subscribe" && same(c.bodies[1].topics, [topic]) && topic.length <= 256;
+    if ((unreadable || passedOn) && !c.r.rejected.length) quiet++;
+    else t(`topics: ${label(topic)} is unreadable or passed on unchanged`, false, show(c.bodies));
+  }
+  t(`topics: each of the ${REFUSED.length} topics the server refuses is unreadable or passed on unchanged, never longer than 256 characters, never a crash`,
+    quiet === REFUSED.length);
 }
 
 // ── 10. across every worker this file loaded ────────────────────────────────
@@ -643,9 +708,12 @@ function runScript(file, args, opts = {}) {
       committed.length > 0 && same(listed, committed), show({ listed, committed }));
     t("icons: a bare run writes nothing", !existsSync(path.join(dir, "assets")), show(existsSync(path.join(dir, "assets")) ? readdirSync(path.join(dir, "assets"), { recursive: true }) : []));
     const mixed = runScript(script, ["--check", "--write"], { cwd: dir });
-    t("icons: --check with --write is a usage error (exit 2)", mixed.status === 2, mixed.out);
+    // Each message is the guard's own: in this temporary directory other
+    // paths exit 2 too (no playwright to build with, no assets/pwa to check).
+    t("icons: --check with --write is a usage error (exit 2)", mixed.status === 2 && /does not combine with --write/.test(mixed.out), mixed.out);
     const empty = runScript(script, ["--only", ""], { cwd: dir });
-    t("icons: an empty --only is a usage error (exit 2), not a write of everything", empty.status === 2 && !existsSync(path.join(dir, "assets")), empty.out);
+    t("icons: an empty --only is a usage error (exit 2), not a write of everything",
+      empty.status === 2 && /--only needs at least one file/.test(empty.out) && !existsSync(path.join(dir, "assets")), empty.out);
   } catch (e) {
     t("icons: the copy of the script could be made", false, e.message);
   } finally {

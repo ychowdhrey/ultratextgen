@@ -34,13 +34,21 @@
 //   VAPID_PRIVATE_JWK  secret: the matching private key as JWK JSON
 //   VAPID_SUBJECT      mailto: or https: contact the push services can reach
 //   PUSH_SENDING       "on" to allow real campaign sends; anything else refuses them
+//   PUSH_DAILY_DELIVERIES  optional: deliveries campaign_send may claim per UTC day, every
+//                      campaign together (default LIMITS.dailyDeliveriesDefault, sized for
+//                      D1's Free plan). Once they are claimed a send answers 200 with
+//                      claimed 0, budget_exhausted and retry_after until 00:00 UTC.
 // Without PUSH_DB, or without a usable PUSH_ADMIN_TOKEN and PUSH_VISITOR_SALT,
-// every action answers 503 not_configured. A real send also needs PUSH_SENDING
-// "on", the D1 setting `paused` not "1", and a campaign that is approved or
-// already sending.
+// every action answers 503 not_configured; a D1 database made by an older
+// build that lacks a column this one reads answers 503 schema_outdated (the
+// log line names the table). A real send also needs PUSH_SENDING "on", the
+// D1 setting `paused` not "1", and a campaign that is approved or already
+// sending.
 //
 // Retention runs by itself: the first request of each UTC day, whatever its
-// action, runs the store's cleanup once (_push-store.js claimDailyCleanup).
+// action, runs the store's cleanup once (_push-store.js claimDailyCleanup),
+// after its answer has been sent (context.waitUntil), deleting at most
+// purgeRows rows that day.
 //
 // Logging: one JSON line per action with its outcome and counts. Never an
 // endpoint (nor the host of a refused one), a key, an IP address or the admin
@@ -48,14 +56,14 @@
 // id. Refused push hosts are counted in D1 instead, by hostname, for `stats`.
 import {
   LIMITS, PUSH_HOSTS, validateSubscription, normaliseEndpoint, canonicalAuth, normaliseTopics, normaliseLocale,
-  normaliseSource, validateCampaign, buildPayload, isCampaignId, isPushHost, clientKeys
+  normaliseSource, validateCampaign, buildPayload, isCampaignId, isPushHost, clientKeys, dailyDeliveries, purgeRows
 } from "./_push-rules.js";
 import {
-  ensureSchema, visitorId, spend, subscriptionId, authHash, getSubscription, upsertSubscription, verifyOwner,
+  ensureSchema, visitorId, spend, spendClick, subscriptionId, authHash, getSubscription, upsertSubscription, verifyOwner,
   setTopics, deleteSubscription, getStatus, outcomeStatements, runAll, markTest, retireOne, retireRefused,
   countRefused, testTargets, getSetting, setSetting, createCampaign, getCampaign, listCampaigns, setCampaignStatus,
   markTestSent, estimateAudience, claimBatch, releaseStale, finishBatch, campaignProgress, countRemaining,
-  incrementClicks, stats, cleanup, claimDailyCleanup, noteRejectedHost
+  incrementClicks, stats, cleanup, claimDailyCleanup, noteRejectedHost, deliveriesClaimed, DELIVERIES_KEY
 } from "./_push-store.js";
 import { importVapidKeys, isVapidSubject, isP256Point, b64urlDecode, PushCryptoError } from "./_push-crypto.js";
 import { sendBatch, loggable } from "./_push-send.js";
@@ -90,23 +98,32 @@ function sameSecret(a, b) {
   return diff === 0;
 }
 
+// { db }, or { error } (and `table`, for schema_outdated) when the registry
+// cannot run.
 async function ready(env) {
-  if (!env || !env.PUSH_DB || typeof env.PUSH_DB.prepare !== "function") return null;
-  if (typeof env.PUSH_ADMIN_TOKEN !== "string" || env.PUSH_ADMIN_TOKEN.length < ADMIN_TOKEN_MIN) return null;
+  const off = { error: "not_configured" };
+  if (!env || !env.PUSH_DB || typeof env.PUSH_DB.prepare !== "function") return off;
+  if (typeof env.PUSH_ADMIN_TOKEN !== "string" || env.PUSH_ADMIN_TOKEN.length < ADMIN_TOKEN_MIN) return off;
   // The rate-limit hashes are SHA-256(address | day | salt): without the
   // salt anyone can recompute one by enumerating addresses, so the salt is a
   // secret of its own that the CLI and its operator never hold. A registry
   // without a real one does not run at all.
   const salt = env.PUSH_VISITOR_SALT;
-  if (typeof salt !== "string" || salt.length < VISITOR_SALT_MIN || salt === env.PUSH_ADMIN_TOKEN) return null;
+  if (typeof salt !== "string" || salt.length < VISITOR_SALT_MIN || salt === env.PUSH_ADMIN_TOKEN) return off;
   const db = env.PUSH_DB;
+  // Checked once per isolate. Only a usable schema is remembered: after the
+  // owner replaces an outdated database, the next request checks again.
   let p = schemaReady.get(db);
   if (!p) {
-    p = ensureSchema(db).catch((e) => { schemaReady.delete(db); throw e; });
+    p = ensureSchema(db).then(
+      (res) => { if (!res.ok) schemaReady.delete(db); return res; },
+      (e) => { schemaReady.delete(db); throw e; }
+    );
     schemaReady.set(db, p);
   }
-  await p;
-  return db;
+  const schema = await p;
+  if (!schema.ok) return { error: "schema_outdated", table: schema.table };
+  return { db };
 }
 
 function isAdmin(request, env) {
@@ -314,21 +331,26 @@ async function click(ctx) {
   if (!isCampaignId(body.c)) return fail(entry, 400, "bad_campaign");
   if (!(await spend(db, ctx.visitor, ctx.day, "click", LIMITS.clickPerDay))) return fail(entry, 429, "rate_limited");
   entry.campaign = body.c;
-  // One click per visitor per campaign a day; incrementClicks never lets a
-  // campaign's clicks pass the devices it reached.
-  entry.counted = (await spend(db, ctx.visitor, ctx.day, "click:" + body.c, 1)) && (await incrementClicks(db, body.c));
+  // One click per visitor per campaign a day, its row written only for a
+  // campaign that has started; incrementClicks never lets a campaign's
+  // clicks pass the devices it reached.
+  entry.counted = (await spendClick(db, ctx.visitor, ctx.day, body.c)) && (await incrementClicks(db, body.c));
   return new Response(null, { status: 204, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } });
 }
 
 // ── owner actions ─────────────────────────────────────────────────────────
 
-async function loadCampaign(ctx) {
+// A row changed in D1 by hand (_push-store.js campaignFromRow `valid`) is
+// refused with 500 bad_campaign_row by every action that would estimate,
+// test, approve or send it; `inspect` (campaign_get, campaign_cancel) loads
+// it anyway, so a tampered campaign can still be read and stopped.
+async function loadCampaign(ctx, inspect) {
   const id = ctx.body.id;
   if (!isCampaignId(id)) return { res: fail(ctx.entry, 400, "bad_id") };
   ctx.entry.campaign = id;
   const c = await getCampaign(ctx.db, id);
   if (!c) return { res: fail(ctx.entry, 404, "not_found") };
-  if (!c.valid) return { res: fail(ctx.entry, 500, "bad_campaign_row") };
+  if (!c.valid && !inspect) return { res: fail(ctx.entry, 500, "bad_campaign_row") };
   return { c };
 }
 
@@ -343,10 +365,14 @@ async function campaignCreate(ctx) {
 }
 
 async function campaignGet(ctx) {
-  const { c, res } = await loadCampaign(ctx);
+  const { c, res } = await loadCampaign(ctx, true);
   if (res) return res;
-  const left = await countRemaining(ctx.db, c);
-  return json(200, { ok: true, campaign: view(c), remaining: left.remaining, pending: left.pending, deferred: left.deferred });
+  // Counted only when its topics and locales still say who it is for.
+  const left = c.targetable ? await countRemaining(ctx.db, c) : { remaining: null, pending: null, deferred: null };
+  if (!c.valid) ctx.entry.valid = false;
+  return json(200, {
+    ok: true, valid: c.valid, campaign: view(c), remaining: left.remaining, pending: left.pending, deferred: left.deferred
+  });
 }
 
 async function campaignList(ctx) {
@@ -408,17 +434,30 @@ async function campaignApprove(ctx) {
 }
 
 async function campaignCancel(ctx) {
-  const { c, res } = await loadCampaign(ctx);
+  const { c, res } = await loadCampaign(ctx, true);
   if (res) return res;
   if (!(await setCampaignStatus(ctx.db, c.id, "cancelled", ctx.now))) return fail(ctx.entry, 409, "bad_status", { status: c.status });
   return json(200, { ok: true, campaign: view(await getCampaign(ctx.db, c.id)) });
 }
 
+// Seconds from `now` (ISO) to the next 00:00 UTC, when D1's daily limits and
+// the delivery budget start again.
+function secondsToNextUtcDay(now) {
+  const t = Date.parse(now);
+  return Math.max(1, Math.ceil(((Math.floor(t / 86400000) + 1) * 86400000 - t) / 1000));
+}
+
 // One batch of a real send. Refused (423) unless PUSH_SENDING is "on", the
 // registry is not paused, and the campaign is approved or already sending.
+// It claims no more than what is left of the day's delivery budget
+// (PUSH_DAILY_DELIVERIES); once that is spent it answers 200 with claimed 0,
+// budget_exhausted true and retry_after until 00:00 UTC, so `send --all`
+// stops with exit 3 and continues when it is run again.
 async function campaignSend(ctx) {
   const { db, env, body, entry } = ctx;
   if (env.PUSH_SENDING !== "on") return fail(entry, 423, "sending_disabled");
+  const ceiling = dailyDeliveries(env.PUSH_DAILY_DELIVERIES);
+  if (!ceiling.ok) return fail(entry, 503, ceiling.error);
   if ((await getSetting(db, "paused")) === "1") return fail(entry, 423, "paused");
   let limit = LIMITS.sendBatchDefault;
   if (body.limit !== undefined) {
@@ -433,6 +472,9 @@ async function campaignSend(ctx) {
   if (vapid.error) return fail(entry, 503, vapid.error);
   const payload = buildPayload(c);
   if (!payload.ok) return fail(entry, 500, payload.error);
+  // Read before anything is claimed. Two senders at once can each read the
+  // same figure, so the day can end at most one batch per sender over it.
+  const budget = Math.max(0, ceiling.value - (await deliveriesClaimed(db, ctx.day)));
   if (c.status === "approved") {
     await setCampaignStatus(db, c.id, "sending", ctx.now);
     c = await getCampaign(db, c.id); // a concurrent cancel wins
@@ -440,7 +482,7 @@ async function campaignSend(ctx) {
   }
 
   const stale = await releaseStale(db, c.id, new Date(Date.parse(ctx.now) - STALE_PENDING_MS).toISOString(), ctx.now);
-  const claim = await claimBatch(db, c, limit, ctx.now);
+  const claim = await claimBatch(db, c, Math.min(limit, budget), ctx.now, { countKey: DELIVERIES_KEY + ctx.day });
   let batch = { results: [], notStarted: [], rateLimited: false, retryAfter: null, retryAfterByService: {} };
   if (claim.claimed.length) {
     batch = await sendBatch({
@@ -451,22 +493,27 @@ async function campaignSend(ctx) {
   const finished = new Date().toISOString();
   const attempts = new Map(claim.claimed.map((x) => [x.id, x.attempts || 0]));
   const tally = await finishBatch(db, c.id, batch, attempts, finished);
-  // Cheap by design: claims in flight and deferred rows, read from the
-  // delivery index. The campaign is done once every target has been claimed
-  // (`exhausted`) and none is in flight or waiting for a retry.
-  const progress = await campaignProgress(db, c, claim.exhausted);
-  const done = claim.exhausted && progress.pending === 0 && progress.deferred === 0;
+  // Three probes of the delivery index, whatever the campaign's size. The
+  // campaign is done once every target has been claimed (`exhausted`) and
+  // none is in flight or waiting for a retry.
+  const progress = await campaignProgress(db, c.id);
+  const done = claim.exhausted && !progress.inFlight && !progress.waiting;
   if (done) await setCampaignStatus(db, c.id, "sent", finished);
+  const dailyLeft = Math.max(0, budget - claim.counted);
+  const budgetExhausted = !done && dailyLeft === 0;
   let retryAfter = null;
-  if (batch.rateLimited) retryAfter = batch.retryAfter;
-  else if (!claim.claimed.length && progress.deferred > 0 && progress.next_retry_at) {
-    retryAfter = Math.max(1, Math.ceil((Date.parse(progress.next_retry_at) - Date.parse(finished)) / 1000));
+  if (budgetExhausted) retryAfter = Math.max(secondsToNextUtcDay(finished), batch.rateLimited ? batch.retryAfter || 0 : 0);
+  else if (batch.rateLimited) retryAfter = batch.retryAfter;
+  else if (!claim.claimed.length && progress.waiting && progress.nextRetryAt) {
+    retryAfter = Math.max(1, Math.ceil((Date.parse(progress.nextRetryAt) - Date.parse(finished)) / 1000));
   }
   const why = reasons(batch.results);
   Object.assign(entry, {
     claimed: claim.claimed.length, sent: tally.sent, failed: tally.failed, gone: tally.gone,
-    rate_limited: tally.rateLimited.length, deferred: progress.deferred, done, stale_released: stale
+    rate_limited: tally.rateLimited.length, dropped: claim.dropped, waiting: progress.waiting, done, stale_released: stale,
+    daily_left: dailyLeft
   });
+  if (budgetExhausted) entry.budget_exhausted = true;
   if (tally.rateLimited.length) entry.rate_limited_ids = tally.rateLimited.map((x) => x.slice(0, 8));
   if (Object.keys(why).length) entry.reasons = why;
   return json(200, {
@@ -474,11 +521,14 @@ async function campaignSend(ctx) {
     rate_limited: tally.rateLimited.length,
     // 12 characters: enough for `retire` or `mark_test` to name the device
     rate_limited_ids: tally.rateLimited.map((x) => x.slice(0, 12)),
-    released: tally.deferred, retry_after: retryAfter,
-    // remaining is exact once every target has been claimed; before that it
-    // would take a scan of every subscriber, so it is null (campaign_get counts it)
-    remaining: claim.exhausted ? progress.pending + progress.deferred : null,
-    pending: progress.pending, deferred: progress.deferred, exhausted: claim.exhausted, done, reasons: why
+    released: tally.deferred,
+    // deferred deliveries whose subscriber has left the campaign's audience since
+    dropped: claim.dropped,
+    retry_after: retryAfter,
+    // whether a claim is in flight or a delivery waits for its retry; the
+    // counts, and the targets not yet claimed, are campaign_get's
+    in_flight: progress.inFlight, waiting: progress.waiting, exhausted: claim.exhausted, done,
+    budget_exhausted: budgetExhausted, daily_deliveries: ceiling.value, daily_left: dailyLeft, reasons: why
   });
 }
 
@@ -552,10 +602,18 @@ async function statsAction(ctx) {
   return json(200, Object.assign({ ok: true, paused, sending_enabled: ctx.env.PUSH_SENDING === "on" }, s));
 }
 
+// The owner's cleanup: the daily run's purges, plus the sweep of topic rows
+// left without a subscription, sharing one budget of `max_rows` deletions
+// (default: the daily run's). `more: true` in the answer: run it again.
 async function cleanupAction(ctx) {
-  const res = await cleanup(ctx.db, ctx.now);
+  let rows = purgeRows(ctx.env.PUSH_DAILY_DELIVERIES);
+  if (ctx.body.max_rows !== undefined) {
+    rows = ctx.body.max_rows;
+    if (!Number.isInteger(rows) || rows < 1 || rows > LIMITS.purgeRowsMax) return fail(ctx.entry, 400, "bad_max_rows");
+  }
+  const res = await cleanup(ctx.db, ctx.now, { rows, full: true });
   Object.assign(ctx.entry, res);
-  return json(200, Object.assign({ ok: true }, res));
+  return json(200, Object.assign({ ok: true, max_rows: rows }, res));
 }
 
 // Which public key the server signs for, and whether it is usable, so the
@@ -599,21 +657,31 @@ function clientAddress(request) {
 }
 
 // Retention without a scheduler (Pages Functions have none): the first
-// request of each UTC day runs cleanup once. claimDailyCleanup lets exactly
-// one request win the day; an isolate that has checked does not ask again.
+// request of each UTC day runs cleanup once, after its answer is on its way
+// (onRequestPost), so no reader waits for it, and it deletes at most
+// purgeRows rows: a backlog is worked through over the following days.
+// claimDailyCleanup lets exactly one request win the day; an isolate that
+// has checked does not ask again.
 async function dailyCleanup(ctx) {
   if (cleanupChecked.get(ctx.db) === ctx.day) return;
   cleanupChecked.set(ctx.db, ctx.day);
   try {
-    if (await claimDailyCleanup(ctx.db, ctx.day)) ctx.entry.auto_cleanup = await cleanup(ctx.db, ctx.now);
+    if (await claimDailyCleanup(ctx.db, ctx.day)) {
+      ctx.entry.auto_cleanup = await cleanup(ctx.db, ctx.now, { rows: purgeRows(ctx.env.PUSH_DAILY_DELIVERIES) });
+    }
   } catch (e) {
     ctx.entry.auto_cleanup = "error"; // tried again tomorrow
   }
 }
 
-async function handle(request, env, entry) {
-  const db = await ready(env);
-  if (!db) return fail(entry, 503, "not_configured");
+// `after` collects what runs once the answer is built (the daily cleanup).
+async function handle(request, env, entry, after) {
+  const r = await ready(env);
+  if (r.error) {
+    if (r.table) entry.table = r.table; // a fixed table name: which one an older build made
+    return fail(entry, 503, r.error);
+  }
+  const db = r.db;
 
   const raw = await readBody(request, BODY_MAX).catch(() => undefined);
   if (raw === null) return fail(entry, 413, "too_large");
@@ -630,7 +698,7 @@ async function handle(request, env, entry) {
   if (isAdminAction) {
     if (!isAdmin(request, env)) return fail(entry, 403, "forbidden");
     const res = await ADMIN_ACTIONS[action](ctx);
-    await dailyCleanup(ctx);
+    after.push(() => dailyCleanup(ctx));
     return res;
   }
   if (isPublicAction) {
@@ -642,7 +710,7 @@ async function handle(request, env, entry) {
     ctx.visitor = await visitorId(who.visitor, ctx.day, env.PUSH_VISITOR_SALT);
     ctx.network = await visitorId(who.network, ctx.day, env.PUSH_VISITOR_SALT);
     const res = await PUBLIC_ACTIONS[action](ctx);
-    await dailyCleanup(ctx);
+    after.push(() => dailyCleanup(ctx));
     return res;
   }
   return fail(entry, 400, "bad_action");
@@ -651,9 +719,10 @@ async function handle(request, env, entry) {
 export async function onRequestPost(context) {
   const { request, env } = context;
   const entry = { action: null };
+  const after = [];
   let res;
   try {
-    res = await handle(request, env, entry);
+    res = await handle(request, env, entry, after);
   } catch (e) {
     // The error's name or code only: a message can quote a URL or a value.
     entry.error = e instanceof PushCryptoError ? e.code : "internal";
@@ -661,7 +730,18 @@ export async function onRequestPost(context) {
     res = json(500, { error: "internal" });
   }
   entry.status = res.status;
-  log(entry);
+  // Still one log line per request, written once the work after the answer
+  // is done, so it carries auto_cleanup. With waitUntil (Cloudflare) the
+  // answer goes first; without it (a direct call, as in the tests) the work
+  // is awaited here.
+  const rest = (async () => {
+    for (const job of after) {
+      try { await job(); } catch (e) { /* each job records its own failure */ }
+    }
+    log(entry);
+  })();
+  if (typeof context.waitUntil === "function") context.waitUntil(rest);
+  else await rest;
   return res;
 }
 

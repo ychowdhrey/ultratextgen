@@ -106,7 +106,7 @@ browser and has strings in the page's language is offered; otherwise nothing is.
 | `install_ios` | iPhone or iPad (iPadOS is a Mac user agent with more than one touch point); not standalone; not in-app | the Share, then Add to Home Screen steps with both icons; "Done" records `self_report` |
 | `install_mac` | Safari 17 or later on a Mac; English pages only, because the steps quote Safari's own menu | the Add to Dock steps; "Done" records `self_report` |
 | `bookmark` | desktop Chrome, Edge, Firefox or Opera; not standalone; not in-app; a URL with no query at all | states the shortcut (Ctrl + D, or ⌘ + D on a Mac); "Copy link" copies the clean canonical URL (engage `accept` on success); "I saved it" records `self_report`; the shortcut pressed while the card is shown records `shortcut` |
-| `push` (held) | push on with a key of the right shape; the Push API present; not in-app; permission not denied; not already on; on iOS only in the Home Screen app, 16.4 or later | "Turn on" asks for the browser's permission, never on landing. Activation `confirmed` when the server stored the subscription |
+| `push` (held) | `push.enabled` with a key of the right shape; the Push API present; not in-app; permission not denied; not already on; on iOS only in the Home Screen app, 16.4 or later | "Turn on" asks for the browser's permission, never on landing. Activation `confirmed` when the server stored the subscription |
 | `follow` (held) | a library collection page with the saved store, not followed yet, and something that keeps the card's promise: notifications already on, or the toolbar's list (inline arm only). The card never says it notifies unless notifications are on, and the browser test checks that a chosen follow offer never leaves the page with no card | activation `confirmed` when the follow is stored; unfollow records `return_unsubscribe` `user` |
 
 Nothing here can see a bookmark or a Home Screen icon, so those are never `confirmed`. The first launch
@@ -129,7 +129,7 @@ Every field of `CONFIG` in `js/return/return-config.js`, as shipped:
 | `version` | `"2026-12-08"` | the settings' date |
 | `enabled` | `false` | the second switch (see below) |
 | `measureReturns` | `true` | measure mode on non-pilot pages; `false` turns it off |
-| `experiment.id` | `"rx1"` | the experiment; up to 8 lowercase letters or digits. A new id draws a new arm and a new exposure for everyone |
+| `experiment.id` | `"rx1"` | the experiment: 1 to 8 lowercase letters or digits, and any other id runs no experiment at all. A new id draws a new arm and a new exposure for everyone |
 | `experiment.allocation` | control 34, post_success 33, inline 33 | known arms, whole weights summing to 100; anything else puts everyone in control |
 | `pilot.paths` | 163 paths: en 22, es 26, id 29, ko 53, pt 14, ru 19 | pilot pages, chosen by copy activity on 2026-12-08; sorted, one per line |
 | `locales` | en, ko, id, es, ru, pt | the languages the experiment runs in; each has a manifest |
@@ -140,7 +140,7 @@ Every field of `CONFIG` in `js/return/return-config.js`, as shipped:
 | `cooldowns` | ignoredDays 3, dismissDays 14, maxDismissals 3, neverDays 180 | see the mechanisms above |
 | `trigger` | actions copy, save, share, download; ignoreCopyMethods manual, svg; delayMs 2200; minDwellMs 8000 | what starts the post-success sheet, and when |
 | `toolbar` | enabled false, minVisitDays 2 | the returning-visitor toolbar (inline arm, a visitor with that many visit days): held |
-| `pwa` | enabled true, manifestDir `"/manifests/"` | the install setup; off, no manifest link and no prompt captured |
+| `pwa` | enabled true, manifestDir `"/manifests/"` | the install setup; off, no manifest or touch icon link and no prompt captured |
 | `push` | enabled false, vapidPublicKey `""`, endpoint `"/api/push"`, topics `["updates"]` | push: held. A key in any other form than a P-256 public key in base64url counts as no key |
 
 ## Switches, rollback and kill switches
@@ -153,8 +153,8 @@ Every field of `CONFIG` in `js/return/return-config.js`, as shipped:
   page view, because nothing past the gate loads. The stored state stays in the visitor's browser and is
   inert: nothing reads it while the module is off.
 - **Narrower switches**: `mechanisms.enabled.<mechanism>` drops one mechanism; `measureReturns: false`
-  stops measure mode; `pwa.enabled: false` stops the manifest link and the prompt capture; a new
-  `experiment.id` starts a new experiment.
+  stops measure mode; `pwa.enabled: false` stops the manifest and touch icon links and the prompt
+  capture; a new `experiment.id` starts a new experiment.
 - **Push**: `push.enabled: false` hides the subscribe card, so no new subscription arrives. The server's
   own switches (pausing every send, refusing real sends) are in [`web-push.md`](./web-push.md).
 
@@ -162,8 +162,9 @@ Every field of `CONFIG` in `js/return/return-config.js`, as shipped:
 
 `sw.js` stays at `/sw.js` and is never renamed: Safari unregisters a worker whose script is missing, and
 every push subscription ends with its registration. A rollback is a replacement served at the same URL,
-in one of two forms, each taking over at the browser's next update check (the `no-cache` rule in
-`_headers` makes every check fetch the script).
+in one of two forms, each taking over at the browser's next update check (the registration's
+`updateViaCache: "none"` and the `no-cache` rule in `_headers` keep every check from reading a cached
+copy).
 
 Both texts below were run on 2026-12-08 in Chromium 158 (Playwright 1.63), served at `/sw.js` over a
 live registration of the real `sw.js`: after one update check the neutral one was active, the

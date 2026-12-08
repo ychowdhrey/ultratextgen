@@ -388,12 +388,14 @@ export const LIMITS = {
   rateLimitedTries: 3,          // 429s one device may answer in one campaign before that delivery is given up
   rejectedHostNotesPerDay: 3,   // per visitor: refused push hosts counted for the owner's stats
   rejectedHostsPerDay: 50,      // distinct refused hosts recorded per day, across everyone
-  rejectedParentsPerDay: 20,    // once those are taken: distinct parent domains ("*.google.com") a day
+  rejectedParentsPerDay: 20,    // once those are taken: distinct parent domains ("*.google.com") a day,
+                                // PUSH_PARENTS.length of them kept for the allowlisted services' own
   dailyDeliveriesDefault: 10000, // PUSH_DAILY_DELIVERIES when unset: deliveries claimed per UTC day, every
                                  // campaign together (D1 Free plan arithmetic: docs/architecture/web-push.md)
   dailyDeliveriesMax: 10000000,
-  purgeRowsPerDay: 20000        // most rows one cleanup deletes from each table; never less than twice the
-                                // daily delivery ceiling (purgeRows), so the purge always outruns the sends
+  purgeRowsPerDay: 20000,       // most rows the daily cleanup deletes, every table together; never less than
+                                // twice the daily delivery ceiling (purgeRows), so the purge outruns the sends
+  purgeRowsMax: 100000          // most rows the owner's cleanup command may ask for in one call
 };
 
 // PUSH_DAILY_DELIVERIES: how many deliveries campaign_send may claim in one
@@ -407,8 +409,8 @@ export function dailyDeliveries(raw) {
   return { ok: true, value: n };
 }
 
-// Rows one cleanup may delete from each table: LIMITS.purgeRowsPerDay, and
-// never less than twice the day's delivery ceiling, so a raised ceiling
+// Rows the daily cleanup may delete, every table together: LIMITS.purgeRowsPerDay,
+// and never less than twice the day's delivery ceiling, so a raised ceiling
 // cannot leave the delivery table growing faster than it is purged.
 export function purgeRows(raw) {
   const ceiling = dailyDeliveries(raw);
@@ -421,3 +423,9 @@ export function parentDomain(host) {
   if (typeof host !== "string" || !HOSTNAME.test(host)) return null;
   return "*." + host.split(".").slice(-2).join(".");
 }
+
+// The parent domains of the allowlisted push services ("*.googleapis.com",
+// "*.google.com", "*.mozilla.com", "*.apple.com", "*.windows.com").
+export const PUSH_PARENTS = Object.freeze(Array.from(new Set(
+  PUSH_HOSTS.exact.concat(PUSH_HOSTS.suffixes.map((s) => s.slice(1))).map(parentDomain)
+)));

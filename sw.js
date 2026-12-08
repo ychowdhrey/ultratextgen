@@ -42,8 +42,11 @@
   const ICON = "/assets/pwa/icon-192.png";
   const BADGE = "/assets/pwa/badge-96.png";
   const FALLBACK = Object.freeze({ title: "UltraTextGen", body: "", url: "/", campaign: "", tag: "utg-fallback" });
-  // A status answer the worker could not read (see priorSettings).
+  // Status outcomes that are not settings (see priorSettings): an answer the
+  // worker could not read, and KEEP, a browser subscription kept or made
+  // with nothing posted.
   const UNREADABLE = Object.freeze({});
+  const KEEP = Object.freeze({});
 
   function noop() { /* errors are swallowed: nothing here may break a click */ }
 
@@ -165,17 +168,19 @@
   }
 
   // One status answer, read strictly: the topics and locale of a clean
-  // {subscribed: true}, null for a definite answer to stay off, or
-  // UNREADABLE for anything else.
+  // {subscribed: true}, KEEP for a row the server retired, null for any
+  // other definite answer to stay off, or UNREADABLE for anything else. A
+  // topic may run to 256 characters, past the server's longest (224): the
+  // server stays the authority on what a topic is.
   function readStatus(body) {
     if (!body || typeof body !== "object" || Array.isArray(body)) return UNREADABLE;
-    if (body.subscribed === false) return null;
+    if (body.subscribed === false) return body.status === "gone" ? KEEP : null;
     if (body.subscribed !== true) return UNREADABLE;
     const topics = body.topics;
     if (!Array.isArray(topics) || topics.length > 100) return UNREADABLE;
     if (!topics.length) return null;
     for (let i = 0; i < topics.length; i++) {
-      if (typeof topics[i] !== "string" || !topics[i] || topics[i].length > 200) return UNREADABLE;
+      if (typeof topics[i] !== "string" || !topics[i] || topics[i].length > 256) return UNREADABLE;
     }
     if (typeof body.locale !== "string" || !LOCALE.test(body.locale)) return UNREADABLE;
     return { topics: topics.slice(), locale: body.locale };
@@ -191,31 +196,40 @@
       .catch(function () { return UNREADABLE; });
   }
 
-  // What the server confirmed for the old subscription, or null to stay off.
-  // The worker never guesses: it resubscribes only with the topics and locale
-  // of a clean {subscribed: true} answer. An answer it cannot read (the
-  // request fails, a non-OK status, a body that is not JSON or not that
-  // shape, a malformed topic or locale) is asked for once more; if the second
-  // is no better, it stays off. So does every definite answer to stay off:
-  // the server has no record (the reader turned push off), the subscription
-  // held no topic, or the server retired it ("gone"), which happens after
-  // repeated failed deliveries or by the owner's hand, and the worker cannot
-  // tell which. Staying off sends no subscribe and no `replaces`, so nothing
-  // the server holds is deleted on a guess. The page's once-per-session
+  // What the server said about the old subscription: its topics and locale,
+  // KEEP, or null. The worker never guesses settings: it posts a subscribe
+  // only with the topics and locale of a clean {subscribed: true} answer,
+  // and only that subscribe carries `replaces`, which deletes the old row.
+  // An answer it cannot read (the request fails, a non-OK status, a body
+  // that is not JSON or not that shape, a malformed topic or locale) is
+  // asked for once more.
+  //
+  // KEEP is a second unreadable answer, or a row the server retired
+  // ("gone"), which happens when the push service answers 404 or 410 for
+  // it, after repeated failed sends, or by the owner's hand, and the worker
+  // cannot tell which. The browser keeps the new subscription it handed
+  // over, or the worker makes one with the old options, and the server hears
+  // nothing until the reader's next visit, when the page's once-per-session
   // health check registers the new endpoint with the stored topics and
-  // locale on the reader's next visit.
+  // locale. A retired row is not a ban.
+  //
+  // null is a definite answer to stay off: the server has no record (the
+  // reader turned push off, for one) or the subscription held no topic. The
+  // worker then makes no subscription and posts nothing, so nothing the
+  // server holds is deleted on a guess.
   function priorSettings(keys) {
     return askStatus(keys).then(function (first) {
       if (first !== UNREADABLE) return first;
-      return askStatus(keys).then(function (second) { return second === UNREADABLE ? null : second; });
+      return askStatus(keys).then(function (second) { return second === UNREADABLE ? KEEP : second; });
     });
   }
 
   function resubscribe(event) {
     const old = event.oldSubscription;
     const before = subscriptionKeys(old);
-    // Without the old subscription there is nothing to prove ownership with;
-    // the page's own check resyncs on the reader's next visit.
+    // Without the old subscription there is nothing to prove ownership with,
+    // so nothing is posted; a new subscription the browser handed over is
+    // registered by the page's own check on the reader's next visit.
     if (!before) return Promise.resolve();
     const pushManager = self.registration && self.registration.pushManager;
     return permitted(pushManager).then(function (ok) {
@@ -224,6 +238,7 @@
       return priorSettings(before).then(function (prior) {
         if (!prior) return undefined;
         const next = event.newSubscription ? Promise.resolve(event.newSubscription) : pushManager.subscribe(old.options);
+        if (prior === KEEP) return next.then(noop);
         return next.then(function (sub) {
           const json = sub && typeof sub.toJSON === "function" ? sub.toJSON() : null;
           if (!json || typeof json.endpoint !== "string" || !json.endpoint) return undefined;

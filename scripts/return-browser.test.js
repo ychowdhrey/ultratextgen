@@ -34,8 +34,9 @@
  *      app give rows and nothing else; a record with nothing activated, or
  *      the notification tag alone, loads nothing past the gate
  *   8  one card per platform: iPhone, Android with the install prompt,
- *      Windows and Mac Chrome, Mac Safari; no card without strings (ar);
- *      a right-to-left page mirrors the card
+ *      Windows and Mac Chrome, Mac Safari; one "Not now" quiets every
+ *      offer; a chosen follow offer never leaves the page with no card; no
+ *      card without strings (ar); a right-to-left page mirrors the card
  *   9  every card in light and dark, phone and desktop: on screen, nothing
  *      clipped, named buttons, 44px touch targets, text contrast 4.5:1
  *

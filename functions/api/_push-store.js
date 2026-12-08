@@ -36,7 +36,7 @@
 // this build reads answers 503 schema_outdated instead of wrong answers.
 
 import { sha256Hex } from "./_push-crypto.js";
-import { LIMITS, isTopic, isLocale, isStoredCampaign } from "./_push-rules.js";
+import { LIMITS, PUSH_PARENTS, isTopic, isLocale, isStoredCampaign, parentDomain } from "./_push-rules.js";
 
 const TABLES = [
   `CREATE TABLE IF NOT EXISTS push_subscriptions (
@@ -186,8 +186,62 @@ function sameSecret(a, b) {
 
 const isoMinus = (now, ms) => new Date(Date.parse(now) - ms).toISOString();
 
-export async function ensureSchema(db) {
-  await runAll(db, SCHEMA.map((sql) => db.prepare(sql)));
+const MISSING = /no such (column|table)/i;
+const errorText = (e) => String((e && e.message) || e || "");
+
+// Make sure the tables this build reads exist and have every column it reads:
+//   1. the tables are created if missing, and PROBES read in the same batch;
+//   2. when that probe passed and the database's version is this build's (the
+//      case on every isolate but the first after a release), that is all:
+//      two queries;
+//   3. otherwise the steps in `migrations` above the database's version run
+//      one statement at a time (a column a step adds that is already there,
+//      as in a database this build created, counts as added); the probe runs
+//      again, table by table, and a table still lacking a column is returned
+//      as { ok: false, table }, with nothing else changed; then the indexes
+//      are created and the version recorded.
+// Returns { ok: true, version } or { ok: false, table }. Any other failure (D1
+// unreachable) is thrown. `opts` ({ version, migrations }) is for the tests.
+export async function ensureSchema(db, opts) {
+  const o = opts || {};
+  const version = o.version === undefined ? SCHEMA_VERSION : o.version;
+  const migrations = o.migrations || MIGRATIONS;
+  const probe = ([table, columns]) => db.prepare("SELECT " + columns + " FROM " + table + " LIMIT 0");
+  const tables = () => TABLES.map((sql) => db.prepare(sql));
+  let probed = true;
+  try {
+    await runAll(db, tables().concat(PROBES.map(probe)));
+  } catch (e) {
+    if (!MISSING.test(errorText(e))) throw e;
+    probed = false;
+    await runAll(db, tables()); // that batch was one transaction: create what it rolled back
+  }
+  const at = Number(await getSetting(db, VERSION_KEY)) || 0;
+  if (probed && at >= version) return { ok: true, version: at };
+  for (let n = at + 1; n <= version; n++) {
+    for (const sql of migrations[n] || []) {
+      try {
+        await db.prepare(sql).run();
+      } catch (e) {
+        if (!/duplicate column name/i.test(errorText(e))) throw e;
+      }
+    }
+  }
+  for (const p of PROBES) {
+    try {
+      await probe(p).run();
+    } catch (e) {
+      if (MISSING.test(errorText(e))) return { ok: false, table: p[0] };
+      throw e;
+    }
+  }
+  await runAll(db, INDEXES.map((sql) => db.prepare(sql)).concat(
+    db.prepare(
+      "INSERT INTO push_settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value " +
+      "WHERE CAST(excluded.value AS INTEGER) > CAST(push_settings.value AS INTEGER)"
+    ).bind(VERSION_KEY, String(version))
+  ));
+  return { ok: true, version };
 }
 
 // ── rate limits ───────────────────────────────────────────────────────────
@@ -204,17 +258,37 @@ export async function spend(db, visitor, day, kind, limit) {
   const res = await db
     .prepare(
       "INSERT INTO push_limits (visitor, day, kind, count) VALUES (?, ?, ?, 1) " +
-      "ON CONFLICT (visitor, day, kind) DO UPDATE SET count = count + 1 WHERE push_limits.count < ?"
+      "ON CONFLICT (day, visitor, kind) DO UPDATE SET count = count + 1 WHERE push_limits.count < ?"
     )
     .bind(visitor, day, kind, limit)
     .run();
   return changes(res) === 1;
 }
 
+// A click's one-a-day allowance for one campaign, spent (and its row
+// written) only when that campaign exists and has started sending: a click
+// on an id nobody issued, or on a draft, writes nothing.
+export async function spendClick(db, visitor, day, campaignId) {
+  const res = await db
+    .prepare(
+      "INSERT INTO push_limits (visitor, day, kind, count) SELECT ?, ?, ?, 1 " +
+      "WHERE EXISTS (SELECT 1 FROM push_campaigns WHERE id = ? AND started_at IS NOT NULL) " +
+      "ON CONFLICT (day, visitor, kind) DO UPDATE SET count = count + 1 WHERE push_limits.count < 1"
+    )
+    .bind(visitor, day, "click:" + campaignId, campaignId)
+    .run();
+  return changes(res) === 1;
+}
+
 // Count a refused push host for today. A host already recorded today keeps
 // counting; a new one is added only while fewer than `maxHosts` are recorded.
+// Once the list is full, the refusal is counted under its parent domain
+// instead ("*.googleapis.com"), on the same terms, with
+// LIMITS.rejectedParentsPerDay places a day. PUSH_PARENTS.length of those are
+// kept for the allowlisted services' own parent domains, so junk hosts can
+// crowd out the host list, but never hide a known service moving to a new host.
 export async function noteRejectedHost(db, day, host, maxHosts) {
-  await db
+  const res = await db
     .prepare(
       "INSERT INTO push_rejected_hosts (day, host, count) " +
       "SELECT ?, ?, 1 WHERE EXISTS (SELECT 1 FROM push_rejected_hosts WHERE day = ? AND host = ?) " +
@@ -222,6 +296,18 @@ export async function noteRejectedHost(db, day, host, maxHosts) {
       "ON CONFLICT (day, host) DO UPDATE SET count = count + 1"
     )
     .bind(day, host, day, host, day, maxHosts)
+    .run();
+  const parent = parentDomain(host);
+  if (changes(res) === 1 || !parent) return;
+  const room = LIMITS.rejectedParentsPerDay - (PUSH_PARENTS.indexOf(parent) === -1 ? PUSH_PARENTS.length : 0);
+  await db
+    .prepare(
+      "INSERT INTO push_rejected_parents (day, parent, count) " +
+      "SELECT ?, ?, 1 WHERE EXISTS (SELECT 1 FROM push_rejected_parents WHERE day = ? AND parent = ?) " +
+      "OR (SELECT COUNT(*) FROM push_rejected_parents WHERE day = ?) < ? " +
+      "ON CONFLICT (day, parent) DO UPDATE SET count = count + 1"
+    )
+    .bind(day, parent, day, parent, day, room)
     .run();
 }
 
@@ -550,12 +636,16 @@ function parseList(text, check) {
 }
 
 // A campaign row as the handler uses it: topics and locales parsed and
-// re-checked, so a hand-edited row cannot widen who a send reaches.
+// re-checked, so a hand-edited row cannot widen who a send reaches
+// (`targetable`), and its title, body, path, TTL and urgency checked as
+// validateCampaign left them (`valid` needs both), so it cannot change what
+// a send carries either.
 function campaignFromRow(row) {
   if (!row) return null;
   const topics = parseList(row.topics, isTopic);
   const locales = parseList(row.locales, isLocale);
-  return Object.assign({}, row, { topics, locales, valid: !!(topics && topics.length && locales) });
+  const targetable = !!(topics && topics.length && locales);
+  return Object.assign({}, row, { topics, locales, targetable, valid: targetable && isStoredCampaign(row) });
 }
 
 export async function createCampaign(db, v, now) {
@@ -656,16 +746,27 @@ export const CURSOR_END = "g";
 //      campaign, not once per call. A read that finds fewer than asked has
 //      reached the end: the cursor becomes CURSOR_END.
 //   2. if room is left, deferred rows whose retry_at has come (a 429, or a
-//      claim an earlier call could not start), oldest first. Claimed by a
-//      conditional UPDATE to 'pending', with the same exactly-once rule.
+//      claim an earlier call could not start), oldest first, read through
+//      push_deliveries_due in claim order, so the read stops at the batch
+//      size however many rows are waiting. One whose subscription still
+//      matches the campaign is claimed by a conditional UPDATE to 'pending',
+//      with the same exactly-once rule; one that no longer does
+//      (unsubscribed, retired, topics or locale changed) is deleted in the
+//      same batch, so it can never hold the campaign open.
 // Fresh targets go first, so one device a push service keeps throttling
 // never stands at the head of every batch.
-// Returns { claimed: [{ id, endpoint, p256dh, auth, host, attempts }], exhausted }.
-export async function claimBatch(db, campaign, limit, now) {
+// `opts.countKey`: a push_settings key (the day's delivery counter) raised
+// in the same batch by the number of claims attempted, so the budget is
+// spent before anything is sent. A limit under 1 claims nothing and reads
+// nothing.
+// Returns { claimed: [{ id, endpoint, p256dh, auth, host, attempts }],
+// exhausted, counted, dropped }.
+export async function claimBatch(db, campaign, limit, now, opts) {
   const f = targetFilter(campaign, true);
   const cursor = campaign.cursor || "";
   let fresh = [];
   let exhausted = cursor >= CURSOR_END;
+  if (!(limit >= 1)) return { claimed: [], exhausted, counted: 0, dropped: 0 };
   if (!exhausted) {
     fresh = await rows(
       db.prepare(
@@ -678,15 +779,20 @@ export async function claimBatch(db, campaign, limit, now) {
   }
   let due = [];
   if (fresh.length < limit) {
+    // A LEFT JOIN with the filter in the select list, not the WHERE: a row
+    // whose subscription is gone or no longer matches is read too, to be dropped.
     due = await rows(
       db.prepare(
-        "SELECT s.id, s.endpoint, s.p256dh, s.auth, s.host, d.attempts AS attempts FROM push_deliveries d " +
-        "JOIN push_subscriptions s ON s.id = d.subscription_id " +
-        "WHERE d.campaign_id = ? AND d.status = 'deferred' AND d.retry_at <= ? AND " + f.sql +
-        " ORDER BY d.retry_at, d.subscription_id LIMIT ?"
-      ).bind(campaign.id, now, ...f.args, limit - fresh.length)
+        "SELECT d.subscription_id AS id, s.endpoint, s.p256dh, s.auth, s.host, d.attempts AS attempts, " +
+        "CASE WHEN " + f.sql + " THEN 1 ELSE 0 END AS matches FROM push_deliveries d " +
+        "LEFT JOIN push_subscriptions s ON s.id = d.subscription_id " +
+        "WHERE d.campaign_id = ? AND d.status = 'deferred' AND d.retry_at <= ? " +
+        "ORDER BY d.retry_at, d.subscription_id LIMIT ?"
+      ).bind(...f.args, campaign.id, now, limit - fresh.length)
     );
   }
+  const take = due.filter((c) => c.matches === 1);
+  const drop = due.filter((c) => c.matches !== 1);
   const statements = [];
   for (const c of fresh) {
     statements.push(
@@ -695,11 +801,30 @@ export async function claimBatch(db, campaign, limit, now) {
       ).bind(campaign.id, c.id, now)
     );
   }
-  for (const c of due) {
+  for (const c of take) {
     statements.push(
       db.prepare(
         "UPDATE push_deliveries SET status = 'pending', attempted_at = ? WHERE campaign_id = ? AND subscription_id = ? AND status = 'deferred'"
       ).bind(now, campaign.id, c.id)
+    );
+  }
+  // Checked again as it is deleted: a reader who subscribed back since the
+  // read keeps the row, and gets the campaign from a later call.
+  for (const c of drop) {
+    statements.push(
+      db.prepare(
+        "DELETE FROM push_deliveries WHERE campaign_id = ? AND subscription_id = ? AND status = 'deferred' AND NOT EXISTS " +
+        "(SELECT 1 FROM push_subscriptions s WHERE s.id = ? AND " + f.sql + ")"
+      ).bind(campaign.id, c.id, c.id, ...f.args)
+    );
+  }
+  const counted = fresh.length + take.length;
+  if (opts && opts.countKey && counted) {
+    statements.push(
+      db.prepare(
+        "INSERT INTO push_settings (key, value) VALUES (?, ?) " +
+        "ON CONFLICT (key) DO UPDATE SET value = CAST(push_settings.value AS INTEGER) + CAST(excluded.value AS INTEGER)"
+      ).bind(opts.countKey, String(counted))
     );
   }
   const next = exhausted ? CURSOR_END : fresh.length ? fresh[fresh.length - 1].id : cursor;
@@ -709,8 +834,20 @@ export async function claimBatch(db, campaign, limit, now) {
   const res = await runAll(db, statements);
   const claimed = [];
   fresh.forEach((c, i) => { if (changes(res[i]) === 1) claimed.push(Object.assign({}, c, { attempts: 0 })); });
-  due.forEach((c, i) => { if (changes(res[fresh.length + i]) === 1) claimed.push(Object.assign({}, c, { attempts: c.attempts || 0 })); });
-  return { claimed, exhausted };
+  take.forEach((c, i) => {
+    if (changes(res[fresh.length + i]) === 1) {
+      claimed.push({ id: c.id, endpoint: c.endpoint, p256dh: c.p256dh, auth: c.auth, host: c.host, attempts: c.attempts || 0 });
+    }
+  });
+  let dropped = 0;
+  drop.forEach((c, i) => { dropped += changes(res[fresh.length + take.length + i]); });
+  return { claimed, exhausted, counted, dropped };
+}
+
+// How many deliveries campaign_send has claimed on `day` (claimBatch's countKey).
+export const DELIVERIES_KEY = "deliveries:";
+export async function deliveriesClaimed(db, day) {
+  return Number(await getSetting(db, DELIVERIES_KEY + day)) || 0;
 }
 
 function deliveryStatement(db, campaignId, id, status, httpStatus, now) {
@@ -808,35 +945,26 @@ export async function finishBatch(db, campaignId, batch, attempts, now) {
   return tally;
 }
 
-// What is still open, read from the delivery index only (no scan of the
-// subscribers): claims in flight, deferred rows and when the next is due.
-// Once the cursor is at the end, a deferred row whose subscription no longer
-// matches (unsubscribed, gone, topics changed) is dropped first, so it can
-// never keep the campaign open.
-export async function campaignProgress(db, campaign, exhausted) {
-  if (exhausted) {
-    const f = targetFilter(campaign, true);
-    await db
-      .prepare(
-        "DELETE FROM push_deliveries WHERE campaign_id = ? AND status = 'deferred' AND NOT EXISTS " +
-        "(SELECT 1 FROM push_subscriptions s WHERE s.id = push_deliveries.subscription_id AND " + f.sql + ")"
-      )
-      .bind(campaign.id, ...f.args)
-      .run();
-  }
+// What is still open, as three probes of push_deliveries_due that read a row
+// or two each, however large the campaign: whether a claim is in flight,
+// whether a delivery is waiting for its retry, and when the next one is due.
+// Counting them would read every such row on every send call; campaign_get
+// counts (countRemaining).
+export async function campaignProgress(db, campaignId) {
   const row = await db
     .prepare(
-      "SELECT COALESCE(SUM(status = 'pending'), 0) AS pending, COALESCE(SUM(status = 'deferred'), 0) AS deferred, " +
-      "MIN(CASE WHEN status = 'deferred' THEN retry_at END) AS next_retry_at " +
-      "FROM push_deliveries WHERE campaign_id = ? AND status IN ('pending', 'deferred')"
+      "SELECT EXISTS (SELECT 1 FROM push_deliveries WHERE campaign_id = ? AND status = 'pending') AS in_flight, " +
+      "EXISTS (SELECT 1 FROM push_deliveries WHERE campaign_id = ? AND status = 'deferred') AS waiting, " +
+      "(SELECT MIN(retry_at) FROM push_deliveries WHERE campaign_id = ? AND status = 'deferred') AS next_retry_at"
     )
-    .bind(campaign.id)
+    .bind(campaignId, campaignId, campaignId)
     .first();
-  return { pending: (row && row.pending) || 0, deferred: (row && row.deferred) || 0, next_retry_at: (row && row.next_retry_at) || null };
+  return { inFlight: !!(row && row.in_flight), waiting: !!(row && row.waiting), nextRetryAt: (row && row.next_retry_at) || null };
 }
 
 // The full picture, for campaign_get only (it reads every matching
-// subscriber): targets not yet claimed, claims in flight, deferred rows.
+// subscriber and every open delivery): targets not yet claimed, claims in
+// flight, deferred rows.
 export async function countRemaining(db, campaign) {
   const f = targetFilter(campaign, false);
   const cursor = campaign.cursor || "";
@@ -847,8 +975,14 @@ export async function countRemaining(db, campaign) {
     )
     .bind(cursor, ...f.args, campaign.id)
     .first();
-  const progress = await campaignProgress(db, campaign, false);
-  return { remaining: (row && row.remaining) || 0, pending: progress.pending, deferred: progress.deferred };
+  const open = await db
+    .prepare(
+      "SELECT COALESCE(SUM(status = 'pending'), 0) AS pending, COALESCE(SUM(status = 'deferred'), 0) AS deferred " +
+      "FROM push_deliveries WHERE campaign_id = ? AND status IN ('pending', 'deferred')"
+    )
+    .bind(campaign.id)
+    .first();
+  return { remaining: (row && row.remaining) || 0, pending: (open && open.pending) || 0, deferred: (open && open.deferred) || 0 };
 }
 
 // Counted only once the campaign has really started sending, only for a
@@ -883,6 +1017,11 @@ export async function stats(db, now) {
       "SELECT host, SUM(count) AS n FROM push_rejected_hosts WHERE day >= ? GROUP BY host ORDER BY n DESC, host LIMIT 20"
     ).bind(since)
   );
+  const rejectedParents = await rows(
+    db.prepare(
+      "SELECT parent, SUM(count) AS n FROM push_rejected_parents WHERE day >= ? GROUP BY parent ORDER BY n DESC, parent LIMIT 20"
+    ).bind(since)
+  );
   const accepted = await rows(
     db.prepare("SELECT substr(key, ?) AS k, value FROM push_settings WHERE key >= ? AND key < ? ORDER BY key")
       .bind(ACCEPTED.length + 1, ACCEPTED, ACCEPTED.slice(0, -1) + ";")
@@ -909,42 +1048,86 @@ export async function stats(db, now) {
     by_host: hosts,
     campaigns: toMap(campaigns),
     last_accepted_by_service: lastAccepted,
-    rejected_hosts_7d: rejected.map((r) => ({ host: r.host, count: r.n }))
+    rejected_hosts_7d: rejected.map((r) => ({ host: r.host, count: r.n })),
+    rejected_parents_7d: rejectedParents.map((r) => ({ parent: r.parent, count: r.n }))
   };
 }
 
-// Retention: emptied `gone` rows after 30 days, the delivery rows of a
-// campaign 180 days after it finished (every one of them was attempted
-// before that; a campaign still sending keeps its rows, which its claims
-// need), rate-limit counters after 7 days, refused-host counts after 30
-// days, and any topic row whose subscription no longer exists. push.js runs
-// this once a UTC day by itself (claimDailyCleanup); the `cleanup` action
-// runs it now. Deliveries are found through their campaign (the primary
-// key's first column), so a day's run reads the rows it deletes, never the
-// whole of the largest table.
-export async function cleanup(db, now) {
+// Retention. Each statement runs on its own, so one that fails (tried again
+// the next day) undoes none of the others, and the three tables that can
+// grow share one budget of `opts.rows` deletions (push.js passes purgeRows),
+// spent in this order:
+//   - rate-limit counters after 7 days (the visitor hashes: the shortest promise);
+//   - emptied `gone` rows after 30 days, with any topic row left on one;
+//   - the delivery rows of a campaign from 180 days after it finished (every
+//     one was attempted before that; a campaign still sending keeps its rows,
+//     which its claims need).
+// A backlog larger than the budget is worked through over the following
+// days; `more: true` says the budget ran out. Each of those is found through
+// an index, never by reading a whole table: limits by day (the key's first
+// column), deliveries through their campaign. Then, unbounded because each
+// is capped where it is written: refused-host and parent-domain counts after
+// 30 days, the daily delivery counters after 7. With `opts.full` (the
+// owner's cleanup command, never the daily run), also topic rows whose
+// subscription no longer exists, which only a hand edit leaves: finding
+// them reads every topic row, so they share the budget too.
+export async function cleanup(db, now, opts) {
+  const o = opts || {};
   const at = Date.parse(now);
   const iso = (days) => new Date(at - days * 86400000).toISOString();
-  const res = await runAll(db, [
-    db.prepare(
-      "DELETE FROM push_topics WHERE subscription_id IN (SELECT id FROM push_subscriptions WHERE status = 'gone' AND updated_at < ?)"
-    ).bind(iso(30)),
-    db.prepare("DELETE FROM push_subscriptions WHERE status = 'gone' AND updated_at < ?").bind(iso(30)),
-    db.prepare("DELETE FROM push_deliveries WHERE campaign_id IN (SELECT id FROM push_campaigns WHERE finished_at < ?)").bind(iso(180)),
-    db.prepare("DELETE FROM push_limits WHERE day < ?").bind(iso(7).slice(0, 10)),
-    db.prepare("DELETE FROM push_rejected_hosts WHERE day < ?").bind(iso(30).slice(0, 10)),
-    db.prepare(
-      "DELETE FROM push_topics WHERE NOT EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.id = push_topics.subscription_id)"
-    ),
-    db.prepare(
-      "INSERT INTO push_settings (key, value) VALUES ('last_cleanup', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value " +
-      "WHERE excluded.value > push_settings.value"
-    ).bind(now.slice(0, 10))
-  ]);
-  return {
-    gone_deleted: changes(res[1]), deliveries_deleted: changes(res[2]), limits_deleted: changes(res[3]),
-    rejected_hosts_deleted: changes(res[4]), orphan_topics_deleted: changes(res[5])
-  };
+  let left = Number.isInteger(o.rows) && o.rows > 0 ? o.rows : LIMITS.purgeRowsPerDay;
+  const out = {};
+  // One statement; its count added to out[name], or "error" (it changed nothing).
+  async function step(name, statement) {
+    try {
+      const n = changes(await statement.run());
+      if (name) out[name] = (out[name] === "error" ? 0 : out[name] || 0) + n;
+      return n;
+    } catch (e) {
+      if (name) out[name] = "error";
+      return -1;
+    }
+  }
+  // A statement that ends in `LIMIT ?`, bound to what is left of the budget.
+  async function bounded(name, sql, args) {
+    if (left <= 0) {
+      if (name && out[name] === undefined) out[name] = 0;
+      return -1;
+    }
+    const n = await step(name, db.prepare(sql).bind(...args, left));
+    if (n > 0) left -= n;
+    return n;
+  }
+  await bounded("limits_deleted", "DELETE FROM push_limits WHERE rowid IN (SELECT rowid FROM push_limits WHERE day < ? LIMIT ?)",
+    [iso(7).slice(0, 10)]);
+  // Topics first: a gone row is deleted only once it has none, so this never
+  // leaves a topic row behind, even when the first statement fails.
+  await bounded(null,
+    "DELETE FROM push_topics WHERE rowid IN (SELECT t.rowid FROM push_subscriptions s CROSS JOIN push_topics t " +
+    "WHERE s.status = 'gone' AND s.updated_at < ? AND t.subscription_id = s.id LIMIT ?)", [iso(30)]);
+  await bounded("gone_deleted",
+    "DELETE FROM push_subscriptions WHERE rowid IN (SELECT rowid FROM push_subscriptions s WHERE s.status = 'gone' AND s.updated_at < ? " +
+    "AND NOT EXISTS (SELECT 1 FROM push_topics t WHERE t.subscription_id = s.id) LIMIT ?)", [iso(30)]);
+  // CROSS JOIN keeps this order: the campaigns are read, then each old one's
+  // deliveries through the index, never the deliveries table end to end.
+  await bounded("deliveries_deleted",
+    "DELETE FROM push_deliveries WHERE rowid IN (SELECT d.rowid FROM push_campaigns c CROSS JOIN push_deliveries d " +
+    "WHERE c.finished_at < ? AND d.campaign_id = c.id LIMIT ?)", [iso(180)]);
+  await step("rejected_hosts_deleted", db.prepare("DELETE FROM push_rejected_hosts WHERE day < ?").bind(iso(30).slice(0, 10)));
+  await step("rejected_parents_deleted", db.prepare("DELETE FROM push_rejected_parents WHERE day < ?").bind(iso(30).slice(0, 10)));
+  await step("counters_deleted",
+    db.prepare("DELETE FROM push_settings WHERE key >= ? AND key < ?").bind(DELIVERIES_KEY, DELIVERIES_KEY + iso(7).slice(0, 10)));
+  if (o.full) {
+    await bounded("orphan_topics_deleted",
+      "DELETE FROM push_topics WHERE rowid IN (SELECT rowid FROM push_topics t WHERE NOT EXISTS " +
+      "(SELECT 1 FROM push_subscriptions s WHERE s.id = t.subscription_id) LIMIT ?)", []);
+  }
+  await step(null, db.prepare(
+    "INSERT INTO push_settings (key, value) VALUES ('last_cleanup', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value " +
+    "WHERE excluded.value > push_settings.value"
+  ).bind(now.slice(0, 10)));
+  out.more = left <= 0;
+  return out;
 }
 
 // True for exactly one caller a UTC day: the one that moved last_cleanup to

@@ -35,11 +35,19 @@
                    card goes in, so nothing on screen moves.
      post_success  a fixed sheet, centred, 24px above the bottom anchor ad,
                    or under the header on a narrow screen that shows one.
-                   Hidden while it touches any ad and while core says the
-                   page is busy (printing, a dialog, typing on a phone).
-                   After 20 s on screen with no answer it hides itself;
-                   hover, focus and a pending answer pause that clock.
-                   Escape closes it while focus is inside it.
+                   Hidden while it touches any ad, while core says the page
+                   is busy (printing, a dialog, typing on a phone), while it
+                   cannot fit on screen whole, and while a control the
+                   visitor reached with the keyboard is under it. While it
+                   shows, <html> carries its height and its place, so the
+                   page keeps focus, its last lines and the copy toasts
+                   clear of it (return.css). After 20 s on screen with no
+                   answer it hides itself; hover, focus, opened steps,
+                   keyboard navigation and a pending answer pause that
+                   clock. Its buttons ignore presses for half a second
+                   after it appears or moves. Escape closes it from
+                   anywhere but a text field. On a phone the iPhone steps
+                   open from one "Show me how" line.
      toolbar       held (off in experiment 1): the inline card under a
                    "Welcome back" line of followed collections and recent
                    pages. With nothing to list it is the inline card.
@@ -64,13 +72,15 @@
   // them are non-empty in the language; iosPushNote and the three toolbar
   // strings are extras, shown when present. macTitle and macStep are
   // English only: the Dock step quotes Safari's own menu, which is quoted
-  // only where its exact wording is known.
+  // only where its exact wording is known. A quoted Safari label keeps its
+  // words together with no-break spaces (\u00a0), so it never splits
+  // across two lines.
   const MECH_KEYS = {
     install: ["installTitle", "installBody", "installButton", "installed", "notNow", "close"],
-    install_ios: ["iosTitle", "iosSteps", "iosMenuNote", "shareIcon", "addIcon", "moreIcon", "done", "thanks", "notNow", "close"],
+    install_ios: ["iosTitle", "iosSteps", "iosMenuNote", "iosShowSteps", "shareIcon", "addIcon", "moreIcon", "done", "thanks", "notNow", "close"],
     install_mac: ["macTitle", "macStep", "done", "thanks", "notNow", "close"],
     bookmark: ["bookmarkTitle", "bookmarkBody", "copyLink", "linkCopied", "bookmarkDone", "thanks", "notNow", "close"],
-    push: ["pushTitle", "pushBody", "pushButton", "pushOn", "pushOff", "pushError", "notNow", "close"],
+    push: ["pushTitle", "pushBody", "pushButton", "pushOn", "pushOff", "pushError", "pushOffError", "notNow", "close"],
     follow: ["followTitle", "followBodyPush", "followBodyList", "followButton", "following", "unfollow", "notNow", "close"]
   };
 
@@ -81,17 +91,18 @@
       installButton: "Install",
       installed: "Installed",
       iosTitle: "Add UltraTextGen to your Home Screen",
-      iosSteps: "Tap {share} Share, then {add} Add to Home Screen.",
+      iosSteps: "Tap {share} Share, then {add} Add\u00a0to\u00a0Home\u00a0Screen.",
       iosMenuNote: "No Share button? Tap {more} first.",
+      iosShowSteps: "Show me how",
       iosPushNote: "Then open it from your Home Screen to turn on notifications.",
       shareIcon: "Share",
       addIcon: "Add to Home Screen",
       moreIcon: "three dots",
       macTitle: "Add UltraTextGen to your Dock",
-      macStep: "In Safari's menu bar, choose File, then Add to Dock.",
+      macStep: "In Safari's menu bar, choose File, then Add\u00a0to\u00a0Dock.",
       bookmarkTitle: "Save this page for next time",
       bookmarkBody: "Press {shortcut} to bookmark it.",
-      copyLink: "Copy link",
+      copyLink: "Copy page link",
       linkCopied: "Link copied",
       bookmarkDone: "I saved it",
       pushTitle: "Hear about new styles and symbols",
@@ -100,6 +111,7 @@
       pushOn: "Notifications on",
       pushOff: "Turn off",
       pushError: "Couldn't turn on notifications. Try again later.",
+      pushOffError: "Couldn't turn off notifications. Try again later.",
       followTitle: "Follow {name}",
       followBodyPush: "Get a notification when this collection gets new symbols.",
       followBodyList: "We'll keep it in this browser's list for your next visit.",
@@ -316,6 +328,21 @@
   const ERROR_MS = 4000; // an error line stays at least this long
   const NARROW_PX = 700; // below this width a displayed anchor ad sends the sheet to the top
   const LINKS_MAX = 3; // followed collections and recent pages on the toolbar, each
+  const SETTLE_MS = 500; // a sheet that has just appeared or moved ignores presses this long
+  const SWAP_MS = 400; // a button that has just taken another's place ignores presses this long
+  const SHEET_GAP_PX = 48; // what return.css's max-height keeps clear above and below the sheet
+  // The site's phone layout (COMPACT_HEADER_QUERY in header.js): there the
+  // sheet opens the iPhone steps from one "Show me how" line.
+  const PHONE_QUERY = "(max-width: 640px), (max-height: 500px)";
+  const SHEET_BOTTOM = "utg-return-sheet-bottom"; // on <html> while the sheet shows at the bottom
+  const SHEET_TOP = "utg-return-sheet-top"; // on <html> while it shows under the header
+  const SHEET_H = "--utg-return-h"; // on <html> while it shows: its height
+  // A symbol page's "browse the full set" line, which continues the
+  // section above it: an in-flow card goes after it, never between.
+  const COLLECTION_LINK = "p.symbol-collection-link";
+  // Keys that move through a page. While one of them was the last input
+  // (typing in a field aside), the sheet's clock waits.
+  const NAV_KEYS = ["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", " ", "Spacebar"];
   // An in-flow card never goes inside these.
   const NO_GO = "#resultsGrid, #savedGrid, .flag-rows, .cta-card, footer, ins.adsbygoogle, div.google-auto-placed";
   // An element that is an ad, or holds one and no text.
@@ -503,7 +530,10 @@
   function glyph(name, label, rest) {
     const g = make("span", "utg-return-glyph");
     g.appendChild(icon(name));
-    const named = String(rest || "").replace(/^\s+/, "").toLowerCase().indexOf(String(label).toLowerCase()) === 0;
+    // Any run of spaces reads as one, so a label the string joins with
+    // no-break spaces still counts as named.
+    const words = function (s) { return String(s || "").replace(/\s+/g, " ").trim().toLowerCase(); };
+    const named = words(rest).indexOf(words(label)) === 0;
     if (named) {
       g.setAttribute("aria-hidden", "true");
     } else {
@@ -571,11 +601,66 @@
     }
   }
 
-  function anchorHeight() {
+  function cssPx(name) {
     try {
-      return parseFloat(W.getComputedStyle(D.documentElement).getPropertyValue("--utg-anchor-h")) || 0;
+      return parseFloat(W.getComputedStyle(D.documentElement).getPropertyValue(name)) || 0;
     } catch (e) {
       return 0;
+    }
+  }
+
+  function anchorHeight() {
+    return cssPx("--utg-anchor-h");
+  }
+
+  // The header's height when it shows. The phone header (one 48px row,
+  // published only while it slides in) counts while it is away too, so a
+  // measure taken against it does not change as it comes and goes.
+  function headerShown() {
+    let h = cssPx("--utg-header-h");
+    try {
+      const mini = D.querySelector(".header-mini");
+      if (mini) h = Math.max(h, mini.offsetHeight || 0);
+    } catch (e) { /* the published height alone */ }
+    return h;
+  }
+
+  function matchesQuery(q) {
+    try {
+      return typeof W.matchMedia === "function" && W.matchMedia(q).matches;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // A field that keeps its keys: typing there is not navigation, and
+  // Escape there is the field's.
+  function isTextField(el) {
+    try {
+      if (!el || el.nodeType !== 1) return false;
+      return ["INPUT", "TEXTAREA", "SELECT"].indexOf(el.tagName) !== -1 || el.isContentEditable === true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Focus the visitor moved with the keyboard. An engine without
+  // :focus-visible answers no, so a tap never counts as one.
+  function keyboardFocused(el) {
+    try {
+      return !!el && el.matches(":focus-visible");
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function onScreen(el) {
+    try {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 &&
+        r.top < (W.innerHeight || 0) && r.left < (W.innerWidth || 0);
+    } catch (e) {
+      return false;
     }
   }
 
@@ -623,7 +708,10 @@
       out.push(after(section && !section.closest("footer") ? section : grid));
     }
     const sections = D.querySelectorAll("section.mood-explainers");
-    for (let i = 0; i < sections.length; i++) out.push(after(sections[i]));
+    for (let i = 0; i < sections.length; i++) {
+      const next = nextShown(sections[i]);
+      out.push(after(next && next.matches(COLLECTION_LINK) ? next : sections[i]));
+    }
     const footer = D.querySelector("footer.footer");
     if (footer) out.push(before(footer));
     return out;
@@ -695,6 +783,18 @@
       visible: false,
       hover: false,
       focusIn: false,
+      keyNav: false, // the last input moved through the page by keyboard
+      reading: false, // the visitor opened the steps
+      keyed: false, // the last input inside the card was a key press
+      holdUntil: 0, // presses before this time are ignored (see hold)
+      edge: null, // where the sheet's anchored edge was last seen on screen
+      atTop: false,
+      fitH: 0, // the closed sheet's height, measured by fits()
+      place: null, // what <html> carries for the sheet (see publish)
+      placeH: "",
+      px: null, // the pointer's last position, to tell a real move from none
+      py: null,
+      more: null, // the steps' <details>, when the sheet opens them from a line
       remaining: SHEET_MS,
       timer: 0,
       timerAt: 0,
@@ -705,16 +805,45 @@
     };
   }
 
+  // A press that lands just after its target appeared under the pointer
+  // was aimed at what was there before: the page, under a sheet that has
+  // just slid in or moved (SETTLE_MS), or the button that a new one has
+  // just replaced, as Unfollow replaces Follow (SWAP_MS). Judged by time,
+  // since a tap's click count is unreliable on iOS. Keyboard presses arrive
+  // as clicks too, so they are held the same way.
+  function hold(card, ms) {
+    card.holdUntil = Math.max(card.holdUntil, Date.now() + ms);
+  }
+
+  function held(card) {
+    return Date.now() < card.holdUntil;
+  }
+
+  // Whether a click on one of the card's controls counts. A click with no
+  // count came from the keyboard or assistive technology.
+  function pressed(card, e) {
+    if (card.closed || held(card)) return false;
+    if (e && e.detail === 0) card.keyed = true;
+    return true;
+  }
+
   function btn(card, label, kind, onPress) {
     const b = make("button", "utg-return-btn utg-return-btn--" + kind, label);
     b.type = "button";
-    b.addEventListener("click", function () {
-      if (card.closed || b.getAttribute("aria-disabled") === "true") return;
+    b.addEventListener("click", function (e) {
+      if (b.getAttribute("aria-disabled") === "true" || !pressed(card, e)) return;
       try {
         onPress(b);
-      } catch (e) { /* the card stays as it is */ }
+      } catch (err) { /* the card stays as it is */ }
     });
     return b;
+  }
+
+  // A held Enter or Space repeats, and by then the button under it may be
+  // another one (Follow and Unfollow swap in place): only the first press
+  // counts. Nothing else is ever cancelled; the bookmark key goes through.
+  function swallowRepeat(e) {
+    if (e.repeat === true && (e.key === "Enter" || e.key === " " || e.key === "Spacebar")) e.preventDefault();
   }
 
   function toolbarLinks(card) {
@@ -725,9 +854,11 @@
     const sitePath = function (h) {
       return typeof h === "string" && h.length <= 300 && /^\/(?!\/)[^\s?#\\]*$/.test(h);
     };
+    // One set across both lists, followed first: a page the visitor follows
+    // is listed once, under Following, and not again under Recent.
+    const taken = new Set();
     const pick = function (list, hrefOf, labelOf) {
       const out = [];
-      const taken = new Set();
       (Array.isArray(list) ? list : []).forEach(function (x) {
         if (out.length >= LINKS_MAX || !x || typeof x !== "object") return;
         const href = hrefOf(x);
@@ -772,27 +903,46 @@
     return box;
   }
 
+  // The iPhone steps behind one "Show me how" line: a native disclosure,
+  // keyboard operable as it stands. A press on it in the sheet's first half
+  // second is held like any other.
+  function disclosure(card) {
+    const more = make("details", "utg-return-more");
+    const line = make("summary", "", card.t.iosShowSteps);
+    more.appendChild(line);
+    card.body.appendChild(more);
+    on(card, line, "click", function (e) {
+      if (held(card)) e.preventDefault();
+    });
+    card.more = more;
+    return more;
+  }
+
   function writeBody(card) {
     const t = card.t;
     const ctx = card.ctx;
     const body = card.body;
-    const para = function (cls) {
+    const para = function (cls, host) {
       const p = make("p", cls);
-      body.appendChild(p);
+      (host || body).appendChild(p);
       return p;
     };
     if (card.mech === "install") {
       para("").textContent = t.installBody;
     } else if (card.mech === "install_ios") {
-      fill(para("utg-return-steps utg-return-glyphs"), t.iosSteps, {
+      // On a phone the sheet opens with its title and one line that opens
+      // the steps: with them shown it covered about a quarter of the
+      // screen. The in-flow card shows the steps as they are.
+      const box = card.placement === "post_success" && matchesQuery(PHONE_QUERY) ? disclosure(card) : body;
+      fill(para("utg-return-steps utg-return-glyphs", box), t.iosSteps, {
         share: function (rest) { return glyph("share", t.shareIcon, rest); },
         add: function (rest) { return glyph("add", t.addIcon, rest); }
       }, ["share", "add"]);
-      fill(para("utg-return-note utg-return-glyphs"), t.iosMenuNote, {
+      fill(para("utg-return-note utg-return-glyphs", box), t.iosMenuNote, {
         more: function (rest) { return glyph("more", t.moreIcon, rest); }
       }, ["more"]);
       // Only when notifications are on offer at all (held in experiment 1).
-      if (ctx.pushEnabled === true && filled(t, "iosPushNote")) para("utg-return-note").textContent = t.iosPushNote;
+      if (ctx.pushEnabled === true && filled(t, "iosPushNote")) para("utg-return-note", box).textContent = t.iosPushNote;
     } else if (card.mech === "install_mac") {
       para("").textContent = t.macStep;
     } else if (card.mech === "bookmark") {
@@ -868,7 +1018,9 @@
     x.type = "button";
     x.setAttribute("aria-label", t.close);
     x.appendChild(icon("close"));
-    x.addEventListener("click", function () { dismiss(card); });
+    x.addEventListener("click", function (e) {
+      if (pressed(card, e)) dismiss(card);
+    });
     root.appendChild(x);
   }
 
@@ -884,8 +1036,11 @@
     if (card.mech === "bookmark") watchShortcut(card);
   }
 
-  // The bookmark key while the card is on screen: the browser bookmarks the
-  // page (never prevented), the card says thanks.
+  // The bookmark key, from the moment the card was first seen on this page
+  // view for as long as it is mounted and not hidden, wherever the page is
+  // scrolled: the browser bookmarks the page (never prevented), the card
+  // says thanks. A press after scrolling away from a seen inline card counts
+  // too, as activate(bookmark, shortcut).
   function watchShortcut(card) {
     on(card, D, "keydown", function (e) {
       if (card.closed || card.answered || card.root.hidden) return;
@@ -904,7 +1059,10 @@
     syncTimer(card);
   }
 
-  // Swap the offer for one line, and optionally new buttons.
+  // Swap the offer for one line, and optionally new buttons, which take
+  // the place of the one just pressed and so start held. The line is read
+  // out once: where focus was in the card it moves to the line, which a
+  // screen reader reads; otherwise the live region says it.
   function settle(card, text, iconName, buttons) {
     if (card.closed) return;
     let hadFocus = false;
@@ -915,12 +1073,13 @@
     clear(card.actions);
     (buttons || []).forEach(function (b) { card.actions.appendChild(b); });
     card.actions.hidden = !(buttons && buttons.length);
+    if (buttons && buttons.length) hold(card, SWAP_MS);
     clear(card.status);
     if (iconName) card.status.appendChild(icon(iconName));
     card.status.appendChild(make("span", "", text));
     card.status.hidden = false;
     if (hadFocus) focusQuietly(card.status);
-    announce(text);
+    else announce(text);
     if (card.schedule) card.schedule();
   }
 
@@ -928,6 +1087,7 @@
     card.status.hidden = true;
     card.body.hidden = false;
     writeActions(card);
+    hold(card, SWAP_MS); // Follow is back where Unfollow was
     if (card.root.contains(D.activeElement) || D.activeElement === D.body) focusQuietly(card.actions.firstChild);
     if (card.schedule) card.schedule();
   }
@@ -1011,10 +1171,25 @@
     });
   }
 
+  // "Turn off". The card closes only once core answers { ok: true }. Any
+  // other answer means notifications still arrive, so the card says the
+  // switch did not work and keeps its Turn off control.
   function pushOff(card, b) {
     const done = call(card.core.push, "unsubscribe");
     busy(card, b, true);
-    Promise.resolve(done).then(function () { closeCard(card); }, function () { closeCard(card); });
+    const failed = function () {
+      if (card.closed) return;
+      settle(card, card.t.pushOffError, "info", [btn(card, card.t.pushOff, "secondary", function (off) { pushOff(card, off); })]);
+    };
+    Promise.resolve(done).then(function (r) {
+      busy(card, b, false);
+      if (card.closed) return;
+      if (r && typeof r === "object" && r.ok === true) closeCard(card);
+      else failed();
+    }, function () {
+      busy(card, b, false);
+      failed();
+    });
   }
 
   function follow(card, b, yes) {
@@ -1058,16 +1233,21 @@
       } catch (e) { /* already gone */ }
     });
     card.offs = [];
+    publish(card, null, 0);
     const root = card.root;
     let hadFocus = false;
     try {
       hadFocus = !!root && root.contains(D.activeElement);
     } catch (e) { hadFocus = false; }
     if (root && root.parentNode) root.parentNode.removeChild(root);
-    // Focus goes back where it was before the visitor entered the card,
-    // else it stays on the body.
+    // Only the sheet hands focus back, and only after an answer given from
+    // the keyboard: to the control focused before the visitor entered it,
+    // when that is still on the page and on screen. An in-flow card, or a
+    // close by pointer, leaves focus where the browser puts it, which keeps
+    // the place the next Tab starts from.
     const back = card.lastOutside;
-    if (hadFocus && back && back.isConnected && back !== D.body) focusQuietly(back);
+    if (hadFocus && card.keyed && card.placement === "post_success" && back && back.isConnected &&
+      back !== D.body && onScreen(back)) focusQuietly(back);
     if (current === card) current = null;
   }
 
@@ -1075,7 +1255,7 @@
 
   function syncTimer(card) {
     if (card.placement !== "post_success") return;
-    const run = !card.closed && card.visible && !card.hover && !card.focusIn && !card.pending;
+    const run = !card.closed && card.visible && !card.hover && !card.focusIn && !card.pending && !card.keyNav && !card.reading;
     if (run && !card.timer) {
       card.timerAt = Date.now();
       card.timer = W.setTimeout(function () {
@@ -1090,9 +1270,55 @@
     }
   }
 
-  // Hidden while any ad rect touches it or the page is busy. Measured where
-  // it would be: unhidden, read, hidden again before the next paint. Any
-  // answer from core other than a plain false hides it.
+  // While the sheet shows, <html> carries its height (--utg-return-h) and
+  // one class for its place, bottom or top. return.css uses them to keep
+  // keyboard focus, the page's last lines and the copy toasts clear of it.
+  // Written only when they change, and taken away whenever the sheet hides
+  // or closes, so they never compete with html.utg-image-selecting.
+  function publish(card, place, height) {
+    const h = place ? Math.ceil(height) + "px" : "";
+    try {
+      const html = D.documentElement;
+      if (card.placeH !== h) {
+        if (h) html.style.setProperty(SHEET_H, h);
+        else html.style.removeProperty(SHEET_H);
+        card.placeH = h;
+      }
+      if (card.place !== place) {
+        html.classList.toggle(SHEET_BOTTOM, place === "bottom");
+        html.classList.toggle(SHEET_TOP, place === "top");
+        card.place = place;
+      }
+    } catch (e) { /* the page keeps working */ }
+  }
+
+  // Whether the whole sheet fits on screen with the header shown: the
+  // tighter case, so the answer does not flip as the phone header slides in
+  // and out. One that does not fit would show its buttons cut off. Steps
+  // the visitor opened may scroll inside it, so the fit is judged closed.
+  function fits(card, root) {
+    const open = !!(card.more && card.more.open);
+    const need = open && card.fitH > 0 ? card.fitH : root.scrollHeight + (root.offsetHeight - root.clientHeight);
+    if (!open) card.fitH = need;
+    return need <= (W.innerHeight || 0) - SHEET_GAP_PX - anchorHeight() - headerShown();
+  }
+
+  // A control the visitor reached with the keyboard, outside the sheet,
+  // that the sheet would cover even in part (WCAG 2.4.11): the sheet steps
+  // aside until focus moves on. A tapped or clicked control never counts.
+  function focusUnder(root, r) {
+    const a = D.activeElement;
+    if (!a || a === D.body || a === D.documentElement || root.contains(a) || !keyboardFocused(a)) return false;
+    const f = a.getBoundingClientRect();
+    return f.width > 0 && f.height > 0 && f.left < r.right && f.right > r.left && f.top < r.bottom && f.bottom > r.top;
+  }
+
+  // The one place that decides whether the sheet shows. Hidden while any
+  // ad rect touches it, the page is busy, it cannot fit, or keyboard focus
+  // is under it. Measured where it would be: unhidden, read, hidden again
+  // before the next paint. Any answer from core other than a plain false
+  // hides it. Coming into view, or its anchored edge moving (an anchor ad
+  // arriving, the phone header sliding in), holds its buttons.
   function guard(card) {
     if (card.closed || !card.root || !card.root.isConnected) return;
     const root = card.root;
@@ -1100,17 +1326,43 @@
     if (root.classList.contains("utg-return--top") !== top) root.classList.toggle("utg-return--top", top);
     if (root.hidden) root.hidden = false;
     let hide = true;
+    let r = null;
     try {
-      const r = root.getBoundingClientRect();
+      r = root.getBoundingClientRect();
       hide = call(card.core, "isSuppressed") !== false ||
-        call(card.core, "overlapsAd", { left: r.left, top: r.top, right: r.right, bottom: r.bottom }) !== false;
+        call(card.core, "overlapsAd", { left: r.left, top: r.top, right: r.right, bottom: r.bottom }) !== false ||
+        !fits(card, root) || focusUnder(root, r);
     } catch (e) {
       hide = true;
     }
-    if (hide) root.hidden = true;
+    if (hide) {
+      root.hidden = true;
+      card.edge = null;
+    } else {
+      const edge = top ? r.top : r.bottom;
+      if (card.edge === null || card.atTop !== top || Math.abs(edge - card.edge) > 1) hold(card, SETTLE_MS);
+      card.edge = edge;
+      card.atTop = top;
+    }
     card.visible = !hide;
+    publish(card, hide ? null : top ? "top" : "bottom", r ? r.height : 0);
     if (!hide) seen(card);
     syncTimer(card);
+  }
+
+  // Pointer input after keyboard navigation starts the sheet's clock
+  // again: a press, or a move of more than 2px (a pointer resting in place
+  // does not count).
+  function pointed(card, e, press) {
+    const x = e.clientX;
+    const y = e.clientY;
+    const moved = card.px !== null && (Math.abs(x - card.px) > 2 || Math.abs(y - card.py) > 2);
+    card.px = x;
+    card.py = y;
+    if ((press || moved) && card.keyNav) {
+      card.keyNav = false;
+      syncTimer(card);
+    }
   }
 
   function startSheet(card) {
@@ -1142,9 +1394,45 @@
       card.focusIn = !!(e.relatedTarget && root.contains(e.relatedTarget));
       syncTimer(card);
     });
-    on(card, root, "keydown", function (e) {
-      if (e.key === "Escape" || e.key === "Esc") dismiss(card);
+    // Escape closes the sheet from anywhere while it shows, as the same
+    // dismissal its close button records, unless the key belongs to
+    // something else: a press the page has already handled, an input method
+    // composing text, or a text field.
+    on(card, D, "keydown", function (e) {
+      if (e.key !== "Escape" && e.key !== "Esc") return;
+      if (!card.visible || e.defaultPrevented || e.isComposing || e.keyCode === 229 || isTextField(e.target) || held(card)) return;
+      dismiss(card);
     });
+    // The clock waits while the visitor moves through the page by keyboard
+    // and has not reached the sheet, which comes last in tab order. Typing
+    // in a field is not moving through the page: only Tab out of one
+    // counts. Focus already moved by keyboard when the sheet arrives (Copy
+    // pressed with Enter) counts from the start.
+    try {
+      const a = D.activeElement;
+      card.keyNav = !!a && a !== D.body && !isTextField(a) && keyboardFocused(a);
+    } catch (e) {
+      card.keyNav = false;
+    }
+    on(card, D, "keydown", function (e) {
+      if (NAV_KEYS.indexOf(e.key) === -1 || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key !== "Tab" && isTextField(e.target)) return;
+      if (!card.keyNav) {
+        card.keyNav = true;
+        syncTimer(card);
+      }
+    }, true);
+    on(card, D, "pointerdown", function (e) { pointed(card, e, true); }, true);
+    on(card, D, "pointermove", function (e) { pointed(card, e, false); }, { capture: true, passive: true });
+    if (card.more) {
+      // Steps the visitor opened are being read: the clock waits, and the
+      // sheet's new height is published.
+      on(card, card.more, "toggle", function () {
+        card.reading = card.more.open === true;
+        syncTimer(card);
+        card.schedule();
+      });
+    }
     if (typeof W.MutationObserver === "function") {
       // Anything that can move an ad or change the page's state; changes
       // inside the card itself (and the live region) are left out.
@@ -1219,15 +1507,26 @@
     current = card;
     build(card);
     liveRegion();
-    try {
-      const a = D.activeElement;
-      if (a && a !== D.body && a !== D.documentElement) card.lastOutside = a;
-    } catch (e) { /* none */ }
-    on(card, D, "focusin", function (e) {
-      const n = e.target;
-      if (n && n.nodeType === 1 && !card.root.contains(n)) card.lastOutside = n;
-      if (card.schedule) card.schedule();
-    }, true);
+    // Inside the card: whether the last input was a key press (where focus
+    // goes when the sheet closes), and a held Enter or Space counts once.
+    on(card, card.root, "keydown", function (e) {
+      card.keyed = true;
+      swallowRepeat(e);
+    });
+    on(card, card.root, "pointerdown", function () { card.keyed = false; });
+    if (!inFlow) {
+      // The sheet: the control focused before the visitor entered it, and
+      // the guard's look at whether keyboard focus is now under it.
+      try {
+        const a = D.activeElement;
+        if (a && a !== D.body && a !== D.documentElement) card.lastOutside = a;
+      } catch (e) { /* none */ }
+      on(card, D, "focusin", function (e) {
+        const n = e.target;
+        if (n && n.nodeType === 1 && !card.root.contains(n)) card.lastOutside = n;
+        if (card.schedule) card.schedule();
+      }, true);
+    }
 
     loadCss().then(function () {
       if (card.closed || current !== card) return;

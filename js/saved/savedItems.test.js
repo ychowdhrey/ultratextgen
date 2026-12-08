@@ -815,6 +815,22 @@ function futures(n, t0) {
   eq(storedOf(storage, 'future'), [FUTURE], 'unknown type: and writes nothing');
 }
 
+{
+  // The legacy fold keys a record "<type> <value>", and an unknown type is any
+  // string: "style Ultra" valued "Bold" spells the key of the legacy style
+  // "Ultra Bold". Counted as present, it hid that style from the fold, and the
+  // next write rewrote the legacy key without it, so the style was lost.
+  const SPELLER = { type: 'style Ultra', value: 'Bold', label: 'x', href: '', t: 1 };
+  const { api, storage } = load({
+    utg_saved_items: JSON.stringify([SPELLER]),
+    utg_saved_styles: JSON.stringify(['Ultra Bold'])
+  });
+  eq(api.all('style').map((r) => r.value), ['Ultra Bold'], 'unknown type: never hides a legacy style from the fold');
+  api.set({ type: 'symbol', value: '★', label: '★' }, true);
+  eq(JSON.parse(storage.getItem('utg_saved_styles')), ['Ultra Bold'], 'unknown type: and the legacy key keeps it after a write');
+  eq(storedOf(storage, 'style Ultra'), [SPELLER], 'unknown type: while the record that spelled its key is still kept untouched');
+}
+
 /* ---- report ------------------------------------------------------------ */
 
 console.log(`saved-items: ${pass} passed, ${failures.length} failed`);

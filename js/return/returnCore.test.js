@@ -592,7 +592,7 @@ function part1() {
   // ── attribution and qualifying actions ───────────────────────────────
   const PUSHED = { push: "2026-12-01" };
   eq("attributeVisit: standalone", L.attributeVisit({ standalone: true }), { via: "pwa", detail: "confirmed" });
-  // Checked before standalone (a departure from the spec's order): on iOS a
+  // Checked before standalone (not the plainer standalone-first order): on iOS a
   // notification click always opens the Home Screen app.
   eq("attributeVisit: a notification click that opens the app is a push return",
     L.attributeVisit({ standalone: true, utmSource: "web_push", act: PUSHED }), { via: "push", detail: "confirmed" });

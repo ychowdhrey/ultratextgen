@@ -724,8 +724,8 @@
   // How this visit came back, or null. input: { standalone, utmSource,
   // referrerHost, ownHost, followedHere, act }.
   //
-  // Two departures from the build spec's order (standalone first, then any
-  // utm_source=web_push), both so the push rows measure push:
+  // Two choices in this order, against the plainer one (standalone first,
+  // then any utm_source=web_push), both so the push rows measure push:
   //   - utm_source=web_push is a push return only for a visitor whose record
   //     says push was turned on here (act.push). The tag stays in the address
   //     bar, so a bookmark saved on, or a link shared from, a notification

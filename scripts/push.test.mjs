@@ -22,9 +22,10 @@ import {
 } from "../functions/api/_push-crypto.js";
 import {
   isPushHost, validateSubscription, normaliseTopics, normaliseLocale, normaliseSource, validateCampaign,
-  isCampaignPath, buildPayload, cleanText, LIMITS, clientKeys, pushService
+  isCampaignPath, buildPayload, cleanText, LIMITS, clientKeys, pushService, dailyDeliveries, purgeRows, parentDomain, PUSH_PARENTS,
+  isStoredCampaign
 } from "../functions/api/_push-rules.js";
-import { claimBatch, getCampaign, visitorId, ensureSchema } from "../functions/api/_push-store.js";
+import { claimBatch, getCampaign, visitorId, ensureSchema, cleanup, SCHEMA_VERSION } from "../functions/api/_push-store.js";
 import { sendOne, sendBatch, campaignTopic, retryAfterSeconds } from "../functions/api/_push-send.js";
 import { onRequestPost, onRequestGet } from "../functions/api/push.js";
 
@@ -387,6 +388,30 @@ const emoji = String.fromCodePoint(0x1f496);
 const heavy = buildPayload({ id: "cmp_abcdefghij", title: emoji.repeat(80), body: emoji.repeat(180), url: "/" + "a".repeat(299) });
 t("payload: the largest valid campaign stays far under 3000 octets", heavy.ok && heavy.value.length < 3000, heavy.value && heavy.value.length);
 t("payload: over 3000 octets refused", buildPayload({ id: "cmp_abcdefghij", title: "x".repeat(3001), body: "", url: "/" }).error === "payload_too_large");
+// What a send trusts from D1: a row changed by hand is refused, whatever
+// the field, because its text and path go to every device and its TTL and
+// urgency into a header of every request.
+t("stored campaign: what validateCampaign leaves passes", isStoredCampaign(cv.value) &&
+  isStoredCampaign(variant({ title: "a\nb", body: " c ", urgency: "high", ttl: 3600 }).value));
+for (const [label, patch] of [["an absolute url", { url: "https://evil.example/" }], ["a protocol-relative url", { url: "//evil.example/" }],
+  ["a control character in the title", { title: "a\nb" }], ["an 81-character title", { title: "x".repeat(81) }], ["an empty title", { title: "" }],
+  ["a 181-character body", { body: "y".repeat(181) }], ["untrimmed text", { body: " x" }], ["a title that is not text", { title: 7 }],
+  ["a header-breaking urgency", { urgency: "high\r\nx-injected: 1" }], ["a ttl under 60", { ttl: 0 }], ["a ttl stored as text", { ttl: "3600" }]]) {
+  t("stored campaign refused: " + label, !isStoredCampaign(Object.assign({}, cv.value, patch)));
+}
+t("daily deliveries: unset or empty is the default, " + LIMITS.dailyDeliveriesDefault, [undefined, null, ""].every((x) =>
+  dailyDeliveries(x).ok && dailyDeliveries(x).value === LIMITS.dailyDeliveriesDefault));
+t("daily deliveries: a whole number is taken as given", dailyDeliveries("2500").value === 2500 && dailyDeliveries(" 7 ").value === 7 &&
+  dailyDeliveries(String(LIMITS.dailyDeliveriesMax)).value === LIMITS.dailyDeliveriesMax);
+t("daily deliveries: anything else is refused, never guessed at", ["0", "-5", "1.5", "abc", "1e4", "0x10", String(LIMITS.dailyDeliveriesMax + 1)]
+  .every((x) => dailyDeliveries(x).ok === false && dailyDeliveries(x).error === "bad_daily_deliveries"));
+t("purge budget: " + LIMITS.purgeRowsPerDay + " rows a day, never under twice the delivery ceiling", purgeRows(undefined) === LIMITS.purgeRowsPerDay &&
+  purgeRows(undefined) >= 2 * LIMITS.dailyDeliveriesDefault && purgeRows("50000") === 100000 && purgeRows("10") === LIMITS.purgeRowsPerDay &&
+  purgeRows("abc") === purgeRows(undefined), [purgeRows(undefined), purgeRows("50000")]);
+t("parent domain: the last two labels", parentDomain("fcm2.googleapis.com") === "*.googleapis.com" && parentDomain("a.b.example") === "*.b.example" &&
+  parentDomain("late.example") === "*.late.example" && parentDomain("169.254.169.254") === null && parentDomain("") === null);
+t("parent domains kept a place for the allowlisted services: " + PUSH_PARENTS.join(" "), show(PUSH_PARENTS.slice().sort()) ===
+  show(["*.apple.com", "*.google.com", "*.googleapis.com", "*.mozilla.com", "*.windows.com"]) && PUSH_PARENTS.length < LIMITS.rejectedParentsPerDay);
 
 // ── 2d. Who is acting: the units rate limits count ─────────────────
 const K = (ip, asn) => clientKeys(ip, asn);
@@ -486,7 +511,9 @@ function makeEnv(db, extra) {
 let requestsMade = 0;
 const ipsUsed = new Set();
 // `asn` stands in for request.cf.asn, the network Cloudflare names.
-async function call(env, body, { ip = "203.0.113.7", origin = ORIGIN, admin = false, token, asn, headers: extra } = {}) {
+// `waitUntil` stands in for the Pages context's: without one, the handler
+// awaits its after-the-answer work itself.
+async function call(env, body, { ip = "203.0.113.7", origin = ORIGIN, admin = false, token, asn, headers: extra, waitUntil } = {}) {
   const headers = Object.assign({ "content-type": "application/json", "cf-connecting-ip": ip }, extra || {});
   ipsUsed.add(ip);
   if (extra && extra["cf-connecting-ipv6"]) ipsUsed.add(extra["cf-connecting-ipv6"]);
@@ -496,7 +523,7 @@ async function call(env, body, { ip = "203.0.113.7", origin = ORIGIN, admin = fa
   requestsMade++;
   const request = new Request(API, { method: "POST", headers, body: raw });
   if (asn !== undefined) Object.defineProperty(request, "cf", { value: { asn } });
-  const res = await onRequestPost({ request, env });
+  const res = await onRequestPost(waitUntil ? { request, env, waitUntil } : { request, env });
   const text = await res.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
@@ -997,7 +1024,7 @@ try {
     t("429: no request to that push service starts after its first 429 (6 in flight, not 12)", pushLog.length === 6, pushLog.length);
     t("429: retry_after from Retry-After, not done, nothing counted sent", r.status === 200 && r.data.retry_after === 120 &&
       r.data.done === false && r.data.rate_limited === 6 && r.data.released === 12 && r.data.sent === 0, r.data);
-    t("429: every claim kept, deferred until Retry-After has passed", r.data.pending === 0 && r.data.deferred === 12 &&
+    t("429: every claim kept, deferred until Retry-After has passed", r.data.in_flight === false && r.data.waiting === true &&
       one(fx.sql, "SELECT COUNT(*) AS n FROM push_deliveries WHERE status = 'deferred' AND retry_at > ?", new Date().toISOString()).n === 12, r.data);
     pushLog.length = 0;
     r = await admin(e, { action: "campaign_send", id, limit: 40 });
@@ -1363,7 +1390,7 @@ try {
     // matter of timing; that every one is either sent or kept for later is not.
     t("429 from one device: the batch names it (12-character prefix), keeps it and every claim not started, and says wait 60 s",
       first.rate_limited === 1 && show(first.rate_limited_ids) === show([stuck.id.slice(0, 12)]) && first.sent >= 5 &&
-      first.sent + first.released === 10 && first.deferred === first.released && first.retry_after === 60, first);
+      first.sent + first.released === 10 && first.waiting === true && first.in_flight === false && first.retry_after === 60, first);
     t("429 from one device: fresh targets go before due retries, so the next two batches deliver 10 each", calls[1] && calls[1].sent === 10 &&
       calls[1].rate_limited === 0 && calls[2] && calls[2].sent === 10 && calls[2].rate_limited === 0, calls.slice(1, 3));
     t("429 from one device: once only deferred rows are left, a call sends nothing and says how long to wait", idle && idle.sent === 0 &&

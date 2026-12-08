@@ -152,11 +152,14 @@
     const items = Array.isArray(list) ? list.filter(isStored) : [];
 
     // Fold the pre-typed store in. Records already present win, so this can
-    // never duplicate or overwrite on a re-read.
+    // never duplicate or overwrite on a re-read. Only a known type counts as
+    // present: an unknown type is any string, so a stored "style Ultra" record
+    // valued "Bold" would spell the key of the legacy style "Ultra Bold", hide
+    // it here, and let the next write drop it from the legacy key for good.
     const legacy = readRaw(LEGACY_STYLE_KEY);
     if (Array.isArray(legacy) && legacy.length) {
       const seen = {};
-      items.forEach((r) => { seen[r.type + " " + r.value] = true; });
+      items.forEach((r) => { if (known(r.type)) seen[r.type + " " + r.value] = true; });
       legacy.forEach((name) => {
         if (typeof name !== "string" || !name) return;
         if (seen["style " + name]) return;

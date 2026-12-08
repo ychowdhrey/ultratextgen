@@ -589,9 +589,10 @@ jobs:
         continue-on-error: true
         run: npm run test:return-strings | tee return-strings-tests.log
 
-      # sw.js loaded into a vm with a fake self. Its path, campaign and length
-      # rules are compared with functions/api/_push-rules.js on shared tables,
-      # so the worker and the server cannot drift apart. Gating, no backlog.
+      # sw.js loaded into a vm with a fake self. Its path, campaign, length and
+      # topic rules are compared with functions/api/_push-rules.js on shared
+      # tables, so the worker and the server cannot drift apart. Gating, no
+      # backlog.
       - name: Run service worker tests
         id: sw_tests
         continue-on-error: true

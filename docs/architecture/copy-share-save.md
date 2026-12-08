@@ -246,11 +246,11 @@ item, and is never evicted by one. Without a type, `all()`, `count()` and
 `clear()` cover saved items only; a follow is read with `all("follow")`,
 `count("follow")` and `has("follow", id)` and removed by an unfollow or
 `clear("follow")`, so emptying a saved list never unfollows a collection. A follow
-pushes no `save_style` row; the return module measures follows with its own
-events. `utg:savedchange` fires for a follow like any change, and its detail is
-`{count, evicted, op, itemType}`: `op` is `save`, `unsave`, `clear` or `sync`
-(another tab changed the store), `itemType` is the record's type on a save or an
-unsave and undefined otherwise, and `count` is `count()`, saved items only.
+pushes no `save_style` or `unsave_style` row; the return module measures follows
+with its own events. `utg:savedchange` fires for a follow like any change, and its
+detail is `{count, evicted, op, itemType}`: `op` is `save`, `unsave`, `clear` or
+`sync` (another tab changed the store), `itemType` is the record's type on a save
+or an unsave and undefined otherwise, and `count` is `count()`, saved items only.
 
 **A type the store does not know is kept, never read (2026-12-08).** The store
 before follows dropped every stored record of a type it did not know and wrote the
