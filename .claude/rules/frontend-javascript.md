@@ -126,3 +126,16 @@ The same slicing rule protects the engine itself: the block between
 `scripts/lib/zalgo-engine.js`, so **move the markers if you move the code**. Full
 record, including the two-stage Thai cascade decoder:
 `docs/architecture/check-surfaces.md`.
+
+## A copy fallback keeps `execCommand`'s answer
+
+`document.execCommand("copy")` returns `false` when the browser refuses; it rarely
+throws. A fallback keeps that answer and acts on it (`ok = !!document.execCommand("copy")`,
+then confirm only when `ok`). It never calls it as a statement of its own and then
+confirms. `check:copy-fallback` fails a branch that adds a call whose answer is thrown
+away, in a `.js` file or a page's inline script or `on*` handler, and
+`npm run audit:copy-fallback` lists the ones that stood on `main` when it was added.
+Keeping the answer is necessary, not sufficient: an unconditional confirmation after
+reading it passes the check, and only `check:runtime-smoke`, which presses the control
+with both paths refused, catches that. Definition: `scripts/lib/copy-fallback.js`;
+evidence: `docs/architecture/copy-share-save.md`.

@@ -611,6 +611,64 @@ fallback, and a `manual` row per fallback embed copy on the scroll page.
 `check:runtime-smoke` case 19b covers all four modules in up to three clipboard states, plus the
 German zalgo button at 390px. On that `main`, 12 of the 44 assertions for these four modules fail.
 
+## The fallback's answer, read without a browser (2026-12-08)
+
+`check:runtime-smoke` presses a copy control with the clipboard refused, so it covers the tools it
+has a case for. The defect behind most of the repairs above has a shape visible in the source:
+`document.execCommand("copy")` called as a statement of its own, its answer thrown away, then a
+confirmation. `check:copy-fallback` reads that shape statically in every `.js` file and every
+page's inline scripts and `on*` handlers, so a new tool without a smoke case is covered too. The
+definition lives once, in `scripts/lib/copy-fallback.js`: a small lexer (code, comments, strings,
+templates with nested `${}`, regex literals), then the call's position. A statement boundary
+before and after the call, or `void`, discards the answer (`await` is looked through). Every
+other position keeps it: assigned, compared, negated, returned, an argument, a condition, an
+operand of `&&`, `||`, `??` or `?:`, or an arrow function's body.
+
+Measured on `main` at `ffa30cd5d0`: 5,135 browser-runtime files (143 `.js` files and 4,992 pages
+holding 21,702 inline scripts) contain 20 `execCommand("copy")` calls. 17 keep the answer and 3
+throw it away: `404.js:110`, which #1297 repairs (open on this date); `js/bubble/bubbleExplorer.js:97`,
+in a module no page loads; and the before-after-emoji page's inline caption script, which shows
+nothing after its fallback and is on the backlog above. They are pre-existing: the gate counts only
+calls a branch adds, file by file against the merge base (with renames), compared by the call
+expression so a call that moved or had its line edited around it is not new. It prints the standing
+ones every run; `npm run audit:copy-fallback` is the whole-site list.
+
+**What it cannot see.** Keeping the answer is necessary, not sufficient: `ok = execCommand(...)`
+followed by an unconditional "Copied" passes, and only the smoke check catches that. Also out of
+scope by construction, and absent from the tree on this date: a command name held in a variable,
+an aliased or bound `execCommand`, bracket access, `.call` and `.apply`, and `javascript:` URLs.
+A copy call that reads as inside a string or regex literal, or a source the lexer does not end
+cleanly, is reported as UNKNOWN (exit 2), not passed.
+
+**The extractor's own defect, caught before it shipped.** The first version found inline scripts in
+a lower-cased copy of the page and sliced the original with those indices. Lower-casing is not
+length-preserving (Turkish `İ` becomes two code units), so 375 inline scripts on the Turkish pages
+were read from the wrong offset. Indexed on the original text, the extractor agrees with cheerio on
+all 4,992 pages: 21,702 scripts, identical text. The unit tests replay the lower-casing version
+exactly and fail on it.
+
+**Proved against broken input.** `npm run test:copy-fallback` runs 91 cases. Eighteen mutants of
+the library each fail it, among them the lower-casing extractor, an `after()` that always ends the
+statement, and a lexer with no regex literals. Committed probes, each in a throwaway worktree on
+top of the branch:
+
+| Probe | Exit |
+|---|---|
+| The curved-text fallback as it stood before 2026-11-24 (`try { execCommand("copy"); ok = true; }`) | 1 |
+| A page's inline script with no semicolons, the call alone on its line | 1 |
+| `if (ta.value) document.execCommand("copy");` added to a module with no copy call | 1 |
+| An `onclick` handler that calls it, entity-encoded | 1 |
+| The before-after-emoji page edited, a comment added on the standing call's line | 0 |
+| A new module whose fallback keeps the answer, with the old shape in a comment | 0 |
+| `bubbleExplorer.js` renamed with its standing call | 0 |
+| The 404 fallback repaired | 0 |
+| A changed module whose string mentions `execCommand('copy')` | 2 |
+| A `--base` that does not resolve | 2 |
+
+`python3 scripts/run-ci-gates.py --only copy_fallback` exits 0 on the branch and 1 with the
+curved-text regression committed; `--only copy_fallback_tests` exits 1 with `void` handling
+removed from the library.
+
 ## Verification
 
 Verified against seven differently-shaped broken inputs — the push moved back before
