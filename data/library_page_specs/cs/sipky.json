@@ -223,11 +223,11 @@
         },
         {
           "char": "➔",
-          "label": "Tučná šipka doprava se širokým hrotem"
+          "label": "Tučná šipka doprava"
         },
         {
           "char": "➙",
-          "label": "Tučná šipka doprava"
+          "label": "Čárkovaná šipka"
         }
       ]
     },

@@ -97,11 +97,11 @@
         },
         {
           "char": "➔",
-          "label": "Panah Kanan Tebal Berhujung Lebar"
+          "label": "Panah Kanan Tebal"
         },
         {
           "char": "➙",
-          "label": "Panah Kanan Tebal"
+          "label": "Panah Putus-putus"
         }
       ]
     },

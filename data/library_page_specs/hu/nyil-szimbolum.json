@@ -223,11 +223,11 @@
         },
         {
           "char": "➔",
-          "label": "Széles hegyű vastag jobbra nyíl"
+          "label": "Vastag jobbra nyíl"
         },
         {
           "char": "➙",
-          "label": "Vastag jobbra nyíl"
+          "label": "Szaggatott nyíl"
         }
       ]
     },
