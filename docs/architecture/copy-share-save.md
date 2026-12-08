@@ -630,56 +630,177 @@ saving and sharing after the extraction.
 
 `check:runtime-smoke` presses a copy control with the clipboard refused, so it covers the tools it
 has a case for. The defect behind most of the repairs above has a shape visible in the source:
-`document.execCommand("copy")` called as a statement of its own, its answer thrown away, then a
-confirmation. `check:copy-fallback` reads that shape statically in every `.js` file and every
-page's inline scripts and `on*` handlers, so a new tool without a smoke case is covered too. The
-definition lives once, in `scripts/lib/copy-fallback.js`: a small lexer (code, comments, strings,
-templates with nested `${}`, regex literals), then the call's position. A statement boundary
-before and after the call, or `void`, discards the answer (`await` is looked through). Every
-other position keeps it: assigned, compared, negated, returned, an argument, a condition, an
-operand of `&&`, `||`, `??` or `?:`, or an arrow function's body.
+`document.execCommand("copy")` whose answer nothing reads, then a confirmation.
+`check:copy-fallback` reads that shape statically in every script a browser would run, so a new
+tool without a smoke case is covered too. The definition lives once, in
+`scripts/lib/copy-fallback.js`; `npm run audit:copy-fallback` is the whole-site list and
+`npm run test:copy-fallback` pins the rules.
 
-Measured on `main` at `ffa30cd5d0`: 5,135 browser-runtime files (143 `.js` files and 4,992 pages
-holding 21,702 inline scripts) contain 20 `execCommand("copy")` calls. 17 keep the answer and 3
-throw it away: `404.js:110`, which #1297 repairs (open on this date); `js/bubble/bubbleExplorer.js:97`,
-in a module no page loads; and the before-after-emoji page's inline caption script, which shows
-nothing after its fallback and is on the backlog above. They are pre-existing: the gate counts only
-calls a branch adds, file by file against the merge base (with renames), compared by the call
-expression so a call that moved or had its line edited around it is not new. It prints the standing
-ones every run; `npm run audit:copy-fallback` is the whole-site list.
+### Three verdicts
 
-**What it cannot see.** Keeping the answer is necessary, not sufficient: `ok = execCommand(...)`
-followed by an unconditional "Copied" passes, and only the smoke check catches that. Also out of
-scope by construction, and absent from the tree on this date: a command name held in a variable,
-an aliased or bound `execCommand`, bracket access, `.call` and `.apply`, and `javascript:` URLs.
-A copy call that reads as inside a string or regex literal, or a source the lexer does not end
-cleanly, is reported as UNKNOWN (exit 2), not passed.
+Every `execCommand("copy")` call is READ, DISCARD or UNKNOWN.
 
-**The extractor's own defect, caught before it shipped.** The first version found inline scripts in
-a lower-cased copy of the page and sliced the original with those indices. Lower-casing is not
-length-preserving (Turkish `İ` becomes two code units), so 375 inline scripts on the Turkish pages
-were read from the wrong offset. Indexed on the original text, the extractor agrees with cheerio on
-all 4,992 pages: 21,702 scripts, identical text. The unit tests replay the lower-casing version
-exactly and fail on it.
+- **READ**: the answer reaches something that can act on it. It is assigned, declared, returned,
+  thrown, yielded, passed as an argument, tested (a condition, the left of `&&` or `||`, the test
+  of `?:`), kept in an array or object, interpolated, or returned from an arrow function to a
+  caller the module cannot see.
+- **DISCARD**: nothing can see it. Looking through `await`, unary operators, parentheses, binary
+  operators and the branches of `?:`, it ends as a statement, a `for` loop's init or update, a
+  comma operand before the last, the operand of `void`, `typeof` or `delete`, the body of a
+  callback the platform calls and ignores (a listener, a timer, an observer, `forEach`, `finally`,
+  an `on<event>` property), or an inline handler's return value, which only cancels the default
+  action. A `.then` or `.catch` callback's answer is followed into the promise it settles.
+- **UNKNOWN**: the module cannot tell, and says so with exit 2 rather than guess: a source it
+  cannot tokenize cleanly, a statement it cannot parse, a position it does not classify, or a copy
+  call spelled inside a string, template or regex literal.
 
-**Proved against broken input.** `npm run test:copy-fallback` runs 91 cases. Eighteen mutants of
-the library each fail it, among them the lower-casing extractor, an `after()` that always ends the
-statement, and a lexer with no regex literals. Committed probes, each in a throwaway worktree on
-top of the branch:
+The library's header comment is the complete list.
+
+### How a source is read
+
+JavaScript is tokenized by the ECMAScript lexical grammar: Unicode and escaped identifiers, every
+line terminator, Annex B HTML-like comments outside modules, and regex-versus-division by token
+context. The statement holding each call is then parsed with operator precedence. A command name is
+a string or template literal, compared case-insensitively.
+
+Pages are parsed by parse5 through cheerio, the declared build-time dependency, so a script is what
+a browser would run:
+
+- inline classic and module scripts, by the HTML standard's type rules (an exact JavaScript MIME
+  essence, so `text/javascript; charset=utf-8` does not run);
+- a script whose `src` is a `data:` URL;
+- SVG scripts, with entities and CDATA decoded;
+- every `on*` attribute, as a function body;
+- `javascript:` URLs;
+- iframe `srcdoc` documents.
+
+Line and column are the page's own, counted through character references, CDATA and CRLF.
+
+Files are read as bytes. A UTF-8 or UTF-16 byte order mark is honoured. A file holding a NUL byte
+with no mark is reported UNKNOWN as unreadable, not skipped. Paths are read as bytes too, so a file
+name that is not UTF-8 is read like any other.
+
+In scope: `.js`, `.mjs`, `.html` and `.htm` files. Out of scope:
+
+- `scripts/`, `functions/`, `node_modules/` and `.github/`;
+- test and spec files;
+- the Node scripts a study publishes under `research/<study>/data/` so readers can reproduce it.
+
+### What a branch is charged with
+
+The gate reads three versions of every changed file against the merge base: the commits, the
+index, and the working tree including untracked files. A call that exists in only one of them is
+still found, and is labelled `[staged only]` or similar.
+
+- **Edited**: a call is new when the branch wrote any line of the statement that decides its
+  verdict. A branch that edits any line of a standing discarding call's statement, even only to
+  reformat it, has to repair the call.
+- **Moved**: each line is aligned to the base by a longest-common-subsequence diff. A call is new
+  only when no base call has the same aligned line, column, verdict and call text, so lines
+  inserted or deleted above a standing call do not move the blame onto it.
+- **Elsewhere**: a renamed file is compared with the file it was renamed from, including a plain
+  `mv` that git has not been told about. A call moved into a different file is new there, and
+  every call in an added file is new.
+- **Newly loaded**: a page that starts loading a module that no page loaded at the merge base takes
+  on that module's standing DISCARD and UNKNOWN calls. Wiring a dead module into a page is how a
+  dormant fallback reaches visitors.
+
+Pre-existing calls are printed on every run.
+
+The base is resolved locally and never fetched. A `--base` that does not resolve, an unrelated
+history or a shallow clone without the merge base exits 2. Exit 1 means at least one new DISCARD.
+Otherwise exit 2 means a new UNKNOWN or a file the gate could not read.
+
+### Measured on `main`
+
+On `main` at `ffa30cd5d0`, 5,134 browser-runtime files contain 20 `execCommand("copy")` calls. The
+files are 142 `.js` files and 4,992 pages holding 21,702 inline scripts; the pages have no `on*`
+handler, `javascript:` URL, `data:` URL script or `srcdoc` document. 17 calls read the answer, 3
+discard it and none is UNKNOWN. The three:
+
+- `404.js:110`, which #1297 repairs (open on this date);
+- `js/bubble/bubbleExplorer.js:97`, in a module no page loads;
+- the before-after-emoji page's inline caption script, which shows nothing after its fallback and is
+  on the backlog above.
+
+### What it cannot see
+
+Reading the answer is necessary, not sufficient: `ok = execCommand(...)` followed by an
+unconditional "Copied" is READ, and only the smoke check catches that. Data flow is not followed:
+an answer returned from a function is READ whatever its caller does.
+
+Out of scope by construction, and absent from the tree on this date:
+
+- a command name held in a variable or built by concatenation;
+- an `execCommand` reached through an alias or a bound copy;
+- a call inside a string that is later evaluated (UNKNOWN when the string spells the call).
+
+In a classic script `await` can be an identifier, but the module always reads it as the operator.
+So `await(execCommand("copy"))` in a function that is not async reads as DISCARD, although the
+answer is an argument there. This error can only fail a branch, never pass one.
+
+### Why it parses
+
+The first version was never merged. It found each call with a lexer and the nearest tokens on
+either side of it, and compared each file's calls with the base's as a multiset. An adversarial
+review, using a reference parser and a browser, confirmed 54 defects in it: 25 false negatives, 17
+false positives or misfires, and 12 in the gate's mechanics. Among them:
+
+- read as keeping the answer: a `.catch(() => execCommand("copy"))` that was awaited, comma
+  sequences and `for` loop heads;
+- mistaken for each other: a regex after `if (...)` and a division after `i++`;
+- not read at all: Annex B HTML-like comments, `data:` URL scripts, `.mjs` and `.htm` files, SVG
+  script entities, UTF-16 files and file names that are not UTF-8;
+- in the delta: a repaired call licensing a new one in the same file (the multiset), and the wrong
+  line blamed after an insertion;
+- in the report: HTML columns counted from the script, not the page.
+
+Each is now a case in the unit tests. Approximating the grammar had failed in both directions, so
+the second version follows it.
+
+The first version also had an extractor defect, caught before it shipped. It found inline scripts
+in a lower-cased copy of the page and sliced the original with those indices. Lower-casing does not
+preserve length (Turkish `İ` becomes two code units), so 375 inline scripts on the Turkish pages
+were read from the wrong offset. Pages are now parsed by parse5.
+
+### Proved against broken input
+
+`npm run test:copy-fallback` runs 306 cases. Eighteen mutants of the library each fail it,
+including:
+
+- `void` no longer discarding, and listeners no longer ignoring a return;
+- every script type treated as runnable;
+- the line alignment replaced by identity, and byte order marks ignored;
+- the prefilter undoing no encoding;
+- a class's `extends` clause taken for a method.
+
+During development, acorn also checked the library. It tokenized every JavaScript source in the
+tree (21,851) and produced identical tokens. It also classified 60,415 generated statements and
+11,548 generated programs from its own syntax tree. The verdicts agree on all but 3, each the
+`await`-as-identifier case above. acorn is not a dependency of this repository.
+
+Probes, each in an isolated clone with the branch committed on top:
 
 | Probe | Exit |
 |---|---|
-| The curved-text fallback as it stood before 2026-11-24 (`try { execCommand("copy"); ok = true; }`) | 1 |
-| A page's inline script with no semicolons, the call alone on its line | 1 |
-| `if (ta.value) document.execCommand("copy");` added to a module with no copy call | 1 |
-| An `onclick` handler that calls it, entity-encoded | 1 |
-| The before-after-emoji page edited, a comment added on the standing call's line | 0 |
-| A new module whose fallback keeps the answer, with the old shape in a comment | 0 |
-| `bubbleExplorer.js` renamed with its standing call | 0 |
-| The 404 fallback repaired | 0 |
-| A changed module whose string mentions `execCommand('copy')` | 2 |
-| A `--base` that does not resolve | 2 |
+| Nothing changed | 0 |
+| The kana chart's fallback regressed to `try { document.execCommand("copy"); } catch ...` | 1 |
+| A new module: `btn.addEventListener("click", () => document.execCommand("copy"))` | 1 |
+| Comments edited near the standing calls | 0 |
+| The 404 fallback repaired and a new discarding call added to the same file | 1 |
+| A discarding function inserted above the 404 page's standing call | 1, for the new call only |
+| A page starts loading `bubbleExplorer.js`, which no page loaded | 1 |
+| A page starts loading `404.js`, which another page already loads | 0 |
+| The kana regression staged, with the working tree repaired | 1, `[staged only]` |
+| The kana regression committed, then the file deleted from the working tree | 1 |
+| The kana regression committed, the file outside a sparse checkout | 1 |
+| `bubbleExplorer.js` renamed with `mv`, and with `git mv` plus an edit | 0 |
+| The 404 page's standing statement reformatted | 1 |
+| A new discarding module named in Latin-1 | 1 |
+| A UTF-16 module with a byte order mark, and without one | 1, and 2 |
+| `++document.execCommand("copy")`, a position the module does not classify | 2 |
+| An unterminated string, then a discarding call | 1, with an UNKNOWN for the source |
+| `--base` missing, misspelt, followed by an option, or naming a ref that does not exist | 2 |
 
-`python3 scripts/run-ci-gates.py --only copy_fallback` exits 0 on the branch and 1 with the
-curved-text regression committed; `--only copy_fallback_tests` exits 1 with `void` handling
-removed from the library.
+`python3 scripts/run-ci-gates.py --only copy_fallback` exits 1 with the kana regression committed
+and 0 without it, and the clone is still not shallow afterwards.

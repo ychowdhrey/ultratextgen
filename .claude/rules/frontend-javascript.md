@@ -131,10 +131,18 @@ record, including the two-stage Thai cascade decoder:
 
 `document.execCommand("copy")` returns `false` when the browser refuses; it rarely
 throws. A fallback keeps that answer and acts on it (`ok = !!document.execCommand("copy")`,
-then confirm only when `ok`). It never calls it as a statement of its own and then
-confirms. `check:copy-fallback` fails a branch that adds a call whose answer is thrown
-away, in a `.js` file or a page's inline script or `on*` handler, and
-`npm run audit:copy-fallback` lists the ones that stood on `main` when it was added.
+then confirm only when `ok`). It never calls it as a statement of its own, or as the
+body of a listener, timer or `forEach` callback, and then confirms.
+
+`check:copy-fallback` fails a branch that adds a call whose answer is thrown away, and
+exits 2 (UNKNOWN) on a call it cannot classify. It reads what a browser would run:
+`.js` and `.mjs` files, and in a page its inline and SVG scripts, `data:` URL scripts,
+`on*` handlers, `javascript:` URLs and `srcdoc` documents. A call is the branch's when
+the branch writes any line of the statement that decides it, so editing a standing
+discarding call's statement means repairing it. A page that starts loading a module no
+page loaded before takes on that module's standing calls. `npm run audit:copy-fallback`
+lists the calls on `main`.
+
 Keeping the answer is necessary, not sufficient: an unconditional confirmation after
 reading it passes the check, and only `check:runtime-smoke`, which presses the control
 with both paths refused, catches that. Definition: `scripts/lib/copy-fallback.js`;

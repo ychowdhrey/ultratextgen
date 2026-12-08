@@ -424,14 +424,15 @@ jobs:
 
       # The static half of the copy contract the smoke check presses in a
       # browser: `document.execCommand("copy")` returns false when the browser
-      # refuses, and a fallback that throws that answer away (the call standing
-      # alone as a statement) confirms a copy that did not happen. The 404
-      # page's fallback had that shape until 2026-12-08. Delta, since
-      # discarding calls stood on main when this was added: a call fails only
-      # when a file this branch changes has more of them than at the merge
-      # base. Pre-existing ones are printed every run; the whole-site list is
-      # `npm run audit:copy-fallback`. Exits 2 (UNKNOWN), never 0, when the
-      # base cannot be read. The tests pin what counts as discarding.
+      # refuses, and a fallback that throws that answer away confirms a copy
+      # that did not happen. Three discarding calls stood on main when this was
+      # added, so it is a delta: a call fails only when this branch added it,
+      # wrote a line of the statement deciding it, or wired its module into a
+      # page for the first time. Pre-existing ones are printed every run; the
+      # whole-site list is `npm run audit:copy-fallback`. Exits 2 (UNKNOWN),
+      # never 0, on a call it cannot classify, a file it cannot read or a base
+      # it cannot resolve. It never fetches: the checkout's fetch-depth: 0
+      # already holds the base. The tests pin what counts as discarding.
       - name: Run copy fallback check
         id: copy_fallback
         continue-on-error: true
