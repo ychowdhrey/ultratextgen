@@ -203,6 +203,7 @@
     "check:stranded-work": "python3 scripts/check-stranded-work.py",
     "test:stranded-work": "python3 scripts/test-check-stranded-work.py",
     "check:stranded-work-ledger": "python3 scripts/check-stranded-work.py --validate-ledger",
+    "test:weekly-pr-digest": "python3 scripts/test-weekly-pr-digest.py",
     "check:pr-overlap": "node scripts/check-pr-file-overlap.js",
     "audit:claude-context": "python3 scripts/audit-claude-context.py"
   },

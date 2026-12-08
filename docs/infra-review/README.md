@@ -18,7 +18,9 @@ The review runs in **two parts** ("digest feeds AI"):
    The classifier lives in
    [`scripts/weekly_pr_digest.py`](../../scripts/weekly_pr_digest.py); PRs whose
    files don't match a known lane are flagged as a **signal** of an emerging
-   lane.
+   lane, and the digest names the paths behind each flag. Its rules are pinned
+   by `npm run test:weekly-pr-digest`, which also pins that a genuinely new
+   path still raises the signal.
 
 2. **Review (judgment).** A scheduled Claude session consumes `latest.md` using
    [`weekly-review-prompt.md`](./weekly-review-prompt.md), updates the
