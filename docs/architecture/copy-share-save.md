@@ -611,6 +611,21 @@ fallback, and a `manual` row per fallback embed copy on the scroll page.
 `check:runtime-smoke` case 19b covers all four modules in up to three clipboard states, plus the
 German zalgo button at 390px. On that `main`, 12 of the 44 assertions for these four modules fail.
 
+## Verification
+
+Verified against seven differently-shaped broken inputs — the push moved back before
+`navigator.share`, `share_destination` dropped, `locale` dropped, `native_share`
+guessed as an app name, a download recorded as `native_share`, the derived fallback
+removed, and a second file pushing its own `share_text` — each exits 1, with a
+restored-tree control at 0. The tag gate exits 1 on the pre-injection tree naming all
+3,846 pages and 0 after; the store tests exit 1 on a broken identity check (7
+failures) and on a dropped legacy migration (5).
+
+Driven in headless Chromium on real pages (English and German library pages, the
+generator, printables): 27 assertions, 0 page errors, plus a 39-assertion run covering
+a `?symbol=` deep link, a Korean page's labels, and the generator still rendering,
+saving and sharing after the extraction.
+
 ## The fallback's answer, read without a browser (2026-12-08)
 
 `check:runtime-smoke` presses a copy control with the clipboard refused, so it covers the tools it
@@ -668,18 +683,3 @@ top of the branch:
 `python3 scripts/run-ci-gates.py --only copy_fallback` exits 0 on the branch and 1 with the
 curved-text regression committed; `--only copy_fallback_tests` exits 1 with `void` handling
 removed from the library.
-
-## Verification
-
-Verified against seven differently-shaped broken inputs — the push moved back before
-`navigator.share`, `share_destination` dropped, `locale` dropped, `native_share`
-guessed as an app name, a download recorded as `native_share`, the derived fallback
-removed, and a second file pushing its own `share_text` — each exits 1, with a
-restored-tree control at 0. The tag gate exits 1 on the pre-injection tree naming all
-3,846 pages and 0 after; the store tests exit 1 on a broken identity check (7
-failures) and on a dropped legacy migration (5).
-
-Driven in headless Chromium on real pages (English and German library pages, the
-generator, printables): 27 assertions, 0 page errors, plus a 39-assertion run covering
-a `?symbol=` deep link, a Korean page's labels, and the generator still rendering,
-saving and sharing after the extraction.
