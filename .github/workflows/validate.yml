@@ -331,6 +331,19 @@ jobs:
         continue-on-error: true
         run: npm run test:stranded-work | tee stranded-work-tests.log
 
+      # Gating, no backlog: the weekly PR digest's lane classifier (scripts/weekly_pr_digest.py) is not a PR gate
+      # either; it runs Mondays and feeds the weekly infrastructure review, whose first question is every PR flagged
+      # "Unclassified". From 2026-09 to 2026-12 that flag fired on paths no review treated as a new lane (root
+      # llms.txt, .claude/, reportcard.md, root tests, three verification-stub shapes): 136 of the 322 PRs merged
+      # from 2026-09-26T00:00Z through ffa30cd5d0. Pins each new placement, the lane of every rule main had then
+      # (frozen, one representative path each), that no rule sits under a broader one, that a genuinely new path
+      # still raises the signal, and the digest's list of the paths behind each flag. Fixtures only, with synthetic
+      # names for the signal cases, so a PR adding a new lane does not fail here.
+      - name: Run weekly PR digest classifier tests
+        id: weekly_pr_digest_tests
+        continue-on-error: true
+        run: npm run test:weekly-pr-digest | tee weekly-pr-digest-tests.log
+
       # Whole-site and gating, like the Funding Choices tag check and unlike the
       # informational whole-site audits: there is no backlog to be permanently
       # red against — a zalgo example card either decodes back to its own label
@@ -1502,6 +1515,19 @@ jobs:
         continue-on-error: true
         run: npm run test:cta-routing | tee cta-routing-tests.log
 
+      # Gating: every gating step that takes a base answers an unreadable one
+      # (a missing ref, or one with no merge base, which is what a shallow clone
+      # past the graft looks like) with UNKNOWN, exit 2. On 2026-12-08 five of
+      # 29 exited 0 there and read as a pass: three by design, two by falling
+      # back to origin/main. The suite reads the step list from this file on
+      # every run, so a gate added later is covered without editing it. Last in
+      # the job because it runs the other gates' commands, which need every
+      # dependency installed above.
+      - name: Run gate base-unknown tests
+        id: gate_base_unknown_tests
+        continue-on-error: true
+        run: pip install pyyaml >/dev/null && npm run test:gate-base-unknown | tee gate-base-unknown-tests.log
+
       - name: Build step summary
         if: always()
         run: |
@@ -1681,6 +1707,11 @@ jobs:
             echo "### Stranded-work tests and ledger — \`${{ steps.stranded_work_tests.outcome }}\`"
             echo '```'
             cat stranded-work-tests.log
+            echo '```'
+            echo ""
+            echo "### Weekly PR digest classifier tests — \`${{ steps.weekly_pr_digest_tests.outcome }}\`"
+            echo '```'
+            cat weekly-pr-digest-tests.log
             echo '```'
             echo ""
             echo "### Zalgo example decode check — \`${{ steps.zalgo_decodes.outcome }}\`"
@@ -1998,6 +2029,11 @@ jobs:
             cat cta-routing-tests.log
             echo '```'
             echo ""
+            echo "### Gate base-unknown tests — \`${{ steps.gate_base_unknown_tests.outcome }}\`"
+            echo '```'
+            cat gate-base-unknown-tests.log
+            echo '```'
+            echo ""
             echo "### Locale parent gap audit (whole-site, informational) — \`${{ steps.locale_parent_gap_audit.outcome }}\`"
             echo '```'
             cat locale-parent-gap-audit.log
@@ -2076,6 +2112,7 @@ jobs:
           steps.tile_unicode.outcome == 'failure' ||
           steps.tile_unicode_tests.outcome == 'failure' ||
           steps.stranded_work_tests.outcome == 'failure' ||
+          steps.weekly_pr_digest_tests.outcome == 'failure' ||
           steps.zalgo_decodes.outcome == 'failure' ||
           steps.redirects.outcome == 'failure' ||
           steps.llms_index.outcome == 'failure' ||
@@ -2144,6 +2181,7 @@ jobs:
           steps.text_object_grid_tests.outcome == 'failure' ||
           steps.tool_duplication.outcome == 'failure' ||
           steps.cta_routing_tests.outcome == 'failure' ||
+          steps.gate_base_unknown_tests.outcome == 'failure' ||
           steps.library_hub_parity.outcome == 'failure'
         run: |
           echo "One or more gating validators failed — see the Summary tab above for details."

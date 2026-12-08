@@ -45,8 +45,12 @@ const argv = process.argv.slice(2);
 const baseArg = argv.includes('--base') ? argv[argv.indexOf('--base') + 1] : null;
 const git = (...a) => execFileSync('git', a, { cwd: REPO, encoding: 'utf8', maxBuffer: 1 << 28 });
 
+// An explicit --base is the only ref compared against. Until 2026-12-08 a
+// --base that did not resolve fell through to origin/main and the check
+// reported a pass against a base nobody asked for.
 function mergeBase() {
-  for (const ref of [baseArg, 'origin/main', 'origin/master', 'main', 'master'].filter(Boolean)) {
+  const refs = baseArg ? [baseArg] : ['origin/main', 'origin/master', 'main', 'master'];
+  for (const ref of refs) {
     try { return git('merge-base', 'HEAD', ref).trim(); } catch { /* try next */ }
   }
   return null;
@@ -106,7 +110,9 @@ function pagesAt(rev) {
 function main() {
   const base = mergeBase();
   if (!base) {
-    console.log('No merge base resolvable — skipping printable tool duplication check.');
+    console.log(`UNKNOWN: no merge base with ${baseArg || 'origin/main'} (a missing ref, or a shallow clone? git fetch --deepen=200).`);
+    console.log('Nothing was compared. This is not a pass.');
+    process.exitCode = 2;
     return;
   }
 
