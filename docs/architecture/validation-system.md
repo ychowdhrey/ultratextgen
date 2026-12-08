@@ -269,8 +269,11 @@ Only visible text counts for the last two: not a tag, a class name, or a URL or 
 written out in the visible text does count). A sentence ends at `.` `!` `?` before a space, at a terminator such as
 `。`, or at a tag that is not inline (a paragraph, a heading, a list item, a table cell, the block inside a card), so
 text never runs from one block card or table cell into the next. Inline elements (a link, a span, an image, ruby) do
-not end it, so the links of one chip row or breadcrumb read as one sentence. Thai marks a sentence end with a space,
-not a character, so a Thai block reads as one sentence, of which the last 300 characters before the hit count.
+not end it, so the links of one chip row or breadcrumb read as one sentence. The same holds for a grid of cards built
+only from inline elements (sibling links that each hold an image and a span, with no block inside): one card's words
+can excuse the next card's hit. No page has such a grid today; a card with a block inside does not carry. Thai marks a
+sentence end with a space, not a character, so a Thai block reads as one sentence, of which the last 300 characters
+before the hit count.
 
 **One generated hub finding is reported, never failed.** On a library hub (`library/index.html`,
 `<locale>/library/index.html`), `scripts/build-library-hub.js` writes the text between its own markers
@@ -282,7 +285,10 @@ otherwise), and the author of that change cannot fix generated output by hand. T
 printed as "generated hub card; reported, not failed"; the page the card is built from is still read on its own.
 Anything else inside the block fails as on any page: an ampersand used as "and", `&amp;#39;` or `&amp;quot;`, the
 same markers on a page that is not a hub, or a block opened by any other comment. Those come from the builder, its UI
-strings in `data/library_hub_i18n.json` or a hand edit, and a change can fix them.
+strings in `data/library_hub_i18n.json` or a hand edit, and a change can fix them. The rule tells a card by the
+shape of its finding, not by where the text came from, so a UI string stored with one of the references `decode()`
+leaves (`&#x27;`, say) would be excused as a card too. `data/library_hub_i18n.json` holds no character reference
+today; write its strings as plain text.
 
 **A delta, not a state.** Measured over 4,993 pages and 1,766 specs with this definition: 107 findings in 27 files at
 `29a1de8b67`, before the 2026-12-07 repair, none a demonstration:
@@ -365,8 +371,8 @@ Detector lessons:
   a hub, with tests for the shapes those probes produced.
 - The tag reader opened a quoted run at any quote inside a tag. A stray ASCII quote inside an attribute value then
   paired with a quote in a later tag and hid the text between from the gate (on `nl/symbol/aanhalingsteken`, two
-  stretches of 23 and 55 lines). A quote now opens a run only where it starts an attribute value, after `=`, with a
-  test.
+  stretches of 23 and 101 lines of the text the gate reads). A quote now opens a run only where it starts an attribute
+  value, after `=`, with a test.
 - A rename was compared with its old path's findings whatever that file was, so a draft renamed into a page path was
   read as a spec and the gate ended UNKNOWN. A file renamed from another kind of path now has an empty baseline.
 - Each demonstration test, in page text, in JSON-LD and in a spec, has a twin with the exemption taken away, and the

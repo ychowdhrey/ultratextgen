@@ -337,9 +337,12 @@ function decodeEntities(s) {
   });
 }
 
-/** The references still written as text in `s`: in a decoded name, ones the decoder could not read. */
+/**
+ * The references still written as text in `s`: in a decoded name, ones the decoder could not read.
+ * Each is named once, in the order it first appears.
+ */
 function referencesIn(s) {
-  return s.match(REFERENCE) || [];
+  return [...new Set(s.match(REFERENCE) || [])];
 }
 
 /** The citation list a Sources block implies: one entry per distinct URL. */

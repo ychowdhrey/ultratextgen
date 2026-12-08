@@ -53,6 +53,7 @@ for (const ref of ['&#129;', '&#0;', '&#xD800;', '&#x110000;', '&unknown;', '&co
   eq(`${ref} is left as written`, dec(ref), ref);
 }
 eq('what is left is named', L.referencesIn(dec('Caf&eacute; &ldquo;notes&rdquo; &#0;')), ['&eacute;', '&#0;']);
+eq('what is left twice is named once', L.referencesIn(dec('&eacute;t&eacute; &#0; &eacute;')), ['&eacute;', '&#0;']);
 eq('a clean name names nothing', L.referencesIn(dec('&ldquo;All That&rsquo;s Gold&rdquo;')), []);
 
 // ── the projection ─────────────────────────────────────────────────────────
