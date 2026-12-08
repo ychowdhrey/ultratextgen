@@ -651,6 +651,70 @@ try {
   const g = await onRequestGet({ request: new Request(API), env: {} });
   t("GET: 405 with Allow: POST", g.status === 405 && g.headers.get("allow") === "POST", g.status);
 
+  // ── a D1 database an older build made ─────────────────────────────
+  // CREATE TABLE IF NOT EXISTS never adds a column to a table that exists,
+  // so without a probe such a database would give wrong answers (an
+  // unsubscribe that succeeds and leaves the row active) instead of failing.
+  {
+    const sqlite = new DatabaseSync(":memory:");
+    sqlite.exec("CREATE TABLE push_subscriptions (id TEXT PRIMARY KEY, endpoint TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, " +
+      "host TEXT NOT NULL, locale TEXT NOT NULL, source TEXT, is_test INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'active', " +
+      "created_at TEXT, updated_at TEXT, last_success_at TEXT, failure_count INTEGER NOT NULL DEFAULT 0)");
+    const e = makeEnv(d1(sqlite));
+    const dev = await device("fcm");
+    const asked = { action: "status", endpoint: dev.endpoint, auth: dev.authB64 };
+    const before = logged.length;
+    r = await call(e, asked, { ip: nextIp() });
+    t("old schema: a reader's request answers 503 schema_outdated, not an answer read from the wrong columns",
+      r.status === 503 && r.data.error === "schema_outdated", r);
+    const ra = await admin(e, { action: "stats" });
+    t("old schema: owner actions answer 503 schema_outdated too", ra.status === 503 && ra.data.error === "schema_outdated", ra);
+    r = await call(e, { action: "subscribe", subscription: dev.sub, topics: ["updates"], locale: "en" }, { ip: nextIp() });
+    t("old schema: a subscribe is refused (503), nothing written", r.status === 503 && one(sqlite, "SELECT COUNT(*) AS n FROM push_subscriptions").n === 0, r);
+    const lines = logged.slice(before).map((l) => JSON.parse(l));
+    t("old schema: each log line names the table, and nothing else about it (503, no exception)", lines.length === 3 &&
+      lines.every((x) => x.status === 503 && x.error === "schema_outdated" && x.table === "push_subscriptions" && !x.exception), lines);
+    sqlite.exec("DROP TABLE push_subscriptions"); // the owner replaces the database
+    r = await call(e, asked, { ip: nextIp() });
+    t("old schema: once replaced, the same isolate runs again (an outdated schema is not remembered)", r.status === 200 && r.data.subscribed === false, r);
+    t("schema: the database records the version this build set up (" + SCHEMA_VERSION + ")",
+      one(sqlite, "SELECT value FROM push_settings WHERE key = 'schema_version'").value === String(SCHEMA_VERSION));
+    const idx = rowsOf(sqlite, "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'push_deliveries' AND sql IS NOT NULL").map((x) => x.name);
+    t("schema: one index on push_deliveries, (campaign_id, status, retry_at, subscription_id)", show(idx) === '["push_deliveries_due"]' &&
+      show(rowsOf(sqlite, "PRAGMA index_info(push_deliveries_due)").map((x) => x.name)) === '["campaign_id","status","retry_at","subscription_id"]', idx);
+  }
+  {
+    // An index this build replaced, and a later column, reach a database
+    // made before them: additive steps keyed on the version, each applied once.
+    const sqlite = new DatabaseSync(":memory:");
+    const db = d1(sqlite);
+    t("schema: a fresh database is ready at once", show(await ensureSchema(db)) === show({ ok: true, version: SCHEMA_VERSION }));
+    sqlite.exec("CREATE INDEX push_deliveries_status ON push_deliveries (campaign_id, status)");
+    sqlite.exec("DROP INDEX push_deliveries_due");
+    sqlite.prepare("UPDATE push_settings SET value = '0' WHERE key = 'schema_version'").run();
+    await ensureSchema(d1(sqlite));
+    t("schema: a database from before the version marker gets the new index and loses the old one",
+      show(rowsOf(sqlite, "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'push_deliveries' AND sql IS NOT NULL").map((x) => x.name)) ===
+      '["push_deliveries_due"]');
+    const next = SCHEMA_VERSION + 1;
+    const migrations = { [next]: ["ALTER TABLE push_campaigns ADD COLUMN note TEXT"] };
+    const up = await ensureSchema(d1(sqlite), { version: next, migrations });
+    t("schema: a step for the next version adds its column once and records the version", up.ok && up.version === next &&
+      rowsOf(sqlite, "PRAGMA table_info(push_campaigns)").some((c) => c.name === "note") &&
+      one(sqlite, "SELECT value FROM push_settings WHERE key = 'schema_version'").value === String(next), up);
+    sqlite.prepare("UPDATE push_settings SET value = ? WHERE key = 'schema_version'").run(String(SCHEMA_VERSION));
+    t("schema: a step whose column is already there counts as applied (a database made by the newer build)",
+      (await ensureSchema(d1(sqlite), { version: next, migrations })).ok === true);
+    t("schema: a step that fails for any other reason is not swallowed",
+      (await codeOf(() => ensureSchema(d1(sqlite), { version: next + 1, migrations: { [next + 1]: ["ALTER TABLE no_such_table ADD COLUMN x TEXT"] } }))) !== "no_throw");
+    const old = new DatabaseSync(":memory:");
+    old.exec("CREATE TABLE push_deliveries (campaign_id TEXT NOT NULL, subscription_id TEXT NOT NULL, status TEXT NOT NULL, http_status INTEGER, " +
+      "attempted_at TEXT, PRIMARY KEY (campaign_id, subscription_id))");
+    t("schema: a table without a column this build reads is named, and no index is built on it",
+      show(await ensureSchema(d1(old))) === show({ ok: false, table: "push_deliveries" }) &&
+      !rowsOf(old, "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'push_deliveries_due'").length);
+  }
+
   const main = freshDb();
   const env = makeEnv(main.db);
   r = await call(env, "x".repeat(4001));
@@ -909,6 +973,23 @@ try {
   t("click: a malformed id 400", r.status === 400 && r.data.error === "bad_campaign", r);
   r = await call(envC, { action: "click", c: cA }, { origin: "https://evil.example" });
   t("click: from another origin 403", r.status === 403, r);
+  {
+    // A rate-limit row is written for each campaign a visitor clicks, so an
+    // id nobody issued, or one that has not started, must not get one.
+    const ipK = nextIp();
+    const clickRows = () => one(camp.sql, "SELECT COUNT(*) AS n FROM push_limits WHERE kind LIKE 'click:%'").n;
+    const allRows = () => one(camp.sql, "SELECT COUNT(*) AS n FROM push_limits").n;
+    const [rowsBefore, clicksBefore] = [allRows(), clickRows()];
+    const BASE32 = "abcdefghijklmnopqrstuvwxyz234567";
+    const randomId = () => "cmp_" + Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => BASE32[b & 31]).join("");
+    let all204 = true;
+    for (let i = 0; i < 6; i++) all204 = (await call(envC, { action: "click", c: randomId() }, { ip: ipK })).status === 204 && all204;
+    all204 = (await call(envC, { action: "click", c: cC }, { ip: ipK })).status === 204 && all204; // a draft
+    t("click: ids nobody issued, and a draft, write no per-campaign row (only the visitor's one daily allowance)", all204 &&
+      clickRows() === clicksBefore && allRows() === rowsBefore + 1, { rows: allRows() - rowsBefore, clickRows: clickRows() - clicksBefore });
+    r = await call(envC, { action: "click", c: cA }, { ip: ipK });
+    t("click: a campaign that has started still gets its one row per visitor a day", r.status === 204 && clickRows() === clicksBefore + 1);
+  }
 
   // ── cancel ────────────────────────────────────────────────────────
   r = await admin(envC, { action: "campaign_approve", id: cB });
@@ -1102,9 +1183,32 @@ try {
       (await call(e, refused("https://late.example/x"), { ip: nextIp() })).status === 400 && hostCount("late.example") === null);
     t("the log records the refusal, never the refused host or its URL", logged.some((l) => l.includes('"error":"endpoint_not_allowed"')) &&
       !logged.some((l) => l.includes("newvendor") || l.includes("jmt18") || l.includes("/push/abc123") || l.includes("169.254") || l.includes("meta-data")));
+    // Junk can fill the day's host list; what comes after is counted by its
+    // parent domain, in a capped table with places kept for the known services.
+    const parentCount = (parent) => (one(fx.sql, "SELECT count FROM push_rejected_parents WHERE parent = ?", parent) || { count: null }).count;
+    const parents = () => one(fx.sql, "SELECT COUNT(*) AS n FROM push_rejected_parents").n;
+    t("refused hosts: once the list is full, a new host is counted under its parent domain", parentCount("*.late.example") === 1, parents());
+    const room = LIMITS.rejectedParentsPerDay - PUSH_PARENTS.length;
+    for (let i = 0; parents() < room && i < 100; i++) await call(e, refused("https://x.junk" + i + ".example/x"), { ip: nextIp() });
+    await call(e, refused("https://x.onemore.example/x"), { ip: nextIp() });
+    t("refused hosts: at most " + room + " parent domains a day for hosts outside the known services", parents() === room &&
+      parentCount("*.onemore.example") === null, parents());
+    for (let i = 0; i < 3; i++) await call(e, refused("https://fcm" + (i + 2) + ".googleapis.com/fcm/send/x"), { ip: nextIp() });
+    await call(e, refused("https://web2.push.apple.example.com/x"), { ip: nextIp() });
+    t("refused hosts: a crowded-out host under a known service's domain still shows (*.googleapis.com: 3), a lookalike elsewhere does not",
+      parentCount("*.googleapis.com") === 3 && parentCount("*.example.com") === null && parents() <= LIMITS.rejectedParentsPerDay,
+      { googleapis: parentCount("*.googleapis.com"), parents: parents() });
+    r = await admin(e, { action: "stats" });
+    t("stats: rejected_parents_7d lists it, at most " + LIMITS.rejectedParentsPerDay, r.status === 200 &&
+      r.data.rejected_parents_7d.some((x) => x.parent === "*.googleapis.com" && x.count === 3) &&
+      r.data.rejected_parents_7d.length <= LIMITS.rejectedParentsPerDay, r.data.rejected_parents_7d);
+    t("the log never names a refused host's parent domain either", !logged.some((l) => l.includes("googleapis.com\"") || l.includes("junk") ||
+      l.includes("onemore") || l.includes("late.example")));
     fx.sql.prepare("INSERT INTO push_rejected_hosts (day, host, count) VALUES ('2026-01-01', 'old.example', 1)").run();
+    fx.sql.prepare("INSERT INTO push_rejected_parents (day, parent, count) VALUES ('2026-01-01', '*.old.example', 1)").run();
     r = await admin(e, { action: "cleanup" });
-    t("cleanup: refused-host counts older than 30 days removed", r.status === 200 && r.data.rejected_hosts_deleted === 1, r.data);
+    t("cleanup: refused-host and parent-domain counts older than 30 days removed", r.status === 200 && r.data.rejected_hosts_deleted === 1 &&
+      r.data.rejected_parents_deleted === 1, r.data);
   }
 
   // ── the host is checked again right before every fetch ────────────
@@ -1440,6 +1544,135 @@ try {
       Date.parse(row.retry_at) - Date.now() > 7100000, [r.data.retry_after, row]);
   }
 
+  // ── the day's delivery budget (PUSH_DAILY_DELIVERIES) ─────────────
+  // D1's Free plan stops every query of the account for the rest of the UTC
+  // day once 100,000 rows are written; a send must stop well before that.
+  {
+    const fx = freshDb();
+    const e = makeEnv(fx.db, { PUSH_DAILY_DELIVERIES: "3" });
+    const ds = [];
+    for (let i = 0; i < 5; i++) ds.push(await enroll(e, ["fcm", "mozilla"][i % 2], ["updates"], "en"));
+    const id = (await admin(e, { action: "campaign_create", title: "Budget", url: "/", topics: ["updates"] })).data.campaign.id;
+    await admin(e, { action: "campaign_approve", id });
+    pushLog.length = 0;
+    const a = await admin(e, { action: "campaign_send", id, limit: 2 });
+    const b = await admin(e, { action: "campaign_send", id, limit: 2 });
+    const c = await admin(e, { action: "campaign_send", id, limit: 2 });
+    const nowMs = Date.now();
+    const toMidnight = Math.ceil(((Math.floor(nowMs / 86400000) + 1) * 86400000 - nowMs) / 1000);
+    t("budget: 3 deliveries a day are claimed as 2, then 1, then none, and 3 devices are reached", a.data.claimed === 2 && b.data.claimed === 1 &&
+      c.data.claimed === 0 && pushLog.length === 3, [a.data, b.data, c.data]);
+    t("budget: the call that spends the last one, and every call after it, answer 200 budget_exhausted with retry_after until 00:00 UTC",
+      a.status === 200 && a.data.budget_exhausted === false && a.data.daily_left === 1 && a.data.daily_deliveries === 3 &&
+      b.status === 200 && b.data.budget_exhausted === true && c.status === 200 && c.data.budget_exhausted === true && c.data.done === false &&
+      c.data.daily_left === 0 && Math.abs(c.data.retry_after - toMidnight) <= 5 && Math.abs(b.data.retry_after - toMidnight) <= 5,
+      { b: b.data, c: c.data, toMidnight });
+    t("budget: counted in D1 under the UTC day, in the claim's own batch", Number(one(fx.sql, "SELECT value FROM push_settings WHERE key = ?",
+      "deliveries:" + today()).value) === 3);
+    r = await admin(makeEnv(fx.db, { PUSH_DAILY_DELIVERIES: "lots" }), { action: "campaign_send", id });
+    t("budget: an unusable PUSH_DAILY_DELIVERIES answers 503 and claims nothing", r.status === 503 && r.data.error === "bad_daily_deliveries" &&
+      pushLog.length === 3, r);
+    const yesterday = new Date(nowMs - 86400000).toISOString().slice(0, 10);
+    fx.sql.prepare("UPDATE push_settings SET key = ? WHERE key = ?").run("deliveries:" + yesterday, "deliveries:" + today()); // a new UTC day
+    const d = await admin(e, { action: "campaign_send", id, limit: 10 });
+    const hits = countBy(pushLog);
+    t("budget: the next day's budget finishes the campaign, each device reached once", d.data.claimed === 2 && d.data.done === true &&
+      pushLog.length === 5 && ds.every((x) => hits[x.endpoint] === 1), d.data);
+    fx.sql.prepare("INSERT INTO push_settings (key, value) VALUES ('deliveries:2026-01-01', '9')").run();
+    r = await admin(e, { action: "cleanup" });
+    t("budget: cleanup deletes day counters older than 7 days, and keeps the recent ones", r.status === 200 && r.data.counters_deleted === 1 &&
+      !!one(fx.sql, "SELECT value FROM push_settings WHERE key = ?", "deliveries:" + yesterday), r.data);
+  }
+
+  // ── send --all stops on a spent budget, and says how long to wait ──
+  {
+    const stub = http.createServer(async (req, res) => {
+      for await (const chunk of req) void chunk;
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: true, id: "cmp_aaaaaaaaaa", claimed: 0, sent: 0, failed: 0, gone: 0, rate_limited: 0, rate_limited_ids: [],
+        released: 0, dropped: 0, retry_after: 50000, in_flight: false, waiting: false, exhausted: false, done: false, budget_exhausted: true,
+        daily_deliveries: 10000, daily_left: 0, reasons: {} }));
+    });
+    await new Promise((resolve) => stub.listen(0, "127.0.0.1", resolve));
+    const out = await cli(["send", "cmp_aaaaaaaaaa", "--all", "--batch", "10"], "http://127.0.0.1:" + stub.address().port + "/api/push");
+    stub.close();
+    const lines = out.stdout.trim().split("\n").map((l) => { try { return JSON.parse(l); } catch (err) { return null; } });
+    const summary = lines.length && lines[lines.length - 1] ? lines[lines.length - 1].summary : null;
+    t("CLI send --all: a spent daily budget stops it at once with exit 3, stopped daily_budget and next_wait_seconds", out.code === 3 &&
+      lines.length === 2 && summary && summary.stopped === "daily_budget" && summary.next_wait_seconds === 50000 && summary.done === false,
+      { code: out.code, summary, stderr: out.stderr.slice(0, 200) });
+  }
+
+  // ── a campaign row changed in D1 by hand is never tested or sent ──
+  {
+    const fx = freshDb();
+    const e = makeEnv(fx.db);
+    const td = await enroll(e, "fcm", ["updates"], "en");
+    await admin(e, { action: "mark_test", id: td.id });
+    await enroll(e, "mozilla", ["updates"], "en");
+    for (const [label, column, value] of [["a URL off this site", "url", "https://evil.example/"], ["a line break in the title", "title", "Hi\nthere"],
+      ["a header-breaking urgency", "urgency", "high\r\nx-injected: 1"], ["unreadable topics", "topics", "not json"]]) {
+      const id = (await admin(e, { action: "campaign_create", title: "Fine", url: "/updates/", topics: ["updates"] })).data.campaign.id;
+      await admin(e, { action: "campaign_approve", id });
+      fx.sql.prepare("UPDATE push_campaigns SET " + column + " = ? WHERE id = ?").run(value, id);
+      pushLog.length = 0;
+      const tested = await admin(e, { action: "campaign_test", id });
+      const sent = await admin(e, { action: "campaign_send", id });
+      t("tampered row (" + label + "): test and send answer 500 bad_campaign_row and reach nobody", tested.status === 500 &&
+        tested.data.error === "bad_campaign_row" && sent.status === 500 && sent.data.error === "bad_campaign_row" && pushLog.length === 0,
+        { tested: tested.data, sent: sent.data, pushed: pushLog.length });
+      const got = await admin(e, { action: "campaign_get", id });
+      t("tampered row (" + label + "): campaign_get still shows it, valid false", got.status === 200 && got.data.valid === false &&
+        got.data.campaign.id === id, got.data);
+      const cancelled = await admin(e, { action: "campaign_cancel", id });
+      t("tampered row (" + label + "): campaign_cancel still stops it", cancelled.status === 200 && cancelled.data.campaign.status === "cancelled", cancelled.data);
+    }
+  }
+
+  // ── waiting deliveries: read in claim order, dropped once they no longer match ──
+  {
+    const seenSql = [];
+    const fx = freshDb({ seen: (sql, args) => seenSql.push({ sql, args }) });
+    const e = makeEnv(fx.db);
+    const ds = [];
+    for (let i = 0; i < 4; i++) ds.push(await enroll(e, "mozilla", ["updates"], "en"));
+    const id = (await admin(e, { action: "campaign_create", title: "Wait for it", url: "/", topics: ["updates"] })).data.campaign.id;
+    await admin(e, { action: "campaign_approve", id });
+    throttleAll = true;
+    r = await admin(e, { action: "campaign_send", id, limit: 10 });
+    throttleAll = false;
+    t("waiting: a 429 on the first call leaves all 4 waiting", r.data.waiting === true && r.data.exhausted === true && r.data.done === false &&
+      one(fx.sql, "SELECT COUNT(*) AS n FROM push_deliveries WHERE campaign_id = ? AND status = 'deferred'", id).n === 4, r.data);
+    // While their deliveries wait, one reader unsubscribes and another stops following the topic.
+    await call(e, { action: "unsubscribe", endpoint: ds[0].endpoint, auth: ds[0].authB64 }, { ip: nextIp() });
+    await call(e, { action: "update", endpoint: ds[1].endpoint, auth: ds[1].authB64, topics: ["emoji"] }, { ip: nextIp() });
+    fx.sql.prepare("UPDATE push_deliveries SET retry_at = ? WHERE campaign_id = ?").run(new Date(Date.now() - 1000).toISOString(), id);
+    seenSql.length = 0;
+    pushLog.length = 0;
+    r = await admin(e, { action: "campaign_send", id, limit: 10 });
+    t("waiting: as they come due, the two that no longer match are dropped, the two that do are sent, and the campaign finishes",
+      r.data.done === true && r.data.dropped === 2 && r.data.sent === 2 && pushLog.length === 2 &&
+      !pushLog.some((x) => x.endpoint === ds[0].endpoint || x.endpoint === ds[1].endpoint) &&
+      one(fx.sql, "SELECT status FROM push_campaigns WHERE id = ?", id).status === "sent", r.data);
+    const planOf = (re) => {
+      const hit = seenSql.find((x) => re.test(x.sql));
+      return hit ? rowsOf(fx.sql, "EXPLAIN QUERY PLAN " + hit.sql, ...hit.args).map((p) => p.detail) : [];
+    };
+    const duePlan = planOf(/FROM push_deliveries d\b[^]*d\.status = 'deferred' AND d\.retry_at <= \?/);
+    t("claim: due retries are a range of push_deliveries_due, in claim order, so the read stops at the batch size; no sort",
+      duePlan.some((d) => /^SEARCH d USING INDEX push_deliveries_due \(campaign_id=\? AND status=\? AND retry_at<\?\)$/.test(d)) &&
+      !duePlan.some((d) => /TEMP B-TREE|^SCAN d\b/.test(d)), duePlan);
+    t("campaign_send: no count over the campaign's deliveries on a send call", r.status === 200 &&
+      !seenSql.some((x) => /SUM\(|COUNT\(\*\)[^]*FROM push_deliveries/.test(x.sql)),
+      seenSql.filter((x) => /SUM\(|COUNT\(/.test(x.sql)).map((x) => x.sql.slice(0, 100)));
+    const progPlan = planOf(/^SELECT EXISTS \(SELECT 1 FROM push_deliveries/);
+    t("campaign_send: whether anything is open, and when the next retry is due, are probes of the index (covering, no scan)",
+      progPlan.length > 0 && progPlan.filter((d) => /^SEARCH push_deliveries USING COVERING INDEX push_deliveries_due \(campaign_id=\? AND status=\?/.test(d)).length === 3 &&
+      !progPlan.some((d) => /^SCAN (?!CONSTANT ROW$)/.test(d)), progPlan);
+    r = await admin(e, { action: "campaign_get", id });
+    t("campaign_get still counts: nothing remaining, pending or deferred", r.data.remaining === 0 && r.data.pending === 0 && r.data.deferred === 0, r.data);
+  }
+
   // ── a claim reads about `limit` rows, not the registry ─────────────
   {
     const seenSql = [];
@@ -1561,24 +1794,151 @@ try {
     const before = logged.length;
     r = await call(makeEnv(db), Object.assign({ action: "status" }, owner(await device("fcm"))), { ip: nextIp() });
     const count = (q) => one(sqlite, q).n;
-    t("retention: the first request of a UTC day runs cleanup (old gone row, rate-limit day, delivery, orphan topic all removed)", r.status === 200 &&
+    t("retention: the first request of a UTC day runs cleanup (old gone row, rate-limit day and delivery removed)", r.status === 200 &&
       count("SELECT COUNT(*) AS n FROM push_subscriptions") === 0 && count("SELECT COUNT(*) AS n FROM push_limits WHERE visitor = 'v'") === 0 &&
-      count("SELECT COUNT(*) AS n FROM push_deliveries") === 0 && count("SELECT COUNT(*) AS n FROM push_topics") === 0 &&
+      count("SELECT COUNT(*) AS n FROM push_deliveries") === 0 &&
       one(sqlite, "SELECT value FROM push_settings WHERE key = 'last_cleanup'").value === today(), r);
-    t("retention: the request's log line carries the counts", logged.slice(before).some((line) => {
+    t("retention: the request's log line carries the counts, and the backlog is done (more: false)", logged.slice(before).some((line) => {
       const x = JSON.parse(line);
-      return x.auto_cleanup && x.auto_cleanup.gone_deleted === 1 && x.auto_cleanup.orphan_topics_deleted === 1;
-    }));
-    // A day's run is paid for in D1 rows read: it must find old deliveries
-    // through their campaign, never by reading the whole deliveries table.
-    const delDeliveries = seenSql.filter((x) => /^DELETE FROM push_deliveries\b/.test(x.sql));
-    const delPlan = delDeliveries.flatMap((x) => rowsOf(sqlite, "EXPLAIN QUERY PLAN " + x.sql, ...x.args).map((p) => p.detail));
-    t("retention: old deliveries are found through the primary key, never a scan of the deliveries table", delDeliveries.length === 1 &&
-      delPlan.some((d) => /^SEARCH push_deliveries USING ((COVERING )?INDEX \w+|PRIMARY KEY) \(campaign_id=\?\)$/.test(d)) &&
-      !delPlan.some((d) => /^SCAN push_deliveries\b/.test(d)), delPlan);
+      return x.auto_cleanup && x.auto_cleanup.gone_deleted === 1 && x.auto_cleanup.deliveries_deleted === 1 && x.auto_cleanup.limits_deleted === 1 &&
+        x.auto_cleanup.more === false;
+    }), logged.slice(before));
+    // Finding a topic row with no subscription reads every topic row, so
+    // the daily run leaves it to the owner's cleanup command.
+    t("retention: the daily run does not sweep topic rows left without a subscription", count("SELECT COUNT(*) AS n FROM push_topics") === 1 &&
+      logged.slice(before).every((line) => !JSON.parse(line).auto_cleanup || !("orphan_topics_deleted" in JSON.parse(line).auto_cleanup)));
+    // A day's run is paid for in D1 rows read: each purge finds its rows
+    // through an index, never by reading a whole table.
+    const planOf = (re) => seenSql.filter((x) => re.test(x.sql)).flatMap((x) => rowsOf(sqlite, "EXPLAIN QUERY PLAN " + x.sql, ...x.args).map((p) => p.detail));
+    const delPlan = planOf(/^DELETE FROM push_deliveries\b/);
+    t("retention: old deliveries are found through their campaign, never a scan of the deliveries table",
+      seenSql.filter((x) => /^DELETE FROM push_deliveries\b/.test(x.sql)).length === 1 &&
+      delPlan.some((d) => /^SEARCH (push_deliveries|d) USING ((COVERING )?INDEX \w+|PRIMARY KEY) \(campaign_id=\?\)$/.test(d)) &&
+      !delPlan.some((d) => /^SCAN (push_deliveries|d)\b/.test(d)), delPlan);
+    const limPlan = planOf(/^DELETE FROM push_limits\b/);
+    t("retention: old rate-limit days are a range of push_limits' key (day first), never a scan",
+      limPlan.some((d) => /^SEARCH push_limits USING (COVERING )?INDEX \w+ \(day<\?\)$/.test(d)) && !limPlan.some((d) => /^SCAN push_limits\b/.test(d)), limPlan);
     sqlite.prepare("INSERT INTO push_limits (visitor, day, kind, count) VALUES ('w', ?, 'status', 1)").run(ago(10).slice(0, 10));
     await call(makeEnv(d1(sqlite)), Object.assign({ action: "status" }, owner(await device("fcm"))), { ip: nextIp() }); // another isolate, same D1
     t("retention: not a second time the same day, not even from another isolate", count("SELECT COUNT(*) AS n FROM push_limits WHERE visitor = 'w'") === 1);
+    r = await admin(makeEnv(db), { action: "cleanup" });
+    t("retention: the owner's cleanup command sweeps the topic row left without a subscription", r.status === 200 && r.data.orphan_topics_deleted === 1 &&
+      r.data.limits_deleted === 1 && count("SELECT COUNT(*) AS n FROM push_topics") === 0, r.data);
+  }
+
+  // ── the daily run starts after the answer, so no reader waits for it ──
+  {
+    const sqlite = new DatabaseSync(":memory:");
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    let held = 0;
+    const db = d1(sqlite, { hold: async (sql) => { if (/^DELETE FROM push_limits\b/.test(sql)) { held++; await gate; } } });
+    await ensureSchema(db);
+    sqlite.prepare("INSERT INTO push_limits (visitor, day, kind, count) VALUES ('v', ?, 'status', 1)").run(new Date(Date.now() - 10 * 86400000).toISOString().slice(0, 10));
+    sqlite.prepare("INSERT INTO push_settings (key, value) VALUES ('last_cleanup', ?)").run(new Date(Date.now() - 86400000).toISOString().slice(0, 10));
+    const waits = [];
+    const before = logged.length;
+    const pending = call(makeEnv(db), Object.assign({ action: "status" }, owner(await device("fcm"))), { ip: nextIp(), waitUntil: (p) => waits.push(p) });
+    const first = await Promise.race([pending, new Promise((resolve) => setTimeout(() => resolve("still waiting"), 3000))]);
+    for (let i = 0; i < 100 && held === 0; i++) await new Promise((resolve) => setTimeout(resolve, 10));
+    t("after the answer: the reader has its 200 while the cleanup is still running (held), handed to waitUntil",
+      first !== "still waiting" && first.status === 200 && held === 1 && waits.length === 1 && logged.length === before,
+      { first: first === "still waiting" ? first : first.status, held, waits: waits.length, logged: logged.length - before });
+    release();
+    await pending;
+    await Promise.all(waits);
+    const lines = logged.slice(before).map((l) => JSON.parse(l));
+    t("after the answer: once it is done, the request writes its one log line, with auto_cleanup", lines.length === 1 && lines[0].status === 200 &&
+      lines[0].auto_cleanup && lines[0].auto_cleanup.limits_deleted === 1, lines);
+  }
+
+  // ── one purge that fails undoes none of the others ───────────────
+  {
+    const sqlite = new DatabaseSync(":memory:");
+    const db = d1(sqlite, { seen: (sql) => { if (/^DELETE FROM push_deliveries\b/.test(sql)) throw new Error("D1_ERROR: simulated"); } });
+    await ensureSchema(db);
+    const ago = (days) => new Date(Date.now() - days * 86400000).toISOString();
+    sqlite.prepare("INSERT INTO push_limits (visitor, day, kind, count) VALUES ('v', ?, 'status', 1)").run(ago(10).slice(0, 10));
+    sqlite.prepare("INSERT INTO push_rejected_hosts (day, host, count) VALUES (?, 'old.example', 1)").run(ago(40).slice(0, 10));
+    sqlite.prepare("INSERT INTO push_campaigns (id, title, url, topics, locales, ttl, urgency, status, created_at, finished_at) " +
+      "VALUES ('cmp_oldoldoldo', 'Old', '/', '[\"updates\"]', '[]', 60, 'normal', 'sent', ?, ?)").run(ago(200), ago(200));
+    sqlite.prepare("INSERT INTO push_deliveries (campaign_id, subscription_id, status, attempted_at) VALUES ('cmp_oldoldoldo', 'x', 'sent', ?)").run(ago(200));
+    sqlite.prepare("INSERT INTO push_settings (key, value) VALUES ('last_cleanup', ?)").run(ago(1).slice(0, 10));
+    const before = logged.length;
+    r = await call(makeEnv(db), Object.assign({ action: "status" }, owner(await device("fcm"))), { ip: nextIp() });
+    const x = logged.slice(before).map((l) => JSON.parse(l)).find((l) => l.auto_cleanup) || {};
+    t("one purge fails: it reads error, and the rate-limit day and the refused host are still deleted", r.status === 200 &&
+      x.auto_cleanup && x.auto_cleanup.deliveries_deleted === "error" && x.auto_cleanup.limits_deleted === 1 &&
+      x.auto_cleanup.rejected_hosts_deleted === 1 && one(sqlite, "SELECT COUNT(*) AS n FROM push_limits WHERE visitor = 'v'").n === 0 &&
+      one(sqlite, "SELECT COUNT(*) AS n FROM push_deliveries").n === 1, x.auto_cleanup);
+  }
+
+  // ── a large backlog is purged over several days, within a budget ──
+  {
+    const sqlite = new DatabaseSync(":memory:");
+    const db = d1(sqlite);
+    await ensureSchema(db);
+    const k = purgeRows(undefined);
+    const ago = (days) => new Date(Date.now() - days * 86400000).toISOString();
+    const camp = (id, finished) => sqlite.prepare("INSERT INTO push_campaigns (id, title, url, topics, locales, ttl, urgency, status, created_at, finished_at) " +
+      "VALUES (?, 'Big', '/', '[\"updates\"]', '[]', 60, 'normal', 'sent', ?, ?)").run(id, finished, finished);
+    camp("cmp_bigbigbigb", ago(200));
+    camp("cmp_newnewnewn", ago(10));
+    const ins = sqlite.prepare("INSERT INTO push_deliveries (campaign_id, subscription_id, status, attempted_at) VALUES (?, ?, 'sent', ?)");
+    sqlite.exec("BEGIN");
+    for (let i = 0; i < k + 5; i++) ins.run("cmp_bigbigbigb", i.toString(16).padStart(64, "0"), ago(200));
+    for (let i = 0; i < 3; i++) ins.run("cmp_newnewnewn", i.toString(16).padStart(64, "0"), ago(10));
+    sqlite.exec("COMMIT");
+    const of = (id) => one(sqlite, "SELECT COUNT(*) AS n FROM push_deliveries WHERE campaign_id = ?", id).n;
+    const runDay = async () => {
+      sqlite.prepare("INSERT INTO push_settings (key, value) VALUES ('last_cleanup', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value")
+        .run(ago(1).slice(0, 10));
+      const mark = logged.length;
+      await call(makeEnv(d1(sqlite)), Object.assign({ action: "status" }, owner(await device("fcm"))), { ip: nextIp() }); // a new isolate each day
+      return (logged.slice(mark).map((l) => JSON.parse(l)).find((l) => l.auto_cleanup) || {}).auto_cleanup || {};
+    };
+    const day1 = await runDay();
+    t("backlog: the first day deletes " + k + " rows, the day's budget, and says more is left", day1.deliveries_deleted === k && day1.more === true &&
+      of("cmp_bigbigbigb") === 5, day1);
+    const day2 = await runDay();
+    t("backlog: the next day finishes it; a campaign that finished 10 days ago keeps its rows", day2.deliveries_deleted === 5 && day2.more === false &&
+      of("cmp_bigbigbigb") === 0 && of("cmp_newnewnewn") === 3, day2);
+  }
+  {
+    // One budget for every table: rate-limit days first, then gone rows, then deliveries.
+    const sqlite = new DatabaseSync(":memory:");
+    const db = d1(sqlite);
+    await ensureSchema(db);
+    const ago = (days) => new Date(Date.now() - days * 86400000).toISOString();
+    for (let i = 0; i < 30; i++) sqlite.prepare("INSERT INTO push_limits (visitor, day, kind, count) VALUES (?, ?, 'status', 1)").run("v" + i, ago(10).slice(0, 10));
+    sqlite.prepare("INSERT INTO push_campaigns (id, title, url, topics, locales, ttl, urgency, status, created_at, finished_at) " +
+      "VALUES ('cmp_oldoldoldo', 'Old', '/', '[\"updates\"]', '[]', 60, 'normal', 'sent', ?, ?)").run(ago(200), ago(200));
+    for (let i = 0; i < 250; i++) {
+      sqlite.prepare("INSERT INTO push_deliveries (campaign_id, subscription_id, status, attempted_at) VALUES ('cmp_oldoldoldo', ?, 'sent', ?)").run("s" + i, ago(200));
+    }
+    const now = new Date().toISOString();
+    const runs = [];
+    for (let i = 0; i < 3; i++) runs.push(await cleanup(db, now, { rows: 100 }));
+    t("purge budget: shared by every table (30 rate-limit rows + 70 deliveries, then 100, then the last 80)", runs[0].limits_deleted === 30 &&
+      runs[0].deliveries_deleted === 70 && runs[0].more === true && runs[1].limits_deleted === 0 && runs[1].deliveries_deleted === 100 &&
+      runs[1].more === true && runs[2].deliveries_deleted === 80 && runs[2].more === false, runs);
+    const e = makeEnv(db);
+    for (const bad of [0, -1, 1.5, "5", LIMITS.purgeRowsMax + 1]) {
+      r = await admin(e, { action: "cleanup", max_rows: bad });
+      t("cleanup: max_rows " + show(bad) + " refused, 400 bad_max_rows", r.status === 400 && r.data.error === "bad_max_rows", r);
+    }
+    for (let i = 0; i < 3; i++) sqlite.prepare("INSERT INTO push_limits (visitor, day, kind, count) VALUES (?, ?, 'status', 1)").run("w" + i, ago(10).slice(0, 10));
+    r = await admin(e, { action: "cleanup", max_rows: 2 });
+    t("cleanup: max_rows 2 deletes 2 and says more is left", r.status === 200 && r.data.max_rows === 2 && r.data.limits_deleted === 2 && r.data.more === true, r.data);
+    const server = await serve(e);
+    const out = await cli(["cleanup", "--max-rows", "5"], "http://127.0.0.1:" + server.address().port + "/api/push");
+    server.close();
+    let data = null;
+    try { data = JSON.parse(out.stdout); } catch (err) { data = null; }
+    t("CLI cleanup --max-rows 5: passed on as max_rows (exit 0)", out.code === 0 && data && data.max_rows === 5 && data.limits_deleted === 1 && data.more === false,
+      { code: out.code, data, stderr: out.stderr.slice(0, 200) });
+    const bad = await cli(["cleanup", "--max-rows", "0"], "http://127.0.0.1:9/api/push");
+    t("CLI cleanup --max-rows 0: a usage error (exit 2), nothing sent", bad.code === 2, bad.stderr.slice(0, 200));
   }
 
   // ── the owner's CLI marks what stats cannot vouch for ────────────

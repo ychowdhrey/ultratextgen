@@ -152,7 +152,7 @@ function sliceLogic(src) {
 const EXPORTS = [
   "STATE_KEY", "SESSION_KEY", "SITE_LOCALES", "PAGE_TYPES", "ARMS", "OFFER_MECHANISMS", "MECHANISMS", "EVENTS",
   "DETAILS", "PLACEMENTS", "BOOKMARK_BROWSERS", "IN_APP", "GENERAL_TOPICS", "TOPIC", "EXP_ID", "BROWSERS", "VAPID_KEY",
-  "PUSH_LOCALE",
+  "PUSH_LOCALE", "FOLLOW_CARDS",
   "normalizePath", "localeFromPath", "pageTypeFromPath", "stringsKey", "lang2", "hostOf", "pathOfUrl", "utmSource",
   "cleanQuery", "topicFromPath", "isTopic", "pushTopics", "versionAtLeast", "detectEnv", "isBookmarkShortcut",
   "shortcutLabel", "isTextFieldLike", "fnv1a", "validAllocation", "assignArm", "armLabel", "idFromBytes", "isYmd",
@@ -497,9 +497,13 @@ function part1() {
   eq("available install_mac: Chrome on a Mac", av("install_mac", UA.chromeMac), false);
   eq("available install_mac: iPad", av("install_mac", UA.ipadDesktop, { maxTouchPoints: 5 }), false);
   eq("available install_mac: English only", av("install_mac", UA.safariMac17, {}, { page: { stringsCode: "ko" } }), false);
-  // Push is switched on in CFG and the browser can take it, so following
-  // would offer notifications (push_optin): what the card promises exists.
-  eq("available follow: collection, store, push can be turned on", av("follow", UA.chromeWin, { pushApi: true }, { page: { isCollection: true, followAvailable: true } }), true);
+  // Push is switched on in CFG and the browser can take it, but this
+  // visitor's notifications are not on and no toolbar lists follows: the
+  // body would be push_optin, which no card states, so follow is not
+  // offered and the next mechanism in line is (never a chosen offer that
+  // shows nothing).
+  eq("available follow: push could be turned on, but no card says so (push_optin)", av("follow", UA.chromeWin, { pushApi: true }, { page: { isCollection: true, followAvailable: true } }), false);
+  eq("available follow: the bodies a card states", L.FOLLOW_CARDS, ["push", "list"]);
   eq("available follow: push switched on but this browser cannot take it, no toolbar", av("follow", UA.chromeWin, {}, { page: { isCollection: true, followAvailable: true } }), false);
   const TB = L.settings({ toolbar: { enabled: true } });
   const COLL = { isCollection: true, followAvailable: true };
@@ -1984,7 +1988,14 @@ async function part2() {
       test: { config: pushFollow, now: TODAY, arm: "post_success" } });
     await pon.flush();
     eq("follow, post_success arm, notifications on: offered, the follow adds a topic", [pon.core.select(), pon.core.ctx().followBody], ["follow", "push"]);
-    [lib, sym, ps, pon].forEach(function (e, i) { settle("follow variants " + i, e); });
+    // Push configured and this browser can take it, but notifications are
+    // not on: following would need them turned on first (push_optin), which
+    // no card states, so the next mechanism is offered, never nothing.
+    const poff = await boot({ path: PILOT_COLLECTION, collection: true, push: makePushApi({ permission: "default" }), UTG: { saved: makeStore() },
+      test: { config: pushFollow, now: TODAY, arm: "post_success" } });
+    eq("follow, post_success arm, notifications not on yet: not offered, the next mechanism is",
+      [poff.core.select(), poff.core.ctx().followBody], ["bookmark", "push_optin"]);
+    [lib, sym, ps, pon, poff].forEach(function (e, i) { settle("follow variants " + i, e); });
   }
 
   // ── push: the once-per-session check ─────────────────────────────────

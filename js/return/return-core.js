@@ -97,6 +97,10 @@
   // detectEnv()'s browser names. browsers.exclude takes these and "in_app".
   const BROWSERS = ["chrome", "edge", "samsung", "opera", "firefox", "safari", "other"];
   const BOOKMARK_BROWSERS = ["chrome", "edge", "firefox", "opera"];
+  // The follow bodies a card can state (followBody): notifications already
+  // on, or the toolbar's list. return-ui.js mounts a follow card for these
+  // two only, so "push_optin" offers nothing yet.
+  const FOLLOW_CARDS = ["push", "list"];
   // A VAPID public key as the server and the key tool write it: base64url,
   // no padding, of a 65-byte uncompressed P-256 point (first byte 4, so it
   // starts "B" and a letter A to P). Anything else is no key at all, so a
@@ -604,10 +608,12 @@
         return !!(env.mac && !env.ios && env.browser === "safari" && env.safariVersion >= 17 && !env.standalone &&
           page.stringsCode === "en");
       case "follow":
-        // Only where the card's promise is kept for this visitor: followBody
-        // names what following does here, and null means nothing does.
+        // Only where the card's promise is kept for this visitor: the follow
+        // adds a topic to notifications already on, or the toolbar lists it
+        // (inline arm only). Anything else (null, or "push_optin", which no
+        // card states) is not offered, so the next mechanism in line is.
         return !!(page.isCollection && page.followAvailable && page.topicId && (push.enabled || toolbar.enabled) && !page.following &&
-          followBody(cfg, pushOn, env, c.arm) !== null);
+          FOLLOW_CARDS.indexOf(followBody(cfg, pushOn, env, c.arm)) !== -1);
       case "bookmark":
         // Desktop browsers whose bookmark key is documented (Ctrl or Cmd + D).
         // Not Safari: Apple documents no such key (Safari 17+ gets

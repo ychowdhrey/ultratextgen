@@ -11,7 +11,7 @@
 //   send <id> [--batch 25] [--all] [--max-minutes 10]
 //                                one batch, or with --all batches until done, honouring retry_after
 //   pause | resume               stop or allow every real send, whatever PUSH_SENDING says
-//   stats | cleanup | vapid-public
+//   stats | cleanup [--max-rows N] | vapid-public
 //   mark-test <id or id prefix of 12+ hex> [--off]
 //   retire <id or id prefix of 12+ hex>
 //   retire --host H --status 403 [--min-refused 5] [--dry-run]
@@ -27,7 +27,9 @@
 //
 // Exit codes: 0 ok, 1 the API answered non-2xx or could not be reached,
 // 2 usage or configuration, 3 send --all stopped before the campaign was done
-// (time limit or no progress); run it again to continue.
+// (time limit, the day's delivery budget, or no progress); run it again to continue.
+// cleanup --max-rows: the most rows that call deletes (default: the daily
+// run's budget); `more: true` in its answer means run it again.
 'use strict';
 
 const path = require('path');
@@ -51,7 +53,7 @@ const COMMANDS = {
   stats: {},
   'mark-test': { arg: 'id or id prefix', bools: ['off'] },
   retire: { arg: 'id or id prefix', optionalArg: true, flags: ['host', 'status', 'min-refused'], bools: ['dry-run'] },
-  cleanup: {},
+  cleanup: { flags: ['max-rows'] },
   'vapid-public': {},
 };
 
@@ -184,7 +186,7 @@ async function sendAll(base, token, id, batch, maxMinutes) {
     totals.batches++;
     for (const k of ['claimed', 'sent', 'failed', 'gone', 'rate_limited']) totals[k] += Number(r.data[k]) || 0;
     if (r.data.done) return finish(0, { done: true });
-    const left = { exhausted: r.data.exhausted, pending: r.data.pending, deferred: r.data.deferred };
+    const left = { exhausted: r.data.exhausted, in_flight: r.data.in_flight, waiting: r.data.waiting };
     let wait = 0;
     if (r.data.retry_after) {
       // A push service asked us to slow down, or every target left is
@@ -201,7 +203,9 @@ async function sendAll(base, token, id, batch, maxMinutes) {
       idle = 0;
     }
     if (Date.now() + wait >= deadline) {
-      return finish(3, Object.assign({ done: false, stopped: 'max_minutes', next_wait_seconds: Math.ceil(wait / 1000) }, left));
+      // budget_exhausted: the day's PUSH_DAILY_DELIVERIES are claimed; the wait runs to 00:00 UTC.
+      const stopped = r.data.budget_exhausted ? 'daily_budget' : 'max_minutes';
+      return finish(3, Object.assign({ done: false, stopped, next_wait_seconds: Math.ceil(wait / 1000) }, left));
     }
     if (wait) await sleep(wait);
   }
@@ -238,7 +242,8 @@ function plan(args) {
     case 'pause': return { action: 'pause' };
     case 'resume': return { action: 'resume' };
     case 'stats': return { action: 'stats' };
-    case 'cleanup': return { action: 'cleanup' };
+    case 'cleanup': // 100000: LIMITS.purgeRowsMax in functions/api/_push-rules.js
+      return { action: 'cleanup', payload: flags['max-rows'] !== undefined ? { max_rows: integer(flags['max-rows'], 'max-rows', 1, 100000) } : {} };
     case 'vapid-public': return { action: 'vapid_public' };
     case 'mark-test': {
       const target = /^[0-9a-f]{64}$/.test(args.arg) ? { id: args.arg } : { id_prefix: args.arg };
