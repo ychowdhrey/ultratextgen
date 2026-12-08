@@ -7,12 +7,15 @@ what counts as a deliberate demonstration of a reference, and what is not gated:
 
 A DELTA check, not a state check: main carries findings on pages that are not repaired yet, and a gate that is
 red whenever a PR touches one of them is a gate people learn to ignore. Only findings a PR ADDS count, measured
-per file against the merge base (a new file's baseline is empty; a renamed file is compared with its old path).
-Findings a changed file already had are printed as pre-existing and never fail. Same shape as
-scripts/check-tile-unicode.py and the answer half of scripts/check-faq-schema.js.
+per file against the merge base (a new file's baseline is empty, and so is that of a file renamed from a path
+that was not the same kind of file, page or spec; any other renamed file is compared with its old path).
+Findings a changed file already had are counted in the summary line, not printed, and never fail; --all lists
+them. Same shape as scripts/check-tile-unicode.py and the answer half of scripts/check-faq-schema.js.
 
-Findings inside a generated library-hub block (scripts/build-library-hub.js) are printed and never fail: an
-author cannot fix generated output by hand, and the builder is its own change (double_escape.split_generated).
+On a library hub, an apostrophe or quotation mark that scripts/build-library-hub.js wrote into a card because its
+decode() leaves that reference as written is printed when new and never fails: an author cannot fix generated
+output by hand, and the builder is its own change. Anything else inside the hub block is gated like any page
+(double_escape.split_generated).
 
   python3 scripts/check-double-escape.py               # files changed vs origin/main
   python3 scripts/check-double-escape.py --base main   # another base ref
@@ -69,8 +72,12 @@ def changed(mb):
 def findings(rel, src):
     """-> (gated, generated) findings for one file's text; raises ValueError for a spec that is not JSON."""
     if de.is_page(rel):
-        return de.split_generated(src, de.page_findings(src))
+        return de.split_generated(rel, src, de.page_findings(src))
     return de.spec_findings(src), []
+
+
+def kind(rel):
+    return "page" if de.is_page(rel) else "spec" if de.is_spec(rel) else None
 
 
 def where(rel, f):
@@ -100,9 +107,9 @@ def audit():
             print(f"{where(rel, f)}: {f[0]}: {f[2]}")
         for f in gen:
             generated += 1
-            print(f"{where(rel, f)}: {f[0]} (generated hub block): {f[2]}")
+            print(f"{where(rel, f)}: {f[0]} (generated hub card): {f[2]}")
     print(f"audit: {len(rels)} page(s) and spec(s), {total + generated} finding(s) in {files} file(s), "
-          f"{generated} of them inside generated library-hub blocks; report only, nothing fails")
+          f"{generated} of them in generated hub cards; report only, nothing fails")
     return 2 if unknown else 0
 
 
@@ -125,7 +132,7 @@ def main():
         return 2
     entries = [e for e in entries if de.is_page(e[2]) or de.is_spec(e[2])]
 
-    added, kept, generated, unknown = 0, 0, 0, 0
+    added, kept, cards, cards_kept, unknown = 0, 0, 0, 0, 0
     for status, base_rel, rel in entries:
         try:
             head, head_gen = findings(rel, open(os.path.join(ROOT, rel), encoding="utf-8", newline="").read())
@@ -133,7 +140,9 @@ def main():
             unknown += 1
             print(f"UNKNOWN: cannot read {rel} ({e})")
             continue
-        if status == "A":
+        if status == "A" or kind(base_rel) != kind(rel):
+            # a new file, or one renamed from a path where it was not this kind of file (a draft, a page turned
+            # spec): nothing at the merge base to compare it with
             base, base_gen = [], []
         else:
             shown = git_bytes("show", f"{mb}:{base_rel}")
@@ -156,21 +165,24 @@ def main():
         for f in new:
             added += 1
             print(f"{where(rel, f)}: {f[0]}: {f[2]}")
-        generated += len(head_gen)
-        for f in de.new_findings(base_gen, head_gen):
-            print(f"{where(rel, f)}: {f[0]} (generated hub block; reported, not failed): {f[2]}")
+        new_cards = de.new_findings(base_gen, head_gen)
+        cards += len(new_cards)
+        cards_kept += len(head_gen) - len(new_cards)
+        for f in new_cards:
+            print(f"{where(rel, f)}: {f[0]} (generated hub card; reported, not failed): {f[2]}")
 
     pages = sum(1 for e in entries if de.is_page(e[2]))
     print(f"checked {pages} page(s) and {len(entries) - pages} spec(s) changed since {mb[:10]}: "
-          f"{added} new double-escaped reference(s); {kept} pre-existing (reported by --all, not failed); "
-          f"{generated} inside generated library-hub blocks (reported, not failed)")
+          f"{added} new double-escaped reference(s); {kept} pre-existing (counted, not failed; --all lists them); "
+          f"generated hub cards: {cards} new, {cards_kept} pre-existing (reported, not failed)")
     if added:
         print("\nFix: a spec stores the plain character (& not &amp;) in every field but `paragraphs` and `sources`;\n"
               "a JSON-LD headline, name or description holds the character, not a reference; a page carries one\n"
               "level of escaping (&amp; for &, &#39; for an apostrophe). If the page is generated, fix its generator\n"
-              "or its source and regenerate. A page that is showing the reference itself sets it in <code>, or\n"
-              "names HTML before it in the same sentence. Definitions: scripts/lib/double_escape.py")
-    if generated:
+              "or its source and regenerate; on a library hub that includes scripts/build-library-hub.js and its UI\n"
+              "strings in data/library_hub_i18n.json. A page that is showing the reference itself sets it in <code>,\n"
+              "or names HTML before it in the same sentence. Definitions: scripts/lib/double_escape.py")
+    if cards:
         print("\nA library hub card is built from the page's own description by scripts/build-library-hub.js,\n"
               "whose decode() does not yet read every reference (&#x27; among them). Until it does, a card can show\n"
               "one; it is reported here and never fails. To keep the card clean meanwhile, write the apostrophe in\n"

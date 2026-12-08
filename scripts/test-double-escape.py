@@ -3,10 +3,11 @@
 
   python3 scripts/test-double-escape.py
 The clean page and the clean spec are asserted clean first; each test then breaks exactly ONE thing (a real
-pair, so a finding cannot survive for the wrong reason). Each demonstration is asserted NOT to fire, and its
-twin with the exemption taken away is asserted to fire, so an exemption test fails when its exemption code is
-removed. The gate tests build a throwaway git repository, so they exercise the real script: the merge base, the
-delta, renames, generated hub blocks, and every path that must end in UNKNOWN rather than a pass.
+pair, so a finding cannot survive for the wrong reason). Each demonstration, in page text, in JSON-LD and in a
+spec, is asserted NOT to fire, and its twin with the exemption taken away is asserted to fire, so an exemption
+test fails when its exemption code is removed. The gate tests build a throwaway git repository, so they exercise
+the real script, wherever this file is run from: the merge base, the delta, renames, generated hub cards, and
+every path that must end in UNKNOWN rather than a pass.
 """
 import json
 import os
@@ -115,8 +116,9 @@ class Pages(unittest.TestCase):
     DEMONSTRATIONS = (
         ('<button class="symbol-tile" data-symbol="&amp;" aria-label="Copy &amp;amp; : Ampersand">&amp;</button>',
          '<button class="share-tile" data-symbol="&amp;" aria-label="Copy &amp;amp; : Ampersand">&amp;</button>'),
-        ('<span class="flag-label">&amp;amp; : Ampersand</span>',
-         '<span class="flag-label">Ampersand &amp;amp; friends</span>'),
+        # a reference right after a tag is a hit only for the typographic shape, so the label names one
+        ('<span class="flag-label">&amp;quot; : Quotation mark</span>',
+         '<span class="tile-label">&amp;quot; : Quotation mark</span>'),
         ("<p>Write <code>&amp;amp;</code> and <code>&amp;#39;</code> here.</p>",
          "<p>Write &amp;amp; and &amp;#39; here.</p>"),
         ("<p>Quotes in an attribute: &amp;quot; &amp;#x27; only.</p>",
@@ -177,6 +179,36 @@ class Pages(unittest.TestCase):
 
     def test_html_inside_inline_markup_still_counts(self):
         self.assertEqual(de.check_page(self.page("<p>In <strong>HTML</strong>, write it as &amp;amp; here.</p>")), [])
+        self.assertEqual(shapes(self.page("<p>In <strong>short</strong>, write it as &amp;amp; here.</p>")),
+                         ["escaped-conjunction"])
+
+    def test_an_image_or_ruby_does_not_end_the_sentence(self):
+        for demo, twin in (
+            ('<p>In HTML <img src="i.png" alt=""> write &amp;amp; for an ampersand.</p>',
+             '<p>In short <img src="i.png" alt=""> write &amp;amp; for an ampersand.</p>'),
+            ('<p>In HTML <picture><source srcset="i.webp" type="image/webp"><img src="i.png" alt=""></picture> '
+             'write &amp;amp; for an ampersand.</p>',
+             '<p>In short <picture><source srcset="i.webp" type="image/webp"><img src="i.png" alt=""></picture> '
+             'write &amp;amp; for an ampersand.</p>'),
+            ("<p>HTMLでは<ruby>実体<rp>(</rp><rt>じったい</rt><rp>)</rp></ruby>参照 &amp;amp; を使います。</p>",
+             "<p>文章では<ruby>実体<rp>(</rp><rt>じったい</rt><rp>)</rp></ruby>参照 &amp;amp; を使います。</p>"),
+        ):
+            self.assertEqual(de.check_page(self.page(demo)), [], demo)
+            self.assertEqual(shapes(self.page(twin)), ["escaped-conjunction"], twin)
+
+    def test_html_in_an_earlier_sentence_of_the_same_block_does_not_excuse(self):
+        # the sentence before the hit ends at ". " or at a terminator such as 。, and only the hit's own counts
+        for broken in ("<p>HTML에서는 숫자 참조를 씁니다. Mac에서는 &amp;#8220;wheelchair&amp;#8221;를 검색합니다.</p>",
+                       "<p>HTMLは不要です。&amp;#8220;車椅子&amp;#8221;で検索します。</p>"):
+            self.assertEqual(shapes(self.page(broken)), ["escaped-typographic", "escaped-typographic"], broken)
+
+    def test_a_stray_quote_in_an_attribute_does_not_swallow_the_text_after_it(self):
+        # nl/symbol/aanhalingsteken: an ASCII quote inside a quoted value once paired with a quote in a later
+        # tag, and the tags and text between were read as one tag
+        page = self.page('<meta name="description" content="Aanhalingsteken („ ") kopiëren">\n'
+                         '<p>Kaomoji &amp;amp; aanhalingstekens</p>\n'
+                         '<meta property="og:title" content="Aanhalingsteken („ ") kopiëren">')
+        self.assertEqual(shapes(page), ["escaped-conjunction"])
 
     def test_a_single_escaped_neighbour_does_not_make_a_run(self):
         # two references in a row at different levels are a quote and a defect, not a list of entities
@@ -215,13 +247,35 @@ class Pages(unittest.TestCase):
         named = '<p>The entity for an apostrophe is &amp;#39; and nothing else.</p>'
         self.assertEqual(de.check_page(named), [])
 
-    def test_generated_hub_block_is_split_out(self):
-        page = self.page('<!-- library-hub:begin (generated by scripts/build-library-hub.js) -->\n'
-                         '<div class="lib-entry"><p>Drapeaux d&amp;#x27;organisations</p></div>\n'
-                         '<!-- library-hub:end -->\n<h4>Stars &amp;amp; sparkles</h4>')
-        gated, generated = de.split_generated(page, de.page_findings(page))
-        self.assertEqual([f[0] for f in gated], ["escaped-conjunction"])
-        self.assertEqual([f[0] for f in generated], ["escaped-typographic"])
+    @staticmethod
+    def hub_split(rel, card, open_mark=de.HUB_MARK_OPEN):
+        page = Pages.page(open_mark + '\n<div class="lib-entry"><p>' + card + '</p></div>\n' + de.HUB_MARK_CLOSE +
+                          '\n<h4>Stars &amp;amp; sparkles</h4>')
+        gated, generated = de.split_generated(rel, page, de.page_findings(page))
+        return [f[0] for f in gated], [f[3] for f in generated]
+
+    def test_a_hub_card_apostrophe_decode_leaves_as_written_is_split_out(self):
+        for rel in ("fr/library/index.html", "zh-tw/library/index.html", "library/index.html"):
+            self.assertEqual(self.hub_split(rel, "Drapeaux d&amp;#x27;organisations"),
+                             (["escaped-conjunction"], ["&amp;#x27;"]), rel)
+        self.assertEqual(self.hub_split("ko/library/index.html", "&amp;#8216;다이내믹&amp;#8217; 하트"),
+                         (["escaped-conjunction"], ["&amp;#8216;", "&amp;#8217;"]))
+
+    def test_anything_else_inside_a_hub_block_is_gated(self):
+        # decode() reads &amp;, &#39; and &quot;: escaped twice in a card, they come from the builder, its UI
+        # strings or a hand edit
+        for card in ("Symbole &amp;amp; Emojis", "Ein Freund&amp;#39;s Herz", "Das &amp;quot;Herz&amp;quot;"):
+            gated, generated = self.hub_split("de/library/index.html", card)
+            self.assertEqual(generated, [], card)
+            self.assertGreaterEqual(len(gated), 2, card)
+
+    def test_only_the_builders_block_on_a_hub_is_split_out(self):
+        # the same markers on a page that is not a hub, or another comment on a hub, exempt nothing
+        self.assertEqual(self.hub_split("nl/library/kus-emoji/index.html", "Kus d&amp;#x27;amour"),
+                         (["escaped-typographic", "escaped-conjunction"], []))
+        self.assertEqual(self.hub_split("de/library/index.html", "Sterne d&amp;#x27;or",
+                                        open_mark="<!-- library-hub:begin -->"),
+                         (["escaped-typographic", "escaped-conjunction"], []))
 
     def test_single_escaping_is_never_reported(self):
         self.assertEqual(de.check_page("<p>Rock &amp; roll, a friend&#39;s &quot;hello&quot;.</p>"), [])
@@ -255,10 +309,15 @@ class JsonLd(unittest.TestCase):
         self.assertIn("&amp;", CLEAN_FAQ_LD["mainEntity"][0]["acceptedAnswer"]["text"])
         self.assertEqual(de.check_page(with_ld(CLEAN_FAQ_LD)), [])
 
-    def test_json_ld_demonstrations_do_not_fire(self):
-        for desc in ("HTML entities &amp; &lt; &gt; &nbsp; with what they produce.",
-                     "In HTML the ampersand is written &amp; inside text."):
-            self.assertEqual(de.check_page(with_ld(dict(CLEAN_LD, description=desc))), [], desc)
+    def test_json_ld_demonstrations_do_not_fire_and_their_twins_do(self):
+        for demo, twin in (("HTML entities &amp; &lt; &gt; &nbsp; with what they produce.",
+                            "Hearts &amp; stars with what they produce."),
+                           ("In HTML the ampersand is written &amp; inside text.",
+                            "In short the ampersand is written &amp; inside text."),
+                           ("Its codes &lt; &gt; &nbsp; and &amp; are listed here.",
+                            "Its codes &lt; and &amp; are listed here.")):
+            self.assertEqual(de.check_page(with_ld(dict(CLEAN_LD, description=demo))), [], demo)
+            self.assertEqual(shapes(with_ld(dict(CLEAN_LD, description=twin))), ["escaped-conjunction"], twin)
 
     def test_json_ld_conjunction_without_spaces(self):
         ld = dict(CLEAN_LD, description="Unicode文字をコピー&amp;ペースト。")
@@ -301,6 +360,11 @@ class Delta(unittest.TestCase):
 class Specs(unittest.TestCase):
     def test_clean_is_clean(self):
         self.assertEqual(spec_shapes(CLEAN_SPEC), [])
+
+    def test_a_spec_demonstration_and_its_twin(self):
+        self.assertTrue(CLEAN_SPEC["faq"][0]["a"].startswith("In HTML, escape it as &amp;"))  # clean above
+        spec = broken_spec(lambda s: s["faq"][0].__setitem__("a", s["faq"][0]["a"].replace("In HTML,", "In short,")))
+        self.assertEqual(spec_shapes(spec), ["escaped-conjunction"])
 
     def test_related_title_stores_the_entity(self):  # the regression: three pt specs stored "Kaomoji &amp; ..."
         spec = broken_spec(lambda s: s["related"][0].__setitem__("title", "Stars &amp; sparkles"))
@@ -348,12 +412,14 @@ class Gate(unittest.TestCase):
         return subprocess.run([sys.executable, script, *args], capture_output=True, text=True, encoding="utf-8")
 
     def test_unresolvable_base_is_unknown(self):
-        r = self.run_gate("--base", "refs/heads/no-such-base-ref-for-this-test")
+        self.base_commit()
+        r = self.run_gate("--base", "refs/heads/no-such-base-ref-for-this-test", cwd=self.tmp)
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
-        self.assertIn("UNKNOWN", r.stdout)
+        self.assertIn("UNKNOWN: cannot resolve base ref", r.stdout)
 
     def test_main_is_called(self):  # a script whose main() is never reached exits 0 in silence
-        r = self.run_gate("--base", "HEAD")
+        self.base_commit()
+        r = self.gate()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("checked 0 page(s) and 0 spec(s)", r.stdout)
 
@@ -450,6 +516,19 @@ class Gate(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("checked 1 page(s)", r.stdout)
 
+    def test_a_file_renamed_into_a_page_from_another_kind_has_no_baseline(self):
+        # a draft that was not a page, renamed into one, was once read as a spec and ended UNKNOWN
+        broken = CLEAN.replace("<h4>Stars &amp; sparkles</h4>", "<h4>Stars &amp;amp; sparkles</h4>")
+        self.write(os.path.join("drafts", "x.htm"), broken)
+        self.base_commit()
+        os.makedirs(os.path.join(self.tmp, "nl", "library", "x"))
+        self.git("mv", os.path.join("drafts", "x.htm"), os.path.join("nl", "library", "x", "index.html"))
+        self.commit("the draft becomes a page")
+        r = self.gate()
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertNotIn("UNKNOWN", r.stdout)
+        self.assertIn("nl/library/x/index.html:8: escaped-conjunction", r.stdout)
+
     def test_an_unreadable_spec_is_unknown(self):
         self.base_commit()
         self.write(self.SPEC, "{not json")
@@ -492,20 +571,40 @@ class Gate(unittest.TestCase):
                 '<div id="libDirectory"><article class="lib-entry"><h3>Taç emoji</h3><p>Taç emoji 👑</p></article>'
                 '</div>\n<!-- library-hub:end -->\n</body></html>')
 
+    def hub_change(self, card, hub=HUB_PAGE):
+        """A base with the hub, then the hub with one more card, as a rebuild writes it."""
+        self.base_commit()
+        self.write(self.HUB, hub)
+        self.commit("hub")
+        self.git("branch", "-f", "base")
+        self.write(self.HUB, hub.replace("</div>\n<!-- library-hub:end", card + "</div>\n<!-- library-hub:end"))
+        self.commit("rebuilt hub")
+        return self.gate()
+
     def test_a_card_a_hub_rebuild_adds_is_reported_not_red(self):
         # a new library page whose description holds &#x27;: the rebuilt hub card shows it, which the change's
         # author cannot fix by hand (the builder's own --check fails); the page itself is read on its own
-        self.base_commit()
-        self.write(self.HUB, self.HUB_PAGE)
-        self.commit("hub")
-        self.git("branch", "-f", "base")
-        card = '<article class="lib-entry"><h3>Sonda</h3><p>Sonda d&amp;#x27;essai</p></article>'
-        self.write(self.HUB, self.HUB_PAGE.replace("</div>\n<!-- library-hub:end", card + "</div>\n<!-- library-hub:end"))
-        self.commit("rebuilt hub")
-        r = self.gate()
+        r = self.hub_change('<article class="lib-entry"><h3>Sonda</h3><p>Sonda d&amp;#x27;essai</p></article>')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("escaped-typographic (generated hub block; reported, not failed)", r.stdout)
-        self.assertIn("1 inside generated library-hub blocks", r.stdout)
+        self.assertIn("escaped-typographic (generated hub card; reported, not failed)", r.stdout)
+        self.assertIn("generated hub cards: 1 new, 0 pre-existing", r.stdout)
+        self.assertIn("whose decode() does not yet read every reference", r.stdout)
+
+    def test_a_conjunction_in_a_hub_card_is_red(self):
+        # decode() reads &amp;: a card escaped twice comes from the builder or its UI strings, which a change can fix
+        r = self.hub_change('<article class="lib-entry"><h3>Semboller &amp;amp; emoji</h3></article>')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("tr/library/index.html:4: escaped-conjunction: ", r.stdout)
+        self.assertIn("generated hub cards: 0 new, 0 pre-existing", r.stdout)
+
+    def test_cards_a_hub_already_had_are_counted_not_printed(self):
+        old = '<article class="lib-entry"><h3>Sonda</h3><p>Sonda d&amp;#x27;essai</p></article>'
+        r = self.hub_change('<article class="lib-entry"><h3>Yıldız</h3><p>Yıldız emoji</p></article>',
+                            hub=self.HUB_PAGE.replace("</div>\n<!-- library-hub:end", old + "</div>\n<!-- library-hub:end"))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("reported, not failed):", r.stdout)
+        self.assertIn("generated hub cards: 0 new, 1 pre-existing", r.stdout)
+        self.assertNotIn("decode()", r.stdout)  # the advice is for a card the change adds
 
     def test_a_defect_outside_the_hub_block_is_still_red(self):
         self.base_commit()
