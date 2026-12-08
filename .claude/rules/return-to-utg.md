@@ -31,8 +31,8 @@ what is held: `docs/architecture/return-to-utg.md`. The push server and its data
 - `utg:action` is dispatched whatever the switches say, by `emitAction` in `header.js` (copy,
   download, print) and `announceShare` in `js/share/share-core.js`: always after its own dataLayer row,
   never instead of it, and with fixed vocabulary only, never the text, a label, a file name or a URL.
-  While the module is off nothing listens to it. `header.test.js` and `js/share/shareCore.test.js` pin
-  the order and the vocabulary.
+  While the loader switch is off, as shipped, nothing listens to it. `header.test.js` and
+  `js/share/shareCore.test.js` pin the order and the vocabulary.
 - Push, follow and the toolbar stay held (`push.enabled`, `mechanisms.enabled`, `toolbar.enabled`)
   until their own decision. Held is not untested: their browser checks run with the settings forced
   through the test hook.
@@ -88,8 +88,9 @@ what is held: `docs/architecture/return-to-utg.md`. The push server and its data
   click. Its resubscribe posts only the topics and locale the server confirmed, never a guess, and a
   notification click on a page already open only focuses that tab. A rollback replaces it at the same
   URL with one of the two kill switches in the doc, never with `Clear-Site-Data`.
-- `manifests/*.webmanifest`, `assets/pwa/*` and the `@return-strings` region of `return-ui.js` are
-  generated (`.claude/rules/generated-artifacts.md`): never hand-edited.
+- `manifests/*.webmanifest`, `assets/pwa/*` and the non-English entries in the `@return-strings`
+  region of `return-ui.js` are generated (`.claude/rules/generated-artifacts.md`): never hand-edited.
+  The English entry there is the source and is edited by hand.
 
 ## The pilot list
 

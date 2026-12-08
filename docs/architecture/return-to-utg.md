@@ -1,9 +1,14 @@
 # Return to UTG: one way back to the site
 
-Status 2026-12-08: built and tested, and it ships off behind two switches. No visitor's page loads any
-of its files until one owner change turns both on, after the GTM change in the activation runbook
-below. Until then a page only dispatches the `utg:action` event the module would read, and nothing
-listens to it.
+Status 2026-12-08: built and tested, and it ships off behind two switches. No visitor's page loads a
+file under `js/return/`, the service worker, a manifest or an app icon until one owner change turns
+both on, after the GTM change in the activation runbook below. Until then three things change on the
+pages that already load the files involved: each copy, download, print and share dispatches the
+`utg:action` event the module would read, and nothing listens to it; the saved store knows the
+`follow` type, keeps a record of a type it does not know instead of dropping it, and adds `op` and
+`itemType` to `utg:savedchange` ([`copy-share-save.md`](./copy-share-save.md)); and the Spanish,
+Indonesian, Korean, Portuguese and Russian locale files carry the card's strings (1.7 to 2.7 KB each,
+the most for Korean relative to its size), which `i18n.js` downloads with the rest of the file.
 
 A visitor who has just got what they came for (copied a glyph, saved an item, shared or downloaded
 something) is offered one way to come back: install the site as an app, add it to the Home Screen or
@@ -54,7 +59,7 @@ switches are in [`web-push.md`](./web-push.md). The saved store, which keeps fol
    `js/share/share-core.js`'s `announceShare`, right after each share row. Its detail is fixed
    vocabulary only, never the text, a label, a file name or a URL. While the loader switch is off, as
    shipped, nothing listens to it. `utg:savedchange` is the saved store's own change event, older than
-   this module.
+   this module; its detail now also carries `op` and `itemType`.
 2. **The gate** (`return-config.js`). With `enabled: false` it sets `UltraTextGen.returnConfig` and stops:
    no storage read, nothing injected. On, it normalises the path (no query or hash, no `index.html`, one
    trailing slash) and decides the mode: `full` on a pilot page; `measure` on any other page when
@@ -197,16 +202,18 @@ The sheet is hidden, its clock paused and no offer counted, in either placement,
   link never hides it;
 - any part of the generator's own controls (its text box `#mainInput`, "Apply style to"
   `#scopeControl` and the style tabs `#categoryTabs`) is in the band of the screen the sheet occupies,
-  unless focus is inside the sheet (from the keyboard, or a tap or click on one of its controls). It
-  shows again once they leave the band.
+  unless focus is inside the sheet (from the keyboard, or a tap or click on one of its controls in a
+  browser that focuses the control pressed; Safari, and Firefox on macOS, do not, so there only
+  keyboard focus counts). It shows again once they leave the band.
 
 Its offer row is written the first time it really shows. Each time it appears, changes placement or
 moves by more than 1px, its controls ignore presses for 500 ms (Escape and "Show me how" included); a
 button that takes another's place, as Unfollow takes Follow's, ignores presses for 400 ms; a held
 Enter or Space counts once. None of this is recorded in rows.
 
-Focus inside the sheet, from the keyboard or a tap or click on one of its controls, keeps it shown when
-one of the generator's controls scrolls into its band, and only then: an ad coming near, a busy page or
+Focus inside the sheet, from the keyboard or a tap or click on one of its controls (in Safari, and
+Firefox on macOS, a press does not focus a button, so there only keyboard focus does this), keeps it
+shown when one of the generator's controls scrolls into its band, and only then: an ad coming near, a busy page or
 too little room still hides it. The limit: if the room itself shrinks while focus is inside (a
 rotation, an anchor ad arriving), the sheet hides, because a sheet that cannot fit would clip its
 buttons, and focus leaves it as it leaves any element that stops being displayed.
@@ -450,9 +457,10 @@ in one of two forms, each taking over at the browser's next update check (the re
 `updateViaCache: "none"` and the `no-cache` rule in `_headers` keep every check from reading a cached
 copy).
 
-Both texts below were run on 2026-12-08 in Chromium 158.0.8127.88, the build Playwright 1.63.0
-installs, launched as full Chromium (`chromium.launch({ channel: "chromium" })`) with notifications
-granted, each served at `/sw.js` from a local server over a live registration of the real `sw.js`.
+Both texts below were run on 2026-12-08 in Chrome for Testing 158.0.8127.88, the build the test
+machine provided (Playwright 1.63.0's own download for that revision is 153.0.8010.12), driven by
+Playwright 1.63.0 and launched as full Chromium (`chromium.launch({ channel: "chromium" })`) with
+notifications granted, each served at `/sw.js` from a local server over a live registration of the real `sw.js`.
 After one update check the neutral one was active, the registration was kept, and a push delivered
 through Chromium's DevTools protocol showed one plain "UltraTextGen" notification (tag
 `utg-fallback`); after one update check the full one had removed the registration within 1.5
@@ -514,9 +522,9 @@ settings such as dark mode.
   usually runs in measure mode, and `measureReturns: false` stops it there. The record holds: a
   version; `id`, 12 random letters and digits used only in this browser to draw the arm and never sent
   anywhere; the arm; the experiments this browser was exposed to, with the date of each (at most 5);
-  up to 30 visit dates; for each mechanism, how many times it was dismissed and the date its hold ends
-  (an ignored card sets that date too), its never-date, and the quiet date; activation dates and how
-  each was recorded; the push state while push is on (whether it is on, its topics, since when, the
+  up to 30 visit dates; for each mechanism, how many times it was dismissed, the date its hold ends
+  (an ignored card sets that date too) and its never-date; one quiet date for every offer; activation
+  dates and how each was recorded; the push state while push is on (whether it is on, its topics, since when, the
   language the server stored it under, the server's subscription reference, a short hash of the
   subscription's address to notice when it changes, and a flag for a topic change the server has not
   taken yet; never the address or the keys, which stay with the browser); and, written only on a pilot
@@ -644,8 +652,9 @@ more, which is why everything ships off.
    normal tab on a pilot page: `UltraTextGen.returnConfig.enabled === true`,
    `UltraTextGen.returnMode === "full"`, and a `return_exposure` row in the dataLayer. The exposure is
    written once per experiment in each browser, so a browser that has already been exposed to this
-   experiment writes none, and a standalone window that has no arm never writes one. A half flip is
-   otherwise invisible: it fails silently.
+   experiment writes none, and a standalone window that has no arm never writes one. The loader waits
+   for the load event and an idle moment (up to 3 seconds) before it loads the module, so read these a
+   few seconds after the page has loaded. A half flip is otherwise invisible: it fails silently.
 
 Push, follow and the toolbar stay off through all of this; each is released on its own (below).
 
