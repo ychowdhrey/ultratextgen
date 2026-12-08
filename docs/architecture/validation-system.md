@@ -310,7 +310,7 @@ and never fail; `npm run audit:double-escape` lists them all and exits 0. The ga
 - An ampersand between two Latin letters (`Q&amp;amp;A`) or right after a tag.
 
 Proof it gates (re-run 2026-12-08 with the sentence rule) goes through `run-ci-gates.py --only double_escape`, with
-one probe commit each on the branch head as the base:
+the branch head as the base. Each row is one probe commit on top of it, except the last two, which need none:
 
 | Probe | Exit |
 |---|---|
