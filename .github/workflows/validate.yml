@@ -308,10 +308,12 @@ jobs:
         continue-on-error: true
         run: npm run test:symbol-pages | tee symbol-pages-tests.log
 
-      # State check on EVERY changed page and library page spec: no text escaped twice (an ampersand used as
-      # "and" stored as &amp;amp;, an apostrophe or quotation mark stored as &amp;#39; / &amp;#8216;), which a reader
-      # sees as literal entity text. A reference the page is demonstrating is not a finding. The tree stands at zero.
-      - name: Run double-escape state check
+      # Delta check on EVERY changed page and library page spec: no NEW text escaped twice (an ampersand used as
+      # "and" stored as &amp;amp;, an apostrophe or quotation mark stored as &amp;#39; / &amp;#8216;, or a reference
+      # stored as text in a JSON-LD headline, name or description), which a reader sees as literal entity text. A
+      # reference the page is demonstrating is not a finding. Findings a changed file already had are reported, never
+      # failed: main carries some on pages not yet repaired (`npm run audit:double-escape` lists them).
+      - name: Run double-escape delta check
         id: double_escape
         continue-on-error: true
         run: npm run check:double-escape -- --base origin/${{ github.event.pull_request.base.ref || 'main' }} | tee double-escape.log
@@ -1681,7 +1683,7 @@ jobs:
             cat symbol-pages-tests.log
             echo '```'
             echo ""
-            echo "### Double-escape state check: \`${{ steps.double_escape.outcome }}\`"
+            echo "### Double-escape delta check: \`${{ steps.double_escape.outcome }}\`"
             echo '```'
             cat double-escape.log
             echo '```'

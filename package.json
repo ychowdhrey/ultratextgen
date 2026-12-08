@@ -74,6 +74,7 @@
     "audit:symbol-pages": "python3 scripts/audit-symbol-pages.py",
     "test:symbol-pages": "python3 scripts/test-symbol-pages.py",
     "check:double-escape": "python3 scripts/check-double-escape.py",
+    "audit:double-escape": "python3 scripts/check-double-escape.py --all",
     "test:double-escape": "python3 scripts/test-double-escape.py",
     "check:tile-unicode": "python3 scripts/check-tile-unicode.py",
     "audit:tile-unicode": "python3 scripts/audit-tile-unicode.py",
