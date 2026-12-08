@@ -818,6 +818,11 @@ t('utg:action: a dispatch that throws never reaches the caller and never costs t
 // harnesses slice. It is sliced by its own markers and run against a stub
 // document and window, with the load event, the idle callback and the timer
 // fired by hand.
+//
+// The loader ships switched off (RETURN_LOADER_ON), so loaderHarness() forces
+// it on through the test hook, window.__UTG_RETURN_TEST__, the way the browser
+// test does. forced:false leaves the hook unset, as on a visitor's page; src
+// runs another copy of the block (the activation flip).
 
 const LOADER_SRC = slice('  /* @return-loader:begin */', '  /* @return-loader:end */');
 
@@ -843,12 +848,13 @@ function loaderHarness(opts) {
   if (o.top === 'throws') Object.defineProperty(win, 'top', { get() { throw new Error('SecurityError'); } });
   else win.top = o.top === 'other' ? {} : win;
   if (!o.noIdle) win.requestIdleCallback = (fn, options) => { idle.push({ fn, options }); return idle.length; };
+  if (o.forced !== false) win.__UTG_RETURN_TEST__ = {};
   const sandbox = {
     window: win, document: doc, ns,
     setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
     CustomEvent: function CustomEvent(type, init) { this.type = type; this.detail = init ? init.detail : undefined; }
   };
-  const init = vm.runInNewContext(`(function () { 'use strict';\n${LOADER_SRC}\nreturn initializeReturnLoader; })()`,
+  const init = vm.runInNewContext(`(function () { 'use strict';\n${o.src || LOADER_SRC}\nreturn initializeReturnLoader; })()`,
     sandbox, { filename: 'header.js#return-loader' });
   return {
     init, ns, appended, idle, timers, docListeners, winListeners,
@@ -864,6 +870,7 @@ const nothingHappened = (h, what) => {
   eq(h.winListeners.length + h.idle.length + h.timers.length, 0, what + ' scheduled work:');
   h.load(); h.runIdle();
   eq(h.appended.length, 0, what + ' scripts injected:');
+  eq(Object.keys(h.ns).join(), '', what + ' namespace keys:');
 };
 
 t('return loader: sits outside every range another harness slices', () => {
@@ -874,7 +881,7 @@ t('return loader: sits outside every range another harness slices', () => {
     slice('  var PRINTABLE_NAV_SELECTOR', '  function initializeKaomojiMoodIndexTracking()'),
     slice('  /* @library-nav:begin */', '  /* @library-nav:end */')];
   ranges.forEach((r, i) => {
-    for (const word of ['initializeReturnLoader', 'returnBuffer', 'return-config']) {
+    for (const word of ['initializeReturnLoader', 'returnBuffer', 'return-config', 'RETURN_LOADER_ON', '__UTG_RETURN_TEST__']) {
       if (r.includes(word)) throw new Error(`sliced range ${i} contains ${word}`);
     }
   });
@@ -890,6 +897,69 @@ t('return loader: is called last in both boot branches', () => {
   eq(calls(parts[0]).slice(-1)[0], 'initializeReturnLoader();', 'body branch, last call:');
   eq(calls(parts[1]).slice(-1)[0], 'initializeReturnLoader();', 'DOMContentLoaded branch, last call:');
   eq(calls(parts[0]).join(' '), calls(parts[1]).join(' '), 'same sequence in both:');
+});
+t('return loader: switch off and no hook: nothing happens', () => {
+  // As shipped, on a visitor's page: no buffer, no listener, no idle work, no
+  // request, no element and no namespace key, so the page runs as it did
+  // before the module existed. Activation is an owner PR that flips
+  // RETURN_LOADER_ON and `enabled` in js/return/return-config.js together,
+  // and changes this test with them.
+  for (const readyState of ['interactive', 'complete']) {
+    const h = loaderHarness({ forced: false, readyState });
+    h.init(); h.init();
+    h.fire('utg:action', { action: 'copy', method: 'button' });
+    nothingHappened(h, `switch off, no hook, ${readyState}:`);
+  }
+});
+t('return loader: forced only by the hook return-config.js honours, a plain object read safely', () => {
+  // The two files read one hook, so they must agree on what counts as one:
+  // the loader runs exactly when return-config.js would honour the hook
+  // (it then sets UltraTextGen.returnTest; with no config in the hook it
+  // stays switched off and touches nothing else).
+  const configSrc = fs.readFileSync(path.join(__dirname, 'js', 'return', 'return-config.js'), 'utf8');
+  const configHonours = (define) => {
+    const w = {};
+    w.window = w;
+    define(w);
+    vm.runInNewContext(configSrc, w, { filename: 'js/return/return-config.js' });
+    return !!(w.UltraTextGen && w.UltraTextGen.returnTest);
+  };
+  const loaderRuns = (define) => {
+    const h = loaderHarness({ forced: false });
+    define(h.sandbox.window);
+    h.init();
+    return h;
+  };
+  const cases = [
+    ['a plain object', {}, true],
+    ['an object with settings', { config: { enabled: false }, arm: 'inline' }, true],
+    ['an object with no prototype', Object.create(null), true],
+    ['an array', [], false],
+    ['null', null, false],
+    ['a string', 'on', false],
+    ['a number', 1, false],
+    ['true', true, false],
+    ['a function', function () { return {}; }, false]
+  ];
+  for (const [what, value, want] of cases) {
+    const define = (w) => { w.__UTG_RETURN_TEST__ = value; };
+    eq(Array.isArray(loaderRuns(define).ns.returnBuffer), want, `${what}, the loader runs:`);
+    eq(configHonours(define), want, `${what}, return-config.js honours it:`);
+  }
+  const throwing = (w) => Object.defineProperty(w, '__UTG_RETURN_TEST__', { get() { throw new Error('SecurityError'); } });
+  nothingHappened(loaderRuns(throwing), 'a hook whose read throws:');
+  eq(configHonours(throwing), false, 'a hook whose read throws, return-config.js honours it:');
+});
+t('return loader: activation flips one constant; on, with no hook, it runs', () => {
+  const OFF = '  const RETURN_LOADER_ON = false;\n';
+  eq(LOADER_SRC.split(OFF).length - 1, 1, 'the shipped switch, found once:');
+  const h = loaderHarness({ forced: false, src: LOADER_SRC.replace(OFF, '  const RETURN_LOADER_ON = true;\n') });
+  h.init();
+  eq(Array.isArray(h.ns.returnBuffer), true, 'a buffer:');
+  eq(Object.keys(h.docListeners).sort().join(), 'utg:action,utg:savedchange', 'document listeners:');
+  h.load(); h.runIdle();
+  eq(h.appended.length, 1, 'scripts after load and idle:');
+  eq(h.appended[0].src, '/js/return/return-config.js', 'src:');
 });
 t('return loader: nothing is requested before the load event', () => {
   const h = loaderHarness();

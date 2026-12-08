@@ -1651,7 +1651,33 @@
      Nothing at all on the 404 page (served at any URL, so it is recognised
      by its markup), inside an embed widget, or in a page framed by another
      page. Exposes ns.returnBuffer and ns.returnConfigRequested, nothing
-     else. */
+     else.
+
+     The loader ships switched off as well (RETURN_LOADER_ON). Off, it
+     returns before it does anything: no buffer, no listener, no idle work,
+     no request and no element, so every page runs as it did before the
+     module existed. */
+
+  // Master switch. Turning the module on is two flips in one owner PR: this
+  // constant and `enabled` in js/return/return-config.js. Each is inert
+  // alone: the loader on with the config off loads the config file and
+  // stops there, and the config on with the loader off is never loaded.
+  // Flipping this one back alone stops the module on every page. A half
+  // flip fails silently, so after deploy check on a pilot page that
+  // UltraTextGen.returnConfig.enabled === true and
+  // UltraTextGen.returnMode === "full".
+  const RETURN_LOADER_ON = false;
+  // Browser tests force the loader on by setting window.__UTG_RETURN_TEST__
+  // before this file runs. The test is the one return-config.js applies to
+  // the same hook (a plain object, not an array), so the two always agree.
+  function returnLoaderForced() {
+    try {
+      const hook = window.__UTG_RETURN_TEST__;
+      return !!hook && typeof hook === "object" && !Array.isArray(hook);
+    } catch (e) {
+      return false; // a hook whose read throws is no hook
+    }
+  }
   const RETURN_BUFFER_MAX = 20;
   const RETURN_CONFIG_SRC = "/js/return/return-config.js";
   const RETURN_ACTION_KEYS = ["action", "method", "surface", "format", "destination", "intent"];
@@ -1677,6 +1703,7 @@
     if (buf.length > RETURN_BUFFER_MAX) buf.splice(0, buf.length - RETURN_BUFFER_MAX);
   }
   function initializeReturnLoader() {
+    if (!RETURN_LOADER_ON && !returnLoaderForced()) return;
     if (ns.returnBuffer || returnLoaderSkipped()) return;
     ns.returnBuffer = [];
     document.addEventListener("utg:action", function (e) {

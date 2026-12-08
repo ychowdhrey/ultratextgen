@@ -9,9 +9,12 @@
  * opens real pages in Chromium and asserts what a visitor and the dataLayer
  * see:
  *
- *   1  shipped off (enabled:false): no element, no manifest, no row, no
- *      stored key, no page error; return-config.js is the only file of the
- *      module requested; nothing at all on the 404 page
+ *   1  shipped off: as a visitor gets it (the loader switch in header.js
+ *      off), nothing of the module on the page, not even a request; with the
+ *      loader forced on and `enabled: false` (the rollback switch),
+ *      return-config.js is the only file requested and the only element
+ *      added; no card, manifest, row, stored key or page error either way;
+ *      nothing at all on the 404 page
  *   2  post-success sheet (Pixel 7, shipped timings): added after the copy's
  *      delay and after the minimum time on the page, never before; one
  *      return_offer; rows of exactly five keys; "Not now" closes it, stores
@@ -50,8 +53,10 @@
  * analytics, fonts). Service workers are blocked and PushManager's subscribe
  * is replaced by a refusal, so no push service is ever contacted, and the
  * push card's "Turn on" is never pressed. The module is switched on only
- * through its test hook, window.__UTG_RETURN_TEST__ (js/return/return-config.js),
- * set before any page script runs. Nothing is written inside the repository.
+ * through its test hook, window.__UTG_RETURN_TEST__, set before any page
+ * script runs: any plain object forces header.js's loader on, and
+ * js/return/return-config.js merges its `config` over the shipped settings.
+ * Nothing is written inside the repository.
  */
 
 const http = require('http');
@@ -280,6 +285,16 @@ const STANDALONE = () => {
   };
 };
 
+// A first-time visitor's notification permission. A fresh browser context
+// is incognito, where Chromium reports "denied" whatever is granted; the
+// push card is offered only while the answer is not "denied". Nothing here
+// can subscribe (see SAFETY), and "Turn on" is never pressed.
+const NOTIFY_DEFAULT = () => {
+  try {
+    if (window.Notification) Object.defineProperty(window.Notification, 'permission', { configurable: true, get: () => 'default' });
+  } catch (e) { /* left as the browser reports it */ }
+};
+
 // A right-to-left page.
 const RTL = () => {
   document.addEventListener('DOMContentLoaded', () => document.documentElement.setAttribute('dir', 'rtl'));
@@ -330,11 +345,10 @@ async function newContext(o) {
     aborted++;
     return route.abort();
   });
-  const perms = ['clipboard-read', 'clipboard-write'];
-  if (o.notifications) perms.push('notifications');
-  await ctx.grantPermissions(perms, { origin: BASE });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
   await ctx.addInitScript(SAFETY);
   if (dev.init) await ctx.addInitScript(dev.init);
+  if (o.notifications) await ctx.addInitScript(NOTIFY_DEFAULT);
   if (o.blockStorage) await ctx.addInitScript(BLOCK_STORAGE);
   if (o.dark) {
     await ctx.addInitScript(() => {
@@ -659,6 +673,21 @@ function measureCard(page) {
       }
       if (w < 43.5 || h < 43.5) problems.push(`touch target ${Math.round(w)}x${Math.round(h)} "${label}"`);
     });
+    // Nothing drawn over it: the middle of the title, of the close control
+    // and of every button must hit the card itself, not the site header,
+    // an ad or anything else stacked above it.
+    const named = (n) => (n.textContent || '').trim().slice(0, 24) || (n.getAttribute('aria-label') || '').trim();
+    const describe = (n) => n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') +
+      (typeof n.className === 'string' && n.className.trim() ? '.' + n.className.trim().split(/\s+/)[0] : '');
+    [el.querySelector('.utg-return-title')].concat(Array.from(el.querySelectorAll('button'))).forEach((n) => {
+      if (!n || !shown(n)) return;
+      const q = n.getBoundingClientRect();
+      const x = q.left + q.width / 2;
+      const y = q.top + q.height / 2;
+      if (x < 0 || y < 0 || x >= vw || y >= vh) return; // the off-screen check reports it
+      const hit = document.elementFromPoint(x, y);
+      if (!hit || !el.contains(hit)) problems.push(`covered: "${named(n)}" lies under ${hit ? describe(hit) : 'nothing'}`);
+    });
     const title = el.querySelector('.utg-return-title');
     const close = el.querySelector('.utg-return-close');
     if (title && close && shown(title) && shown(close)) {
@@ -675,54 +704,86 @@ function measureCard(page) {
 
 // ── 1. shipped off ────────────────────────────────────────────────────
 
+// What a page shows of the module: everything the off states must leave alone.
+function offState(page) {
+  return page.evaluate(() => {
+    const U = window.UltraTextGen || {};
+    const keys = (st) => {
+      try {
+        return Object.keys(st).filter((k) => /^utg_return/.test(k));
+      } catch (e) {
+        return ['(refused)'];
+      }
+    };
+    const unset = (v) => (v === undefined ? '(unset)' : v);
+    return {
+      dom: window.__returnDom.slice(),
+      card: !!document.querySelector('.utg-return, [id^="utg-return"]'),
+      manifest: document.querySelectorAll('link[rel="manifest"]').length,
+      rows: (window.dataLayer || []).filter((x) => x && typeof x.event === 'string' && x.event.indexOf('return_') === 0).length,
+      keys: keys(window.localStorage).concat(keys(window.sessionStorage)),
+      buffer: Array.isArray(U.returnBuffer), requested: unset(U.returnConfigRequested), config: !!U.returnConfig,
+      mode: unset(U.returnMode), gate: unset(U.returnGate), core: !!U.returnCore
+    };
+  });
+}
+
 async function scenarioShippedOff() {
   section('1. Shipped off: nothing happens');
-  const probe = await openPage({ url: NON_PILOT[0], device: 'desktop' });
+  // Two switches ship off, and each is inert alone: RETURN_LOADER_ON in
+  // header.js (off: the loader does nothing at all, not even a buffer) and
+  // `enabled` in return-config.js (off: the config file loads and stops).
+  // A page with no hook shows the loader switch as shipped; the config file
+  // read through an empty hook ({} forces the loader and changes no setting)
+  // shows `enabled` and the pilot list as shipped.
+  const bare = await openPage({ url: NON_PILOT[0], device: 'desktop' });
+  await idle(bare.page, 300);
+  const loaderOn = await bare.page.evaluate(() => Array.isArray((window.UltraTextGen || {}).returnBuffer));
+  await bare.ctx.close();
+  const probe = await openPage({ url: NON_PILOT[0], device: 'desktop', hook: {} });
   await waitConfig(probe.page);
   const shipped = await probe.page.evaluate(() => {
     const c = window.UltraTextGen.returnConfig;
     return { enabled: c.enabled, paths: (c.pilot && c.pilot.paths) || [] };
   });
   await probe.ctx.close();
-  // Off as shipped: checked with no hook at all. Once switched on, the same
-  // checks run with enabled:false set through the hook, the rollback switch.
-  const viaHook = shipped.enabled !== false;
-  console.log(viaHook
-    ? '  (the checkout ships enabled:true: the off state is checked through the hook, the rollback switch)'
-    : '  (the checkout ships enabled:false: checked as shipped, no hook)');
+  const configOn = shipped.enabled === true;
+  console.log(`  (as shipped: header.js loader ${loaderOn ? 'on' : 'off'}, return-config.js enabled:${shipped.enabled}` +
+    (loaderOn && configOn ? '; switched on, so the off state is checked through the hook only)' : ')'));
   const pilots = [PILOT_LIB, PILOT_GEN, PILOT_ES];
   for (const url of pilots.concat(NON_PILOT)) {
     const wantPilot = pilots.indexOf(url) !== -1;
     check(`S1 ${url} is ${wantPilot ? '' : 'not '}a pilot page in the shipped list`, (shipped.paths.indexOf(url) !== -1) === wantPilot);
+    if (!loaderOn) {
+      // As a visitor gets it: no hook. The loader is off, so nothing of the
+      // module exists on the page, a copy included.
+      const { ctx, page, rec } = await openPage({ url, device: 'desktop' });
+      await idle(page, 1200);
+      await emitCopy(page);
+      await idle(page, 600);
+      const s = await offState(page);
+      const files = returnFiles(rec);
+      check(`S1 ${url} as shipped (loader off): no module file, element, buffer, flag, row or stored key, no page error`,
+        files.length === 0 && s.dom.length === 0 && !s.buffer && s.requested === '(unset)' && !s.config && !s.card &&
+        s.manifest === 0 && s.rows === 0 && s.keys.length === 0 && rec.errors.length === 0, { files, s, errors: rec.errors });
+      await ctx.close();
+    }
+    // The config switch off with the loader running: as shipped when only the
+    // loader is on, and the rollback switch once both are on. Forced here
+    // through the hook so it is checked in every state.
+    const viaHook = !(loaderOn && !configOn);
     const { ctx, page, rec } = await openPage({ url, device: 'desktop', hook: viaHook ? { config: { enabled: false } } : null });
     await waitConfig(page);
     await idle(page, 1200);
     await emitCopy(page);
     await idle(page, 600);
-    const s = await page.evaluate(() => {
-      const U = window.UltraTextGen;
-      const keys = (st) => {
-        try {
-          return Object.keys(st).filter((k) => /^utg_return/.test(k));
-        } catch (e) {
-          return ['(refused)'];
-        }
-      };
-      const unset = (v) => (v === undefined ? '(unset)' : v);
-      return {
-        dom: window.__returnDom.slice(),
-        card: !!document.querySelector('.utg-return, [id^="utg-return"]'),
-        manifest: document.querySelectorAll('link[rel="manifest"]').length,
-        rows: (window.dataLayer || []).filter((x) => x && typeof x.event === 'string' && x.event.indexOf('return_') === 0).length,
-        keys: keys(window.localStorage).concat(keys(window.sessionStorage)),
-        mode: unset(U.returnMode), gate: unset(U.returnGate), core: !!U.returnCore
-      };
-    });
+    const s = await offState(page);
     const files = returnFiles(rec);
-    check(`S1 ${url}: return-config.js is the only module file requested and the only element added`,
+    const how = viaHook ? 'config switch off (loader forced on)' : 'as shipped (loader on, config off)';
+    check(`S1 ${url} ${how}: return-config.js is the only module file requested and the only element added`,
       files.join() === '/js/return/return-config.js' && s.dom.join() === 'script /js/return/return-config.js', { files, dom: s.dom });
-    check(`S1 ${url}: no card, no manifest link, no return row, no stored key`, !s.card && s.manifest === 0 && s.rows === 0 && s.keys.length === 0, s);
-    check(`S1 ${url}: no mode decided, no page error`, s.mode === '(unset)' && s.gate === '(unset)' && !s.core && rec.errors.length === 0,
+    check(`S1 ${url} ${how}: no card, no manifest link, no return row, no stored key`, !s.card && s.manifest === 0 && s.rows === 0 && s.keys.length === 0, s);
+    check(`S1 ${url} ${how}: no mode decided, no page error`, s.mode === '(unset)' && s.gate === '(unset)' && !s.core && rec.errors.length === 0,
       { mode: s.mode, errors: rec.errors });
     await ctx.close();
   }
@@ -988,7 +1049,26 @@ async function scenarioAdGuard() {
     let c = await cardState(page);
     check('S5 phone: with a displayed anchor ad the sheet moves to the top, shown, clear of the ad',
       top && !!c && c.rect.top >= 0 && c.rect.bottom <= c.vh - 100 - 12, c);
-    await shot(page, 'sheet-phone-anchor.png');
+    // On a phone the site header scrolls with the page, so at the top of
+    // the page (where a generator's first results are copied) and part way
+    // down it, the top placement must start below whatever of the header is
+    // still on screen. Measured after the guard's next frame.
+    for (const y of [0, 120]) {
+      await page.evaluate((to) => window.scrollTo(0, to), y);
+      await page.waitForTimeout(250);
+      const look = await measureCard(page);
+      const hdr = await page.evaluate(() => {
+        const h = document.querySelector('header.header');
+        const el = document.getElementById('utg-return');
+        return { headerBottom: h ? Math.round(h.getBoundingClientRect().bottom) : null, cardTop: el ? Math.round(el.getBoundingClientRect().top) : null, scrollY: Math.round(window.scrollY) };
+      });
+      check(`S5 phone: the top sheet is not covered by the site header (scrolled ${y}px)`,
+        !!look && look.problems.length === 0, { problems: look && look.problems, ...hdr });
+      if (y === 0) await shot(page, 'sheet-phone-anchor.png');
+    }
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(250);
+    c = await cardState(page);
     const r = c ? c.rect : { left: 0, top: 0, right: 0, bottom: 0 };
     await addAd(page, 'return-test-ad', `z-index:50;left:${r.left + 20}px;top:${r.bottom - 30}px;width:${Math.max(60, r.right - r.left - 40)}px;height:60px;background:#fcd34d`);
     check('S5 phone: hidden while an ad unit overlaps it at the top', await attempt(() => waitHidden(page, true)));
@@ -1261,20 +1341,23 @@ async function scenarioPlatforms() {
         const n = el.querySelector(s);
         return n ? n.getBoundingClientRect() : null;
       };
+      const mid = (r) => (r.left + r.right) / 2;
+      const card = el.getBoundingClientRect();
       const icon = box('.utg-return-icon');
       const main = box('.utg-return-main');
       const close = box('.utg-return-close');
-      const title = box('.utg-return-title');
       const kbd = el.querySelector('.utg-return-kbd');
       return {
         mech: el.getAttribute('data-mechanism'), dir: el.getAttribute('dir'),
         iconRight: !!icon && !!main && icon.left >= main.right - 1,
-        closeLeft: !!close && !!title && close.right <= title.left + 1,
+        closeLeft: !!close && mid(close) < mid(card),
         kbdLtr: kbd ? kbd.getAttribute('dir') === 'ltr' : null
       };
     });
+    const look = await measureCard(page);
     check(`S8 right to left (${size}): the ${m.mech} card mirrors: icon on the right, close on the left${m.kbdLtr === null ? '' : ', keys left to right'}`,
-      m.dir === 'rtl' && m.iconRight && m.closeLeft && m.kbdLtr !== false && rec.errors.length === 0, { m, errors: rec.errors });
+      m.dir === 'rtl' && m.iconRight && m.closeLeft && m.kbdLtr !== false && !!look && look.problems.length === 0 && rec.errors.length === 0,
+      { m, problems: look && look.problems, errors: rec.errors });
     await shot(page, `card-${m.mech}-rtl-${size}.png`);
     await ctx.close();
   }
