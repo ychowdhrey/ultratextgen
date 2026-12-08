@@ -3,6 +3,7 @@ paths:
   - "*.js"
   - "js/**/*.js"
   - "*/**/*.js"
+  - "**/*.mjs"
 ---
 
 # Frontend JavaScript conventions
@@ -132,16 +133,22 @@ record, including the two-stage Thai cascade decoder:
 `document.execCommand("copy")` returns `false` when the browser refuses; it rarely
 throws. A fallback keeps that answer and acts on it (`ok = !!document.execCommand("copy")`,
 then confirm only when `ok`). It never calls it as a statement of its own, or as the
-body of a listener, timer or `forEach` callback, and then confirms.
+body of a listener, timer or `forEach` callback, and then confirms. An answer returned
+from a `.then` or `.catch` callback reaches the code only through the promise: await it,
+or take it as a parameter of the next `.then`. A promise tested as it stands is always
+truthy.
 
 `check:copy-fallback` fails a branch that adds a call whose answer is thrown away, and
 exits 2 (UNKNOWN) on a call it cannot classify. It reads what a browser would run:
 `.js` and `.mjs` files, and in a page its inline and SVG scripts, `data:` URL scripts,
-`on*` handlers, `javascript:` URLs and `srcdoc` documents. A call is the branch's when
-the branch writes any line of the statement that decides it, so editing a standing
-discarding call's statement means repairing it. A page that starts loading a module no
-page loaded before takes on that module's standing calls. `npm run audit:copy-fallback`
-lists the calls on `main`.
+`on*` handlers, the `javascript:` URLs a browser navigates to, and framed documents. A
+call is the branch's when the branch writes any line of the statement that decides it,
+so editing a standing discarding call's statement means repairing it. A script that a
+page starts running on the branch brings in its standing calls. A page runs a script
+when it loads it, or loads a script that does (a script element, an `import`, a
+loader's literal URL), so wiring a dormant module in, directly or through a loader,
+means repairing it. `npm run audit:copy-fallback` lists the calls on `main` and a page
+that runs each.
 
 Keeping the answer is necessary, not sufficient: an unconditional confirmation after
 reading it passes the check, and only `check:runtime-smoke`, which presses the control

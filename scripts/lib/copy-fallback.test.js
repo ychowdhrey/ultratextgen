@@ -11,7 +11,8 @@
  * module says it cannot tell. The first discard case is the 404 page's
  * fallback as it stood until 2026-12-08. The cases marked FN- and FP- are the
  * false negatives and false positives an adversarial review found in the
- * first version of this module, each now pinned.
+ * first version of this module, and FN2- and FP2- those a second review found
+ * in the parser that replaced it, each now pinned.
  *
  *   node scripts/lib/copy-fallback.test.js
  */
@@ -51,6 +52,18 @@ D('a statement label', 'retry: document.execCommand("copy");');
 D('the first operand of a comma statement', 'document.execCommand("copy"), done();');
 D('a comma operand before the last, in an assignment', 'x = (document.execCommand("copy"), true);');
 D('a do body', 'do document.execCommand("copy"); while (false);');
+D('DW2-04: the left of ?? is looked through', 'document.execCommand("copy") ?? report(false);');
+D('DW2-04: --> after an operand is a decrement and a comparison, not a comment', 'while (n --> 0) document.execCommand("copy");');
+D('DW2-01: await as an identifier at a line end, inside a function', 'var ok;\nfunction copyFallback() {\n  ok = await\n  document.execCommand("copy")\n  showCopied();\n}');
+// a function or class after an await or yield operator is its operand, not a
+// declaration, so the statement goes on past it (found by comparing generated
+// programs with a reference parser)
+D('a function after await is an operand, so the statement goes on', 'async function g() { await function () {} ? 1 : document.execCommand("copy"); }');
+D('an async function after await is an operand too', 'async function g() { await async function () {} ? 1 : document.execCommand("copy"); }');
+D('a class after await is an operand', 'async function g() { await class {} ? 1 : document.execCommand("copy"); }');
+D('a function after await on the next line is still its operand', 'async function g() { await\nfunction () {} ? 1 : document.execCommand("copy"); }');
+R('a class after yield is an operand, and the ?: is yielded', 'function* g() { yield class {} ? 1 : document.execCommand("copy"); }');
+D('a yield that ends its line has no operand, so a declaration follows', 'function* g() { yield\nfunction f() {} (document.execCommand("copy")); }');
 D('the command name in another case', 'document.execCommand("COPY");');
 D('the command name in single quotes', "document.execCommand('copy');");
 D('the command name as a template literal', 'document.execCommand(`copy`);');
@@ -91,6 +104,61 @@ D('an inline handler: a return inside an if', 'if (c) return document.execComman
 D('an inline handler: a return inside a block', 'try { return document.execCommand("copy"); } finally {}', { goal: 'handler' });
 D('an inline handler: an expression statement', 'document.execCommand("copy"); return false;', { goal: 'handler' });
 
+// FN2-01: the promise a .then or .catch callback settles is followed to what reads it
+D('FN2-01: a .catch fallback whose promise feeds a .then that takes nothing',
+  'navigator.clipboard.writeText(t).catch(() => document.execCommand("copy")).then(() => toast("Copied"));');
+D('FN2-01: .finally passes the value on to a dropped promise',
+  'navigator.clipboard.writeText(t).catch(() => document.execCommand("copy")).finally(() => toast("Copied"));');
+D('FN2-01: .catch passes the value on to a dropped promise', 'p.then(() => document.execCommand("copy")).catch(() => {});');
+D('FN2-01: .then(() => true) replaces the answer',
+  'function copy(t) { return navigator.clipboard.writeText(t).catch(() => document.execCommand("copy")).then(() => true); }');
+D('FN2-01: a promise tested by if is always truthy',
+  'if (navigator.clipboard.writeText(t).catch(() => document.execCommand("copy"))) toast("Copied");');
+D('FN2-01: a promise tested by && is always truthy', 'p.catch(() => document.execCommand("copy")) && toast("Copied");');
+D('FN2-01: the review snippet', [
+  '(function () {',
+  '  const btn = document.getElementById("copy");',
+  '  btn.addEventListener("click", () => {',
+  '    navigator.clipboard.writeText(btn.dataset.text)',
+  '      .catch(() => document.execCommand("copy"))',
+  '      .then(() => { btn.textContent = "Copied"; });',
+  '  });',
+  '})();',
+].join('\n'));
+D('a block-bodied callback that returns the answer, then a .then that takes nothing',
+  'p.catch(() => { return document.execCommand("copy"); }).then(() => { btn.textContent = "Copied"; });');
+D('a function callback, then a function that takes nothing',
+  'p.catch(function () { return document.execCommand("copy"); }).then(function () { toast("Copied"); });');
+D('a .then named by a computed key', 'p.catch(() => document.execCommand("copy"))["then"](() => toast("Copied"));');
+D('an optional .then', 'p.catch(() => document.execCommand("copy"))?.then(() => toast("Copied"));');
+D('.then with no fulfilment callback passes the value on', 'p.catch(() => document.execCommand("copy")).then(undefined, fail);');
+D('a promise interpolated into a template', 'log(`${p.catch(() => document.execCommand("copy"))}`);');
+D('a promise awaited as a statement', 'async function f() { await p.catch(() => document.execCommand("copy")); }');
+// a function literal's return is followed to whatever holds the function
+D('a function expression set as an on<event> property', 'el.onclick = function () { return document.execCommand("copy"); };');
+D('a function returned to a timer', 'setTimeout(function () { return document.execCommand("copy"); }, 0);');
+D('an async arrow listener with a block body', 'btn.addEventListener("click", async () => { return document.execCommand("copy"); });');
+// FN2-03: ASI ends the statement before a line that starts with (
+D('FN2-03: a let with no initializer', 'let copied\n(document.execCommand("copy"))\nshowCopied()');
+D('FN2-03: the last of several bindings', 'var a, ok\n(document.execCommand("copy"))\nshowCopied()');
+D('FN2-03: after break', 'for (;;) { if (done) break\n(document.execCommand("copy"))\n}');
+D('FN2-03: after continue', 'for (;;) { if (skip) continue\n(document.execCommand("copy"))\n}');
+D('FN2-03: after a break label', 'outer: for (;;) { for (;;) { if (done) break outer\n(document.execCommand("copy"))\n} }');
+D('a statement after a break label that starts with an operator', 'outer: for (;;) { if (done) break outer\n-document.execCommand("copy")\n}');
+D('FN2-03: after debugger', 'debugger\n(document.execCommand("copy"))');
+D('FN2-03: the review snippet',
+  'btn.addEventListener("click", function () {\n    let copied\n    (document.execCommand("copy"))\n    btn.textContent = "Copied"\n  });');
+// FN2-04: spellings the reader decodes, which the prefilter must not skip
+D('FN2-04: an identity escape in a computed member', 'document["exec\\Command"]("copy");');
+D('FN2-04: an identity escape in a template key', 'document[`exec\\Command`]("copy");');
+D('FN2-04: a \\u{} escape with leading zeros', 'document.\\u{000000065}xecCommand("copy");');
+// FN2-09: a computed on<event> property is the same property
+D('FN2-09: a computed on<event> property', 'el["onclick"] = () => document.execCommand("copy");');
+D('FN2-09: a computed on<event> property, a template key, async', 'el[`onclick`] = async () => document.execCommand("copy");');
+// FN2-10 and FP2-04: await outside an async function is an identifier; a block follows a block
+D('FN2-10: await as an identifier, then ASI', 'var await = 0, ok;\nok = await\ndocument.execCommand("copy")\nshowCopied();');
+D('FP2-04: a block after a function declaration on the same line', 'function prep() {} { document.execCommand("copy"); }');
+
 // ── READ: the answer is kept ────────────────────────────────────────────────
 R('assigned', 'ok = document.execCommand("copy");');
 R('coerced and assigned', 'try { ok = !!document.execCommand("copy"); } catch (e) { ok = false; }');
@@ -118,7 +186,48 @@ R('an object property after another', 'report({ via: "fallback", ok: document.ex
 R('an array element', 'list = [document.execCommand("copy")];');
 R('a template interpolation', 'log(`copied: ${document.execCommand("copy")}`);');
 R('a logical assignment', 'ok ||= document.execCommand("copy");');
-R('an await that is assigned', 'const ok = await document.execCommand("copy");');
+R('an await that is assigned', 'async function f() { const ok = await document.execCommand("copy"); }');
+R('an await that is assigned, at the top level of a module', 'const ok = await document.execCommand("copy");', { goal: 'module' });
+R('await in an async arrow\'s concise body', 'const f = async () => await document.execCommand("copy");');
+R('await in an async method', 'class A { async copy() { const ok = await document.execCommand("copy"); return ok; } }');
+R('await in an async method whose body opens on the next line', 'const o = { async copy()\n{ const ok = await document.execCommand("copy"); return ok; } };');
+R('a .then callback that takes the settled value', 'p.catch(() => document.execCommand("copy")).then((ok) => ok && toast("Copied"));');
+R('a .then function that reads its arguments', 'p.catch(() => document.execCommand("copy")).then(function () { report(arguments[0]); });');
+R('a .then with no fulfilment callback, then one that reads', 'p.catch(() => document.execCommand("copy")).then(null, fail).then(report);');
+R('a promise awaited and assigned', 'async function f() { const ok = await p.catch(() => document.execCommand("copy")); }');
+R('a promise kept in an array', 'Promise.all([p.catch(() => document.execCommand("copy"))]).then(report);');
+R('a method returns to its caller', 'const o = { copy() { return document.execCommand("copy"); } };');
+R('a block-bodied arrow held in a variable', 'const copy = () => { return document.execCommand("copy"); };');
+// FP2-01: a function body earlier in the statement does not end it
+R('FP2-01: a ternary of a block-bodied arrow and a concise one', [
+  'const copySelection = navigator.clipboard',
+  '  ? (text) => { return navigator.clipboard.writeText(text).then(() => true, () => false); }',
+  "  : () => document.execCommand('copy');",
+].join('\n'));
+R('FP2-01: an async function expression in a ternary', 'const f = cond ? async function () { await x(); } : () => document.execCommand("copy");');
+R('FP2-01: a block-bodied arrow before a comma', 'const done = () => { report(); }, ok = document.execCommand("copy");');
+R('FP2-01: an empty arrow body in a ternary', 'x = flag ? () => {} : document.execCommand("copy");');
+// FP2-03: a declared name or a class field is not an on<event> property
+R('FP2-03: a const named oncopy', [
+  'function copyFromTextarea(ta) {',
+  "  const oncopy = () => document.execCommand('copy');",
+  '  ta.focus();',
+  '  ta.select();',
+  '  const ok = oncopy();',
+  '  return ok;',
+  '}',
+].join('\n'));
+R('FP2-03: a let named on<event>', 'function f() { let onfallback = () => document.execCommand("copy"); return onfallback(); }');
+R('FP2-03: a class field named onclick', 'class CopyButton extends HTMLElement { onclick = () => document.execCommand("copy"); }');
+// FP2-04, FP2-05, FP2-09: statement boundaries the tokenizer used to misplace
+R('FP2-04: a block after an if block on the same line',
+  "if (!navigator.clipboard) { ta.focus(); } { ta.select(); const ok = document.execCommand('copy'); status.textContent = ok ? 'Copied' : 'Press Ctrl+C'; }");
+R('FP2-05: debugger with no semicolon', 'function f(ta) {\n  ta.select()\n  debugger\n  const ok = document.execCommand("copy")\n  return ok\n}');
+R('FP2-09: an object literal after await and a line break', 'async function f() { const r = await\n{ ok: document.execCommand("copy") }; return r; }');
+R('FP2-09: an object literal after of and a line break', 'function f() { for (const k of\n{ ok: document.execCommand("copy") }) use(k); }');
+R('FP2-09: an async function expression called on the next line', 'const run = async function (ok) { return ok }\n(document.execCommand("copy"))');
+R('yield as an identifier at a line end does not end the statement', 'var yield = 1, ok;\nok = yield\n|| document.execCommand("copy");');
+D('a generator\'s yield at a line end ends its statement (a restricted production)', 'function* g() { yield\n(document.execCommand("copy")) }');
 R('thrown', 'throw document.execCommand("copy");');
 R('yielded', 'function* g() { yield document.execCommand("copy"); }');
 R('spread', 'f(...[document.execCommand("copy")]);');
@@ -134,6 +243,14 @@ R('an inline handler: an assignment', 'ok = document.execCommand("copy"); if (!o
 // ── UNKNOWN: this module cannot tell, and says so ────────────────────────────
 U('the operand of ++', 'let n = 0;\n++document.execCommand("copy");');
 U('a for…in head', 'for (document.execCommand("copy").x in o) {}');
+U('a classic script\'s top-level await is an identifier, so the statement does not parse', 'const ok = await document.execCommand("copy");');
+{
+  const deeper = `x = ${'!'.repeat(100000)}document.execCommand("copy");`;
+  all.push(deeper);
+  eq('FP2-08: a nesting deeper than the parser\'s stack is UNKNOWN, not a crash', verdicts(deeper), ['unknown']);
+  const deep = `const msg = ${Array.from({ length: 8000 }, (_, i) => `"w${i}"`).join(' + ')} + document.execCommand("copy");`;
+  eq('FP2-08: a long operator chain gets a verdict, not a crash', verdicts(deep), ['read']);
+}
 {
   const r = C.callsIn('const s = "unterminated;\ndocument.execCommand("copy");\n{');
   ok('an unbalanced source reads as UNKNOWN, not as a clean pass', r.unknown.some((u) => u.key.startsWith('unclean: ')));
@@ -159,7 +276,7 @@ eq('a regex that mentions it', C.callsIn('const re = /execCommand/;').calls, [])
 eq('queryCommandSupported', verdicts('document.queryCommandSupported("copy");'), []);
 eq('an HTML-like comment in a classic script', verdicts('<!-- document.execCommand("copy");\nx();'), []);
 eq('--> at the start of a line in a classic script', verdicts('x();\n--> document.execCommand("copy");'), []);
-eq('an HTML-like comment is not one in a module', verdicts('x = a <!--b;\ndocument.execCommand("copy");', { goal: 'module' }), ['discard']);
+eq('DW2-02: an HTML-like comment is not one in a module', verdicts('x = a <!--b; document.execCommand("copy");', { goal: 'module' }), ['discard']);
 
 // ── the tokenizer: what hides or fakes a call ────────────────────────────────
 // Each call shares a line with the trap: a string cannot cross a line break,
@@ -192,6 +309,23 @@ eq('CR alone ends a line', verdicts('// note\rdocument.execCommand("copy")\rshow
   eq('the tokenizer reports no problem for clean code', t.problems, []);
   eq('an unterminated template is a problem', C.tokenize('x = `abc').problems.map((p) => p.reason), ['an unterminated template']);
 }
+eq('FN2-08: a block after a block on the same line, then a regex',
+  verdicts('var s = "";\nif (s) {} {} /[/*]/.test(s); document.execCommand("copy"); var z = [/*]*/0];\nshowCopied();'), ['discard']);
+eq('FN2-08: a prefix ++ on the next line, then a regex',
+  verdicts('var a, b;\na = b\n++/[/*]/.lastIndex; document.execCommand("copy"); var z = [/*]*/0];\nshowCopied();'), ['discard']);
+eq('FN2-08: yield outside a generator is an identifier, divided',
+  verdicts('var yield = 4, x, y;\nx = yield / 2; document.execCommand.call(document, "copy"); y = 1 / 2;\nshowCopied();'), ['discard']);
+eq('FN2-10: await outside an async function is an identifier, divided',
+  verdicts('var await = 4, x, y;\nx = await / 2; document.execCommand.call(document, "copy"); y = 1 / 2;\nshowCopied();'), ['discard']);
+eq('yield in a generator takes a regex', verdicts('function* g() { yield /"/; document.execCommand("copy"); }'), ['discard']);
+eq('await in an async function takes a regex', verdicts('async function g() { await /"/; document.execCommand("copy"); }'), ['discard']);
+eq('await in a module takes a regex', verdicts('await /"/; document.execCommand("copy");', { goal: 'module' }), ['discard']);
+{
+  const t0 = process.hrtime.bigint();
+  const r = C.callsIn(`const s = \`document.execCommand(${' '.repeat(20000)}x\`;`);
+  const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+  ok(`FP2-07: white space after execCommand( in a literal reads in linear time (20,000 characters: ${ms.toFixed(0)} ms)`, ms < 1500 && r.unknown.length === 0);
+}
 
 // ── line, column and the call key ───────────────────────────────────────────
 {
@@ -200,6 +334,10 @@ eq('CR alone ends a line', verdicts('// note\rdocument.execCommand("copy")\rshow
   eq('column', r.calls[0].column, 12);
   eq('the key is the call expression, whitespace collapsed', C.keyOf(r.calls[0]), 'document.execCommand( "copy" )');
   eq('the lines span is the deciding statement', r.calls[0].lines, [3, 3]);
+}
+{
+  const r = C.callsIn('function f(ta) {\n  ta.select()\n  document.execCommand("copy")\n\n  // a note\n\n  ta.blur()\n}\n');
+  eq('FP2-06: a semicolon-less call\'s deciding statement ends on its own line', r.calls[0].lines, [3, 3]);
 }
 
 // ── HTML: what a browser runs ────────────────────────────────────────────────
@@ -262,7 +400,57 @@ eq('an attribute with no space before it is still a handler', page('<button id="
   eq('a javascript: URL answers for every line it spans', multi.calls.map((c) => c.lines), [[1, 2]]);
 }
 ok('.htm is HTML', C.isHtml('a/b.htm'));
-eq('an .mjs file is read as a module', C.findingsIn('js/a.mjs', 'x = a <!--b;\ndocument.execCommand("copy");').calls.map((c) => c.verdict), ['discard']);
+eq('DW2-02: an .mjs file is read as a module', C.findingsIn('js/a.mjs', 'x = a <!--b; document.execCommand("copy");').calls.map((c) => c.verdict), ['discard']);
+// FP2-02: javascript: runs only where a browser navigates to it, srcdoc only on an iframe
+eq('FP2-02: a bookmarklet shown in an input value is text',
+  page('<input id="bm" readonly size="60" value="javascript:document.execCommand(\'copy\');">'), []);
+eq('FP2-02: a title is text', page('<p title="javascript:document.execCommand(\'copy\')">x</p>'), []);
+eq('FP2-02: a data-* attribute is text', page('<div data-href="javascript:void document.execCommand(\'copy\')"></div>'), []);
+{
+  const meta = C.findingsIn('page/index.html', '<meta name="description" content="JavaScript: what document.execCommand(\'copy\') answers">');
+  eq('FP2-02: a meta description that starts JavaScript: is text', [meta.calls, meta.unknown], [[], []]);
+}
+eq('FP2-02: srcdoc on an element that is not an iframe is text',
+  page('<img srcdoc="<script>document.execCommand(&quot;copy&quot;)</script>"><template-preview srcdoc="<script>document.execCommand(&quot;copy&quot;)</script>"></template-preview>'), []);
+eq('javascript: in an area, a form action and a formaction runs',
+  page('<map><area href="javascript:document.execCommand(\'copy\')"></map><form action="javascript:document.execCommand(\'copy\')"><button formaction="javascript:document.execCommand(\'copy\')">x</button></form>'),
+  [[1, 'discard'], [1, 'discard'], [1, 'discard']]);
+eq('javascript: in an iframe src runs', page('<iframe src="javascript:document.execCommand(\'copy\')"></iframe>'), [[1, 'discard']]);
+eq('javascript: in an SVG link runs, href and xlink:href',
+  page('<svg><a href="javascript:document.execCommand(\'copy\')"><text>x</text></a><a xlink:href="javascript:document.execCommand(\'copy\')"><text>y</text></a></svg>'),
+  [[1, 'discard'], [1, 'discard']]);
+// FN2-05: a data: URL as Chromium parses and decodes it
+eq('FN2-05: a C0 control before data:', page('<script src="&#1;data:text/javascript,document.execCommand(\'copy\');showCopied()"></script>'), [[1, 'discard']]);
+eq('FN2-05: a tab inside the scheme', page('<script src="da&#9;ta:text/javascript,document.execCommand(\'copy\')"></script>'), [[1, 'discard']]);
+eq('FN2-05: a line break before the colon', page('<script src="data\n:text/javascript,document.execCommand(\'copy\')"></script>'), [[1, 'discard']]);
+eq('a line break in a data: URL body stays, as Chromium keeps it',
+  page('<script src="data:text/javascript,x = document.exec\nCommand(\'copy\')"></script>'), []);
+eq('FN2-05: a UTF-16LE charset',
+  page(`<script src="data:text/javascript;charset=utf-16le;base64,${Buffer.from(call, 'utf16le').toString('base64')}"></script>`), [[1, 'discard']]);
+eq('FN2-05: a UTF-16 byte order mark',
+  page(`<script src="data:text/javascript;base64,${Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(call, 'utf16le')]).toString('base64')}"></script>`), [[1, 'discard']]);
+{
+  const be = Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(call, 'utf16le').swap16()]);
+  const pct = [...be].map((b) => `%${b.toString(16).padStart(2, '0')}`).join('');
+  eq('a UTF-16BE body, percent-encoded', page(`<script src="data:text/javascript,${pct}"></script>`), [[1, 'discard']]);
+}
+// FN2-06: a data: URL document a frame renders runs its scripts
+eq('FN2-06: a data:text/html document in an iframe',
+  page('<iframe src="data:text/html,<script>document.execCommand(\'copy\');parent.postMessage(\'copied\',\'*\')</script>"></iframe>'), [[1, 'discard']]);
+eq('FN2-06: in an object', page('<object data="data:text/html,<script>document.execCommand(\'copy\')</script>"></object>'), [[1, 'discard']]);
+eq('FN2-06: in an embed', page('<embed src="data:text/html,<script>document.execCommand(\'copy\')</script>">'), [[1, 'discard']]);
+eq('a data:text/plain frame is not a document', page('<iframe src="data:text/plain,<script>document.execCommand(\'copy\')</script>"></iframe>'), []);
+// FN2-07: the white space Chromium strips from a classic script's type
+eq('FN2-07: a type led by U+3000 runs', page(`<script type="　text/javascript">${call}</script>`), [[1, 'discard']]);
+eq('FN2-07: a type ended by U+3000 runs', page(`<script type="text/javascript　">${call}</script>`), [[1, 'discard']]);
+eq('FN2-07: U+2003, U+205F, U+1680 and U+2028 pad a type too',
+  page([' ', ' ', ' ', ' '].map((w) => `<script type="${w}text/javascript">${call}</script>`).join('')), [[1, 'discard'], [1, 'discard'], [1, 'discard'], [1, 'discard']]);
+eq('FN2-07: U+00A0 and U+0085 do not', page(`<script type=" text/javascript">${call}</script><script type="\u0085text/javascript">${call}</script>`), []);
+eq('FN2-07: U+3000 does not pad a module type', page(`<script type="　module">${call}</script>`), []);
+// FN2-04: references the HTML parser decodes, leading zeros included
+eq('FN2-04: references with leading zeros',
+  page('<button onclick="document.&#x0000000065;xecCommand(\'copy\')">x</button>\n<button onclick="document.&#0000000101;xecCommand(\'copy\')">x</button>'),
+  [[1, 'discard'], [2, 'discard']]);
 
 // ── reading bytes ───────────────────────────────────────────────────────────
 {
@@ -281,6 +469,13 @@ ok('the prefilter sees through an escaped identifier', C.mayMention('document.ex
 ok('the prefilter sees through a character reference', C.mayMention('onclick="document.&#101;xecCommand(\'copy\')"'));
 ok('the prefilter sees through percent-encoding', C.mayMention('javascript:document.%65xecCommand(%27copy%27)'));
 ok('the prefilter sees through base64', C.mayMention(`data:text/javascript;base64,${Buffer.from(call).toString('base64')}`));
+ok('FN2-04: the prefilter sees through an identity escape', C.mayMention('document["exec\\Command"]("copy");'));
+ok('FN2-04: the prefilter sees through a \\u{} escape with leading zeros', C.mayMention('document.\\u{000000065}xecCommand("copy");'));
+ok('FN2-04: the prefilter sees through a hex reference with leading zeros', C.mayMention('onclick="document.&#x0000000065;xecCommand(\'copy\')"'));
+ok('FN2-04: the prefilter sees through a decimal reference with leading zeros', C.mayMention('onclick="document.&#0000000101;xecCommand(\'copy\')"'));
+ok('the prefilter sees through UTF-16 base64', C.mayMention(`data:text/javascript;charset=utf-16le;base64,${Buffer.from(call, 'utf16le').toString('base64')}`));
+ok('the prefilter sees through a tab in a data: scheme', C.mayMention(`da\tta:text/javascript;base64,${Buffer.from(call).toString('base64')}`));
+ok('the prefilter sees through a named reference in a data: URL', C.mayMention(`data&colon;text/javascript;base64,${Buffer.from(call).toString('base64')}`));
 ok('the prefilter skips what cannot hold a call', !C.mayMention('const a = 1; copy(text);'));
 
 // ── scope ───────────────────────────────────────────────────────────────────
@@ -314,6 +509,56 @@ eq('script sources: root-relative, page-relative, query strings, other origins, 
   ['category/bold-fonts/b.js', 'category/c.js', 'js/a.js', 'js/d.js', 'js/g.mjs']);
 eq('script sources follow <base href>', C.scriptSrcs('<base href="/js/"><script src="a.js"></script>', 'x/index.html'), ['js/a.js']);
 eq('a root page resolves against the root', C.scriptSrcs('<script src="404.js"></script>', '404.html'), ['404.js']);
+// FN2-02: what else a page loads
+eq('FN2-02: a module an inline module imports',
+  C.scriptSrcs('<script type="module">import "/js/bubble/bubbleExplorer.js";</script>', 'privacy/index.html'), ['js/bubble/bubbleExplorer.js']);
+eq('import from, export from, relative and bare specifiers',
+  C.scriptSrcs('<script type="module">import { a } from "./a.js";\nimport * as b from "../b.js";\nexport { c } from "/js/c.js";\nimport d from "lodash";</script>', 'x/index.html'),
+  ['b.js', 'js/c.js', 'x/a.js']);
+eq('an import whose braces span lines', C.scriptSrcs('<script type="module">import {\n  a,\n  b\n} from "/js/a.js"\nconsole.log(a)</script>', 'x/index.html'), ['js/a.js']);
+eq('FN2-02: import() in a classic script', C.scriptSrcs('<script>import("/js/bubble/bubbleExplorer.js");</script>', 'privacy/index.html'), ['js/bubble/bubbleExplorer.js']);
+eq('a static import in a classic script does not run, so loads nothing', C.scriptSrcs('<script>import "/js/a.js";</script>', 'x/index.html'), []);
+eq('FN2-02: a script in an iframe srcdoc',
+  C.scriptSrcs('<iframe srcdoc="<script src=\'/js/bubble/bubbleExplorer.js\'></script>"></iframe>', 'privacy/index.html'), ['js/bubble/bubbleExplorer.js']);
+eq('a srcdoc document resolves against its parent\'s base', C.scriptSrcs('<base href="/js/"><iframe srcdoc="<script src=\'a.js\'></script>"></iframe>', 'x/index.html'), ['js/a.js']);
+eq('a data: URL document reaches this site by absolute URLs only',
+  C.scriptSrcs('<iframe src="data:text/html,<script src=\'/js/a.js\'></script><script src=\'https://ultratextgen.com/js/b.js\'></script>"></iframe>', 'x/index.html'), ['js/b.js']);
+eq('FN2-07: a script whose type U+3000 pads is a load', C.scriptSrcs('<script type="　text/javascript" src="/js/a.js"></script>', 'x/index.html'), ['js/a.js']);
+// GM2-01: what a script file loads, and what a page's code loads
+eq('GM2-01: a loader names its script from the root', C.loadsOf('header.js', 'var s = document.createElement("script"); s.src = "/js/search/site-search.js";'), ['js/search/site-search.js']);
+eq('GM2-01: a loader argument names it too', C.loadsOf('js/kana/kanaChart.js', 'P = await loadModule("/js/printables/printablePdf.js", () => ns().pdf);'), ['js/printables/printablePdf.js']);
+eq('GM2-01: this site\'s absolute URL is a load, another origin\'s is not',
+  C.loadsOf('js/a.js', 'load("https://www.ultratextgen.com/js/b.js"); load("https://cdn.example/js/c.js");'), ['js/b.js']);
+eq('GM2-01: a relative URL a script file hands the document names no file (each page resolves it differently)', C.loadsOf('js/a.js', 's.src = "x/y.js";'), []);
+eq('GM2-01: a module file\'s relative import resolves against the module', C.loadsOf('js/boot.mjs', 'import "./x.js";\nimport("../y.mjs");'), ['js/x.js', 'y.mjs']);
+eq('GM2-01: a .js file loaded as a module may import too', C.loadsOf('js/boot.js', 'import { a } from "./x.js";'), ['js/x.js']);
+eq('GM2-01: a URL built at run time names nothing', C.loadsOf('js/a.js', 's.src = "/js/" + name + ".js"; t.src = `/js/${name}.js`;'), []);
+eq('GM2-01: a bare name is not a path (GTM\'s event name)', C.loadsOf('x/index.html', '<script>dataLayer.push({ event: "gtm.js" });</script>'), []);
+eq('GM2-01: an inline script that creates a script element loads it', C.loadsOf('x/index.html', '<script>var s = document.createElement("script"); s.src = "../js/a.js";</script>'), ['js/a.js']);
+eq('GM2-01: document.write of a script element loads it', C.loadsOf('x/index.html', '<script>document.write(\'<script src="/js/a.js"><\\/script>\');</script>'), ['js/a.js']);
+eq('GM2-01: an on* handler that loads a script loads it', C.loadsOf('x/index.html', '<button onclick="load(\'/js/a.js\')">go</button>'), ['js/a.js']);
+eq('GM2-01: a mention in a comment loads nothing', C.loadsOf('js/a.js', '/* see js/bubble/bubbleExplorer.js and /js/b.js */'), []);
+// GM2-01: whether some page runs a script, through any chain
+{
+  const files = {
+    'index.html': ['js/loader.js'],
+    'js/loader.js': ['js/lazy.js'],
+    'js/unused.js': ['js/orphan.js'],
+    'about/index.html': [],
+  };
+  const mentions = { 'loader.js': ['index.html'], 'lazy.js': ['js/loader.js'], 'orphan.js': ['js/unused.js'], 'unused.js': [], 'mentioned.js': ['about/index.html'], 'broken.js': ['bad/index.html', 'js/loader.js'] };
+  const site = {
+    mentioning: (name) => mentions[name] || [],
+    loadsMany: (rels) => rels.map((r) => (r === 'bad/index.html' ? null : (files[r] || []))),
+  };
+  eq('GM2-01: a script a page loads runs', C.reached('js/loader.js', site).chain, ['index.html', 'js/loader.js']);
+  eq('GM2-01: a script a page\'s script loads runs, through it', C.reached('js/lazy.js', site).chain, ['index.html', 'js/loader.js', 'js/lazy.js']);
+  eq('GM2-01: a script only a script no page runs loads runs nowhere', C.reached('js/orphan.js', site).live, false);
+  eq('GM2-01: a page that names a script without loading it does not run it', C.reached('js/mentioned.js', site).live, false);
+  const br = C.reached('js/broken.js', site);
+  eq('GM2-01: a page that could not be read leaves the answer unproven', [br.live, br.unread], [false, ['bad/index.html']]);
+}
+
 
 // ── what is new ─────────────────────────────────────────────────────────────
 {
@@ -332,6 +577,8 @@ eq('a root page resolves against the root', C.scriptSrcs('<script src="404.js"><
     fresh('btn.addEventListener("click",\n  () => document.execCommand("copy"));\n', 'btn.addEventListener("keydown",\n  () => document.execCommand("copy"));\n'), [2]);
   eq('an edit outside the deciding statement does not',
     fresh('x();\nbtn.addEventListener("click",\n  () => document.execCommand("copy"));\n', 'y();\nbtn.addEventListener("click",\n  () => document.execCommand("copy"));\n'), []);
+  eq('FP2-06: an edit to a comment below a semicolon-less call does not make it the branch\'s',
+    fresh('function f() {\n  document.execCommand("copy")\n\n  // a note\n  x()\n}\n', 'function f() {\n  document.execCommand("copy")\n\n  // a note, edited\n  x()\n}\n'), []);
   eq('a call whose answer the branch stopped reading, from another line, is new',
     fresh('ok =\n  document.execCommand("copy");\n', '\n  document.execCommand("copy");\n'), [2]);
   eq('an added file: everything is new', C.freshFindings([], disc(base), null).map((c) => c.line), [2]);
@@ -339,15 +586,35 @@ eq('a root page resolves against the root', C.scriptSrcs('<script src="404.js"><
   const u0 = C.callsIn(lit).unknown;
   const u1 = C.callsIn(`\n\n\n${lit}`).unknown;
   eq('an UNKNOWN that only moved down is not new', C.freshFindings(u0, u1, C.alignLines(lit, `\n\n\n${lit}`)), []);
-  const big = C.alignLines('a\nb\nc', 'a\nx\nc', 0);
-  eq('past the cell limit the changed middle counts as written', [big.changed(1), big.changed(2), big.changed(3)], [false, true, false]);
+  const big = C.alignLines('a\nb\nm\nd\nc', 'a\nx\nm\ny\nc', 0);
+  eq('DW2-03: past the cell limit the whole changed middle counts as written, an unchanged line in it too',
+    [1, 2, 3, 4, 5].map((l) => big.changed(l)), [false, true, true, true, false]);
+  const within = C.alignLines('a\nb\nm\nd\nc', 'a\nx\nm\ny\nc');
+  eq('within the cell limit an unchanged line in the middle is not written', [1, 2, 3, 4, 5].map((l) => within.changed(l)), [false, true, false, true, false]);
   const al = C.alignLines('a\nb\nc\nd\n', 'a\nX\nb\nc\nY\n');
   eq('alignLines maps unwritten lines and marks written ones',
     [1, 2, 3, 4, 5, 6].map((l) => (al.changed(l) ? 'W' : al.baseLine(l))), [1, 'W', 2, 3, 'W', 5]);
 }
 
+// ── git grep's answer ───────────────────────────────────────────────────────
+// git grep reports an object it cannot read and goes on, then exits 1 as if
+// nothing matched: that is an error, never "no match"
+{
+  const r = (status, stdout, stderr) => ({ status, stdout: Buffer.from(stdout), stderr: Buffer.from(stderr) });
+  const thrown = (res) => { try { C.grepMatches(res); return null; } catch (e) { return e.message; } };
+  eq('git grep: matches are its output', C.grepMatches(r(0, 'a.html\0b.js\0', '')).toString(), 'a.html\0b.js\0');
+  eq('git grep: exit 1 with nothing on stderr is no match', C.grepMatches(r(1, '', '')).length, 0);
+  eq('git grep: the exit status decides, not stray output: exit 1 is no match', C.grepMatches(r(1, 'a.html\0', '')).length, 0);
+  eq('git grep: an object it could not read is an error, though it exits 1',
+    thrown(r(1, '', "error: 'HEAD:index.html': unable to read 59dc4cfadd1c\n")), "git grep: error: 'HEAD:index.html': unable to read 59dc4cfadd1c");
+  eq('git grep: and when it matched elsewhere', thrown(r(0, 'b.js\0', "error: 'HEAD:index.html': unable to read 59dc4cfadd1c\n")) !== null, true);
+  eq('git grep: a fatal exit is an error', thrown(r(128, '', 'fatal: bad revision \'nope\'\n')), "git grep: fatal: bad revision 'nope'");
+  eq('git grep: a warning is not', C.grepMatches(r(0, 'a.html\0', 'warning: a note\n')).toString(), 'a.html\0');
+  eq('git grep: git that would not start is an error', thrown({ error: new Error('spawn git ENOENT') }), 'spawn git ENOENT');
+}
+
 // ── the module's surface ────────────────────────────────────────────────────
-for (const name of ['inScope', 'isHtml', 'mayMention', 'tokenize', 'callsIn', 'htmlSources', 'scriptSrcs', 'findingsIn',
+for (const name of ['inScope', 'isHtml', 'mayServe', 'mayMention', 'tokenize', 'callsIn', 'htmlSources', 'pageParser', 'grepMatches', 'scriptSrcs', 'loadsOf', 'reached', 'sitePath', 'importSpecifiers', 'findingsIn',
   'decodeSource', 'sourceFindings', 'keyOf', 'alignLines', 'freshFindings', 'readText']) {
   ok(`exports ${name}`, typeof C[name] === 'function');
 }

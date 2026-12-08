@@ -642,17 +642,23 @@ Every `execCommand("copy")` call is READ, DISCARD or UNKNOWN.
 
 - **READ**: the answer reaches something that can act on it. It is assigned, declared, returned,
   thrown, yielded, passed as an argument, tested (a condition, the left of `&&` or `||`, the test
-  of `?:`), kept in an array or object, interpolated, or returned from an arrow function to a
-  caller the module cannot see.
+  of `?:`), kept in an array or object, interpolated, or returned from a function to a caller the
+  module cannot see.
 - **DISCARD**: nothing can see it. Looking through `await`, unary operators, parentheses, binary
   operators and the branches of `?:`, it ends as a statement, a `for` loop's init or update, a
-  comma operand before the last, the operand of `void`, `typeof` or `delete`, the body of a
-  callback the platform calls and ignores (a listener, a timer, an observer, `forEach`, `finally`,
-  an `on<event>` property), or an inline handler's return value, which only cancels the default
-  action. A `.then` or `.catch` callback's answer is followed into the promise it settles.
-- **UNKNOWN**: the module cannot tell, and says so with exit 2 rather than guess: a source it
-  cannot tokenize cleanly, a statement it cannot parse, a position it does not classify, or a copy
-  call spelled inside a string, template or regex literal.
+  comma operand before the last, the operand of `void`, `typeof` or `delete`, or the answer of a
+  function the platform calls and ignores (a listener, a timer, an observer, `forEach`,
+  `finally`). The return value of an inline handler, or of a function set as an `on<event>`
+  property, only cancels the default action, so it is DISCARD too.
+- **UNKNOWN**: the module cannot tell, and says so rather than guess: a source it cannot tokenize
+  cleanly, a statement it cannot parse, a position it does not classify, or a copy call spelled
+  inside a string, template or regex literal.
+
+A `.then` or `.catch` callback's answer is followed into the promise it settles, and that promise
+is read like an answer with three differences. `await` turns it back into the answer. A test, a
+comparison, arithmetic or interpolation sees the promise, which is always truthy and never equal
+to what it settles to, so the answer is DISCARD there. A following `.then` callback reads it only
+if the callback takes a parameter. A promise passed somewhere the module cannot follow is UNKNOWN.
 
 The library's header comment is the complete list.
 
@@ -660,25 +666,29 @@ The library's header comment is the complete list.
 
 JavaScript is tokenized by the ECMAScript lexical grammar: Unicode and escaped identifiers, every
 line terminator, Annex B HTML-like comments outside modules, and regex-versus-division by token
-context. The statement holding each call is then parsed with operator precedence. A command name is
-a string or template literal, compared case-insensitively.
+context. The statement holding each call is then parsed with operator precedence. `await` and
+`yield` are operators or identifiers by the kind of function around them, as in the grammar, so
+`await (x)` in a classic script's top level is a call. A command name is a string or template
+literal, compared case-insensitively.
 
 Pages are parsed by parse5 through cheerio, the declared build-time dependency, so a script is what
 a browser would run:
 
 - inline classic and module scripts, by the HTML standard's type rules (an exact JavaScript MIME
-  essence, so `text/javascript; charset=utf-8` does not run);
+  essence, so `text/javascript; charset=utf-8` does not run), with a classic script's type also
+  trimmed of the Unicode white space Chromium strips (U+3000 and its kind, not U+00A0);
 - a script whose `src` is a `data:` URL;
 - SVG scripts, with entities and CDATA decoded;
 - every `on*` attribute, as a function body;
-- `javascript:` URLs;
-- iframe `srcdoc` documents.
+- a `javascript:` URL where a browser navigates to it: a link, a frame's `src`, a form's action;
+- an iframe's `srcdoc`, and a `data:` URL document that a frame, an object or an embed renders.
 
 Line and column are the page's own, counted through character references, CDATA and CRLF.
 
 Files are read as bytes. A UTF-8 or UTF-16 byte order mark is honoured. A file holding a NUL byte
 with no mark is reported UNKNOWN as unreadable, not skipped. Paths are read as bytes too, so a file
-name that is not UTF-8 is read like any other.
+name that is not UTF-8 is read like any other. A symlink is not read as a script; a target that is
+itself browser runtime is read at its own path.
 
 In scope: `.js`, `.mjs`, `.html` and `.htm` files. Out of scope:
 
@@ -686,30 +696,65 @@ In scope: `.js`, `.mjs`, `.html` and `.htm` files. Out of scope:
 - test and spec files;
 - the Node scripts a study publishes under `research/<study>/data/` so readers can reproduce it.
 
+### What runs where
+
+A dormant module reaches visitors when a page starts running it, so the gate needs to know which
+scripts a page runs. A page runs a script when it loads it, or loads a script that does. What a
+source loads:
+
+- a page's script elements, resolved against the page and its `<base href>`, and what its inline
+  scripts, `on*` handlers and `javascript:` URLs load, in an iframe's `srcdoc` and a framed
+  `data:` document too;
+- a script's `import` declarations and `import()` calls, resolved against the script's own URL;
+- a string or template literal that is the URL of a `.js` or `.mjs` file on this site, which is how
+  a loader hands a script element its `src`;
+- markup holding a `<script` that code writes with `document.write` or `innerHTML`.
+
+A relative URL in a script file resolves against whichever page runs it, so it names no file here.
+A name with no slash, like the tag manager's `gtm.js` event, is not a path. The search starts at
+the script and walks back through the files that spell its name to a page that runs it. A page it
+cannot read on the way makes the answer UNKNOWN.
+
+On `main`, 10 script files load others this way, every one by a root-absolute URL: `header.js`
+loads the site search, `symbol-explorer.js` the image selection module, `zalgo-text.js` its GIF
+encoder, and seven printable engines, the kana chart's among them, load
+`js/printables/printablePdf.js` and its helpers.
+
 ### What a branch is charged with
 
-The gate reads three versions of every changed file against the merge base: the commits, the
-index, and the working tree including untracked files. A call that exists in only one of them is
-still found, and is labelled `[staged only]` or similar.
+The gate answers for three versions of the branch against the merge base: the commits, the index,
+and the working tree including untracked files. Each version is compared with the base as a whole
+tree, so a call is labelled with the versions that hold it (`[staged only]`,
+`[committed, staged only]`), and a file moved in one version is paired with its source in that
+version only.
 
 - **Edited**: a call is new when the branch wrote any line of the statement that decides its
   verdict. A branch that edits any line of a standing discarding call's statement, even only to
   reformat it, has to repair the call.
 - **Moved**: each line is aligned to the base by a longest-common-subsequence diff. A call is new
   only when no base call has the same aligned line, column, verdict and call text, so lines
-  inserted or deleted above a standing call do not move the blame onto it.
-- **Elsewhere**: a renamed file is compared with the file it was renamed from, including a plain
-  `mv` that git has not been told about. A call moved into a different file is new there, and
-  every call in an added file is new.
-- **Newly loaded**: a page that starts loading a module that no page loaded at the merge base takes
-  on that module's standing DISCARD and UNKNOWN calls. Wiring a dead module into a page is how a
-  dormant fallback reaches visitors.
+  inserted or deleted above a standing call do not move the blame onto it. The diff stops at 16
+  million line pairs between the first and last changed lines. Past that, as in a file of more
+  than 4,000 lines edited near both ends, every line between them counts as written and a standing
+  call there is charged. The standing calls today sit in files of 361, 325 and 811 lines.
+- **Elsewhere**: git pairs renames, one destination per source and inexact renames included. For
+  the working tree it pairs untracked files too, through a temporary copy of the index, so the real
+  index is never written. A renamed file is compared with the file it was renamed from. A file
+  renamed from outside browser scope, such as a build script moved into `js/`, is compared with
+  nothing: every call in it is new, as in an added file. A call moved into a different file is new
+  there.
+- **Newly run**: a script holding a DISCARD or UNKNOWN that a page runs on the branch, and that no
+  page ran at the merge base, takes on those calls whoever wrote them. Wiring a dormant module
+  into a page, directly or through a loader, has to repair it.
 
-Pre-existing calls are printed on every run.
+Pre-existing calls are printed on every run; `audit:copy-fallback` names a page that runs each.
 
 The base is resolved locally and never fetched. A `--base` that does not resolve, an unrelated
 history or a shallow clone without the merge base exits 2. Exit 1 means at least one new DISCARD.
-Otherwise exit 2 means a new UNKNOWN or a file the gate could not read.
+Otherwise exit 2 means a new UNKNOWN, a file the gate could not read, or an error that stopped it
+before it could answer: a missing build-time dependency, a corrupt index, or an object git cannot
+read at the merge base. That last one matters because `git grep` reports an unreadable object on
+stderr and then exits 1, the status for no match, so the gate reads stderr as well.
 
 ### Measured on `main`
 
@@ -718,10 +763,13 @@ files are 142 `.js` files and 4,992 pages holding 21,702 inline scripts; the pag
 handler, `javascript:` URL, `data:` URL script or `srcdoc` document. 17 calls read the answer, 3
 discard it and none is UNKNOWN. The three:
 
-- `404.js:110`, which #1297 repairs (open on this date);
-- `js/bubble/bubbleExplorer.js:97`, in a module no page loads;
-- the before-after-emoji page's inline caption script, which shows nothing after its fallback and is
-  on the backlog above.
+- `404.js:110`, which runs on `404.html` and which #1297 repairs (open on this date);
+- `js/bubble/bubbleExplorer.js:97`, which no page runs;
+- line 801 of the before-after-emoji page, in its inline caption script's `.catch` fallback. The
+  fallback shows nothing afterwards, so a refused copy there fails silently rather than claiming
+  success. It is listed on every run until it is repaired.
+
+A whole-site audit takes about 3 seconds.
 
 ### What it cannot see
 
@@ -733,11 +781,11 @@ Out of scope by construction, and absent from the tree on this date:
 
 - a command name held in a variable or built by concatenation;
 - an `execCommand` reached through an alias or a bound copy;
-- a call inside a string that is later evaluated (UNKNOWN when the string spells the call).
-
-In a classic script `await` can be an identifier, but the module always reads it as the operator.
-So `await(execCommand("copy"))` in a function that is not async reads as DISCARD, although the
-answer is an argument there. This error can only fail a branch, never pass one.
+- a call inside a string that is later evaluated (UNKNOWN when the string spells the call);
+- a script URL built at run time, or a relative one in a script file, which loads nothing the
+  module can see;
+- a loader that spells a script's name with escapes (`\x2e` for the dot), which the search for
+  pages does not find.
 
 ### Why it parses
 
@@ -755,31 +803,61 @@ false positives or misfires, and 12 in the gate's mechanics. Among them:
   line blamed after an insertion;
 - in the report: HTML columns counted from the script, not the page.
 
-Each is now a case in the unit tests. Approximating the grammar had failed in both directions, so
-the second version follows it.
+Approximating the grammar had failed in both directions, so the second version follows it.
+
+A second review, of that parser, reproduced 39 findings and confirmed 33 as defects: 9 false
+negatives, 7 false positives, 8 in the gate's mechanics and 9 in this documentation and the
+wiring. Among them:
+
+- a `.then` callback's answer read as kept when the promise it settled was dropped or tested;
+- a dormant module wired in through a loader, an `import` or an inline script, not a script
+  element;
+- the three versions of a branch read as one, and untracked files paired with the paths they left
+  by a guess of the gate's own instead of git's;
+- an error, such as a missing dependency, exiting 1, the code that means a discarding call.
+
+The six it did not confirm reproduced but fell outside the stated contract. Three were hardened
+anyway: the Chromium type white space above, linear time on long white space inside a literal,
+and UNKNOWN rather than a crash on very deep nesting.
+
+Testing the result found three more, fixed before it shipped. A `function` or `class` straight
+after `await` or `yield` was read as a declaration, so the statement around it did not parse (a
+safe UNKNOWN, but a wrong one). `git grep` exiting 1 after an unreadable object was read as no
+match. And the audit exited 0 when cheerio was missing.
+
+Each defect in the code that either review or the testing found is a case in the tests.
 
 The first version also had an extractor defect, caught before it shipped. It found inline scripts
 in a lower-cased copy of the page and sliced the original with those indices. Lower-casing does not
-preserve length (Turkish `İ` becomes two code units), so 375 inline scripts on the Turkish pages
-were read from the wrong offset. Pages are now parsed by parse5.
+preserve length (Turkish `İ` becomes two code units), so runnable inline scripts after the first
+such letter were read from the wrong offset. Re-running that extraction on the pages at
+`ffa30cd5d0` shifts 310 runnable inline scripts on 180 Turkish pages. Pages are now parsed by
+parse5.
 
 ### Proved against broken input
 
-`npm run test:copy-fallback` runs 306 cases. Eighteen mutants of the library each fail it,
-including:
+`npm run test:copy-fallback` runs 527 library cases and 32 gate cases. The gate cases build git
+repositories and run the gate and the audit on them.
 
-- `void` no longer discarding, and listeners no longer ignoring a return;
-- every script type treated as runnable;
-- the line alignment replaced by identity, and byte order marks ignored;
-- the prefilter undoing no encoding;
-- a class's `extends` clause taken for a method.
+Each of 117 mutants of the library, the gate and the audit makes one of the two test files fail. A
+mutant is one deliberate fault, such as a verdict flipped, a guard removed or an exit status
+changed. One survived the first full run: it trusted the output of a `git grep` that exited 1. The
+case that kills it (exit 1 is no match, whatever the output holds) is in the tests.
 
-During development, acorn also checked the library. It tokenized every JavaScript source in the
-tree (21,851) and produced identical tokens. It also classified 60,415 generated statements and
-11,548 generated programs from its own syntax tree. The verdicts agree on all but 3, each the
-`await`-as-identifier case above. acorn is not a dependency of this repository.
+During development, acorn also checked the library. It tokenized every JavaScript source in scope
+(21,844) and produced identical tokens. A reference classifier built on acorn's syntax tree, and
+written to the rules as they stood before the second review, also judged 60,415 generated
+statements and 11,548 generated programs. 69,096 of the 71,963 agree. All 3,013 call verdicts that
+differ fall into three intended changes:
 
-Probes, each in an isolated clone with the branch committed on top:
+- 2,065 are in programs that are syntax errors where they would run (`await` at a classic script's
+  top level, or in a handler). The reference parsed them anyway, but the library says UNKNOWN.
+- 925 are the promise rules above.
+- 23 are `await (...)` in a classic script, a call of a function named `await`, so READ.
+
+acorn is not a dependency of this repository.
+
+Probes on the real tree, each in an isolated clone with the branch committed on top:
 
 | Probe | Exit |
 |---|---|
@@ -790,17 +868,23 @@ Probes, each in an isolated clone with the branch committed on top:
 | The 404 fallback repaired and a new discarding call added to the same file | 1 |
 | A discarding function inserted above the 404 page's standing call | 1, for the new call only |
 | A page starts loading `bubbleExplorer.js`, which no page loaded | 1 |
+| `header.js` starts lazily loading `bubbleExplorer.js`, so every page runs it | 1, `404.html → header.js → js/bubble/bubbleExplorer.js` |
+| An inline loader in one page, and a module a page loads that imports it | 1, and 1 |
+| A loader no page runs names it, and a page names it in a comment | 0, and 0 |
 | A page starts loading `404.js`, which another page already loads | 0 |
 | The kana regression staged, with the working tree repaired | 1, `[staged only]` |
+| The kana regression committed, then repaired in the working tree only | 1, `[committed, staged only]` |
 | The kana regression committed, then the file deleted from the working tree | 1 |
 | The kana regression committed, the file outside a sparse checkout | 1 |
 | `bubbleExplorer.js` renamed with `mv`, and with `git mv` plus an edit | 0 |
+| `bubbleExplorer.js` moved with `mv`, then copied with `cp` | 1, for the copy, `[working tree only]` |
 | The 404 page's standing statement reformatted | 1 |
 | A new discarding module named in Latin-1 | 1 |
 | A UTF-16 module with a byte order mark, and without one | 1, and 2 |
 | `++document.execCommand("copy")`, a position the module does not classify | 2 |
 | An unterminated string, then a discarding call | 1, with an UNKNOWN for the source |
 | `--base` missing, misspelt, followed by an option, or naming a ref that does not exist | 2 |
+| `node_modules` missing | 2, naming cheerio |
 
 `python3 scripts/run-ci-gates.py --only copy_fallback` exits 1 with the kana regression committed
 and 0 without it, and the clone is still not shallow afterwards.

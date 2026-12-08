@@ -148,6 +148,14 @@ or the `updates/` pill, where the next update moves it without a retitle. A reti
 rewrites the card art and every locale sibling. **A retitle never changes the URL.**
 Owner decision and evidence: `docs/decisions/content-lanes.md`.
 
+## A copy fallback in a page keeps `execCommand`'s answer
+
+The script-file rule holds in a page too: an inline script, an `on*` attribute or a
+`javascript:` URL that falls back to `document.execCommand("copy")` keeps the answer
+and confirms only when it is true. `check:copy-fallback` reads every script a browser
+would run in a page, at the page's own line and column. Rule:
+`.claude/rules/frontend-javascript.md`; evidence: `docs/architecture/copy-share-save.md`.
+
 ## Accessibility and copy rules also apply here
 
 See `.claude/rules/accessibility.md` and `.claude/rules/editorial-copy.md` — both

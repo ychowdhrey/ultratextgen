@@ -13,8 +13,10 @@
  *
  * Reads the working tree: tracked files plus untracked ones not ignored, as
  * bytes, with a tracked file that is not on disk (a sparse checkout) read
- * from the index. A symlink is not read as a script; its target is read at
- * its own path.
+ * from the index. A symlink is not read as a script; a target that is itself
+ * browser runtime is read at its own path. For a script holding a discarding
+ * call it names a page that runs it (a page loads it, or loads a script that
+ * does: C.reached), by the same reading.
  *
  * Exit 0 = read (discarding calls listed, not counted as a failure),
  * 2 = UNKNOWN (no file could be listed, a file could not be read, or a
@@ -23,13 +25,24 @@
 
 const fs = require('fs');
 const path = require('path');
-const { execFileSync } = require('child_process');
-const C = require('./lib/copy-fallback.js');
+const { execFileSync, spawnSync } = require('child_process');
 
 function unknown(msg) {
   console.error(`UNKNOWN: ${msg}`);
   console.error('Nothing was read. This is not a pass.');
   process.exit(2);
+}
+const firstLine = (e) => String((e && e.message) || e).split('\n')[0];
+let C;
+try {
+  C = require('./lib/copy-fallback.js');
+} catch (e) {
+  unknown(`could not load scripts/lib/copy-fallback.js: ${firstLine(e)}`);
+}
+try {
+  C.pageParser();
+} catch (e) {
+  unknown(firstLine(e));
 }
 const git = (args, input) => execFileSync('git', ['--no-optional-locks', ...args], {
   cwd: C.ROOT, maxBuffer: 1 << 30, input, stdio: ['pipe', 'pipe', 'pipe'],
@@ -58,6 +71,7 @@ try {
   unknown(`could not list the tree's files: ${String(e.message).split('\n')[0]}`);
 }
 const shown = (key) => Buffer.from(key, 'latin1').toString('utf8');
+const keyOfRel = (rel) => Buffer.from(rel, 'utf8').toString('latin1');
 const keys = [...files.keys()].filter((k) => C.inScope(shown(k))).sort();
 if (!keys.length) unknown('no .js or .html file in browser scope was found');
 
@@ -119,26 +133,68 @@ for (let k = 0; k < fromIndex.length; k += 200) {
   }
 }
 
-// Which pages load each script holding a discarding call: a call no page
-// loads cannot mislead a visitor yet, and check:copy-fallback fails the
-// branch that first wires one in.
-const loadedBy = new Map();
-function pagesLoading(script) {
-  if (loadedBy.has(script)) return loadedBy.get(script);
-  const name = script.slice(script.lastIndexOf('/') + 1);
-  let found = [];
+// Which page runs each script holding a discarding call: a page loads it, or
+// loads a script that does. A call no page runs cannot mislead a visitor yet,
+// and check:copy-fallback fails the branch that first wires one in.
+const PAGE_AND_SCRIPT = [':(icase)*.html', ':(icase)*.htm', ':(icase)*.js', ':(icase)*.mjs'];
+const notOnDisk = new Set(fromIndex.map((x) => keyOfRel(x.rel)));
+// an object git grep cannot read is an error (it would exit 1, "no match")
+const grepKeys = (args) => splitZ(C.grepMatches(spawnSync('git', ['--no-optional-locks', ...args], { cwd: C.ROOT, maxBuffer: 1 << 30 })))
+  .map((b) => b.toString('latin1'));
+/** One file's bytes as this audit reads it: from disk, else the index; null when neither can be read. */
+function bytesOf(rel) {
+  const key = keyOfRel(rel);
   try {
-    found = splitZ(git(['grep', '-z', '-l', '-F', '-e', name, '--', '*.html', '*.htm'])).map((b) => b.toString('utf8')).filter(C.inScope);
-  } catch (e) {
-    if (e.status !== 1) { loadedBy.set(script, null); return null; }
+    const abs = Buffer.concat([Buffer.from(C.ROOT + path.sep), Buffer.from(key, 'latin1')]);
+    if (fs.lstatSync(abs).isFile()) return fs.readFileSync(abs);
+  } catch { /* not on disk: the index below */ }
+  const sha = files.get(key);
+  if (!sha) return null;
+  try {
+    const out = git(['cat-file', 'blob', sha]);
+    return out;
+  } catch {
+    return null;
   }
-  const pages = found.filter((p) => {
-    try { return C.scriptSrcs(C.readText(p), p).includes(script); } catch { return false; }
-  });
-  loadedBy.set(script, pages);
-  return pages;
+}
+const site = {
+  mentioning(name) {
+    const out = new Set();
+    for (const k of grepKeys(['grep', '-z', '-l', '-F', '--untracked', '-e', name, '--', ...PAGE_AND_SCRIPT])) out.add(shown(k));
+    if (notOnDisk.size) {
+      for (const k of grepKeys(['grep', '-z', '-l', '-F', '--cached', '-e', name, '--', ...PAGE_AND_SCRIPT])) if (notOnDisk.has(k)) out.add(shown(k));
+    }
+    return [...out];
+  },
+  loadsMany(rels) {
+    return rels.map((rel) => {
+      const buf = bytesOf(rel);
+      if (!buf) return null;
+      const d = C.decodeSource(buf);
+      if (d.bad) return null;
+      try {
+        return C.loadsOf(rel, d.text);
+      } catch {
+        return null;
+      }
+    });
+  },
+};
+const ranBy = new Map();
+function runsOn(script) {
+  if (!ranBy.has(script)) {
+    let r;
+    try {
+      r = C.reached(script, site);
+    } catch (e) {
+      r = { live: false, chain: null, unread: [], error: firstLine(e) };
+    }
+    ranBy.set(script, r);
+  }
+  return ranBy.get(script);
 }
 
+const unreadReach = []; // scripts no page could be shown to run or not run
 const unknownCalls = calls - discarding.length - [...readingFiles.values()].reduce((a, b) => a + b, 0);
 console.log('Copy fallback audit: execCommand("copy") calls that throw the answer away');
 console.log('=========================================================================\n');
@@ -154,9 +210,12 @@ if (discarding.length) {
     console.log(`  ✗ ${d.rel}:${d.line}:${d.column}   ${d.text.slice(0, 110)}`);
     let live = '';
     if (!C.isHtml(d.rel)) {
-      const pages = pagesLoading(d.rel);
-      live = pages === null ? '; which pages load it could not be read'
-        : pages.length ? `; loaded by ${pages.length} tracked page(s), e.g. ${pages[0]}` : '; loaded by no tracked page';
+      const r = runsOn(d.rel);
+      const cannot = r.error || (!r.live && r.unread.length ? `${r.unread[0]} is unreadable` : null);
+      if (cannot) unreadReach.push({ rel: d.rel, reason: cannot });
+      live = r.live ? `; runs on ${r.chain[0]}${r.chain.length > 2 ? ` (through ${r.chain.slice(1, -1).join(' → ')})` : ''}`
+        : cannot ? `; whether a page runs it could not be read (${cannot})`
+          : '; runs on no page yet (check:copy-fallback fails the branch that wires it in)';
     }
     console.log(`      ${d.why}${live}`);
   }
@@ -175,10 +234,11 @@ if (!calls) {
   console.log('is broken: npm run test:copy-fallback tells which.\n');
 }
 
-if (unread.length || failures.length) {
-  console.log(`UNKNOWN (${unread.length + failures.length}): positions this audit could not read with confidence:`);
+if (unread.length || failures.length || unreadReach.length) {
+  console.log(`UNKNOWN (${unread.length + failures.length + unreadReach.length}): positions this audit could not read with confidence:`);
   for (const u of unread) console.log(`  ? ${u.rel}:${u.line}   ${u.reason}`);
   for (const f of failures) console.log(`  ? ${f.rel}   could not be read: ${f.reason}`);
+  for (const u of unreadReach) console.log(`  ? ${u.rel}   whether a page runs it could not be read: ${u.reason}`);
   console.log('\nThe counts above may be wrong for these files. This is not a pass.');
   process.exit(2);
 }
