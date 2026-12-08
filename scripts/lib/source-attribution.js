@@ -292,9 +292,32 @@ function inspect(relPath, html) {
 
 const HOST_TYPE_PRIORITY = ['NewsArticle', 'Article', 'CollectionPage', 'WebApplication', 'WebPage', 'FAQPage'];
 
+// The named references a citation's anchor text is written with. A name not
+// listed is left as written, never guessed.
+const NAMED_REFERENCES = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
+  lsquo: '‘', rsquo: '’', sbquo: '‚', ldquo: '“', rdquo: '”', bdquo: '„',
+  laquo: '«', raquo: '»', lsaquo: '‹', rsaquo: '›',
+  ndash: '–', mdash: '—', hellip: '…', middot: '·', bull: '•',
+  copy: '©', reg: '®', trade: '™', deg: '°', times: '×', divide: '÷',
+  euro: '€', pound: '£', yen: '¥', cent: '¢', sect: '§', para: '¶',
+};
+
+/**
+ * Anchor text as the reader sees it: every character reference decoded
+ * exactly once. The JSON-LD `name` it becomes is plain text, which no reader
+ * decodes again, so a reference left in it (`All That&rsquo;s`) is shown as
+ * written; `&amp;lt;` stays `&lt;`, the text the page shows.
+ */
 function decodeEntities(s) {
-  return s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
-          .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ');
+  return s.replace(/&(#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,10});/g, (ref, body) => {
+    if (body[0] === '#') {
+      const hex = body[1] === 'x' || body[1] === 'X';
+      const cp = hex ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+      return cp > 0 && cp <= 0x10FFFF && !(cp >= 0xD800 && cp <= 0xDFFF) ? String.fromCodePoint(cp) : ref;
+    }
+    return Object.prototype.hasOwnProperty.call(NAMED_REFERENCES, body) ? NAMED_REFERENCES[body] : ref;
+  });
 }
 
 /** The citation list a Sources block implies: one entry per distinct URL. */
