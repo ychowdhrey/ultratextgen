@@ -13,18 +13,22 @@ const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
-function loadRenderer(rendererSource) {
+// `stylesSource` defaults to the working tree's styles.js, like `rendererSource`.
+function loadRenderer(rendererSource, stylesSource) {
   const html = { lang: '', attrs: {} };
+  // How many times the renderer has read the page (lang or an attribute).
+  const reads = { page: 0 };
   const documentElement = {
-    get lang() { return html.lang; },
+    get lang() { reads.page += 1; return html.lang; },
     getAttribute(name) {
+      reads.page += 1;
       return Object.prototype.hasOwnProperty.call(html.attrs, name) ? html.attrs[name] : null;
     },
   };
   const sandbox = { console, document: { documentElement } };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'styles.js'), 'utf8'), sandbox, { filename: 'styles.js' });
+  vm.runInContext(stylesSource || fs.readFileSync(path.join(ROOT, 'styles.js'), 'utf8'), sandbox, { filename: 'styles.js' });
   // renderer.js reads the registry through the bare global `textStyles`.
   sandbox.textStyles = sandbox.textStyles || sandbox.window.textStyles;
   const src = rendererSource || fs.readFileSync(path.join(ROOT, 'renderer.js'), 'utf8');
@@ -43,7 +47,8 @@ function loadRenderer(rendererSource) {
     return api.renderAny(text, styles[styleName]);
   }
 
-  return { api, styles, render, setPage };
+  // `window` is the page's global, for page flags such as UTG_FORMULA_MODE.
+  return { api, styles, render, setPage, window: sandbox, reads };
 }
 
 // The case-converter cards, by registry name.
