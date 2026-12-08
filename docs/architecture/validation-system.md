@@ -21,7 +21,7 @@ a gate red regardless of what a PR touches is a gate people learn to ignore, so 
 concern with a standing backlog informs or measures a delta, and a concern standing
 at zero gates.
 
-## The one lesson, and its seven instances
+## The one lesson, and its eight instances
 
 > **A check that reports nothing is indistinguishable from a check that passes.**
 
@@ -135,6 +135,40 @@ from the "Fail the job" expression (its own wiring assertion fails, and the prob
 answers 2, "not gating", where the old runner answered 0). Negative control: adding
 an unrelated gating step and an informational step leaves the suite green, and
 `--only` on the new gate returns 0. Clean tree: the probe returns 0.
+
+### 8. Diff-scoped gates passed on a base they could not read (2026-12-08)
+
+A diff-scoped gate compares the branch with its merge base. When the base cannot be
+read (a ref that does not exist, or one that shares no history with HEAD, which is
+what a shallow clone past the graft looks like to `git merge-base`), nothing is
+compared. Probing the 29 gating steps that take a base with both broken bases found
+five that exited 0, so `run-ci-gates.py` reported each as a pass:
+
+- `check-accessibility.js`, `check-collection-grid-prerender.js` and
+  `check-country-flag-prerender.js` printed "Could not compute merge-base" to stderr
+  and exited 0 on purpose ("no base to compare against is not this check's
+  failure", a line dating from 2026-09-06, before the UNKNOWN rule);
+- `check-numeric-parity.js` and `check-printable-tool-duplication.js` fell back from
+  the requested `--base` to `origin/main` and printed a pass ("No numeric value
+  changes in this branch. ✓") measured against a base nobody asked for.
+
+`check-symbol-pages.py` crashed with a traceback (exit 1) on the no-merge-base case.
+CI checks out full history, so the base resolves there and none of this fired in CI.
+The exposure was local runs in a shallow clone, where 23 of the other gates answer
+UNKNOWN and these five read green.
+
+*(2026-12-08)* All six print UNKNOWN and exit 2. `scripts/test-gate-base-unknown.py`
+(`npm run test:gate-base-unknown`, gating as `gate_base_unknown_tests`, last in the
+job because it runs the other gates' commands) reads the gating steps through
+`run-ci-gates.py`'s own workflow reader. It runs every step that takes a base with
+both broken bases, through the runner's own base substitution, and requires exit 2
+from each. It reads the list on every run, so a gate added later is covered without
+editing the suite, and an empty list fails. Proved red with three shapes restored
+from `main` at once, read directly: the exit-0 design (`accessibility`, both bases),
+the fallback (`numeric_parity`, both bases) and the traceback (`symbol_pages`, no
+merge base). That gave 5 failures, each named, and `run-ci-gates.py --only
+gate_base_unknown_tests` returned 1. Clean tree: 0 failures over 29 steps, and the
+probe returns 0. The suite takes about 50 seconds.
 
 ## Never assemble the gate list by hand
 

@@ -228,6 +228,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:format-marks`
 - `test:functional-parity`
 - `test:game-rules`
+- `test:gate-base-unknown`
 - `test:generator-parity`
 - `test:header-analytics`
 - `test:i18n-faq-schema`
