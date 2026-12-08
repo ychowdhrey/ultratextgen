@@ -19,9 +19,13 @@ What is pinned:
   4. a genuinely new path still reads Unclassified, so the signal survives: no
      catch-all, the exact root-file names do not place their siblings, a root test
      whose module has no rule stays Unclassified, and the verification-stub shapes
-     do not take dates, numbers, plain words or another extension;
+     do not take a date, a number, a plain word, a word plus a date or timestamp,
+     or another extension; each length floor and each token test holds on both
+     sides;
   5. the digest names the paths behind each Unclassified flag, in input order, up
-     to a cap, and gives a PR that reported no files its own note, not the flag;
+     to a cap counted over the unplaced paths only, lists the Unclassified row
+     last, and gives the PRs that reported no files their own note, in number
+     order, not the flag;
   6. the CLI: an empty input renders "no PRs", a non-array input exits 1.
 
 The cases are fixtures, not a scan of the tree, and the signal cases use synthetic
@@ -94,7 +98,13 @@ NEWLY_PLACED = [
     ('ff044916b7.txt', 'Root pages'),                                # Petal Search, gap #30
     ('ff044916b7.html', 'Root pages'),
     ('seznam-wmt-OYYRrpCRT8ceh7oE7zNlN8u55zXFZyEW.txt', 'Root pages'),  # gap #26
-    ('google0123456789abcdef.html', 'Root pages'),
+    ('google8f3a2b1c9d4e7f60.html', 'Root pages'),
+    # each stub shape at its length floor (STILL_SIGNAL holds one short of each)
+    ('zzengine0a1b2c3d4e5f.html', 'Root pages'),                     # shape 1: 12
+    ('zz-wmt-Ab1Cd2Ef3Gh4Ij5Kl6Mn7Op8.txt', 'Root pages'),           # shape 3: 24
+    # a token that switches between a letter and a digit exactly three times
+    ('ab12cd34.txt', 'Root pages'),                                  # shape 2
+    ('zz-wmt-Abcdefghijkl1Mnopqrstuvwx2.txt', 'Root pages'),         # shape 3
 ]
 
 # 2. Real paths older rules already placed: they must keep their lanes.
@@ -128,6 +138,9 @@ UNCHANGED = [
     ('locales/de.json', 'i18n'),
     ('index.html', 'Root pages'),
     ('reports/css-audit.md', 'CSS audit'),
+    # the real files behind the two prefix rules pinned below by their bare prefix
+    ('README.md', 'Docs'),
+    ('symbol-explorer.js', 'Symbol explorer'),
 ]
 
 # 2b. Every LANE_RULES entry on `main` at ffa30cd5d0 (80 rules), frozen as one
@@ -229,12 +242,15 @@ STILL_SIGNAL = [
     'compare-zz/index.html',                     # `compare/` needs its slash
     'compare.zz',                                # nor does it take a root file
     'ai-zz-checker/index.html',                  # `ai-writing-footprint-checker/` is not `ai-`
+    'ai-writing-footprint-checker-zz/index.html',  # and it needs its slash
+    '.github/prompts-zz/x.md',                   # `.github/prompts/` needs its slash
+    '.github/pzz/x.md',                          # and its whole name
     # the exact root-file names do not place their siblings
     'llms.txt.zz', 'reportcard.md.zz', '404.js.zz', '404.css.zz',
     'decorations-showcase.js.zz', 'logo.png.zz', 'package-lock.json.zz',
     '.tweet-queue-state.json.zz',
-    # root tests: .js and .html only
-    'script.test.py', 'header.test.mjs',
+    # root tests: .js and .html only, as the whole suffix
+    'script.test.py', 'header.test.mjs', 'header.test.js.zz',
     # the verification-stub shapes
     'ffff.html',                                 # bare hex, too short
     'a1b2c3d.txt',                               # bare hex, one short of IndexNow's 8
@@ -242,15 +258,32 @@ STILL_SIGNAL = [
     '20261208.txt', '20261208.html',             # a date
     '1733650000.html', '12345678.txt',           # a plain number
     'ad9fa2628bb77566a98c808d72c720c4.js',       # a stub shape with another extension
+    'ff044916b7.txt.zz',                         # a stub name with a suffix after it
+    '08dec2026.txt', '12feb2026.html',           # a date written with a-f letters
+    '20261208a.txt', '20261208b.html',           # a date and a letter
+    'cafe2026.html', 'decade10.txt', 'feed2026.txt',  # an a-f word and a number
+    'faded20261208120000.txt',                   # an a-f word and a timestamp
+    'zzsnapshot_20261208abcdef.html',            # shape 1: a timestamp and an a-f word
+    'zzreport_2026abcdef1234.html',              # shape 1: switches twice, not three times
+    'zzengine0a1b2c3d4e5.html',                  # shape 1: 11, one short of 12
+    'zzbackup-20261208T120000Z.txt',             # an ISO timestamp: no lowercase letter
+    'zzexport-20261208T123456Z.html',
+    'zz-wmt-AB1CD2EF3GH4IJ5KL6MN7OP8.txt',       # shape 3: no lowercase letter
+    'zz-wmt-ab1cd2ef3gh4ij5kl6mn7op8.txt',       # shape 3: no capital
+    'zz-wmt-Ab1Cd2Ef3Gh4Ij5Kl6Mn7Op.txt',        # shape 3: 23, one short of 24
+    'zz-notes-InternationalizationGuide2026.txt',  # shape 3: switches once
+    'zz-notes-InternationalizationGuide2026Final.txt',  # shape 3: switches twice
+    'zz-changelog-December2026Edition.txt',      # a CamelCase title with a year
+    'zz-meeting-notes-Q4Planning2026Final.txt',  # switches four times, but short of 24
     'zzbackup20261208120000.html',               # a word and a timestamp
     'zzcode20261208120000.html',                 # a word ending in a-f lends no letter
     'zzexport_20261208123456.txt',               # a word and a timestamp, as .txt
-    'zzengine0123456789abcdef.txt',              # alt 1 is .html only
+    'zzengine0a1b2c3d4e5f.txt',                  # shape 1 is .html only
     'zz-team-responsibilities.html',             # a long lowercase word is no token
     'zz-changelog-december2026edition.txt',      # a digit but no capital
     'zz-site-InternationalizationGuide.html',    # a capital but no digit
     'zz-deploy-2026.txt',                        # a short token
-    'zz-release-Build2026.txt',                  # a digit and a capital, but short of 16
+    'zz-release-Build2026.txt',                  # a digit and a capital, but short
     'vertical-text-guide.html',                  # a stray root page from history
 ]
 
@@ -300,12 +333,27 @@ def rule_consistency_cases(mod):
             shadowed.append((prefix, lane, got))
     expect(not shadowed, f'each of the {len(mod.LANE_RULES)} LANE_RULES entries reaches its lane',
            shadowed)
+    expect(len(MAIN_RULE_PINS) == 80, 'the frozen pins hold all 80 rules main had',
+           len(MAIN_RULE_PINS))
     exact = getattr(mod, 'ROOT_FILE_LANES', None)
     expect(isinstance(exact, dict) and exact, 'ROOT_FILE_LANES exists and is not empty')
-    for name, lane in (exact or {}).items():
+    for name in (exact or {}):
         expect('/' not in name, f'{name} is a root file name')
-        got = lane_of(mod, name)
-        expect(got == lane, f'exact {name} -> {lane}', got)
+    # A whole name is consulted before every other rule, so reading its lane back
+    # proves nothing. What can go wrong is an entry that re-lanes a name some
+    # other rule already placed: classify each name with the entries set aside.
+    overrides = []
+    if isinstance(exact, dict) and exact:
+        try:
+            mod.ROOT_FILE_LANES = {}
+            for name, lane in exact.items():
+                without = lane_of(mod, name)
+                if without not in (mod.UNCLASSIFIED, lane):
+                    overrides.append((name, lane, without))
+        finally:
+            mod.ROOT_FILE_LANES = exact
+    expect(not overrides, 'no ROOT_FILE_LANES entry re-lanes a name another rule placed',
+           overrides)
 
 
 def pr(number, files, title='t'):
@@ -330,6 +378,11 @@ def digest_cases(mod):
         pr(6, []),
     ]
     out = mod.build_digest(prs, '2026-12-01', '2026-12-08')
+    table = out.split('## Lanes touched this week', 1)[1].split('## Merged PRs', 1)[0]
+    rows = [l.split('|')[1].strip() for l in table.splitlines()
+            if l.startswith('| ') and not l.startswith('| Lane ')]
+    expect(rows[-2:] == [mod.NO_FILES, mod.UNCLASSIFIED],
+           'the table lists the real lanes, then No files reported, then Unclassified', rows)
     expect('Unclassified paths: `zz-newlane/b.html`, `zz-newlane/a.html`' in entry(out, 1),
            'a flagged PR names the paths behind its flag, in input order', entry(out, 1))
     expect('`llms.txt`' not in entry(out, 1), 'a placed path is not listed as unclassified')
@@ -349,6 +402,14 @@ def digest_cases(mod):
            'a PR with no files gets its own label, not the Unclassified flag', e6)
     expect('**1 PR(s) reported no changed files** (#6)' in out,
            'a PR with no files is named in its own note', out)
+    mixed = mod.build_digest([pr(12, ['docs/x.md', 'llms.txt'] +
+                                 [f'zz-mixed/{i:02d}.html' for i in range(11)])],
+                             '2026-12-01', '2026-12-08')
+    expect('(+1 more)' in entry(mixed, 12),
+           'the "+N more" count is of the unplaced paths only', entry(mixed, 12))
+    two = mod.build_digest([pr(1250, []), pr(1200, [])], '2026-12-01', '2026-12-08')
+    expect('**2 PR(s) reported no changed files** (#1200, #1250)' in two,
+           'the no-files note names every such PR, in number order', two)
     lone = mod.build_digest([pr(7, [])], '2026-12-01', '2026-12-08')
     expect("didn't map to a known lane" not in lone and 'reported no changed files' in lone,
            'a week whose only odd PR has no files raises no new-lane banner', lone)

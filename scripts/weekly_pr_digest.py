@@ -181,31 +181,39 @@ LOCALE_DIR_RE = re.compile(r"^[a-z]{2}(-[a-z]{2})?/")
 #
 # Widened 2026-12-08 for the stub shapes that read as Unclassified on review
 # after review (Known gaps #22, #26, #30), and narrowed in the same change so
-# that an ordinary root file still raises the signal. One alternation per
-# shape, root level only:
-#   1. engine prefix + hex token, `.html`: `naver<hex>`, `google<hex>`,
-#      `yandex_<hex>` (`yandex_aa326290e0338f4f.html` is in this repo's
-#      history). The lookahead/backreference pair takes the whole run of
-#      lowercase letters as the prefix and never hands letters back, so a
-#      word ending in a-f ("code") cannot lend them to the token, and the
-#      token must hold a letter, so a word plus a date or timestamp
-#      (`backup20261208120000.html`) is not a stub. A real token that
-#      starts with five or more letters can fall short of 12 and read
-#      Unclassified: that errs toward the signal.
-#   2. a bare hex token holding a letter AND a digit, `.html` or `.txt`: the
-#      IndexNow key (`ad9fa…c4.txt`, PR #885) and Petal Search
-#      (`ff044916b7.txt` / `.html`, PRs #1195 and #1197). A date or a plain
-#      number (`20261208.txt`) is not one.
-#   3. a hyphenated engine prefix + an opaque token holding a digit AND a
-#      capital, `.html` or `.txt`: Seznam (`seznam-wmt-<token>.txt`, PR
-#      #1005). A long lowercase word (`team-responsibilities.html`) is not
-#      one.
+# that an ordinary root file still raises the signal. An engine's token is
+# random, so it switches between a letter and a digit again and again. A
+# word, a number, a date, or a word plus a date or timestamp switches twice
+# at most (`backup20261208120000`, `08dec2026`, `2026abcdef1234`), so every
+# token must switch at least three times. One alternation per shape, root
+# level only:
+#   1. engine prefix + a hex token of 12 or more, `.html`: `naver<hex>`,
+#      `google<hex>`, `yandex_<hex>` (`yandex_aa326290e0338f4f.html` is in
+#      this repo's history). The lookahead/backreference pair takes the whole
+#      run of lowercase letters as the prefix and never hands letters back,
+#      so a word ending in a-f ("code") cannot lend them to the token.
+#   2. a bare hex token of 8 or more, `.html` or `.txt`: the IndexNow key
+#      (`ad9fa…c4.txt`, PR #885) and Petal Search (`ff044916b7.txt` /
+#      `.html`, PRs #1195 and #1197).
+#   3. a hyphenated engine prefix + a token of 24 or more holding a lowercase
+#      letter and a capital, `.html` or `.txt`: Seznam
+#      (`seznam-wmt-<32 characters>.txt`, PR #1005). An ISO timestamp
+#      (`20261208T120000Z`) holds no lowercase letter.
+# What still passes is a name that looks random (`a1b2c3d4.txt`), or a
+# hyphenated name ending in a CamelCase run of 24 or more that switches
+# three times (`notes-ReleaseNotesVersion2026Q4Final.txt`). A real token can
+# also fall short and read Unclassified, which errs toward the signal: about
+# one random 10-character hex token in 7, one 16-character token in 74, one
+# 32-character mixed-case token in 32. A token whose leading a-f letters
+# join the prefix in shape 1 can fall short of 12 the same way.
+_HEX_SWITCHES = r"(?=(?:[0-9a-f]*?(?:[a-f](?=[0-9])|[0-9](?=[a-f]))){3})"
+_MIXED_SWITCHES = r"(?=(?:[A-Za-z0-9]*?(?:[A-Za-z](?=[0-9])|[0-9](?=[A-Za-z]))){3})"
 ROOT_VERIFICATION_RE = re.compile(
     r"^(?:"
-    r"(?=(?P<engine>[a-z]+))(?P=engine)_?(?=[0-9a-f]*[a-f])[0-9a-f]{12,}\.html"
-    r"|(?=[0-9a-f]*[a-f])(?=[0-9a-f]*[0-9])[0-9a-f]{8,}\.(?:html|txt)"
-    r"|[a-z]+(?:-[a-z]+)*-(?=[A-Za-z0-9]*[0-9])(?=[A-Za-z0-9]*[A-Z])"
-    r"[A-Za-z0-9]{16,}\.(?:html|txt)"
+    r"(?=(?P<engine>[a-z]+))(?P=engine)_?" + _HEX_SWITCHES + r"[0-9a-f]{12,}\.html"
+    r"|" + _HEX_SWITCHES + r"[0-9a-f]{8,}\.(?:html|txt)"
+    r"|[a-z]+(?:-[a-z]+)*-(?=[A-Za-z0-9]*[a-z])(?=[A-Za-z0-9]*[A-Z])"
+    + _MIXED_SWITCHES + r"[A-Za-z0-9]{24,}\.(?:html|txt)"
     r")$"
 )
 
@@ -334,7 +342,8 @@ def build_digest(prs, since, until):
         )
         lines.append("")
     if NO_FILES in by_lane:
-        nums = ", ".join(f"#{p.get('number', '?')}" for p in by_lane[NO_FILES])
+        nums = ", ".join(f"#{p.get('number', '?')}" for p in
+                         sorted(by_lane[NO_FILES], key=lambda p: p.get("number", 0)))
         lines.append(
             f"> **{len(by_lane[NO_FILES])} PR(s) reported no changed files** "
             f"({nums}): a merge with no net diff, or a file list the input did "

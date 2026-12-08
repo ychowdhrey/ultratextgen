@@ -901,8 +901,9 @@ here so they aren't lost. Update as they're closed or new ones appear.
     lesson this exact regex was built to teach and has now needed to
     generalize once already.
     **Closed (2026-12-08, PR #1295):** `ROOT_VERIFICATION_RE` takes the
-    `.txt` key and two more stub shapes, each narrowed so that a date or a
-    plain word does not pass; see #24's closure note.
+    `.txt` key and two more stub shapes, each narrowed so that a date, a
+    number, a plain word or a word plus a timestamp does not pass; see #24's
+    closure note.
 23. **`infra-review/latest.md` stale again — seventh occurrence, terse as
     the sixth's own note said a further flagging isn't worth its weight.**
     It still held the 2026-09-07 → 2026-09-14 digest when this review ran
@@ -939,15 +940,23 @@ here so they aren't lost. Update as they're closed or new ones appear.
     `<module>[.<case>].test.(js|html)` inherits the lane of `<module>.js`
     (a test of a module with no rule stays Unclassified), and
     `ROOT_VERIFICATION_RE` takes the bare-hex stubs (IndexNow, Petal
-    Search), the hyphenated-token stub (Seznam) and `yandex_<hex>`, each
-    shape narrowed so that a date, a number or a plain word does not pass
-    as a stub. A PR that reports no files gets its own "No files reported"
-    note instead of an Unclassified flag with no path behind it (#1200,
-    see #30). Replayed over the 322 PRs (#942-#1292) merged to `main` from
-    2026-09-26T00:00Z through `ffa30cd5d0`: 136 carried an Unclassified
-    path before and none after; the digest's new-lane banner goes from 137
-    PRs to none, with #1200 in the no-files note. Every tracked path places
-    (18,741 on that branch), and no path that placed before changed lane.
+    Search), the hyphenated-token stub (Seznam) and `yandex_<hex>`. Each
+    token must switch between a letter and a digit at least three times,
+    as an engine's random token does, so a date, a number, a plain word or
+    a word plus a date or timestamp (`backup20261208120000`, `08dec2026`)
+    does not pass as a stub. A name that looks random (`a1b2c3d4.txt`)
+    still does, and a real token that switches less often reads
+    Unclassified (about one random 10-character hex token in 7), which
+    errs toward the signal. A PR that reports no files gets its own "No
+    files reported" note instead of an Unclassified flag with no path
+    behind it (#1200, see #30). Replayed over the 322 PRs (#942-#1292)
+    merged to `main` from 2026-09-26T00:00Z through `ffa30cd5d0` (the
+    first-parent merge commits, each PR's files from
+    `git diff <merge>^1 <merge>`): 136 carried an Unclassified path before
+    and none after; the digest's new-lane banner goes from 137 PRs to none,
+    with #1200 in the no-files note. Every tracked path places (18,741 at
+    this PR's head, 18,740 on `main` at `ffa30cd5d0`), and no path that
+    placed before changed lane.
     The digest also names the paths behind each Unclassified flag, so a
     review no longer rebuilds per-PR file lists by hand to find them.
     Pinned by `npm run test:weekly-pr-digest` (gating): each new placement,
@@ -1383,6 +1392,10 @@ review's input any more.
 2. For any PR flagged **Unclassified**, that's a **signal**: either a new lane is
    emerging (add a row to the tables above) or the classifier should learn the
    path (add a rule to `LANE_RULES` in `scripts/weekly_pr_digest.py`).
+   A single root file takes a whole-name entry in `ROOT_FILE_LANES` instead,
+   so a sibling of it still raises the signal. A PR listed under "No files
+   reported" is not a new-lane signal: confirm by hand that its merge had no
+   net diff.
 3. If a PR closed a gap, tick it off / update the maturity column.
 4. Note recurring manual work — anything done by hand 3+ weeks running is a
    candidate to systematize (script, backlog column, or doc).
