@@ -3,9 +3,10 @@
 
   python3 scripts/test-double-escape.py
 The clean page and the clean spec are asserted clean first; each test then breaks exactly ONE thing (a real
-pair, so a finding cannot survive for the wrong reason), and each demonstration is asserted NOT to fire. The
-gate tests build a throwaway git repository, so they exercise the real script: the merge base, the delta,
-renames, and every path that must end in UNKNOWN rather than a pass.
+pair, so a finding cannot survive for the wrong reason). Each demonstration is asserted NOT to fire, and its
+twin with the exemption taken away is asserted to fire, so an exemption test fails when its exemption code is
+removed. The gate tests build a throwaway git repository, so they exercise the real script: the merge base, the
+delta, renames, generated hub blocks, and every path that must end in UNKNOWN rather than a pass.
 """
 import json
 import os
@@ -31,7 +32,7 @@ CLEAN = '''<html><head>
 <table><tr><td>Reference</td><td><code>&amp;amp;</code> / <code>&amp;#39;</code></td></tr></table>
 <p class="hero-tagline">&amp;amp; &amp;lt; &amp;gt; &amp;quot; &amp;#x27; : the five that matter.</p>
 <p>In HTML, escape it as &amp;amp; since a raw ampersand can start a character reference.</p>
-<p>The apostrophe is written &amp;#39; or &amp;apos; in HTML.</p>
+<p>In HTML, the apostrophe is written &amp;#39; or &amp;apos; inside an attribute.</p>
 </body></html>'''
 
 CLEAN_LD = {
@@ -55,6 +56,7 @@ CLEAN_SPEC = {
         {"paragraphs": ["Stars &amp; sparkles, and a friend&#39;s <strong>birthday</strong>."]},
     ],
     "related": [{"href": "/library/stars/", "title": "Stars & sparkles", "desc": "Stars, sparkles & moons."}],
+    "sources": '<a href="https://example.invalid/">Procter &amp; Gamble&#39;s style guide</a>',
 }
 
 
@@ -108,17 +110,41 @@ class Pages(unittest.TestCase):
         broken = CLEAN.replace("&#8216;hello&#8217;", "&amp;#8216;hello&amp;#8217;")
         self.assertEqual(shapes(broken), ["escaped-typographic", "escaped-typographic"])
 
-    def test_demonstrations_do_not_fire(self):
-        # each demonstration alone on an otherwise clean page: tile label, code, a run of entities, prose naming HTML
-        for demo in (
-            '<button class="symbol-tile" data-symbol="&amp;" aria-label="Copy &amp;amp; : Ampersand">&amp;</button>',
-            '<span class="flag-label">&amp;amp; : Ampersand</span>',
-            "<p>Write <code>&amp;amp;</code> and <code>&amp;#39;</code> here.</p>",
-            "<p>&amp;amp; &amp;lt; &amp;gt; &amp;quot; &amp;#x27; are the five.</p>",
-            "<p>In HTML, escape it as &amp;amp; since a raw ampersand is ambiguous.</p>",
-            '<meta name="description" content="HTML entities like &amp;amp; and &amp;quot; with what they produce.">',
-        ):
-            self.assertEqual(de.check_page("<html><body>" + demo + "</body></html>"), [], demo)
+    # (demonstration, the same text with its exemption taken away). The twin must fire: otherwise the test passes
+    # whether or not the exemption code exists. Each sits on its own line, inside a page wrapper on other lines.
+    DEMONSTRATIONS = (
+        ('<button class="symbol-tile" data-symbol="&amp;" aria-label="Copy &amp;amp; : Ampersand">&amp;</button>',
+         '<button class="share-tile" data-symbol="&amp;" aria-label="Copy &amp;amp; : Ampersand">&amp;</button>'),
+        ('<span class="flag-label">&amp;amp; : Ampersand</span>',
+         '<span class="flag-label">Ampersand &amp;amp; friends</span>'),
+        ("<p>Write <code>&amp;amp;</code> and <code>&amp;#39;</code> here.</p>",
+         "<p>Write &amp;amp; and &amp;#39; here.</p>"),
+        ("<p>Quotes in an attribute: &amp;quot; &amp;#x27; only.</p>",
+         "<p>Quotes in an attribute: &amp;quot; or &amp;#x27; only.</p>"),
+        ("<p>The five are &amp;amp; &amp;lt; &amp;gt; &amp;quot; &amp;#x27; in that order.</p>",
+         "<p>The five are &amp;amp; and &amp;quot; in that order.</p>"),
+        ("<p>In HTML, escape it as &amp;amp; since a raw ampersand is ambiguous.</p>",
+         "<p>In short, escape it as &amp;amp; since a raw ampersand is ambiguous.</p>"),
+        ('<meta name="description" content="HTML entities like &amp;amp; and &amp;quot; with what they produce.">',
+         '<meta name="description" content="Entries like &amp;amp; and &amp;quot; with what they produce.">'),
+        # de/library/html-entities: the sentence lists the reserved characters; "HTML" only comes in the next one
+        ("<p>Wirklich nötig sind fünf: &amp; &lt; &gt; sowie &amp;quot; und &amp;#x27; innerhalb von "
+         "Attributwerten. Diese Zeichen kollidieren mit der HTML-Syntax selbst.</p>",
+         "<p>Wirklich nötig sind &amp;quot; und &amp;#x27; innerhalb von Attributwerten. Diese Zeichen "
+         "kollidieren mit der HTML-Syntax selbst.</p>"),
+        # a raw ">" inside a quoted attribute value does not end the tag (de/library/html-entities meta)
+        ('<meta name="description" content="HTML-Entities als Liste: &amp; < > &amp;quot;, Striche.">',
+         '<meta name="description" content="Als Liste: &amp; < > &amp;quot;, Striche.">'),
+    )
+
+    @staticmethod
+    def page(fragment):
+        return "<html>\n<head><title>T</title></head>\n<body>\n" + fragment + "\n</body>\n</html>"
+
+    def test_demonstrations_do_not_fire_and_their_twins_do(self):
+        for demo, twin in self.DEMONSTRATIONS:
+            self.assertEqual(de.check_page(self.page(demo)), [], demo)
+            self.assertNotEqual(de.check_page(self.page(twin)), [], twin)
 
     def test_a_demonstration_elsewhere_does_not_excuse_a_defect(self):
         # the page names HTML on another line; the card heading is still a defect
@@ -126,13 +152,76 @@ class Pages(unittest.TestCase):
         self.assertIn("In HTML, escape it", broken)
         self.assertEqual(shapes(broken), ["escaped-conjunction"])
 
+    def test_html_in_a_later_sentence_does_not_excuse(self):
+        # ko/symbol/hwilcheeo-giho before its repair: the NEXT sentence says HTML and 엔터티
+        broken = ('<p class="faq-answer">Mac에서는 Cmd+Ctrl+Space로 문자 보기나 이모지 선택기를 열고 '
+                  '&amp;#8220;wheelchair&amp;#8221;를 검색합니다. HTML에서는 명명된 엔터티가 없으므로 '
+                  'U+267F의 숫자 문자 참조를 사용합니다.</p>')
+        self.assertEqual(shapes(self.page(broken)), ["escaped-typographic", "escaped-typographic"])
+
+    def test_markup_words_outside_the_visible_text_do_not_excuse(self):
+        # a slug, a URL, a class name and the page's own <html> tag are not the sentence
+        for broken in (
+            '<a href="/fr/library/entites-html/" class="compare-card"><h4>Kaomoji &amp;amp; faces</h4></a>',
+            '<a href="/library/html-entities/"><h4>Kaomoji &amp;amp; faces</h4></a>',
+            '<p class="xmlish">Kaomoji &amp;amp; faces</p>',
+            '<html><body><h4>Stars &amp;amp; sparkles</h4></body></html>',
+        ):
+            self.assertEqual(shapes(broken), ["escaped-conjunction"], broken)
+
+    def test_html_in_the_card_before_does_not_excuse(self):
+        # a library hub keeps its whole card grid on one line: a card never lends its words to the next one
+        line = ('<a class="compare-card"><h4>HTML entities</h4><p>Codes for every entity</p></a>'
+                '<a class="compare-card"><h4>Stars &amp;amp; sparkles</h4><p>Stars to copy</p></a>')
+        self.assertEqual(shapes(self.page(line)), ["escaped-conjunction"])
+
+    def test_html_inside_inline_markup_still_counts(self):
+        self.assertEqual(de.check_page(self.page("<p>In <strong>HTML</strong>, write it as &amp;amp; here.</p>")), [])
+
+    def test_a_single_escaped_neighbour_does_not_make_a_run(self):
+        # two references in a row at different levels are a quote and a defect, not a list of entities
+        broken = "<h4>&#8220;Love&#8221; &amp;amp; hearts</h4>"
+        self.assertEqual(shapes(self.page(broken)), ["escaped-conjunction"])
+
+    def test_flag_label_naming_its_code_is_a_demonstration_but_prose_is_not(self):
+        # the shape ko/symbol/won-giho carries: a flag-label that is prose, not the name of a code
+        broken = '<span class="flag-label">한자 圓 — &amp;#8220;둥글다&amp;#8221;는 공통 어원</span>'
+        self.assertEqual(shapes(self.page(broken)), ["escaped-typographic", "escaped-typographic"])
+        named = '<span class="flag-label">&amp;rdquo; — Rechtes doppeltes Anführungszeichen</span>'
+        self.assertEqual(de.check_page(self.page(named)), [])
+
+    def test_conjunction_between_letters_of_scripts_without_spaces(self):
+        # an ampersand between Han, kana, Hangul or Thai letters has no space on either side
+        for broken in ('<meta name="description" content="通貨記号をコピー&amp;amp;ペースト。">',
+                       "<p>복사&amp;amp;붙여넣기</p>",
+                       "<p>ข้อความ&amp;amp;สัญลักษณ์</p>"):
+            self.assertEqual(shapes(self.page(broken)), ["escaped-conjunction"], broken)
+        self.assertEqual(de.check_page(self.page("<p>コピー&amp;ペースト</p>")), [])  # one level: correct
+
+    def test_single_quoted_attribute(self):
+        self.assertEqual(shapes("<meta name='description' content='Stars &amp;amp; moons'>"), ["escaped-conjunction"])
+
+    def test_not_gated_on_purpose(self):
+        # documented in the module: &amp;lt; / &amp;gt;, an ampersand between Latin letters or right after a tag
+        for text in ("<p>Settings &amp;gt; General &amp;gt; Keyboard</p>", "<p>Hearts &amp;lt;3</p>",
+                     "<p>Q&amp;amp;A</p>"):
+            self.assertEqual(de.check_page(self.page(text)), [], text)
+
     def test_identity_is_not_an_entity_word(self):
         # "identité" and "identity" contain "entit"; an unanchored match excused this line in a probe
         for word in ("identité", "identity", "identidad"):
-            broken = '<meta name="description" content="Drapeaux d&amp;#x27;' + word + ' et de pays.">'
+            broken = '<meta name="description" content="Une ' + word + ' et des drapeaux d&amp;#x27;organisations.">'
             self.assertEqual(shapes(broken), ["escaped-typographic"], word)
         named = '<p>The entity for an apostrophe is &amp;#39; and nothing else.</p>'
         self.assertEqual(de.check_page(named), [])
+
+    def test_generated_hub_block_is_split_out(self):
+        page = self.page('<!-- library-hub:begin (generated by scripts/build-library-hub.js) -->\n'
+                         '<div class="lib-entry"><p>Drapeaux d&amp;#x27;organisations</p></div>\n'
+                         '<!-- library-hub:end -->\n<h4>Stars &amp;amp; sparkles</h4>')
+        gated, generated = de.split_generated(page, de.page_findings(page))
+        self.assertEqual([f[0] for f in gated], ["escaped-conjunction"])
+        self.assertEqual([f[0] for f in generated], ["escaped-typographic"])
 
     def test_single_escaping_is_never_reported(self):
         self.assertEqual(de.check_page("<p>Rock &amp; roll, a friend&#39;s &quot;hello&quot;.</p>"), [])
@@ -170,6 +259,10 @@ class JsonLd(unittest.TestCase):
         for desc in ("HTML entities &amp; &lt; &gt; &nbsp; with what they produce.",
                      "In HTML the ampersand is written &amp; inside text."):
             self.assertEqual(de.check_page(with_ld(dict(CLEAN_LD, description=desc))), [], desc)
+
+    def test_json_ld_conjunction_without_spaces(self):
+        ld = dict(CLEAN_LD, description="Unicode文字をコピー&amp;ペースト。")
+        self.assertEqual(shapes(with_ld(ld)), ["escaped-conjunction"])
 
     def test_unparsable_block_is_skipped_and_the_page_still_read(self):
         # an unparsable block is check:jsonld-parse's finding; the visible text is still checked
@@ -222,10 +315,16 @@ class Specs(unittest.TestCase):
         self.assertEqual(spec_shapes(spec), ["escaped-typographic"])
 
     def test_raw_and_tile_fields_are_not_read(self):
-        # `paragraphs` is emitted as-is and a `symbols` entry is a copy tile: both carry references in CLEAN_SPEC
+        # `paragraphs` and `sources` are emitted as HTML and a `symbols` entry is a copy tile: all three carry
+        # references in CLEAN_SPEC
         self.assertIn("&amp;", CLEAN_SPEC["sections"][1]["paragraphs"][0])
+        self.assertIn("&amp;", CLEAN_SPEC["sources"])
         self.assertIn("&quot;", CLEAN_SPEC["sections"][0]["symbols"][0]["label"])
         self.assertEqual(spec_shapes(CLEAN_SPEC), [])
+
+    def test_conjunction_without_spaces(self):  # data/library_page_specs/ja/currency-symbols.json writes コピー&ペースト
+        spec = broken_spec(lambda s: s.__setitem__("meta_description", "Unicode文字をコピー&amp;ペースト。"))
+        self.assertEqual(spec_shapes(spec), ["escaped-conjunction"])
 
     def test_unreadable_spec_raises(self):
         with self.assertRaises(ValueError):
@@ -370,6 +469,54 @@ class Gate(unittest.TestCase):
         r = self.gate()
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
         self.assertIn("UNKNOWN", r.stdout)
+
+    def test_a_base_version_that_is_not_utf8_is_unknown(self):
+        # git show of a non-UTF-8 blob once raised outside the try and exited 1 with a traceback
+        path = os.path.join(self.tmp, self.PAGE)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as f:
+            f.write(CLEAN.encode("utf-8").replace(b"Japanese", b"Japan\xff\xfe"))
+        self.write(self.SPEC, json.dumps(CLEAN_SPEC, ensure_ascii=False))
+        self.commit("base")
+        self.git("branch", "base")
+        self.write(self.PAGE, CLEAN)
+        self.commit("page repaired")
+        r = self.gate()
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("UNKNOWN", r.stdout)
+        self.assertNotIn("Traceback", r.stderr)
+
+    HUB = os.path.join("tr", "library", "index.html")
+    HUB_PAGE = ('<html><body>\n<h1>Kütüphane</h1>\n'
+                '<!-- library-hub:begin (generated by scripts/build-library-hub.js) -->\n'
+                '<div id="libDirectory"><article class="lib-entry"><h3>Taç emoji</h3><p>Taç emoji 👑</p></article>'
+                '</div>\n<!-- library-hub:end -->\n</body></html>')
+
+    def test_a_card_a_hub_rebuild_adds_is_reported_not_red(self):
+        # a new library page whose description holds &#x27;: the rebuilt hub card shows it, which the change's
+        # author cannot fix by hand (the builder's own --check fails); the page itself is read on its own
+        self.base_commit()
+        self.write(self.HUB, self.HUB_PAGE)
+        self.commit("hub")
+        self.git("branch", "-f", "base")
+        card = '<article class="lib-entry"><h3>Sonda</h3><p>Sonda d&amp;#x27;essai</p></article>'
+        self.write(self.HUB, self.HUB_PAGE.replace("</div>\n<!-- library-hub:end", card + "</div>\n<!-- library-hub:end"))
+        self.commit("rebuilt hub")
+        r = self.gate()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("escaped-typographic (generated hub block; reported, not failed)", r.stdout)
+        self.assertIn("1 inside generated library-hub blocks", r.stdout)
+
+    def test_a_defect_outside_the_hub_block_is_still_red(self):
+        self.base_commit()
+        self.write(self.HUB, self.HUB_PAGE)
+        self.commit("hub")
+        self.git("branch", "-f", "base")
+        self.write(self.HUB, self.HUB_PAGE.replace("<h1>Kütüphane</h1>", "<h1>Semboller &amp;amp; emoji</h1>"))
+        self.commit("hub heading")
+        r = self.gate()
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("tr/library/index.html:2: escaped-conjunction", r.stdout)
 
     def test_audit_reports_and_never_fails_on_findings(self):
         self.base_commit(page=CLEAN.replace("<h4>Stars &amp; sparkles</h4>", "<h4>Stars &amp;amp; sparkles</h4>"))
