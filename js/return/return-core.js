@@ -528,7 +528,7 @@
     }
     if (Array.isArray(raw.recent)) {
       s.recent = raw.recent.filter(function (r) {
-        return isObj(r) && typeof r.p === "string" && r.p.charAt(0) === "/" && r.p.length <= 200 && typeof r.n === "string" && isYmd(r.t);
+        return isObj(r) && isRecentPath(r.p) && typeof r.n === "string" && isYmd(r.t);
       }).slice(0, RECENT_MAX).map(function (r) { return { p: r.p, n: chars(r.n, 60), t: r.t }; });
     }
     s.quiet = isYmd(raw.quiet) ? raw.quiet : "";
@@ -546,9 +546,17 @@
     return s;
   }
 
+  // A recent page is kept by its path alone: this site's, with no query or
+  // hash (typed text travels in a query string), no host and at most 200
+  // characters. The toolbar links to it, so it must never carry what the
+  // visitor typed.
+  function isRecentPath(p) {
+    return typeof p === "string" && p.length <= 200 && /^\/(?!\/)[^\s?#\\]*$/.test(p);
+  }
+
   function withRecent(state, entry) {
     const s = cloneState(state);
-    if (!s || !isObj(entry) || typeof entry.p !== "string" || !isYmd(entry.t)) return s;
+    if (!s || !isObj(entry) || !isRecentPath(entry.p) || !isYmd(entry.t)) return s;
     const item = { p: entry.p, n: chars(typeof entry.n === "string" ? entry.n : "", 60), t: entry.t };
     s.recent = [item].concat(s.recent.filter(function (r) { return r.p !== item.p; })).slice(0, RECENT_MAX);
     return s;

@@ -679,6 +679,14 @@ function part1() {
   ["/a/", "/b/", "/c/", "/d/", "/e/", "/f/", "/b/"].forEach(function (p) { rs = L.withRecent(rs, { p: p, n: p + " title", t: TODAY }); });
   eq("withRecent keeps five, newest first, without duplicates", rs.recent.map(function (r) { return r.p; }), ["/b/", "/f/", "/e/", "/d/", "/c/"]);
   eq("withRecent cuts the title at 60 characters", L.withRecent(L.newState("abcdefghijkl"), { p: "/a/", n: "x".repeat(80), t: TODAY }).recent[0].n.length, 60);
+  // A recent page is a path alone: typed text travels in a query string,
+  // and the toolbar links to what this list holds.
+  eq("withRecent refuses a path with a query, a hash or a host", ["/a/?text=Maya", "/a/#t", "//x/a/", "https://x/a/"].map(function (p) {
+    return L.withRecent(L.newState("abcdefghijkl"), { p: p, n: "A", t: TODAY }).recent.length;
+  }), [0, 0, 0, 0]);
+  eq("normalizeState drops a stored recent page with a query, a hash or a host", L.normalizeState({
+    v: 1, id: "abcdefghijkl", recent: [{ p: "/a/?text=Maya", n: "A", t: TODAY }, { p: "/b/#t", n: "B", t: TODAY }, { p: "//x/", n: "C", t: TODAY }, { p: "/d/", n: "D", t: TODAY }]
+  }).recent.map(function (r) { return r.p; }), ["/d/"]);
 
   // ── geometry, suppression, settings ──────────────────────────────────
   const R = { left: 100, top: 100, right: 200, bottom: 200 };
@@ -1354,6 +1362,9 @@ async function part2() {
       [false, false, false, false, false]);
     eq("shipped: experiment rx1 at 34/33/33", [C.experiment.id, C.experiment.allocation], ["rx1", [["control", 34], ["post_success", 33], ["inline", 33]]]);
     check("shipped: the allocation is valid", L.validAllocation(C.experiment.allocation));
+    // An experiment with no control arm measures nothing; the readout compares
+    // each arm with control.
+    check("shipped: the allocation keeps a control arm with weight above 0", C.experiment.allocation.some(function (a) { return a[0] === "control" && a[1] > 0; }));
     // An id outside EXP_ID draws no arm: nothing would be offered or measured,
     // with nothing to say so.
     check("shipped: the experiment id has the format arms are drawn for (EXP_ID)", L.EXP_ID.test(C.experiment.id), C.experiment.id);
@@ -1979,6 +1990,16 @@ async function part2() {
     eq("post-success: once per session", same.loads, [CORE_URL]);
     settle("post-success", env);
     settle("post-success same session", same);
+  }
+
+  // A copy on an address that carries typed text keeps the page, never the
+  // text: the recent list holds the path alone.
+  {
+    const UTG = { returnBuffer: [{ type: "action", d: { action: "copy", method: "button" }, t: Date.now() }] };
+    const env = await boot({ path: PILOT, search: "?text=Maya", UTG: UTG, h1: "Bold Fonts", test: { config: cfgWith(), now: TODAY, arm: "post_success" } });
+    eq("recent: a copy on an address with typed text keeps the path alone", env.state().recent, [{ p: PILOT, n: "Bold Fonts", t: TODAY }]);
+    check("recent: no stored value holds the typed text", JSON.stringify(env.state()).indexOf("Maya") === -1);
+    settle("recent with typed text in the address", env);
   }
   {
     const env = await boot({ path: PILOT, bodyClasses: ["is-printing"], test: { config: cfgWith(), now: TODAY, arm: "post_success" } });
