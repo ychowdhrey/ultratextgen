@@ -4075,24 +4075,53 @@
   // this engine passes its own strings, exactly as it did.
   /* The word tools have no name box, so their recent chip read the page
      title, and three spelling lists were three identical "Spelling Worksheet
-     Generator" chips. The chip names the list instead: its first words, the
-     answer side of a "word = clue" line, as the tool reads it.
-
-     "As the tool reads it" means wordList.parse(), the one parser every word
-     tool uses (PR #1158), with clues on for the crossword. Splitting on commas
-     first, as this did, read a crossword's "apple = a red, crunchy fruit" as
-     the words "apple" and "crunchy fruit", and a spreadsheet row
-     "cat<TAB>a small pet, furry" as "cat" and "furry". Spelling's fr[ie]nd
-     brackets mark a tricky part, not a letter, so the chip drops them. Until
-     the parser arrives a line is an entry, which never splits a clue. */
+     Generator" chips. The chip names the list instead: its first words as
+     the sheet prints them, read by the tool's own reader. The crossword,
+     the scramble and the word search read a list with their
+     normalizeWords(): wordList.parse() (PR #1158), clues on for the
+     crossword, then the tool's two rules, that an entry needs a letter or a
+     digit and that a repeat is one word. Spelling reads it with
+     wordList.spelling(), as pdfFilename() names that sheet's file. So a
+     crossword's "apple = a red, crunchy fruit" is "apple", a table's
+     "|:---|:---|" rule or a "======" underline is no word, and fr[ie]nd is
+     "friend". With the parser but not yet the tool's module, parse() and
+     the two rules stand in. Before the parser arrives a line is one entry,
+     split at commas only when it has no clue, so a clue is never split. */
+  const LABEL_CLUE_RE = /\s*[=:\t]\s*|\s+[-\u2013]\s+/;
   function wordListLabel() {
     const box = firstEl([el.cwInput, el.scInput, el.spInput, el.searchInput].filter((x) => x && x.value.trim()));
     if (!box) return "";
-    const P = window.UltraTextGen && window.UltraTextGen.wordList;
-    const typed = P && P.parse
-      ? P.parse(box.value, box === el.cwInput).map((e) => e.display)
-      : box.value.split(/\r\n|[\r\n\u2028\u2029]/).map((x) => x.split(/\s*[=:\t]\s*|\s+[-\u2013]\s+/)[0].replace(/^\s*(?:\d{1,3}[.)]|[-*\u2022])\s*/, ""));
-    const words = typed.map((x) => x.replace(/[[\]]/g, "").trim()).filter(Boolean);
+    const U = window.UltraTextGen || {};
+    const P = U.wordList;
+    const tool = !P ? null
+      : box === el.cwInput ? U.crossword
+      : box === el.scInput ? U.wordScramble
+      : box === el.searchInput ? U.wordSearch : null;
+    let words;
+    if (box === el.spInput && spListNs()) words = spParse().words.map((w) => w.word);
+    else if (tool && tool.normalizeWords) {
+      words = (box === el.searchInput ? tool.normalizeWords(box.value, FOLD_GRID, Infinity) : tool.normalizeWords(box.value)).map((w) => w.display);
+    } else {
+      let typed;
+      if (P && P.parse) typed = P.parse(box.value, box === el.cwInput).map((e) => e.display);
+      else {
+        typed = [];
+        box.value.split(/\r\n|[\r\n\u2028\u2029]/).forEach((line) => {
+          if (LABEL_CLUE_RE.test(line)) typed.push(line.split(LABEL_CLUE_RE)[0]);
+          else typed.push(...line.split(/[,;|\uFF0C\uFF1B\u3001\u060C]/));
+        });
+        typed = typed.map((x) => x.replace(/^\s*(?:\d{1,3}[.)]|[-*\u2022])\s*/, ""));
+      }
+      // The tools' two rules, read on letters and digits the way their grids are.
+      const seen = new Set();
+      words = typed.map((x) => x.replace(/[[\]]/g, "").replace(/\s+/g, " ").trim()).filter((x) => {
+        const key = x.replace(/[^\p{L}\p{N}]/gu, "").toLocaleUpperCase();
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+    words = words.filter(Boolean);
     if (!words.length) return "";
     return words.slice(0, 3).join(", ") + (words.length > 3 ? ", \u2026" : "");
   }
