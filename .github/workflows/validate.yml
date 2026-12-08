@@ -900,6 +900,14 @@ jobs:
         continue-on-error: true
         run: npm run check:source-attribution -- --base origin/${{ github.event.pull_request.base.ref || 'main' }} | tee source-attribution.log
 
+      # How a Sources link becomes a JSON-LD citation: each reference in its anchor text decoded exactly once, as
+      # a browser reads it, one it cannot read named by the fixer, and a `<` that cannot end the ld+json element
+      # early. No backlog, so a failure is a regression.
+      - name: Run source attribution citation tests
+        id: source_attribution_tests
+        continue-on-error: true
+        run: npm run test:source-attribution | tee source-attribution-tests.log
+
       - name: Run locale translation completeness check
         id: locale_translation
         continue-on-error: true
@@ -1804,6 +1812,11 @@ jobs:
             cat source-attribution.log
             echo '```'
             echo ""
+            echo "### Source attribution citation tests — \`${{ steps.source_attribution_tests.outcome }}\`"
+            echo '```'
+            cat source-attribution-tests.log
+            echo '```'
+            echo ""
             echo "### Locale translation completeness check — \`${{ steps.locale_translation.outcome }}\`"
             echo '```'
             cat locale-translation.log
@@ -2089,6 +2102,7 @@ jobs:
           steps.locale_mesh.outcome == 'failure' ||
           steps.link_health_tests.outcome == 'failure' ||
           steps.source_attribution.outcome == 'failure' ||
+          steps.source_attribution_tests.outcome == 'failure' ||
           steps.locale_translation.outcome == 'failure' ||
           steps.locale_parent_gap.outcome == 'failure' ||
           steps.locale_spec.outcome == 'failure' ||

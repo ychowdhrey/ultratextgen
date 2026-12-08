@@ -130,6 +130,7 @@
     "audit:source-attribution": "node scripts/audit-source-attribution.js",
     "check:source-attribution": "node scripts/check-source-attribution.js",
     "fix:source-attribution": "node scripts/fix-source-attribution.js",
+    "test:source-attribution": "node scripts/lib/source-attribution.test.js",
     "audit:updates-verification": "node scripts/audit-updates-verification.js",
     "check:updates-verification": "node scripts/check-updates-verification.js",
     "audit:locale-translation": "node scripts/audit-locale-translation.js",

@@ -260,6 +260,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:share-core`
 - `test:sitemap-images`
 - `test:skin-tone`
+- `test:source-attribution`
 - `test:spaced-native-runs`
 - `test:spec-combos`
 - `test:spec-sentence-reuse`
