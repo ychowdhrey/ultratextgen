@@ -170,6 +170,39 @@ merge base). That gave 5 failures, each named, and `run-ci-gates.py --only
 gate_base_unknown_tests` returned 1. Clean tree: 0 failures over 29 steps, and the
 probe returns 0. The suite takes about 50 seconds.
 
+### 9. The fetch for a missing base damaged the clone it ran in (2026-12-08)
+
+When its base ref is missing, a diff-scoped gate fetches it and tries again. 21 gates
+(16 JavaScript, 5 Python) did that with `git fetch --depth=200 origin <branch>`. A
+depth fetch writes a shallow boundary 200 commits below the fetched tip even when that
+lands inside history the clone already holds. Measured on fixture repositories:
+
+| Clone | After `--depth=200` |
+|---|---|
+| full, made with `--single-branch` (261 commits) | shallow, HEAD's own history cut to 201, and still no `origin/main`, because a bare branch name only fills `FETCH_HEAD` under a single-branch refspec |
+| shallow, deepened to 260 commits with `git fetch --deepen` | cut back to 201 |
+| shallow, forked 340 commits behind `main` | `main`'s newest 200 commits and no merge base, so UNKNOWN on a base just fetched |
+
+CI checks out full history (`fetch-depth: 0`), so the base resolves and the fetch never
+ran there. The exposure was local runs: a developer's full clone made shallow without a
+word, and a session's deliberate `--deepen` (the remedy for a wrong first-add date, see
+`.claude/rules/tooling-and-gates.md`) silently undone.
+
+*(2026-12-08)* The 21 gates share `scripts/lib/fetch-base.js`. A full clone fetches
+with no depth (only the missing commits travel). A shallow clone fetches with
+`--deepen=200`, which moves its boundary back, never forward. The refspec is explicit
+either way (`+refs/heads/<b>:refs/remotes/origin/<b>`), so `origin/<b>` exists
+afterwards. The Python gates run it as `node scripts/lib/fetch-base.js <branch>`, so
+the rule has one definition. `scripts/lib/fetch-base.test.js` runs the four clone
+shapes plus the command form on fixture repositories and sweeps `scripts/` for any
+`fetch` that passes `--depth`. `test-gate-base-unknown.py` runs it, so it gates as
+`gate_base_unknown_tests`. Proved red twice:
+- the old arguments swapped into the module gave 10 failures, each named;
+- the sweep over `main`'s `scripts/` named exactly the 21 gates.
+
+Negative control: a base the remote lacks still fails the fetch and leaves the clone
+unchanged under both the old and the new arguments.
+
 ## Never assemble the gate list by hand
 
 `npm run check:ci-gates` (`scripts/run-ci-gates.py`) parses `validate.yml`, reads the

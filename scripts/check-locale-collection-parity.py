@@ -75,7 +75,7 @@ def resolve_base(requested):
         return requested
     except subprocess.CalledProcessError:
         branch = requested.replace("origin/", "")
-        subprocess.run(["git", "fetch", "--depth=200", "origin", branch],
+        subprocess.run(["node", os.path.join(ROOT, "scripts", "lib", "fetch-base.js"), branch],
                        cwd=ROOT, capture_output=True)
         candidate = f"origin/{branch}"
         subprocess.run(["git", "rev-parse", "--verify", candidate],

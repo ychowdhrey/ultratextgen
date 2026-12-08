@@ -26,6 +26,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { fetchBaseArgs } = require('./lib/fetch-base');
 const { ROOT, FAMILY_RE, readPolicyAttr, listCaseConverterPages, trackedHtml, evaluatePage } = require('./lib/case-policy-pages');
 const { loadRenderer } = require('./lib/case-policy-harness');
 
@@ -38,7 +39,7 @@ function git(a, opts = {}) { return execFileSync('git', a, { cwd: ROOT, encoding
 function resolveMergeBase(base) {
   try { git(['rev-parse', '--verify', base], { stdio: 'ignore' }); } catch {
     const branch = base.replace(/^origin\//, '');
-    try { git(['fetch', '--depth=200', 'origin', branch], { stdio: 'ignore' }); base = `origin/${branch}`; } catch (e) {
+    try { git(fetchBaseArgs(ROOT, branch), { stdio: 'ignore' }); base = `origin/${branch}`; } catch (e) {
       return null;
     }
   }

@@ -51,7 +51,8 @@ def resolve_base(base):
     except subprocess.CalledProcessError:
         branch = base[len("origin/"):] if base.startswith("origin/") else base
         try:
-            git("fetch", "--depth=200", "origin", branch)
+            subprocess.run(["node", os.path.join(mirror.REPO, "scripts", "lib", "fetch-base.js"), branch],
+                           cwd=mirror.REPO, capture_output=True, text=True, check=True)
             git("rev-parse", "--verify", f"origin/{branch}")
             return f"origin/{branch}"
         except subprocess.CalledProcessError as e:

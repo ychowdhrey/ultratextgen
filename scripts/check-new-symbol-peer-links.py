@@ -81,7 +81,7 @@ def resolve_base(requested):
         # Shallow CI checkouts often don't have the base branch locally at all.
         branch = requested.replace("origin/", "")
         subprocess.run(
-            ["git", "fetch", "--depth=200", "origin", branch],
+            ["node", os.path.join(ROOT, "scripts", "lib", "fetch-base.js"), branch],
             cwd=ROOT, capture_output=True,
         )
         candidate = f"origin/{branch}"

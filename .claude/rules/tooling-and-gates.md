@@ -36,6 +36,10 @@ The consequences are standing rules:
   "no problems" from a check that never ran is worse off than one who reads nothing.
   `npm run test:gate-base-unknown` pins it for every gating step that takes a base: a
   base that does not exist and one with no merge base must both exit 2.
+- **A gate fetches a missing base through `scripts/lib/fetch-base.js`, never with
+  `git fetch --depth`.** A depth fetch makes a full clone shallow and cuts a deepened
+  one back to its depth. The same suite fails if any script under `scripts/` passes
+  `--depth` to a fetch.
 - **Adding a validator is not the same as gating on it.** Before trusting a new
   check, run it against a **deliberately broken input** and watch it go red — then
   confirm CI *gates* on it (`python3 scripts/run-ci-gates.py --only <id>` returns 1

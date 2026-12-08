@@ -22,6 +22,12 @@ base, and requires exit 2 from every one. It reads the step list from the workfl
 every run, so a gate added later is covered without editing this file. The list is
 never allowed to come back empty: a parser that finds no steps is a failure, not a pass.
 
+A gate whose base is missing fetches it first, and the fetch must not damage the clone.
+Until 2026-12-08 21 gates fetched with `--depth=200`, which made a full clone shallow and
+cut a deepened one back to 200 commits. They now share scripts/lib/fetch-base.js, and
+this suite also runs its fixture test (scripts/lib/fetch-base.test.js), which fails if
+any script fetches with --depth again.
+
     python3 scripts/test-gate-base-unknown.py          (exit 1 on any failure)
 """
 import importlib.util
@@ -104,6 +110,12 @@ def main():
                        f'{cmd}\n{proc.stdout}\n{proc.stderr}')
     finally:
         subprocess.run(['git', 'update-ref', '-d', ORPHAN_REF], cwd=REPO, capture_output=True)
+
+    print('\nA missing base is fetched without damaging the clone (scripts/lib/fetch-base.test.js)')
+    fetch = subprocess.run(['node', str(REPO / 'scripts' / 'lib' / 'fetch-base.test.js')],
+                           cwd=REPO, capture_output=True, text=True, timeout=600)
+    expect(fetch.returncode == 0 and 'fetch-base: 0 failure(s)' in fetch.stdout,
+           f'fetch-base.test.js -> exit {fetch.returncode} (want 0)', fetch.stdout + fetch.stderr)
 
     print(f'\ngate-base-unknown: {len(based)} base-taking gating step(s), '
           f'{len(FAILS)} failure(s)')

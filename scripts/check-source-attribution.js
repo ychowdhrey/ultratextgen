@@ -41,6 +41,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { fetchBaseArgs } = require('./lib/fetch-base');
 const L = require('./lib/source-attribution.js');
 
 const ROOT = L.REPO;
@@ -57,7 +58,7 @@ function resolveBase(base) {
   } catch {
     const branch = base.replace(/^origin\//, '');
     try {
-      git(['fetch', '--depth=200', 'origin', branch], { stdio: 'ignore' });
+      git(fetchBaseArgs(ROOT, branch), { stdio: 'ignore' });
       const candidate = `origin/${branch}`;
       git(['rev-parse', '--verify', candidate], { stdio: 'ignore' });
       return candidate;

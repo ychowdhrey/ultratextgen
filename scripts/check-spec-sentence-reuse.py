@@ -268,7 +268,8 @@ def run_gate(base, limit):
     probe = git(["rev-parse", "--verify", base])
     if probe.returncode != 0:
         branch = base.split("/", 1)[-1]
-        git(["fetch", "--depth=200", "origin", branch])
+        subprocess.run(["node", os.path.join(REPO, "scripts", "lib", "fetch-base.js"), branch],
+                       cwd=REPO, capture_output=True)
         base = f"origin/{branch}"
         if git(["rev-parse", "--verify", base]).returncode != 0:
             sys.stderr.write(f"[error] cannot resolve base ref {base}\n")
