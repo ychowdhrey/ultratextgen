@@ -792,6 +792,58 @@ async function main() {
     await ctx.close();
   }
 
+  // 11a5. The caption bridge buttons confirm only what the clipboard did.
+  // Until 2026-12-08 they ran their own execCommand fallback and dropped its
+  // answer: a refused copy left the button unchanged, a working fallback was
+  // never confirmed or recorded, and with no navigator.clipboard the press
+  // threw before any fallback ran.
+  console.log('\n/usecase/before-after-emoji/ (caption copy: outcome, not intent)');
+  {
+    const BAE_URL = '/usecase/before-after-emoji/';
+    const bothFail = () => {
+      Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: () => Promise.reject(new Error('denied')) });
+      document.execCommand = () => false;
+    };
+    const onlyFallbackWorks = () => {
+      Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: () => Promise.reject(new Error('denied')) });
+      document.execCommand = () => true;
+    };
+    const noClipboardApi = () => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+      document.execCommand = () => true;
+    };
+    const press = async (init) => {
+      const { ctx, page, errors } = await open(BAE_URL, 'desktop', init);
+      const btn = page.locator('.etg-caption-copy').first();
+      await btn.scrollIntoViewIfNeeded();
+      const n0 = (await dl(page)).length;
+      await btn.click();
+      await page.waitForTimeout(300);
+      const label = (await btn.textContent()).trim();
+      const said = await page.evaluate(() => (document.getElementById('etgCopyAnnounce') || {}).textContent || '');
+      const rows = (await dl(page)).slice(n0).filter((e) => e.event === 'copy_text');
+      await ctx.close();
+      return { label, said, rows, errors };
+    };
+    {
+      const r = await press(bothFail);
+      check('caption copy: both paths refused says so', r.label === 'Copy failed' && r.said === 'Copy failed', JSON.stringify([r.label, r.said]));
+      check('caption copy: both paths refused records nothing', r.rows.length === 0, JSON.stringify(r.rows));
+      check('no page errors', !r.errors.length, r.errors.join(' | '));
+    }
+    {
+      const r = await press(onlyFallbackWorks);
+      check('caption copy: a working fallback is confirmed', r.label === 'Copied ✓' && r.said === 'Copied', JSON.stringify([r.label, r.said]));
+      check('caption copy: a working fallback records one copy_text as button', r.rows.length === 1 && r.rows[0].copy_method === 'button', JSON.stringify(r.rows));
+      check('no page errors', !r.errors.length, r.errors.join(' | '));
+    }
+    {
+      const r = await press(noClipboardApi);
+      check('caption copy: no Clipboard API still copies through execCommand', r.label === 'Copied ✓' && r.rows.length === 1, JSON.stringify([r.label, r.rows]));
+      check('no page errors', !r.errors.length, r.errors.join(' | '));
+    }
+  }
+
   // 11b0. The zalgo sliders are named. Both range inputs had no label of any
   // kind on all 13 pages that load zalgo-text.js (2026-11-08 audit).
   console.log('\n/usecase/zalgo-text/ and /ko/usecase/geullichi-tekseuteu/ (slider names)');
