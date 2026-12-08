@@ -96,6 +96,8 @@
     "build:skin-tone-fixture": "python3 scripts/build-skin-tone-fixture.py",
     "test:unicode-reference-sets": "python3 scripts/test-unicode-reference-sets.py && python3 scripts/test-unicode-reference-sets.py --self-test",
     "test:name-reports": "node scripts/name-reports.test.mjs",
+    "test:push": "node scripts/push.test.mjs",
+    "push:candidates": "node scripts/push-candidates.js",
     "check:event-capabilities": "node scripts/check-event-capabilities.js",
     "build:event-capability-matrix": "node scripts/check-event-capabilities.js --write",
     "verify:event-pages": "node scripts/verify-event-pages.js",

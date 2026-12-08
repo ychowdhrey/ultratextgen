@@ -103,8 +103,10 @@ was live until 2026-08-10 and burned **~100k invocations/day — the entire Work
 daily quota — at ~36k pageviews/day.**
 
 Static asset requests are free and unlimited **only when they do not invoke a
-Function.** Only `/` needs the Function (English homepage + legacy `?lang=` 301s);
-everything else must stay excluded. An `_`-prefixed file under `functions/` stays an
+Function.** Only `/` needs the middleware (English homepage + legacy `?lang=` 301s);
+the two API routes, `/api/name-reports` and `/api/push` (`docs/architecture/web-push.md`),
+are called only when a reader uses that feature, never on a page view; everything
+else must stay excluded. An `_`-prefixed file under `functions/` stays an
 unrouted code module rather than a new billed route.
 
 ## `sitemap.xml` and what `<lastmod>` means

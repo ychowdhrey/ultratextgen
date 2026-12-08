@@ -1,0 +1,293 @@
+// _push-rules.js: what a push subscription and a campaign may contain.
+//
+// Unrouted module, pure validation, no I/O. Shared by functions/api/push.js,
+// functions/api/_push-send.js, scripts/push-candidates.js and
+// scripts/push.test.mjs, so the rule the test asserts is the rule production
+// enforces.
+//
+// The endpoint check is the SSRF defence. A subscription's endpoint is a URL
+// the browser hands us, and the server later POSTs to it. Unless the host is
+// one of the browser push services below, the server never fetches it: not
+// at subscribe time, and not at send time either (push-send re-checks right
+// before every fetch).
+
+import { b64urlDecode, b64urlEncode } from "./_push-crypto.js";
+
+// Push service hosts, matched exactly or by a dot-boundary suffix, never by a
+// bare endsWith. Each is the service a browser hands out in
+// PushSubscription.endpoint:
+export const PUSH_HOSTS = Object.freeze({
+  exact: Object.freeze([
+    "fcm.googleapis.com",                // Chrome and other Chromium browsers (Firebase Cloud Messaging)
+    "jmt17.google.com",                  // Chrome too: Chrome 158 handed out https://jmt17.google.com/fcm/send/... on
+                                         // 2026-12-08, and the host accepted an RFC 8291 + VAPID message (201)
+    "updates.push.services.mozilla.com", // Firefox (Mozilla autopush)
+    "web.push.apple.com"                 // Safari 16+ on macOS, Home Screen web apps on iOS/iPadOS 16.4+
+  ]),
+  suffixes: Object.freeze([
+    ".notify.windows.com",               // Microsoft Edge (Windows Push Notification Services), e.g. wns2-par02p.notify.windows.com
+    ".push.apple.com"                    // Apple's documentation for web push senders: "allow access for https://*.push.apple.com"
+  ])
+});
+
+// Lower-case DNS labels only. No empty label, no leading or trailing dot, and
+// a last label that starts with a letter, so no IP literal in any notation
+// (URL() turns 0x7f.1 into 127.0.0.1). URL() has already lower-cased and
+// punycoded it.
+const HOSTNAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
+export function isPushHost(host) {
+  if (typeof host !== "string" || !HOSTNAME.test(host)) return false;
+  if (PUSH_HOSTS.exact.indexOf(host) !== -1) return true;
+  for (const suffix of PUSH_HOSTS.suffixes) {
+    // The suffix starts with a dot, so "evilnotify.windows.com" and
+    // "notify.windows.com" itself both fail; at least one label must precede it.
+    if (host.length > suffix.length && host.slice(host.length - suffix.length) === suffix) return true;
+  }
+  return false;
+}
+
+export const ENDPOINT_MAX = 1024;
+
+// The syntactic half of the endpoint check: an https URL with no userinfo,
+// no explicit port, no fragment, printable ASCII only. Returns the URL in its
+// normalised form (url.href), which is what is stored, hashed into the
+// subscription id and fetched: what was validated is what is used.
+// update / status / unsubscribe use this alone, so a host later dropped from
+// PUSH_HOSTS can still be unsubscribed; subscribe adds the host allowlist.
+export function normaliseEndpoint(endpoint) {
+  if (typeof endpoint !== "string" || !endpoint.length || endpoint.length > ENDPOINT_MAX) {
+    return { ok: false, error: "bad_endpoint" };
+  }
+  if (!/^[\x21-\x7E]+$/.test(endpoint)) return { ok: false, error: "bad_endpoint" }; // whitespace, controls, non-ASCII
+  let url;
+  try { url = new URL(endpoint); } catch (e) { return { ok: false, error: "bad_endpoint" }; }
+  if (url.protocol !== "https:") return { ok: false, error: "endpoint_not_https" };
+  if (url.username !== "" || url.password !== "") return { ok: false, error: "bad_endpoint" };
+  if (url.port !== "") return { ok: false, error: "bad_endpoint" };
+  if (url.hash !== "") return { ok: false, error: "bad_endpoint" };
+  if (url.href.length > ENDPOINT_MAX) return { ok: false, error: "bad_endpoint" };
+  return { ok: true, value: { endpoint: url.href, host: url.hostname } };
+}
+
+// The full check: syntax, then the push-service allowlist.
+export function isPushEndpoint(endpoint) {
+  const ep = normaliseEndpoint(endpoint);
+  return ep.ok && ep.value.endpoint === endpoint && isPushHost(ep.value.host);
+}
+
+function decodeFixed(str, length) {
+  if (typeof str !== "string" || str.length > 200) return null;
+  try {
+    const bytes = b64urlDecode(str);
+    return bytes.length === length ? bytes : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// The subscription's auth secret in canonical form (unpadded base64url of
+// exactly 16 octets), or null. Stored and compared in this form only.
+export function canonicalAuth(str) {
+  const bytes = decodeFixed(str, 16);
+  return bytes ? b64urlEncode(bytes) : null;
+}
+
+// PushSubscription.toJSON(): { endpoint, keys: { p256dh, auth } }.
+// Returns { ok: true, value: { endpoint, p256dh, auth, host } } or { ok: false, error }.
+export function validateSubscription(sub) {
+  if (!sub || typeof sub !== "object" || Array.isArray(sub)) return { ok: false, error: "bad_subscription" };
+  const ep = normaliseEndpoint(sub.endpoint);
+  if (!ep.ok) return ep;
+  if (!isPushHost(ep.value.host)) {
+    // The host alone (never the URL) comes back so the refusal can be counted:
+    // a browser that moves to a new push host shows up in the owner's stats.
+    const out = { ok: false, error: "endpoint_not_allowed" };
+    if (HOSTNAME.test(ep.value.host)) out.host = ep.value.host;
+    return out;
+  }
+  const keys = sub.keys && typeof sub.keys === "object" ? sub.keys : {};
+  const p256dh = decodeFixed(keys.p256dh, 65);
+  if (!p256dh || p256dh[0] !== 0x04) return { ok: false, error: "bad_p256dh" };
+  const auth = decodeFixed(keys.auth, 16);
+  if (!auth) return { ok: false, error: "bad_auth" };
+  return {
+    ok: true,
+    value: { endpoint: ep.value.endpoint, p256dh: b64urlEncode(p256dh), auth: b64urlEncode(auth), host: ep.value.host }
+  };
+}
+
+// ── Topics, locale, source ────────────────────────────────────────────────
+
+export const GENERAL_TOPICS = Object.freeze([
+  "updates", "new-symbols", "new-fonts", "emoji", "seasonal", "platform-changes", "printables"
+]);
+// One collection a reader follows: its path without slashes at either end,
+// e.g. c:library/heart-symbols or c:ko/library/byeol-giho.
+const COLLECTION_TOPIC = /^c:[a-z0-9-]{1,60}(\/[a-z0-9-]{1,80}){1,2}$/;
+
+export function isCollectionTopic(topic) {
+  return typeof topic === "string" && COLLECTION_TOPIC.test(topic);
+}
+
+export function isTopic(topic) {
+  return typeof topic === "string" && (GENERAL_TOPICS.indexOf(topic) !== -1 || COLLECTION_TOPIC.test(topic));
+}
+
+// Deduplicated and sorted; an unknown topic is an error, never dropped in
+// silence. `allowEmpty` is for update, where a reader may switch every topic
+// off and keep the device registered.
+export function normaliseTopics(raw, { allowEmpty = false, max } = {}) {
+  const limit = max || LIMITS.topicsMax;
+  if (!Array.isArray(raw) || raw.length > limit * 4) return { ok: false, error: "bad_topics" };
+  const set = new Set();
+  for (const t of raw) {
+    if (!isTopic(t)) return { ok: false, error: "bad_topic" };
+    set.add(t);
+  }
+  if (set.size > limit) return { ok: false, error: "too_many_topics" };
+  if (!set.size && !allowEmpty) return { ok: false, error: "no_topics" };
+  return { ok: true, value: Array.from(set).sort() };
+}
+
+const LOCALE = /^[a-z]{2}(-[a-z]{2})?$/;
+
+export function isLocale(code) {
+  return typeof code === "string" && LOCALE.test(code);
+}
+
+export function normaliseLocale(raw) {
+  if (raw === undefined || raw === null || raw === "") return { ok: true, value: "en" };
+  if (typeof raw !== "string") return { ok: false, error: "bad_locale" };
+  const code = raw.toLowerCase();
+  return LOCALE.test(code) ? { ok: true, value: code } : { ok: false, error: "bad_locale" };
+}
+
+// Where on the site the reader subscribed (e.g. "home_cta", "library:heart").
+// Non-personal by construction; anything else is dropped, not stored.
+export function normaliseSource(raw) {
+  return typeof raw === "string" && raw.length > 0 && /^[a-z0-9_:-]{1,64}$/.test(raw) ? raw : null;
+}
+
+// ── Campaigns ─────────────────────────────────────────────────────────────
+
+export const CAMPAIGN_ID = /^cmp_[a-z2-7]{10}$/;
+export const URGENCIES = Object.freeze(["very-low", "low", "normal", "high"]);
+export const TTL_MIN = 60;
+export const TTL_MAX = 2419200; // 28 days, the longest every push service keeps a message
+export const TTL_DEFAULT = 86400;
+export const TITLE_MAX = 80;
+export const BODY_TEXT_MAX = 180;
+export const URL_MAX = 300;
+export const LOCALES_MAX = 40;
+export const PAYLOAD_MAX = 3000;
+
+export function isCampaignId(id) {
+  return typeof id === "string" && CAMPAIGN_ID.test(id);
+}
+
+const CONTROLS = new RegExp("[\\u0000-\\u001F\\u007F-\\u009F\\u2028\\u2029]+", "g");
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
+// NFC, lone surrogates replaced, each run of control characters (line breaks
+// included) turned into one space, then trimmed.
+export function cleanText(raw) {
+  if (typeof raw !== "string") return null;
+  return raw.normalize("NFC").replace(LONE_SURROGATE, "�").replace(CONTROLS, " ").trim();
+}
+
+function charLength(str) {
+  return Array.from(str).length;
+}
+
+// A same-origin PATH, never a URL: the notification opens it on this site
+// and nowhere else. Absolute URLs, protocol-relative "//host", backslashes,
+// "javascript:"/"data:" and dot segments (raw or percent-encoded) are refused.
+const PATH = /^\/(?!\/)[A-Za-z0-9\-._~%\/]*$/;
+export function isCampaignPath(url) {
+  if (typeof url !== "string" || !url.length || url.length > URL_MAX) return false;
+  if (!PATH.test(url) || url.indexOf("\\") !== -1 || url.startsWith("//")) return false;
+  if (/%(?![0-9A-Fa-f]{2})/.test(url)) return false; // malformed percent-escape
+  for (const seg of url.split("/")) {
+    const plain = seg.toLowerCase().replace(/%2e/g, ".");
+    if (plain === "." || plain === "..") return false;
+  }
+  return true;
+}
+
+// Validate a campaign_create body. Returns { ok: true, value } or { ok: false, error }.
+//   title    1..80 characters          body     0..180 characters
+//   url      same-origin path          topics   one or more; a subscription is
+//            matches when it has ANY of them ("updates" reaches everyone who opted into updates)
+//   locales  [] = every locale, else locale codes
+//   ttl      60..2419200 s, default 86400        urgency  very-low|low|normal|high, default normal
+export function validateCampaign(body) {
+  if (!body || typeof body !== "object") return { ok: false, error: "bad_body" };
+  const title = cleanText(body.title);
+  if (title === null || !title.length || charLength(title) > TITLE_MAX) return { ok: false, error: "bad_title" };
+  const text = body.body === undefined || body.body === null ? "" : cleanText(body.body);
+  if (text === null || charLength(text) > BODY_TEXT_MAX) return { ok: false, error: "bad_body_text" };
+  if (!isCampaignPath(body.url)) return { ok: false, error: "bad_url" };
+
+  const topics = normaliseTopics(body.topics);
+  if (!topics.ok) return { ok: false, error: topics.error === "no_topics" ? "no_topics" : "bad_topics" };
+
+  let locales = [];
+  if (body.locales !== undefined && body.locales !== null) {
+    if (!Array.isArray(body.locales) || body.locales.length > LOCALES_MAX * 2) return { ok: false, error: "bad_locales" };
+    const set = new Set();
+    for (const l of body.locales) {
+      if (!isLocale(l)) return { ok: false, error: "bad_locales" };
+      set.add(l);
+    }
+    if (set.size > LOCALES_MAX) return { ok: false, error: "bad_locales" };
+    locales = Array.from(set).sort();
+  }
+
+  let ttl = TTL_DEFAULT;
+  if (body.ttl !== undefined && body.ttl !== null && body.ttl !== "") {
+    ttl = Number(body.ttl);
+    if (!Number.isInteger(ttl) || ttl < TTL_MIN || ttl > TTL_MAX) return { ok: false, error: "bad_ttl" };
+  }
+  let urgency = "normal";
+  if (body.urgency !== undefined && body.urgency !== null && body.urgency !== "") {
+    if (URGENCIES.indexOf(body.urgency) === -1) return { ok: false, error: "bad_urgency" };
+    urgency = body.urgency;
+  }
+  return { ok: true, value: { title, body: text, url: body.url, topics: topics.value, locales, ttl, urgency } };
+}
+
+// The notification the service worker shows. Short keys keep it well under
+// the 4096-octet record: v version, t title, b body, u path, c campaign id
+// (sent back on click), g tag (a newer notification for the same campaign
+// replaces an older one on the device).
+export function buildPayload(campaign) {
+  if (!campaign || !isCampaignId(campaign.id)) return { ok: false, error: "bad_campaign" };
+  const json = JSON.stringify({
+    v: 1,
+    t: campaign.title,
+    b: campaign.body || "",
+    u: campaign.url,
+    c: campaign.id,
+    g: "utg-" + campaign.id
+  });
+  const bytes = new TextEncoder().encode(json);
+  if (bytes.length > PAYLOAD_MAX) return { ok: false, error: "payload_too_large" };
+  return { ok: true, value: bytes };
+}
+
+export const LIMITS = {
+  subscribePerDay: 10,          // per visitor per day
+  updatePerDay: 30,
+  unsubscribePerDay: 10,
+  statusPerDay: 60,
+  clickPerDay: 60,
+  newSubscriptionsPerDay: 5000, // across everyone: a ceiling on how fast the registry can grow
+  sendBatchMax: 40,             // one campaign_send call; see docs/architecture/web-push.md on Workers limits
+  sendBatchDefault: 25,
+  testDevicesMax: 10,
+  topicsMax: 25,                // per subscription and per campaign
+  failuresToGone: 5,            // consecutive failures that retire a subscription
+  rejectedHostNotesPerDay: 3,   // per visitor: refused push hosts counted for the owner's stats
+  rejectedHostsPerDay: 50       // distinct refused hosts recorded per day, across everyone
+};
