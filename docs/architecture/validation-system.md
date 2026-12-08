@@ -278,14 +278,14 @@ reported, not failed", and the page the card is built from is still read on its 
 - 33 in JSON-LD on 13 pages;
 - 5 in 5 specs.
 
-After the repair: 46 findings in 13 files.
+After the repair: 48 findings in 14 files.
 
 - 12 in page text on 4 pages;
 - the same 29 in hub blocks;
-- 2 in JSON-LD on 2 pages;
+- 4 in JSON-LD on 3 pages;
 - 3 in 3 specs.
 
-All 46 are on pages and specs left for a later change. Main carries findings, so the gate counts, per changed page
+All 48 are on pages and specs left for a later change. Main carries findings, so the gate counts, per changed page
 or spec, only the findings beyond those the same file had at the merge base (a new file's baseline is empty; a
 renamed file keeps its old path's). This is the counting `check:tile-unicode` uses. Pre-existing findings are printed
 and never fail; `npm run audit:double-escape` lists them all and exits 0. The gate fails closed: each of these exits
