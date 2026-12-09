@@ -69,7 +69,7 @@ These run across page types rather than producing a type.
 | **Visual & printable assets** (in-browser SVG/PNG output mode) | `js/curved/curvedText.js` + `curvedTextController.js` (curved/arc tool → `/curved-text/`); `js/bubble/bubbleExplorer.js` (printable bubble letters, per-letter + A–Z); `js/cursive/cursivePageController.js` + `cursiveData.js` (cursive practice sheets) | [`jtbd-principles.md`](./jtbd-principles.md) §10 (output modes) + `CLAUDE.md` scope note | per feature (demand-gated) |
 | **Writing pattern analysis** (in-browser, English only, no model) | `js/writing-footprint/patterns.js` (pattern library, data only), `engine.js` (pure analysis, edits, before/after), `controller.js` (DOM), `test-corpus.js`; page `/ai-writing-footprint-checker/` | [`architecture/writing-footprint.md`](./architecture/writing-footprint.md) | `engine.test.js` (`npm run test:writing-footprint`, CI gating) and the browser case in `scripts/smoke-runtime.js` | per feature (evidence-gated) |
 | Collection-copy audit | `the internal opportunity-audit tool` (+ explorer, see workflow §5) | ⚠️ workflow §5; [`emoji-combination-taxonomy.md`](./emoji-combination-taxonomy.md) for combo taxonomy | per batch |
-| **Measurement (GA4 evidence)** | `fetch_ga4_reports.py` (network) + `ga4_snapshot.py` (pure) + `test_ga4_snapshot.py`; output: `data/ga4/` | [`measurement-ga4.md`](./measurement-ga4.md) | weekly (CI), read on demand |
+| **Measurement (GA4 evidence)** | `fetch_ga4_reports.py` (network) + `ga4_snapshot.py` (pure) + `test_ga4_snapshot.py`; output: `data/ga4/` | [`measurement-ga4.md`](./measurement-ga4.md) | weekly (CI), read on demand. **No earnings in this tree** (PR #1268, 2026-11-28): the collector requests ad impressions only, the snapshot's `revenue` block is now `ad_delivery`, and a unit test fails if a revenue figure is stored or rendered |
 | i18n / localization | `prerender-i18n.js` (+ 32 live locale directories as of 2026-11-21, including `kk` from PR #1236, `locales/`, `README.*.md`) — the classifier that tracks these (`scripts/weekly_pr_digest.py`) matched them one-by-one until 2026-08-01; see Known gaps #4 | ❌ none | as needed |
 | Ads / monetization (Google AdSense) | `scripts/check-ads.js` (CI: `ads-check.yml`, enforces the AdSense loader site-wide + guards `ads.txt` against leftover Journey manager/seller lines), AdSense loader injected site-wide via `header.js` | ❌ none | as needed |
 | ↳ Printables × i18n (not yet wired together) | n/a — `/printables/` pages have no `data-i18n` attributes / locale-JSON keys yet | scoping note: German, Spanish and French native-query volume for alphabet printables outweighs the English long tail | needs scoping pass |
@@ -1337,6 +1337,69 @@ here so they aren't lost. Update as they're closed or new ones appear.
     (19 merged since 2026-11-21), per-PR files from
     `git diff <merge>^1 <merge>` on `origin/main`, fed to
     `weekly_pr_digest.py` on stdin.
+36. **Review of 2026-12-05 (PRs #1266-#1285, 19 merged since 11-28; nothing
+    merged after 11-29): no new lane; the counter became a hub with spokes
+    its hub does not link yet, and earnings left the public tree.**
+    - **Counter spoke family** (#1274, #1275, #1277, #1284): four English
+      spokes under `/character-counter/` (`chinese/`, `sms/`,
+      `sentence-counter/`, `frequency/`) plus `/x/character-counter/`, all
+      on the shared `js/counter/` engine with every engine change opt-in per
+      page. The classifier places them (Category pages, Platform pages) and
+      `test:counter` now also runs `counterFrequency.test.js`, so no row or
+      rule is needed. **Open follow-up, undated:** the hub
+      `/character-counter/` links none of the four on purpose ("the hub has
+      open measurements, and its links to the spokes wait for their first
+      readout"). Until then each spoke's shortest static path from `/` runs
+      through `/x/` and `/x/character-counter/` (`check:link-reachability`
+      passes). Nothing records when that readout
+      is due, so a later review should check that the hub links landed or
+      that the deferral was renewed. This is also gap #11's shape growing
+      a second level: a root-level tool with its own sub-pages.
+    - **Earnings removed from the tree** (#1268): placed in the Measurement
+      row above. The PR states the removed figures remain in git history
+      and that rewriting history is a separate decision; that decision is
+      not recorded anywhere yet.
+    - **Updates scan** (#1267): the routine no longer writes to this
+      repository; `docs/updates-scan/` is gone and the routines table above
+      already says so. No further change.
+    - **Locale copy repairs, a hand sweep** (#1270, #1279, #1276): 165
+      file changes across three PRs for double-escaped ampersands (`&amp;amp;`
+      rendering as a literal `&amp;`, and entity text inside JSON-LD),
+      English strings left in locale JSON-LD, and body links that left the
+      locale. Root cause of the first: a spec stored an already-escaped
+      title and the generator escaped it again. The sweep covered `de/`,
+      `fr/` and `nl/` only. At review time 28 pages still carry
+      `&amp;amp;`: 26 are intentional entity demos (the ampersand symbol
+      pages, the HTML-entities library pages and cards describing them),
+      and **two are the same defect, still live**:
+      `pt/library/simbolos-para-twitter/` and `pt/library/emoji-de-flores/`
+      both render the related-card heading `Kaomoji &amp; carinhas
+      japonesas`, and three specs store the escaped title
+      (`pt-x-twitter-symbols`, `pt-sad-emoji`, `pt-flower-symbols`). Not
+      fixed here: this review's diff is limited to this file.
+      `check:symbol-pages` catches `&amp;amp;name;` on symbol pages only;
+      no check covers library pages, hand-built heads or JSON-LD strings,
+      which is why a three-locale grep was the only instrument. First week
+      observed, so not yet a 3-week candidate; a backlog of two is the
+      cheap moment to gate it (via `build-a-gate`).
+    - **Placed, no map change:** Unicode 19.0 emoji entry (#1266);
+      `run-ci-gates` keeps a stacked base's full branch path (#1278);
+      joiner-terminated styles keep a combining mark with its letter
+      (#1272); 24px tap targets (#1271); `symbol-explorer.css` on the
+      LinkedIn symbol library page (#1273); join-wrapped-lines on 15 locale
+      counters (#1280); X weighting and first-party limit sources (#1281,
+      #1282); docs-only PRs (#1269, #1285).
+    - **Copy-confirmation gate** (review #35's candidate): no PR this week;
+      still open.
+    - **Classifier gaps, unchanged, tenth review running:** 7 of 19 PRs
+      carry an unclassified path, every one already named: root `llms.txt`
+      (gap #24; #1266, #1274, #1275, #1277, #1284), `reportcard.md` (gap
+      #25; #1285), root `renderer.unicode.test.js` (gap #26; #1272). The
+      `LANE_RULES` decision from review #30 is still open; this routine's
+      prompt limits the diff to `docs/README.md`.
+    Input note: as last week, the PR set came from the GitHub API (19
+    merged since 2026-11-28), per-PR files from `git diff <merge>^1
+    <merge>` on `origin/main`, fed to `weekly_pr_digest.py` on stdin.
 
 ---
 
