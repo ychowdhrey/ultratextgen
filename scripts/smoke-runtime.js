@@ -98,7 +98,7 @@ async function main() {
     process.exit(2);
   }
 
-  async function open(url, device, init) {
+  async function open(url, device, init, missing) {
     // 'narrow' is a 390px layout that cannot grow: with isMobile, Chromium
     // widens the layout viewport to fit an overflowing element, which hides
     // exactly the defect an overflow check is looking for.
@@ -110,6 +110,9 @@ async function main() {
     const ctx = await browser.newContext({ ...opts, acceptDownloads: true });
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+    // `missing`: a pattern of this site's own files to answer 404, for the
+    // page as a visitor gets it while a script has not arrived or has failed.
+    if (missing) await ctx.route(missing, (r) => r.fulfill({ status: 404, contentType: 'text/plain', body: '' }));
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -2607,8 +2610,151 @@ async function main() {
       await page.waitForTimeout(400);
       const c2 = await chips();
       check('a word search is remembered by its words, not the page title', c2.length && c2[0][0] === 'because, friend, people, …', JSON.stringify(c2[0]));
+      // The chip reads the list as the tool does (js/printables/wordList.js).
+      // Split on commas first, a spreadsheet row "cat<TAB>a small pet, furry"
+      // gave the chip the words "cat" and "furry".
+      await page.fill('#pt-search-input', 'cat\ta small pet, furry\ndog\tloyal, barks\nowl\twise, hoots\nfox\tred, sly');
+      await page.waitForTimeout(400);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-search-print')]);
+      await page.waitForTimeout(400);
+      const c3 = await chips();
+      check('a word<TAB>clue paste is remembered by its words, not by its clues\' commas', c3.length && c3[0][0] === 'cat, dog, owl, …', JSON.stringify(c3[0]));
+      // And through the tool's own two rules: a chat assistant's table rule
+      // "|:---|:---|" is no word to the tool, and a repeated word is one word.
+      // The chip read "cat, a small pet, :---, …" and "cat, cat, dog, …".
+      await page.fill('#pt-search-input', '| cat | a small pet |\n|:---|:---|\n| dog | loyal |\n| owl | wise |');
+      await page.waitForTimeout(400);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-search-print')]);
+      await page.waitForTimeout(400);
+      const c4 = await chips();
+      check('a markdown table is remembered by its cells, never by its rule line', c4.length && c4[0][0] === 'cat, a small pet, dog, …', JSON.stringify(c4[0]));
+      await page.fill('#pt-search-input', 'cat\ncat\ndog\nowl');
+      await page.waitForTimeout(400);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-search-print')]);
+      await page.waitForTimeout(400);
+      const c5 = await chips();
+      check('a repeated word is named once, as the grid holds it once', c5.length && c5[0][0] === 'cat, dog, owl', JSON.stringify(c5[0]));
+      // Only the shared parser reads a chat assistant's numbered, bold list
+      // as words. The line split used before the parser arrives keeps the
+      // asterisks, so this step fails if the chip stops reaching the parser.
+      await page.fill('#pt-search-input', '1. **Apple** - a red fruit\n2. **Pear** - green\n3. **Plum** - purple\n4. **Fig** - sweet');
+      await page.waitForTimeout(400);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-search-print')]);
+      await page.waitForTimeout(400);
+      const c6 = await chips();
+      check('a numbered, bold list is remembered by its words, as the parser reads them', c6.length && c6[0][0] === 'Apple, Pear, Plum, …', JSON.stringify(c6[0]));
     } catch (e) {
       check('recent strip: every step ran', false, e.message.split('\n')[0]);
+    }
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    // The crossword reads "word = clue" with the clue's commas as punctuation,
+    // and its chip has to agree. It read "apple, crunchy fruit, banana, …".
+    // "banana: long, yellow" is the line that needs the crossword's own
+    // reading: read without clues it is a heading and a two-word list, and
+    // the chip would say "apple, long, yellow, …".
+    const { ctx, page, errors } = await open('/printables/crossword-maker/', 'desktop');
+    page.setDefaultTimeout(5000);
+    try {
+      await page.fill('#pt-cw-input', 'apple = a red, crunchy fruit\nbanana: long, yellow\npear = green or yellow\nplum = small, purple, sweet');
+      await page.waitForTimeout(500);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-cw-print')]);
+      await page.waitForTimeout(400);
+      const label = await page.evaluate(() => { const l = document.querySelector('.pt-recent:not(.pt-saved-strip) .pt-recent-list > li > a.pt-recent-link .pt-recent-label'); return l ? l.textContent : null; });
+      check('a crossword is remembered by its answers, never by a clue\'s commas', label === 'apple, banana, pear, …', String(label));
+    } catch (e) {
+      check('crossword recent chip: every step ran', false, e.message.split('\n')[0]);
+    }
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    // Spelling's fr[ie]nd brackets mark the tricky part; the chip names the word.
+    const { ctx, page, errors } = await open('/printables/spelling-worksheet-generator/', 'desktop');
+    page.setDefaultTimeout(5000);
+    try {
+      await page.fill('#pt-sp-input', 'fr[ie]nd\nbec[au]se\nsaid\nwhen');
+      await page.waitForTimeout(500);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-sp-print')]);
+      await page.waitForTimeout(400);
+      const label = await page.evaluate(() => { const l = document.querySelector('.pt-recent:not(.pt-saved-strip) .pt-recent-list > li > a.pt-recent-link .pt-recent-label'); return l ? l.textContent : null; });
+      check('a spelling list is remembered by its words, without the tricky-part brackets', label === 'friend, because, said, …', String(label));
+      // The chip names what the sheet prints: spelling skips an entry that is
+      // not one word, so a heading line is not the list's first word.
+      await page.fill('#pt-sp-input', 'Week 3 words\nfr[ie]nd\nbec[au]se\nsaid');
+      await page.waitForTimeout(500);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-sp-print')]);
+      await page.waitForTimeout(400);
+      const label2 = await page.evaluate(() => { const l = document.querySelector('.pt-recent:not(.pt-saved-strip) .pt-recent-list > li > a.pt-recent-link .pt-recent-label'); return l ? l.textContent : null; });
+      check('a spelling chip leaves out the entries the sheet leaves out', label2 === 'friend, because, said', String(label2));
+    } catch (e) {
+      check('spelling recent chip: every step ran', false, e.message.split('\n')[0]);
+    }
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  const recentLabel = (page) => page.evaluate(() => { const l = document.querySelector('.pt-recent:not(.pt-saved-strip) .pt-recent-list > li > a.pt-recent-link .pt-recent-label'); return l ? l.textContent : null; });
+  {
+    // On the accent-folding pages the crossword grid holds "más" and "mas"
+    // as one word (FOLD_GRID), and the chip reads the list with the same
+    // fold. Read without it, the chip said "más, mas, solo, …" for a sheet
+    // whose clues are only those of más, solo and esta.
+    const { ctx, page, errors } = await open('/es/imprimibles/crucigrama/', 'desktop');
+    page.setDefaultTimeout(5000);
+    try {
+      await page.fill('#pt-cw-input', 'más = adverbio de cantidad\nmas = pero\nsolo = adjetivo\nsólo = adverbio\nesta = demostrativo\nestá = verbo estar');
+      await page.waitForTimeout(500);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-cw-print')]);
+      await page.waitForTimeout(400);
+      const label = await recentLabel(page);
+      check('a Spanish crossword is remembered by the words its grid folds together', label === 'más, solo, esta', String(label));
+    } catch (e) {
+      check('es crossword recent chip: every step ran', false, e.message.split('\n')[0]);
+    }
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    // Before the parser arrives, a line with a clue is one entry. The em dash
+    // is one of the parser's clue marks: without it the chip split
+    // "apple — a red, crunchy fruit" at its comma. Copy link remembers
+    // the sheet without building it, so it reaches this path.
+    const { ctx, page, errors } = await open('/printables/crossword-maker/', 'desktop', null, /\/js\/printables\/wordList\.js(?:\?|$)/);
+    page.setDefaultTimeout(5000);
+    try {
+      const parser = await page.evaluate(() => !!(window.UltraTextGen || {}).wordList);
+      check('the word-list parser is kept from loading', !parser, String(parser));
+      await page.fill('#pt-cw-input', 'apple — a red, crunchy fruit\nbanana — long, yellow\npear — green\nplum — purple');
+      await page.waitForTimeout(400);
+      await page.locator('.pt-share-row .bubble-btn', { hasText: /copy link/i }).first().click();
+      await page.waitForTimeout(400);
+      const label = await recentLabel(page);
+      check('before the parser loads, an em-dash clue is not split at its comma', label === 'apple, banana, pear, …', String(label));
+    } catch (e) {
+      check('no-parser recent chip: every step ran', false, e.message.split('\n')[0]);
+    }
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    // With the parser but not the word search's module, parse() and the two
+    // rules stand in. Their key keeps ß one letter, as the grid does, so
+    // "Straße" and "Strasse" stay two words; uppercased whole they were one.
+    const { ctx, page, errors } = await open('/printables/word-search-maker/', 'desktop', null, /\/js\/printables\/wordSearch\.js(?:\?|$)/);
+    page.setDefaultTimeout(5000);
+    try {
+      const mods = await page.evaluate(() => { const U = window.UltraTextGen || {}; return [!!U.wordList, !!U.wordSearch]; });
+      check('the parser loads and the word search module does not', mods[0] && !mods[1], JSON.stringify(mods));
+      await page.fill('#pt-search-input', 'Straße\nStrasse\nBus\nAuto');
+      await page.waitForTimeout(400);
+      await page.locator('.pt-share-row .bubble-btn', { hasText: /copy link/i }).first().click();
+      await page.waitForTimeout(400);
+      const label = await recentLabel(page);
+      check('the stand-in reader keeps ß one letter, as the grid does', label === 'Straße, Strasse, Bus, …', String(label));
+    } catch (e) {
+      check('stand-in recent chip: every step ran', false, e.message.split('\n')[0]);
     }
     check('no page errors', !errors.length, errors.join(' | '));
     await ctx.close();

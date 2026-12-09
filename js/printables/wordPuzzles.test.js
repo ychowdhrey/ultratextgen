@@ -406,6 +406,21 @@ const CLUED = [
   ok(/BAER/.test(letters) && !/[ÄÖÜß]/.test(letters), "crossword fold de: " + letters);
 }
 
+/* 22b. The crossword's reader takes the grid's fold, as build() does.
+   The recent-sheets chip names a sheet with this reader: without the fold it
+   named "más, mas, solo, …" for a Spanish sheet that holds más, solo, esta. */
+{
+  const ES = "más = adverbio\nmas = pero\nsolo = adjetivo\nsólo = adverbio\nesta = demostrativo\nestá = verbo";
+  const read = (input, fold) => CW.normalizeWords(input, fold).map((w) => w.display).join(", ");
+  eq(read(ES, "es"), "más, solo, esta", "crossword reader, fold es: an accent variant is the same word, as in the grid");
+  eq(read(ES), "más, mas, solo, sólo, esta, está", "crossword reader, no fold: accent variants stay apart");
+  const built = CW.build({ input: ES, seed: "es", fold: "es" });
+  eq(built.words.map((w) => w.display).sort().join(", "), read(ES, "es").split(", ").sort().join(", "),
+    "crossword reader, fold es: reads the same words build() lays out");
+  eq(read("Masse = Gewicht\nMaße = Abmessungen\nStraße = Weg", "de"), "Masse, Straße",
+    "crossword reader, fold de: Maße spelled out is Masse, one word");
+}
+
 /* ===============================================================
    SCRIPTS AND PASTED LISTS
    A square is one written character: Hindi कि is a consonant plus its vowel
