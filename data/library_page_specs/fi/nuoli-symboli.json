@@ -1090,24 +1090,14 @@
   ],
   "related": [
     {
-      "href": "/library/linkedin-symbol-library/",
-      "title": "LinkedInin symbolikirjasto",
-      "desc": "Ammattimaiset Unicode-symbolit, jotka on testattu ja valittu LinkedIn-julkaisuihin ja -kommentteihin."
+      "href": "/fi/library/erikoismerkit/",
+      "title": "Erikoismerkkejä ja symboleja kopioitavaksi",
+      "desc": "Kopioi ainutlaatuisia erikoismerkkejä: äärettömyys, rauha, OK-käsi ja muut merkitykselliset Unicode-symbolit bioon ja tekstiin."
     },
     {
-      "href": "/library/geometric-symbols/",
-      "title": "Geometriset symbolit",
-      "desc": "Ympyrät, vinoneliöt, neliöt, kolmiot ja koristeelliset muodot tekstin muotoiluun."
-    },
-    {
-      "href": "/library/checkmark-symbols/",
-      "title": "Valintamerkit",
-      "desc": "Väkäset, ruksit ja tilamerkit listoihin ja vertailuihin."
-    },
-    {
-      "href": "/guide/linkedin-comment-styling/",
-      "title": "LinkedIn-kommenttien muotoilu",
-      "desc": "Keinoja ja malleja ammattimaisiin LinkedIn-kommentteihin."
+      "href": "/fi/library/sydan-symboli/",
+      "title": "Sydänsymbolit ja sydän-emojit",
+      "desc": "Kopioi sydän-emojit kaikissa väreissä, Unicoden sydänmerkit ja rakkauteen liittyvät symbolit."
     }
   ],
   "copy_pattern": "single",

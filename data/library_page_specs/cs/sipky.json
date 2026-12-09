@@ -1220,24 +1220,19 @@
   ],
   "related": [
     {
-      "href": "/library/linkedin-symbol-library/",
-      "title": "Symboly pro LinkedIn",
-      "desc": "Profesionální symboly Unicode vyzkoušené a vybrané pro příspěvky a komentáře na LinkedInu."
+      "href": "/cs/specialni-znaky/",
+      "title": "Speciální znaky",
+      "desc": "Sbírka aesthetic symbolů, hvězd, srdíček, kytiček, rámečků a oddělovačů."
     },
     {
-      "href": "/library/geometric-symbols/",
-      "title": "Geometrické symboly",
-      "desc": "Kruhy, kosočtverce, čtverce, trojúhelníky a ozdobné tvary pro formátování."
+      "href": "/cs/library/srdicka/",
+      "title": "Srdíčka ke zkopírování",
+      "desc": "Srdce emoji ve všech barvách, textový znak srdíčka ♥ ♡ a symboly lásky."
     },
     {
-      "href": "/library/checkmark-symbols/",
-      "title": "Symboly fajfky",
-      "desc": "Fajfky, křížky a ukazatele stavu pro seznamy a srovnání."
-    },
-    {
-      "href": "/guide/linkedin-comment-styling/",
-      "title": "Stylování komentářů na LinkedInu",
-      "desc": "Postupy a šablony pro profesionální komentáře na LinkedInu."
+      "href": "/cs/usecase/pismo-pro-bio/",
+      "title": "Písmo pro bio",
+      "desc": "Vyber platformu, převeď text na kaligrafii, tučné či gotické písmo, přidej symboly a rámečky a vlož ho do bia na Instagramu či TikToku."
     }
   ]
 }
