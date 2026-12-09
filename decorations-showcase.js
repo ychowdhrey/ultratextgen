@@ -163,7 +163,13 @@
       document.body.appendChild(ta);
       ta.select();
       let ok = false;
+      // Six of these pages load symbol-explorer.js, whose manual-copy
+      // listener would read this textarea copy's native event as the
+      // visitor's own.
+      const utg = (window.UltraTextGen = window.UltraTextGen || {});
+      utg.programmaticCopy = true;
       try { ok = !!document.execCommand("copy"); } catch (e) { ok = false; }
+      utg.programmaticCopy = false;
       document.body.removeChild(ta);
       if (focused && typeof focused.focus === "function") focused.focus();
       return ok ? Promise.resolve() : Promise.reject(new Error("copy refused"));

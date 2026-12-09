@@ -64,6 +64,13 @@ previous glyph. A tile built from typed text (the tag studio's chips) names its 
 pushing `copy_text` yourself, and add its method to the allowlist only when its
 payload is always catalogue content. `header.test.js` asserts both halves.
 
+**One copy is one row, and a copy without a Copy button is `manual`.** `script.js`
+and `symbol-explorer.js` each listen for the native `copy` event; where both load,
+`script.js` owns the row (it sets `UltraTextGen.countsManualCopies`) and the other
+stands down. A textarea fallback that calls `execCommand("copy")` on a page with
+either listener sets `UltraTextGen.programmaticCopy` while it runs, or its own event
+becomes a second row. `check:runtime-smoke` case 19c asserts both.
+
 The same holds for the address bar: **never write typed text into the URL** to
 keep state. Every later event reads it as `page_location`. The generator keeps its
 draft in `sessionStorage` and puts text in a URL only on an explicit share

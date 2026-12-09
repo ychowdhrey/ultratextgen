@@ -1610,6 +1610,64 @@ async function main() {
     }
   }
 
+  // 19c. A copy made without a Copy button (Ctrl+C, the context menu, a
+  // long-press "Copy") on the library and symbol pages. Only script.js
+  // listened for one, so the pages that load symbol-explorer.js without it
+  // recorded nothing. Each such copy is now one "manual" row carrying no text,
+  // on a page with symbol-explorer.js alone and on one that also loads
+  // script.js (one listener stands down there, so one copy is one row). A tile
+  // copy through the real textarea fallback fires a native copy event too;
+  // that event is the site's own and adds no "manual" row on either page.
+  console.log('\nSelection copies on symbol-explorer pages (with and without script.js)');
+  {
+    const realFallback = `Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('NotAllowed')) } });`;
+    const selectHeading = (page) => page.evaluate(() => {
+      const range = document.createRange();
+      range.selectNodeContents(document.querySelector('h1'));
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      return sel.toString().trim();
+    });
+    for (const [url, kind] of [['/library/arrow-symbols/', 'symbol-explorer.js only'],
+      ['/usecase/stylish-name/', 'symbol-explorer.js and script.js']]) {
+      {
+        const { ctx, page, errors } = await open(url, 'desktop');
+        const presses = [];
+        for (let press = 0; press < 2; press++) {
+          const n0 = (await dl(page)).length;
+          const text = await selectHeading(page);
+          await page.keyboard.press('Control+C');
+          await page.waitForTimeout(150);
+          presses.push({ text, rows: (await dl(page)).slice(n0).filter((e) => e.event === 'copy_text') });
+        }
+        check(`${kind}: each selection copy sends one "manual" copy_text`,
+          presses.every((p) => p.rows.length === 1 && p.rows[0].copy_method === 'manual'),
+          presses.map((p) => p.rows.map((r) => r.copy_method).join(',') || '0 rows').join(' | '));
+        check(`${kind}: the row carries no selected text`,
+          presses.every((p) => p.text && p.rows.length && p.rows.every((r) => r.copy_item === undefined && !JSON.stringify(r).includes(p.text))),
+          JSON.stringify(presses.map((p) => p.rows)));
+        check(`${kind}: no page errors`, !errors.length, errors.join(' | '));
+        await ctx.close();
+      }
+      {
+        const { ctx, page, errors } = await open(url, 'desktop', realFallback);
+        const tile = page.locator('.symbol-tile[data-symbol]').first();
+        await tile.scrollIntoViewIfNeeded();
+        for (let press = 0; press < 2; press++) {
+          await tile.click();
+          await page.waitForTimeout(250);
+        }
+        const rows = (await dl(page)).filter((x) => x.event === 'copy_text');
+        check(`${kind}: a tile copy through the real fallback adds no "manual" row`,
+          rows.length === 2 && rows.every((r) => r.copy_method !== 'manual'),
+          rows.map((r) => r.copy_method).join(',') || '0 rows');
+        check(`${kind}, real fallback: no page errors`, !errors.length, errors.join(' | '));
+        await ctx.close();
+      }
+    }
+  }
+
   // 20. Title case on a tracing sheet. \b\w is ASCII-only, so every accented
   // letter counted as a word break and "jürgen größe" printed "JüRgen GrößE".
   console.log('\n/de/zum-ausdrucken/schreibuebungen/ (title case keeps accented words whole)');
