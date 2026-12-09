@@ -35,6 +35,7 @@
 
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { fetchBase } = require('./lib/fetch-base');
 const {
   ROOT,
   analyseLane,
@@ -61,7 +62,7 @@ function resolveBase(base) {
   } catch {
     const branch = base.replace(/^origin\//, '');
     try {
-      git(['fetch', '--depth=200', 'origin', branch], { stdio: 'ignore' });
+      fetchBase(ROOT, branch);
       const candidate = `origin/${branch}`;
       git(['rev-parse', '--verify', candidate], { stdio: 'ignore' });
       return candidate;
