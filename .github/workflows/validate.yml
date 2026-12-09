@@ -308,6 +308,23 @@ jobs:
         continue-on-error: true
         run: npm run test:symbol-pages | tee symbol-pages-tests.log
 
+      # Delta check on EVERY changed page and library page spec: no NEW text escaped twice, which a reader sees as
+      # literal entity text. Two shapes: an ampersand used as "and" (&amp;amp; on a page, &amp; in a JSON-LD
+      # headline, name or description or a spec field), and an apostrophe or quotation mark (&amp;#39; / &amp;#8216;
+      # on a page, &#39; / &#8216; in JSON-LD or a spec). A reference the page is demonstrating is not a finding.
+      # Findings a changed file already had are counted, never failed: main carries some on pages not yet repaired
+      # (`npm run audit:double-escape` lists them). On a library hub, an apostrophe or quotation mark the hub
+      # builder's decode() leaves escaped in a card it generates is reported, never failed.
+      - name: Run double-escape delta check
+        id: double_escape
+        continue-on-error: true
+        run: npm run check:double-escape -- --base origin/${{ github.event.pull_request.base.ref || 'main' }} | tee double-escape.log
+
+      - name: Run double-escape gate tests
+        id: double_escape_tests
+        continue-on-error: true
+        run: npm run test:double-escape | tee double-escape-tests.log
+
       # Delta check on EVERY page type: a changed page must not gain a copy tile with an unassigned code point, a
       # malformed flag, keycap or joiner string, or an NFC-fragile literal. Pre-existing ones are reported by
       # `npm run audit:tile-unicode`, not failed (a standing backlog exists).
@@ -896,6 +913,14 @@ jobs:
         id: source_attribution
         continue-on-error: true
         run: npm run check:source-attribution -- --base origin/${{ github.event.pull_request.base.ref || 'main' }} | tee source-attribution.log
+
+      # How a Sources link becomes a JSON-LD citation: each reference in its anchor text decoded exactly once, as
+      # a browser reads it, one it cannot read named by the fixer, and a `<` that cannot end the ld+json element
+      # early. No backlog, so a failure is a regression.
+      - name: Run source attribution citation tests
+        id: source_attribution_tests
+        continue-on-error: true
+        run: npm run test:source-attribution | tee source-attribution-tests.log
 
       - name: Run locale translation completeness check
         id: locale_translation
@@ -1694,6 +1719,16 @@ jobs:
             cat symbol-pages-tests.log
             echo '```'
             echo ""
+            echo "### Double-escape delta check: \`${{ steps.double_escape.outcome }}\`"
+            echo '```'
+            cat double-escape.log
+            echo '```'
+            echo ""
+            echo "### Double-escape gate tests: \`${{ steps.double_escape_tests.outcome }}\`"
+            echo '```'
+            cat double-escape-tests.log
+            echo '```'
+            echo ""
             echo "### Tile Unicode delta check — \`${{ steps.tile_unicode.outcome }}\`"
             echo '```'
             cat tile-unicode.log
@@ -1807,6 +1842,11 @@ jobs:
             echo "### Source attribution check — \`${{ steps.source_attribution.outcome }}\`"
             echo '```'
             cat source-attribution.log
+            echo '```'
+            echo ""
+            echo "### Source attribution citation tests — \`${{ steps.source_attribution_tests.outcome }}\`"
+            echo '```'
+            cat source-attribution-tests.log
             echo '```'
             echo ""
             echo "### Locale translation completeness check — \`${{ steps.locale_translation.outcome }}\`"
@@ -2099,6 +2139,7 @@ jobs:
           steps.locale_mesh.outcome == 'failure' ||
           steps.link_health_tests.outcome == 'failure' ||
           steps.source_attribution.outcome == 'failure' ||
+          steps.source_attribution_tests.outcome == 'failure' ||
           steps.locale_translation.outcome == 'failure' ||
           steps.locale_parent_gap.outcome == 'failure' ||
           steps.locale_spec.outcome == 'failure' ||
@@ -2109,6 +2150,8 @@ jobs:
           steps.sitemap_images_tests.outcome == 'failure' ||
           steps.symbol_pages.outcome == 'failure' ||
           steps.symbol_pages_tests.outcome == 'failure' ||
+          steps.double_escape.outcome == 'failure' ||
+          steps.double_escape_tests.outcome == 'failure' ||
           steps.tile_unicode.outcome == 'failure' ||
           steps.tile_unicode_tests.outcome == 'failure' ||
           steps.stranded_work_tests.outcome == 'failure' ||

@@ -155,6 +155,7 @@ Required, blocking checks:
 - `check:collection-grids`
 - `check:counter-claims`
 - `check:country-flags`
+- `check:double-escape`
 - `check:editorial-footprint`
 - `check:efr`
 - `check:event-capabilities`
@@ -223,6 +224,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:counter`
 - `test:coverage-line`
 - `test:cta-routing`
+- `test:double-escape`
 - `test:editorial-footprint`
 - `test:efr`
 - `test:format-marks`
@@ -259,6 +261,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:share-core`
 - `test:sitemap-images`
 - `test:skin-tone`
+- `test:source-attribution`
 - `test:spaced-native-runs`
 - `test:spec-combos`
 - `test:spec-sentence-reuse`

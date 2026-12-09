@@ -148,6 +148,39 @@ or the `updates/` pill, where the next update moves it without a retitle. A reti
 rewrites the card art and every locale sibling. **A retitle never changes the URL.**
 Owner decision and evidence: `docs/decisions/content-lanes.md`.
 
+## Text is escaped exactly once
+
+A page carries one level of escaping: `&amp;` for an ampersand, `&#39;` for an
+apostrophe. Text escaped twice shows the reader the reference itself
+(`Kaomoji &amp; faces`, `d&#x27;amour`). Three places decide it:
+
+- **A library page spec stores the plain character** in every field except
+  `paragraphs` and `sources`, which the generator emits as HTML; it escapes the
+  rest. A stored `&amp;` reaches the page as `&amp;amp;`.
+- **JSON-LD holds the characters a reader sees, not references**: the block is not
+  HTML-decoded, so `"headline": "A &amp; B"` reaches a structured-data reader as
+  `A &amp; B`. The library generator writes FAQ answers the same way, but
+  schema.org lets an answer carry HTML and some pages write it so. The site has not
+  settled on one convention, so the gate does not read answer text. Keep a
+  reference only where the sentence is about the reference ("escape it as &lt;"),
+  and keep a `<` that would open a tag escaped.
+- **A page that is showing a reference says so**: it sets it in `<code>`, or names
+  HTML (or an entity) before it in the same sentence. A later sentence, a heading
+  or a block card next to it does not count; the links of one chip row or
+  breadcrumb read as one sentence.
+
+`npm run check:double-escape` fails a PR that adds one of the two gated shapes to a
+page or spec it touches. The shapes are an ampersand used as "and" (spaces around
+it, or letters of a script written without spaces) and an apostrophe or quotation
+mark. It reads them in page text and attributes, in a JSON-LD headline, name or
+description, and in a spec field other than `paragraphs`, `sources` and
+`symbols`. Findings a file already had are counted, not failed, and
+`npm run audit:double-escape` lists them all. On a library hub, an apostrophe or
+quotation mark that the hub builder's `decode()` leaves escaped in a card it
+generates is reported, never failed; anything else in the generated block is
+gated. `&amp;lt;`, `&amp;gt;` and symbol references are a review item, not a
+gate. The reasons and the counts are in `docs/architecture/validation-system.md`.
+
 ## Accessibility and copy rules also apply here
 
 See `.claude/rules/accessibility.md` and `.claude/rules/editorial-copy.md` — both
