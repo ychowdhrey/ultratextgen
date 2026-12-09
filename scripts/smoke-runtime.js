@@ -1514,13 +1514,38 @@ async function main() {
   // each said it copied when both paths failed, and the first three recorded
   // a copy_text row for it. The zalgo and scroll pages load script.js, so
   // "real fallback" must not add a "manual" row there either.
-  console.log('\nTool copy honesty (huruf, printables cards, zalgo, curved text, old Roblox, scroll embed)');
+  // Six more joined 2026-12-08. The ASCII tools, the couple names and the
+  // event banner hand the copy to symbol-explorer.js's copyText, whose
+  // "✗ Failed" toast was right, then set their own copied state on the press
+  // anyway: a green Copy button, "Tersalin dua-duanya!", and 900 ms later the
+  // "Copied. Some apps join the lines" note. Their state reads
+  // "<copied|idle> · <toast>". The 404 page and the gothic tiles confirmed
+  // without a write where the Clipboard API is missing (an insecure context,
+  // an old webview), so they also run with it absent: "no API" lets the
+  // execCommand fallback succeed, "no API, refused" refuses it too. The
+  // gothic tiles had no fallback at all when the API refused. A refused tile
+  // still shows nothing; that is a silent failure, not a false "copied".
+  // The YouTube page's screen-reader status named the copied style 120 ms
+  // after every press; it now waits for script.js's answer, read from the
+  // class the press adds, since a retry lands while the last press's class
+  // is still on the button.
+  console.log('\nTool copy honesty (huruf, printables cards, zalgo, curved text, old Roblox, scroll embed, ASCII tools, couple names, event banner, 404, gothic tiles, YouTube status)');
   {
-    const stub = (mode) => `Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('NotAllowed')) } });` +
+    // Whether a copy happens in each mode. "real fallback" leaves execCommand
+    // alone; every other mode answers it.
+    const COPIES = { 'both refused': false, 'API refused': true, 'real fallback': true, 'no API': true, 'no API, refused': false };
+    const stub = (mode) => (mode.startsWith('no API')
+      ? `Object.defineProperty(navigator, 'clipboard', { value: undefined });`
+      : `Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('NotAllowed')) } });`) +
       (mode === 'real fallback' ? '' : `
       const orig = document.execCommand.bind(document);
-      document.execCommand = function (c) { if (c === 'copy') return ${mode === 'API refused'}; return orig.apply(null, arguments); };`);
+      document.execCommand = function (c) { if (c === 'copy') return ${COPIES[mode]}; return orig.apply(null, arguments); };`);
     const variant = (s) => `.bubble-variant[data-style="${s.style}"]`;
+    const toastText = (p, sel) => p.evaluate((q) => { const t = document.querySelector(q); return t ? t.textContent.trim() : ''; }, sel);
+    const copiedState = async (p, sel) => {
+      const on = await p.evaluate((q) => { const b = document.querySelector(q); return !!b && b.classList.contains('copied'); }, sel);
+      return `${on ? 'copied' : 'idle'} · ${await toastText(p, '#symbolToast')}`;
+    };
     const tools = [
       { name: 'huruf variants', url: '/id/huruf-keren-a-sampai-z/', method: 'huruf_variant', ok: /^Tersalin!$/, fail: /^✗ Gagal$/,
         modes: ['both refused', 'API refused', 'real fallback'], restores: true,
@@ -1563,11 +1588,50 @@ async function main() {
         modes: ['both refused', 'API refused', 'real fallback'],
         setup: async (p) => { await p.locator('.scroll-mode-tab[data-mode="marquee"]').click(); await p.waitForTimeout(300); },
         press: (p) => p.locator('#scrollCopyEmbed').click(),
-        label: (p) => p.locator('#scrollToast').textContent() }
+        label: (p) => p.locator('#scrollToast').textContent() },
+      { name: 'ASCII converter Copy', url: '/ascii-converter/', method: 'ascii_converter', ok: /^copied · /, fail: /^idle · ✗ Failed$/,
+        modes: ['both refused', 'API refused'],
+        press: (p) => p.locator('.ascii-copy-btn').first().click(),
+        label: (p) => copiedState(p, '.ascii-copy-btn') },
+      { name: 'ASCII converter Copy (es)', url: '/es/conversor-ascii/', method: 'ascii_converter', ok: /^copied · /, fail: /^idle · ✗ \S/,
+        modes: ['both refused', 'API refused'],
+        press: (p) => p.locator('.ascii-copy-btn').first().click(),
+        label: (p) => copiedState(p, '.ascii-copy-btn') },
+      { name: 'ASCII art Copy', url: '/ascii-art-generator/', method: 'ascii_banner', ok: /^copied · /, fail: /^idle · ✗ Failed$/,
+        modes: ['both refused', 'API refused'],
+        press: (p) => p.locator('#asciiBannerCopy').click(),
+        label: (p) => copiedState(p, '#asciiBannerCopy') },
+      { name: 'image to ASCII Copy', url: '/image-to-ascii/', method: 'image_to_ascii_plain', ok: /^copied · /, fail: /^idle · ✗ Failed$/,
+        modes: ['both refused', 'API refused'],
+        press: (p) => p.locator('#i2aCopy').click(),
+        label: (p) => copiedState(p, '#i2aCopy') },
+      { name: 'couple names Copy both (id)', url: '/id/usecase/nama-couple-ff-aesthetic/', method: 'couple_generator',
+        ok: /^Tersalin dua-duanya! · /, fail: /^Salin dua nama sekaligus · ✗ \S/,
+        modes: ['both refused', 'API refused'],
+        press: (p) => p.locator('#coupleCopyBoth').click(),
+        label: async (p) => `${((await p.locator('#coupleCopyBoth').textContent()) || '').trim()} · ${await toastText(p, '#symbolToast')}` },
+      { name: 'event banner Copy', url: '/events/christmas/', method: 'event_composition',
+        ok: /^Copied\. Some apps join the lines of a banner when it goes in a bio\. · Copied/, fail: /^· ✗ Failed$/,
+        modes: ['both refused', 'API refused'], wait: 1300,
+        press: (p) => p.locator('.event-comp-copy[data-card="banner"]').click(),
+        label: async (p) => `${await toastText(p, '#utg-toast')} · ${await toastText(p, '#symbolToast')}` },
+      { name: '404 page Copy', url: '/404.html', method: null, ok: /^Copied$/, fail: /^Error$/,
+        modes: ['both refused', 'no API', 'no API, refused'], restores: true,
+        press: (p) => p.locator('.notfound-page .copy-btn').first().click(),
+        label: (p) => p.locator('.notfound-page .copy-btn').first().textContent() },
+      { name: 'gothic glyph tile', url: '/category/gothic-fonts/', method: 'gothic_tool', ok: /^copied$/, fail: /^idle$/,
+        modes: ['both refused', 'API refused', 'real fallback', 'no API', 'no API, refused'], restores: true,
+        press: (p) => p.locator('.glyph-tile').first().click(),
+        label: async (p) => (((await p.locator('.glyph-tile').first().getAttribute('class')) || '').split(/\s+/).includes('is-copied') ? 'copied' : 'idle') },
+      { name: 'YouTube style Copy (screen-reader status)', url: '/youtube/', method: 'button', ok: /^Copied .+ to clipboard\. · /, fail: /^· /,
+        modes: ['both refused', 'API refused'],
+        setup: async (p) => { await p.fill('#mainInput', 'Hello'); await p.waitForTimeout(400); },
+        press: (p) => p.locator('.style-card .copy-btn').first().click(),
+        label: async (p) => `${await toastText(p, '#youtubeCopyAnnounce')} · ${((await p.locator('.style-card .copy-btn').first().textContent()) || '').trim()}` }
     ];
     for (const tool of tools) {
       for (const mode of tool.modes) {
-        const copies = mode !== 'both refused';
+        const copies = COPIES[mode];
         const tag = `${tool.name}, ${mode}`;
         const { ctx, page, errors } = await open(tool.url, tool.device || 'desktop', stub(mode));
         const s = {};
@@ -1607,6 +1671,35 @@ async function main() {
         check(`${tag}: no page errors`, !errors.length, errors.join(' | '));
         await ctx.close();
       }
+    }
+
+    // The YouTube status across presses with different answers. script.js
+    // keeps "copied" or "copy-error" on the button for 1.5 s, so a retry
+    // lands while the last press's class is still there. The status is
+    // emptied before each press, so a press that names nothing reads "".
+    {
+      const { ctx, page, errors } = await open('/youtube/', 'desktop', `window.__copyWorks = false;
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => (window.__copyWorks ? Promise.resolve() : Promise.reject(new Error('NotAllowed'))) } });
+        const orig = document.execCommand.bind(document);
+        document.execCommand = function (c) { if (c === 'copy') return false; return orig.apply(null, arguments); };`);
+      await page.fill('#mainInput', 'Hello');
+      await page.waitForTimeout(400);
+      const pressWith = async (works) => {
+        await page.evaluate((w) => { window.__copyWorks = w; document.getElementById('youtubeCopyAnnounce').textContent = ''; }, works);
+        await page.locator('.style-card .copy-btn').first().click();
+        await page.waitForTimeout(200);
+        return toastText(page, '#youtubeCopyAnnounce');
+      };
+      const named = /^Copied .+ to clipboard\.$/;
+      const retry = [await pressWith(false), await pressWith(true)];
+      check('YouTube status: a refused press names nothing, and a copy inside its 1.5 s is named',
+        retry[0] === '' && named.test(retry[1]), retry.join(' | '));
+      await page.waitForTimeout(1600);
+      const after = [await pressWith(true), await pressWith(true), await pressWith(false)];
+      check('YouTube status: a second copy inside 1.5 s is named, and a refusal after it is not',
+        named.test(after[0]) && named.test(after[1]) && after[2] === '', after.join(' | '));
+      check('YouTube status sequence: no page errors', !errors.length, errors.join(' | '));
+      await ctx.close();
     }
   }
 

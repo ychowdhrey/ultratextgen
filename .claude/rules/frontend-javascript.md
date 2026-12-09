@@ -94,6 +94,18 @@ evaluate it** rather than reimplementing it (`scripts/lib/zalgo-engine.js`,
 rather than falling back to a local copy. If you move such code, move its markers;
 never duplicate the logic.
 
+## A copy confirms only a write
+
+A copy's confirmation (a label, a class, a toast, a note, a screen-reader line) and
+its `copy_text` row run only once the text is on the clipboard: `writeText` resolved,
+or `execCommand("copy")` returned true. "Did not throw" is not success. Copy through
+`UltraTextGen.writeClipboard` (`script.js`; it rejects when neither path wrote) or
+`UltraTextGen.copyText` (`symbol-explorer.js`; it resolves `true` or `false` and never
+rejects), and confirm in their answer, never on the press. A refusal shows a failed
+state. The 23 paths that still show nothing on a refusal are a backlog, listed in the
+doc, not a precedent. `check:runtime-smoke` case 19b presses each covered tool with
+the clipboard refused. Cases and history: `docs/architecture/copy-share-save.md`.
+
 ## Tests
 
 There is no test framework and no runner — each test is a plain file you `node` or

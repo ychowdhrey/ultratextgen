@@ -181,14 +181,20 @@
         copyBoth.addEventListener("click", function () {
           const pair = currentPair();
           const combined = pair.a + "\n" + pair.b;
+          let result = null;
           if (ns.copyText) {
-            ns.copyText(combined, copyBoth, pair.a + " · " + pair.b, COPY_METHOD);
+            result = ns.copyText(combined, copyBoth, pair.a + " · " + pair.b, COPY_METHOD);
           } else if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(combined);
+            result = navigator.clipboard.writeText(combined).then(function () { return true; }, function () { return false; });
           }
-          if (text.copyBothDone) {
-            copyBoth.textContent = text.copyBothDone;
-            setTimeout(function () { copyBoth.textContent = defaultLabel; }, 1500);
+          // "Copied both" only for a copy that happened: copyText resolves
+          // true once the text was written (2026-12-08).
+          if (text.copyBothDone && result && typeof result.then === "function") {
+            result.then(function (ok) {
+              if (!ok) return;
+              copyBoth.textContent = text.copyBothDone;
+              setTimeout(function () { copyBoth.textContent = defaultLabel; }, 1500);
+            });
           }
         });
       }
