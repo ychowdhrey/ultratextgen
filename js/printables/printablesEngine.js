@@ -4075,12 +4075,68 @@
   // this engine passes its own strings, exactly as it did.
   /* The word tools have no name box, so their recent chip read the page
      title, and three spelling lists were three identical "Spelling Worksheet
-     Generator" chips. The chip names the list instead: its first words, the
-     answer side of a "word = clue" line, as the tool reads it. */
+     Generator" chips. The chip names the list instead: its first words as
+     the tool reads them, with the tool's own reader and the fold its build
+     uses. The crossword, the scramble and the word search read a list with
+     their normalizeWords(): wordList.parse() (PR #1158), clues on for the
+     crossword, then the tool's two rules, that an entry needs a letter or a
+     digit and that a repeat is one word. The crossword and the word search
+     fold accents as their grids do (FOLD_GRID), so on a Spanish page "más"
+     and "mas" are one word; the scramble builds without a fold and reads
+     without one. Spelling reads it with wordList.spelling(), as
+     pdfFilename() names that sheet's file. So a crossword's "apple = a red,
+     crunchy fruit" is "apple", a table's "|:---|:---|" rule or a "======"
+     underline is no word, and fr[ie]nd is "friend". The layout can still
+     leave a word off the sheet (one too short to scramble, too long for the
+     grid, or crossing nothing); the chip names the list, not the layout.
+     With the parser but not yet the tool's module, parse() and the two
+     rules stand in, without the fold. Before the parser arrives a line is
+     one entry, split at commas only when it has no clue (the parser's "=",
+     ":", a tab, or a spaced hyphen, en dash or em dash), so a clue is never
+     split. */
+  const LABEL_CLUE_RE = /\s*[=:\t]\s*|\s+[-\u2013\u2014]\s+/;
   function wordListLabel() {
     const box = firstEl([el.cwInput, el.scInput, el.spInput, el.searchInput].filter((x) => x && x.value.trim()));
     if (!box) return "";
-    const words = box.value.split(/[\r\n,;|]+/).map((x) => x.split(/\s*[=:\t]\s*|\s+[-\u2013]\s+/)[0].replace(/^\s*(?:\d{1,3}[.)]|[-*\u2022])\s*/, "").trim()).filter(Boolean);
+    const U = window.UltraTextGen || {};
+    const P = U.wordList;
+    const tool = !P ? null
+      : box === el.cwInput ? U.crossword
+      : box === el.scInput ? U.wordScramble
+      : box === el.searchInput ? U.wordSearch : null;
+    let words;
+    if (box === el.spInput && spListNs()) words = spParse().words.map((w) => w.word);
+    else if (tool && tool.normalizeWords) {
+      words = (box === el.searchInput ? tool.normalizeWords(box.value, FOLD_GRID, Infinity)
+        : box === el.cwInput ? tool.normalizeWords(box.value, FOLD_GRID)
+        : tool.normalizeWords(box.value)).map((w) => w.display);
+    } else {
+      let typed;
+      if (P && P.parse) typed = P.parse(box.value, box === el.cwInput).map((e) => e.display);
+      else {
+        typed = [];
+        box.value.split(/\r\n|[\r\n\u2028\u2029]/).forEach((line) => {
+          if (LABEL_CLUE_RE.test(line)) typed.push(line.split(LABEL_CLUE_RE)[0]);
+          else typed.push(...line.split(/[,;|\uFF0C\uFF1B\u3001\u060C]/));
+        });
+        typed = typed.map((x) => x.replace(/^\s*(?:\d{1,3}[.)]|[-*\u2022])\s*/, ""));
+      }
+      // The tools' two rules, on a key close to their grids' letters: a mark
+      // stays with its letter (Hindi काल is not कल), and a letter is
+      // uppercased only where it stays one letter (Straße is not Strasse).
+      // The accent fold is the tool module's, so it waits for that module.
+      const seen = new Set();
+      words = typed.map((x) => x.replace(/[[\]]/g, "").replace(/\s+/g, " ").trim()).filter((x) => {
+        const key = Array.from(x.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}]/gu, ""), (c) => {
+          const u = c.toLocaleUpperCase();
+          return Array.from(u).length === 1 ? u : c;
+        }).join("");
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+    words = words.filter(Boolean);
     if (!words.length) return "";
     return words.slice(0, 3).join(", ") + (words.length > 3 ? ", \u2026" : "");
   }
