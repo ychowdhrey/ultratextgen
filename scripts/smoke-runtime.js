@@ -98,7 +98,7 @@ async function main() {
     process.exit(2);
   }
 
-  async function open(url, device, init) {
+  async function open(url, device, init, missing) {
     // 'narrow' is a 390px layout that cannot grow: with isMobile, Chromium
     // widens the layout viewport to fit an overflowing element, which hides
     // exactly the defect an overflow check is looking for.
@@ -110,6 +110,9 @@ async function main() {
     const ctx = await browser.newContext({ ...opts, acceptDownloads: true });
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+    // `missing`: a pattern of this site's own files to answer 404, for the
+    // page as a visitor gets it while a script has not arrived or has failed.
+    if (missing) await ctx.route(missing, (r) => r.fulfill({ status: 404, contentType: 'text/plain', body: '' }));
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -790,6 +793,58 @@ async function main() {
     check(`${url} sends no typed text`, !/Qxtestname/i.test(JSON.stringify(rows).normalize('NFKC')), JSON.stringify(rows));
     check('no page errors', !errors.length, errors.join(' | '));
     await ctx.close();
+  }
+
+  // 11a5. The caption bridge buttons confirm only what the clipboard did.
+  // Until 2026-12-08 they ran their own execCommand fallback and dropped its
+  // answer: a refused copy left the button unchanged, a working fallback was
+  // never confirmed or recorded, and with no navigator.clipboard the press
+  // threw before any fallback ran.
+  console.log('\n/usecase/before-after-emoji/ (caption copy: outcome, not intent)');
+  {
+    const BAE_URL = '/usecase/before-after-emoji/';
+    const bothFail = () => {
+      Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: () => Promise.reject(new Error('denied')) });
+      document.execCommand = () => false;
+    };
+    const onlyFallbackWorks = () => {
+      Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: () => Promise.reject(new Error('denied')) });
+      document.execCommand = () => true;
+    };
+    const noClipboardApi = () => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+      document.execCommand = () => true;
+    };
+    const press = async (init) => {
+      const { ctx, page, errors } = await open(BAE_URL, 'desktop', init);
+      const btn = page.locator('.etg-caption-copy').first();
+      await btn.scrollIntoViewIfNeeded();
+      const n0 = (await dl(page)).length;
+      await btn.click();
+      await page.waitForTimeout(300);
+      const label = (await btn.textContent()).trim();
+      const said = await page.evaluate(() => (document.getElementById('etgCopyAnnounce') || {}).textContent || '');
+      const rows = (await dl(page)).slice(n0).filter((e) => e.event === 'copy_text');
+      await ctx.close();
+      return { label, said, rows, errors };
+    };
+    {
+      const r = await press(bothFail);
+      check('caption copy: both paths refused says so', r.label === 'Copy failed' && r.said === 'Copy failed', JSON.stringify([r.label, r.said]));
+      check('caption copy: both paths refused records nothing', r.rows.length === 0, JSON.stringify(r.rows));
+      check('no page errors', !r.errors.length, r.errors.join(' | '));
+    }
+    {
+      const r = await press(onlyFallbackWorks);
+      check('caption copy: a working fallback is confirmed', r.label === 'Copied ✓' && r.said === 'Copied', JSON.stringify([r.label, r.said]));
+      check('caption copy: a working fallback records one copy_text as button', r.rows.length === 1 && r.rows[0].copy_method === 'button', JSON.stringify(r.rows));
+      check('no page errors', !r.errors.length, r.errors.join(' | '));
+    }
+    {
+      const r = await press(noClipboardApi);
+      check('caption copy: no Clipboard API still copies through execCommand', r.label === 'Copied ✓' && r.rows.length === 1, JSON.stringify([r.label, r.rows]));
+      check('no page errors', !r.errors.length, r.errors.join(' | '));
+    }
   }
 
   // 11b0. The zalgo sliders are named. Both range inputs had no label of any
@@ -1514,13 +1569,38 @@ async function main() {
   // each said it copied when both paths failed, and the first three recorded
   // a copy_text row for it. The zalgo and scroll pages load script.js, so
   // "real fallback" must not add a "manual" row there either.
-  console.log('\nTool copy honesty (huruf, printables cards, zalgo, curved text, old Roblox, scroll embed)');
+  // Six more joined 2026-12-08. The ASCII tools, the couple names and the
+  // event banner hand the copy to symbol-explorer.js's copyText, whose
+  // "✗ Failed" toast was right, then set their own copied state on the press
+  // anyway: a green Copy button, "Tersalin dua-duanya!", and 900 ms later the
+  // "Copied. Some apps join the lines" note. Their state reads
+  // "<copied|idle> · <toast>". The 404 page and the gothic tiles confirmed
+  // without a write where the Clipboard API is missing (an insecure context,
+  // an old webview), so they also run with it absent: "no API" lets the
+  // execCommand fallback succeed, "no API, refused" refuses it too. The
+  // gothic tiles had no fallback at all when the API refused. A refused tile
+  // still shows nothing; that is a silent failure, not a false "copied".
+  // The YouTube page's screen-reader status named the copied style 120 ms
+  // after every press; it now waits for script.js's answer, read from the
+  // class the press adds, since a retry lands while the last press's class
+  // is still on the button.
+  console.log('\nTool copy honesty (huruf, printables cards, zalgo, curved text, old Roblox, scroll embed, ASCII tools, couple names, event banner, 404, gothic tiles, YouTube status)');
   {
-    const stub = (mode) => `Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('NotAllowed')) } });` +
+    // Whether a copy happens in each mode. "real fallback" leaves execCommand
+    // alone; every other mode answers it.
+    const COPIES = { 'both refused': false, 'API refused': true, 'real fallback': true, 'no API': true, 'no API, refused': false };
+    const stub = (mode) => (mode.startsWith('no API')
+      ? `Object.defineProperty(navigator, 'clipboard', { value: undefined });`
+      : `Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('NotAllowed')) } });`) +
       (mode === 'real fallback' ? '' : `
       const orig = document.execCommand.bind(document);
-      document.execCommand = function (c) { if (c === 'copy') return ${mode === 'API refused'}; return orig.apply(null, arguments); };`);
+      document.execCommand = function (c) { if (c === 'copy') return ${COPIES[mode]}; return orig.apply(null, arguments); };`);
     const variant = (s) => `.bubble-variant[data-style="${s.style}"]`;
+    const toastText = (p, sel) => p.evaluate((q) => { const t = document.querySelector(q); return t ? t.textContent.trim() : ''; }, sel);
+    const copiedState = async (p, sel) => {
+      const on = await p.evaluate((q) => { const b = document.querySelector(q); return !!b && b.classList.contains('copied'); }, sel);
+      return `${on ? 'copied' : 'idle'} · ${await toastText(p, '#symbolToast')}`;
+    };
     const tools = [
       { name: 'huruf variants', url: '/id/huruf-keren-a-sampai-z/', method: 'huruf_variant', ok: /^Tersalin!$/, fail: /^✗ Gagal$/,
         modes: ['both refused', 'API refused', 'real fallback'], restores: true,
@@ -1563,11 +1643,50 @@ async function main() {
         modes: ['both refused', 'API refused', 'real fallback'],
         setup: async (p) => { await p.locator('.scroll-mode-tab[data-mode="marquee"]').click(); await p.waitForTimeout(300); },
         press: (p) => p.locator('#scrollCopyEmbed').click(),
-        label: (p) => p.locator('#scrollToast').textContent() }
+        label: (p) => p.locator('#scrollToast').textContent() },
+      { name: 'ASCII converter Copy', url: '/ascii-converter/', method: 'ascii_converter', ok: /^copied · /, fail: /^idle · ✗ Failed$/,
+        modes: ['both refused', 'API refused'],
+        press: (p) => p.locator('.ascii-copy-btn').first().click(),
+        label: (p) => copiedState(p, '.ascii-copy-btn') },
+      { name: 'ASCII converter Copy (es)', url: '/es/conversor-ascii/', method: 'ascii_converter', ok: /^copied · /, fail: /^idle · ✗ \S/,
+        modes: ['both refused', 'API refused'],
+        press: (p) => p.locator('.ascii-copy-btn').first().click(),
+        label: (p) => copiedState(p, '.ascii-copy-btn') },
+      { name: 'ASCII art Copy', url: '/ascii-art-generator/', method: 'ascii_banner', ok: /^copied · /, fail: /^idle · ✗ Failed$/,
+        modes: ['both refused', 'API refused'],
+        press: (p) => p.locator('#asciiBannerCopy').click(),
+        label: (p) => copiedState(p, '#asciiBannerCopy') },
+      { name: 'image to ASCII Copy', url: '/image-to-ascii/', method: 'image_to_ascii_plain', ok: /^copied · /, fail: /^idle · ✗ Failed$/,
+        modes: ['both refused', 'API refused'],
+        press: (p) => p.locator('#i2aCopy').click(),
+        label: (p) => copiedState(p, '#i2aCopy') },
+      { name: 'couple names Copy both (id)', url: '/id/usecase/nama-couple-ff-aesthetic/', method: 'couple_generator',
+        ok: /^Tersalin dua-duanya! · /, fail: /^Salin dua nama sekaligus · ✗ \S/,
+        modes: ['both refused', 'API refused'],
+        press: (p) => p.locator('#coupleCopyBoth').click(),
+        label: async (p) => `${((await p.locator('#coupleCopyBoth').textContent()) || '').trim()} · ${await toastText(p, '#symbolToast')}` },
+      { name: 'event banner Copy', url: '/events/christmas/', method: 'event_composition',
+        ok: /^Copied\. Some apps join the lines of a banner when it goes in a bio\. · Copied/, fail: /^· ✗ Failed$/,
+        modes: ['both refused', 'API refused'], wait: 1300,
+        press: (p) => p.locator('.event-comp-copy[data-card="banner"]').click(),
+        label: async (p) => `${await toastText(p, '#utg-toast')} · ${await toastText(p, '#symbolToast')}` },
+      { name: '404 page Copy', url: '/404.html', method: null, ok: /^Copied$/, fail: /^Error$/,
+        modes: ['both refused', 'no API', 'no API, refused'], restores: true,
+        press: (p) => p.locator('.notfound-page .copy-btn').first().click(),
+        label: (p) => p.locator('.notfound-page .copy-btn').first().textContent() },
+      { name: 'gothic glyph tile', url: '/category/gothic-fonts/', method: 'gothic_tool', ok: /^copied$/, fail: /^idle$/,
+        modes: ['both refused', 'API refused', 'real fallback', 'no API', 'no API, refused'], restores: true,
+        press: (p) => p.locator('.glyph-tile').first().click(),
+        label: async (p) => (((await p.locator('.glyph-tile').first().getAttribute('class')) || '').split(/\s+/).includes('is-copied') ? 'copied' : 'idle') },
+      { name: 'YouTube style Copy (screen-reader status)', url: '/youtube/', method: 'button', ok: /^Copied .+ to clipboard\. · /, fail: /^· /,
+        modes: ['both refused', 'API refused'],
+        setup: async (p) => { await p.fill('#mainInput', 'Hello'); await p.waitForTimeout(400); },
+        press: (p) => p.locator('.style-card .copy-btn').first().click(),
+        label: async (p) => `${await toastText(p, '#youtubeCopyAnnounce')} · ${((await p.locator('.style-card .copy-btn').first().textContent()) || '').trim()}` }
     ];
     for (const tool of tools) {
       for (const mode of tool.modes) {
-        const copies = mode !== 'both refused';
+        const copies = COPIES[mode];
         const tag = `${tool.name}, ${mode}`;
         const { ctx, page, errors } = await open(tool.url, tool.device || 'desktop', stub(mode));
         const s = {};
@@ -1605,6 +1724,93 @@ async function main() {
           check(`${tag}: label returns to "${before}"`, after === before, after);
         }
         check(`${tag}: no page errors`, !errors.length, errors.join(' | '));
+        await ctx.close();
+      }
+    }
+
+    // The YouTube status across presses with different answers. script.js
+    // keeps "copied" or "copy-error" on the button for 1.5 s, so a retry
+    // lands while the last press's class is still there. The status is
+    // emptied before each press, so a press that names nothing reads "".
+    {
+      const { ctx, page, errors } = await open('/youtube/', 'desktop', `window.__copyWorks = false;
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => (window.__copyWorks ? Promise.resolve() : Promise.reject(new Error('NotAllowed'))) } });
+        const orig = document.execCommand.bind(document);
+        document.execCommand = function (c) { if (c === 'copy') return false; return orig.apply(null, arguments); };`);
+      await page.fill('#mainInput', 'Hello');
+      await page.waitForTimeout(400);
+      const pressWith = async (works) => {
+        await page.evaluate((w) => { window.__copyWorks = w; document.getElementById('youtubeCopyAnnounce').textContent = ''; }, works);
+        await page.locator('.style-card .copy-btn').first().click();
+        await page.waitForTimeout(200);
+        return toastText(page, '#youtubeCopyAnnounce');
+      };
+      const named = /^Copied .+ to clipboard\.$/;
+      const retry = [await pressWith(false), await pressWith(true)];
+      check('YouTube status: a refused press names nothing, and a copy inside its 1.5 s is named',
+        retry[0] === '' && named.test(retry[1]), retry.join(' | '));
+      await page.waitForTimeout(1600);
+      const after = [await pressWith(true), await pressWith(true), await pressWith(false)];
+      check('YouTube status: a second copy inside 1.5 s is named, and a refusal after it is not',
+        named.test(after[0]) && named.test(after[1]) && after[2] === '', after.join(' | '));
+      check('YouTube status sequence: no page errors', !errors.length, errors.join(' | '));
+      await ctx.close();
+    }
+  }
+
+  // 19c. A copy made without a Copy button (Ctrl+C, the context menu, a
+  // long-press "Copy") on the library and symbol pages. Only script.js
+  // listened for one, so the pages that load symbol-explorer.js without it
+  // recorded nothing. Each such copy is now one "manual" row carrying no text,
+  // on a page with symbol-explorer.js alone and on one that also loads
+  // script.js (one listener stands down there, so one copy is one row). A tile
+  // copy through the real textarea fallback fires a native copy event too;
+  // that event is the site's own and adds no "manual" row on either page.
+  console.log('\nSelection copies on symbol-explorer pages (with and without script.js)');
+  {
+    const realFallback = `Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('NotAllowed')) } });`;
+    const selectHeading = (page) => page.evaluate(() => {
+      const range = document.createRange();
+      range.selectNodeContents(document.querySelector('h1'));
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      return sel.toString().trim();
+    });
+    for (const [url, kind] of [['/library/arrow-symbols/', 'symbol-explorer.js only'],
+      ['/usecase/stylish-name/', 'symbol-explorer.js and script.js']]) {
+      {
+        const { ctx, page, errors } = await open(url, 'desktop');
+        const presses = [];
+        for (let press = 0; press < 2; press++) {
+          const n0 = (await dl(page)).length;
+          const text = await selectHeading(page);
+          await page.keyboard.press('Control+C');
+          await page.waitForTimeout(150);
+          presses.push({ text, rows: (await dl(page)).slice(n0).filter((e) => e.event === 'copy_text') });
+        }
+        check(`${kind}: each selection copy sends one "manual" copy_text`,
+          presses.every((p) => p.rows.length === 1 && p.rows[0].copy_method === 'manual'),
+          presses.map((p) => p.rows.map((r) => r.copy_method).join(',') || '0 rows').join(' | '));
+        check(`${kind}: the row carries no selected text`,
+          presses.every((p) => p.text && p.rows.length && p.rows.every((r) => r.copy_item === undefined && !JSON.stringify(r).includes(p.text))),
+          JSON.stringify(presses.map((p) => p.rows)));
+        check(`${kind}: no page errors`, !errors.length, errors.join(' | '));
+        await ctx.close();
+      }
+      {
+        const { ctx, page, errors } = await open(url, 'desktop', realFallback);
+        const tile = page.locator('.symbol-tile[data-symbol]').first();
+        await tile.scrollIntoViewIfNeeded();
+        for (let press = 0; press < 2; press++) {
+          await tile.click();
+          await page.waitForTimeout(250);
+        }
+        const rows = (await dl(page)).filter((x) => x.event === 'copy_text');
+        check(`${kind}: a tile copy through the real fallback adds no "manual" row`,
+          rows.length === 2 && rows.every((r) => r.copy_method !== 'manual'),
+          rows.map((r) => r.copy_method).join(',') || '0 rows');
+        check(`${kind}, real fallback: no page errors`, !errors.length, errors.join(' | '));
         await ctx.close();
       }
     }
@@ -2607,8 +2813,151 @@ async function main() {
       await page.waitForTimeout(400);
       const c2 = await chips();
       check('a word search is remembered by its words, not the page title', c2.length && c2[0][0] === 'because, friend, people, …', JSON.stringify(c2[0]));
+      // The chip reads the list as the tool does (js/printables/wordList.js).
+      // Split on commas first, a spreadsheet row "cat<TAB>a small pet, furry"
+      // gave the chip the words "cat" and "furry".
+      await page.fill('#pt-search-input', 'cat\ta small pet, furry\ndog\tloyal, barks\nowl\twise, hoots\nfox\tred, sly');
+      await page.waitForTimeout(400);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-search-print')]);
+      await page.waitForTimeout(400);
+      const c3 = await chips();
+      check('a word<TAB>clue paste is remembered by its words, not by its clues\' commas', c3.length && c3[0][0] === 'cat, dog, owl, …', JSON.stringify(c3[0]));
+      // And through the tool's own two rules: a chat assistant's table rule
+      // "|:---|:---|" is no word to the tool, and a repeated word is one word.
+      // The chip read "cat, a small pet, :---, …" and "cat, cat, dog, …".
+      await page.fill('#pt-search-input', '| cat | a small pet |\n|:---|:---|\n| dog | loyal |\n| owl | wise |');
+      await page.waitForTimeout(400);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-search-print')]);
+      await page.waitForTimeout(400);
+      const c4 = await chips();
+      check('a markdown table is remembered by its cells, never by its rule line', c4.length && c4[0][0] === 'cat, a small pet, dog, …', JSON.stringify(c4[0]));
+      await page.fill('#pt-search-input', 'cat\ncat\ndog\nowl');
+      await page.waitForTimeout(400);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-search-print')]);
+      await page.waitForTimeout(400);
+      const c5 = await chips();
+      check('a repeated word is named once, as the grid holds it once', c5.length && c5[0][0] === 'cat, dog, owl', JSON.stringify(c5[0]));
+      // Only the shared parser reads a chat assistant's numbered, bold list
+      // as words. The line split used before the parser arrives keeps the
+      // asterisks, so this step fails if the chip stops reaching the parser.
+      await page.fill('#pt-search-input', '1. **Apple** - a red fruit\n2. **Pear** - green\n3. **Plum** - purple\n4. **Fig** - sweet');
+      await page.waitForTimeout(400);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-search-print')]);
+      await page.waitForTimeout(400);
+      const c6 = await chips();
+      check('a numbered, bold list is remembered by its words, as the parser reads them', c6.length && c6[0][0] === 'Apple, Pear, Plum, …', JSON.stringify(c6[0]));
     } catch (e) {
       check('recent strip: every step ran', false, e.message.split('\n')[0]);
+    }
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    // The crossword reads "word = clue" with the clue's commas as punctuation,
+    // and its chip has to agree. It read "apple, crunchy fruit, banana, …".
+    // "banana: long, yellow" is the line that needs the crossword's own
+    // reading: read without clues it is a heading and a two-word list, and
+    // the chip would say "apple, long, yellow, …".
+    const { ctx, page, errors } = await open('/printables/crossword-maker/', 'desktop');
+    page.setDefaultTimeout(5000);
+    try {
+      await page.fill('#pt-cw-input', 'apple = a red, crunchy fruit\nbanana: long, yellow\npear = green or yellow\nplum = small, purple, sweet');
+      await page.waitForTimeout(500);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-cw-print')]);
+      await page.waitForTimeout(400);
+      const label = await page.evaluate(() => { const l = document.querySelector('.pt-recent:not(.pt-saved-strip) .pt-recent-list > li > a.pt-recent-link .pt-recent-label'); return l ? l.textContent : null; });
+      check('a crossword is remembered by its answers, never by a clue\'s commas', label === 'apple, banana, pear, …', String(label));
+    } catch (e) {
+      check('crossword recent chip: every step ran', false, e.message.split('\n')[0]);
+    }
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    // Spelling's fr[ie]nd brackets mark the tricky part; the chip names the word.
+    const { ctx, page, errors } = await open('/printables/spelling-worksheet-generator/', 'desktop');
+    page.setDefaultTimeout(5000);
+    try {
+      await page.fill('#pt-sp-input', 'fr[ie]nd\nbec[au]se\nsaid\nwhen');
+      await page.waitForTimeout(500);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-sp-print')]);
+      await page.waitForTimeout(400);
+      const label = await page.evaluate(() => { const l = document.querySelector('.pt-recent:not(.pt-saved-strip) .pt-recent-list > li > a.pt-recent-link .pt-recent-label'); return l ? l.textContent : null; });
+      check('a spelling list is remembered by its words, without the tricky-part brackets', label === 'friend, because, said, …', String(label));
+      // The chip names what the sheet prints: spelling skips an entry that is
+      // not one word, so a heading line is not the list's first word.
+      await page.fill('#pt-sp-input', 'Week 3 words\nfr[ie]nd\nbec[au]se\nsaid');
+      await page.waitForTimeout(500);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-sp-print')]);
+      await page.waitForTimeout(400);
+      const label2 = await page.evaluate(() => { const l = document.querySelector('.pt-recent:not(.pt-saved-strip) .pt-recent-list > li > a.pt-recent-link .pt-recent-label'); return l ? l.textContent : null; });
+      check('a spelling chip leaves out the entries the sheet leaves out', label2 === 'friend, because, said', String(label2));
+    } catch (e) {
+      check('spelling recent chip: every step ran', false, e.message.split('\n')[0]);
+    }
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  const recentLabel = (page) => page.evaluate(() => { const l = document.querySelector('.pt-recent:not(.pt-saved-strip) .pt-recent-list > li > a.pt-recent-link .pt-recent-label'); return l ? l.textContent : null; });
+  {
+    // On the accent-folding pages the crossword grid holds "más" and "mas"
+    // as one word (FOLD_GRID), and the chip reads the list with the same
+    // fold. Read without it, the chip said "más, mas, solo, …" for a sheet
+    // whose clues are only those of más, solo and esta.
+    const { ctx, page, errors } = await open('/es/imprimibles/crucigrama/', 'desktop');
+    page.setDefaultTimeout(5000);
+    try {
+      await page.fill('#pt-cw-input', 'más = adverbio de cantidad\nmas = pero\nsolo = adjetivo\nsólo = adverbio\nesta = demostrativo\nestá = verbo estar');
+      await page.waitForTimeout(500);
+      await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pt-cw-print')]);
+      await page.waitForTimeout(400);
+      const label = await recentLabel(page);
+      check('a Spanish crossword is remembered by the words its grid folds together', label === 'más, solo, esta', String(label));
+    } catch (e) {
+      check('es crossword recent chip: every step ran', false, e.message.split('\n')[0]);
+    }
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    // Before the parser arrives, a line with a clue is one entry. The em dash
+    // is one of the parser's clue marks: without it the chip split
+    // "apple — a red, crunchy fruit" at its comma. Copy link remembers
+    // the sheet without building it, so it reaches this path.
+    const { ctx, page, errors } = await open('/printables/crossword-maker/', 'desktop', null, /\/js\/printables\/wordList\.js(?:\?|$)/);
+    page.setDefaultTimeout(5000);
+    try {
+      const parser = await page.evaluate(() => !!(window.UltraTextGen || {}).wordList);
+      check('the word-list parser is kept from loading', !parser, String(parser));
+      await page.fill('#pt-cw-input', 'apple — a red, crunchy fruit\nbanana — long, yellow\npear — green\nplum — purple');
+      await page.waitForTimeout(400);
+      await page.locator('.pt-share-row .bubble-btn', { hasText: /copy link/i }).first().click();
+      await page.waitForTimeout(400);
+      const label = await recentLabel(page);
+      check('before the parser loads, an em-dash clue is not split at its comma', label === 'apple, banana, pear, …', String(label));
+    } catch (e) {
+      check('no-parser recent chip: every step ran', false, e.message.split('\n')[0]);
+    }
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    // With the parser but not the word search's module, parse() and the two
+    // rules stand in. Their key keeps ß one letter, as the grid does, so
+    // "Straße" and "Strasse" stay two words; uppercased whole they were one.
+    const { ctx, page, errors } = await open('/printables/word-search-maker/', 'desktop', null, /\/js\/printables\/wordSearch\.js(?:\?|$)/);
+    page.setDefaultTimeout(5000);
+    try {
+      const mods = await page.evaluate(() => { const U = window.UltraTextGen || {}; return [!!U.wordList, !!U.wordSearch]; });
+      check('the parser loads and the word search module does not', mods[0] && !mods[1], JSON.stringify(mods));
+      await page.fill('#pt-search-input', 'Straße\nStrasse\nBus\nAuto');
+      await page.waitForTimeout(400);
+      await page.locator('.pt-share-row .bubble-btn', { hasText: /copy link/i }).first().click();
+      await page.waitForTimeout(400);
+      const label = await recentLabel(page);
+      check('the stand-in reader keeps ß one letter, as the grid does', label === 'Straße, Strasse, Bus, …', String(label));
+    } catch (e) {
+      check('stand-in recent chip: every step ran', false, e.message.split('\n')[0]);
     }
     check('no page errors', !errors.length, errors.join(' | '));
     await ctx.close();
