@@ -97,9 +97,22 @@
     }, 1800);
   }
 
+  // The failed state, shared by both paths below.
+  function reportCopyFailed(button) {
+    button.classList.add("copy-error");
+    button.textContent = failedLabel();
+    showCopyToast(failedLabel());
+    setTimeout(function () {
+      button.classList.remove("copy-error");
+      button.textContent = copyLabel();
+    }, 1200);
+  }
+
   function copyText(text, button, label) {
     if (!navigator.clipboard) {
-      // Fallback for older browsers
+      // Fallback for older browsers. execCommand answers whether it copied;
+      // until 2026-12-08 the answer was dropped and every press said
+      // "Copied!", so a refusal is now reported like the Clipboard API's.
       var ta = document.createElement("textarea");
       ta.value = text;
       ta.setAttribute("readonly", "");
@@ -107,8 +120,13 @@
       ta.style.left = "-9999px";
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand("copy"); } catch (error) { /* silent */ }
+      let ok = false;
+      try { ok = !!document.execCommand("copy"); } catch (error) { ok = false; }
       document.body.removeChild(ta);
+      if (!ok) {
+        reportCopyFailed(button);
+        return;
+      }
       button.classList.add("copied");
       button.textContent = copiedLabel();
       showCopyToast(copiedLabel());
@@ -134,13 +152,7 @@
         button.textContent = copyLabel();
       }, 1200);
     }).catch(function () {
-      button.classList.add("copy-error");
-      button.textContent = failedLabel();
-      showCopyToast(failedLabel());
-      setTimeout(function () {
-        button.classList.remove("copy-error");
-        button.textContent = copyLabel();
-      }, 1200);
+      reportCopyFailed(button);
     });
   }
 

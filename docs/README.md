@@ -153,6 +153,7 @@ Required, blocking checks:
 - `check:canonical-intents`
 - `check:case-policy`
 - `check:collection-grids`
+- `check:copy-fallback`
 - `check:counter-claims`
 - `check:country-flags`
 - `check:editorial-footprint`
@@ -220,6 +221,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:centreline`
 - `test:ci-gates`
 - `test:content-significance`
+- `test:copy-fallback`
 - `test:counter`
 - `test:coverage-line`
 - `test:cta-routing`
