@@ -33,6 +33,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { fetchBase } = require('./lib/fetch-base');
 const { discoverClusters } = require('./lib/translation-clusters');
 const { buildIntentModel } = require('./lib/intent-clusters');
 const ff = require('./lib/functional-fingerprint');
@@ -54,7 +55,7 @@ function resolveBase(base) {
   } catch {
     const branch = base.replace(/^origin\//, '');
     try {
-      git(['fetch', '--depth=200', 'origin', branch], { stdio: 'ignore' });
+      fetchBase(ROOT, branch);
       git(['rev-parse', '--verify', `origin/${branch}`], { stdio: 'ignore' });
       return `origin/${branch}`;
     } catch (e) {

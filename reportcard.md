@@ -10,6 +10,36 @@ Newest entries come first. Numbers are only given where we could count them.
 
 ## November 2026
 
+### 29 November 2026
+
+UltraTextGen now has separate counters for X posts, Chinese text, text messages and sentences.
+
+The character counter already checked text against many platforms on one page. Four new pages each do one job. The X character counter opens on the count X applies to a post, 280 in all with every link counted as 23 and every emoji or Chinese, Japanese or Korean character as 2, and checks a bio against 160 and a display name against 50 in their own boxes beside it. The Chinese character counter shows Chinese characters, Chinese punctuation, other characters and words as separate figures, so a student or writer with a limit set in Chinese characters is not thrown off by punctuation or English words in the text. The SMS character counter shows whether a text fits in one message, 160 characters for one and 153 per part after that, or 70 and 67 once it contains an emoji, a curly quote or another character outside the basic SMS set, and it names the character that caused the switch. The sentence counter counts sentences, paragraphs and lines, treats the Chinese and Japanese full stop 。 as the end of a sentence, and says on the page where its count can differ from a reader's, such as after "Dr." or inside "3.5". The Traditional Chinese counter also gained the three Chinese figures.
+
+### 29 November 2026
+
+A new frequency counter shows how often each letter, character or word appears in a text.
+
+Paste a text into the word, letter and character frequency counter and it lists every letter, character or word with its count and its share of the total, most frequent first. Before, UltraTextGen's counters gave totals only. Students checking a cipher or a language exercise, and writers looking for overused words, can now see the breakdown without building a spreadsheet. Capitals are counted with their small letters unless you ask to keep them apart, accented letters can be counted with or without their accents, and an emoji made of several parts counts as one character. Japanese, Chinese and Thai text is split into words even though it has no spaces, in browsers that support it. The table can be copied or downloaded as a CSV file. The counting happens in your browser, and the text is never uploaded or stored.
+
+### 29 November 2026
+
+The character counter can now rejoin lines broken by an email or a PDF.
+
+Text copied from an email or a PDF often arrives with a line break at the end of every line. The character counter now offers a "Join wrapped lines" button when it sees such text. The button joins the lines back into paragraphs, keeps the blank lines between paragraphs, leaves bulleted and numbered lists as they are, and mends a word split by a hyphen at the end of a line, so "infor-" and "mation" become "information". Before, none of the counter's fixes joined a single line break inside a paragraph, so this had to be done by hand. People pasting copied text into a post, a form or a message get clean paragraphs in one press, and Undo brings the original back. The button is on the English counters and on the counter in 15 other languages. It is not yet on the Japanese, Thai and Traditional Chinese counters.
+
+### 29 November 2026
+
+The character counter's X post count now treats links and accents the way X does.
+
+The X post count used to miss links typed without "https://". An address such as example.com was counted as 11 characters when X counts every link as 23, so a post could look as if it fitted and then be refused by X. Those links now count as 23. A file name such as file.txt is still counted as ordinary text, and a full stop or comma right after a link is no longer counted as part of the link. A letter whose accent was typed as a separate mark used to cost 2 and now costs 1, as it does on X. People writing posts close to the 280 limit get the figure X will apply. The change covers the X post count on the X character counter, the main counter and its translated versions.
+
+### 29 November 2026
+
+Stray `&amp;` code and wrong "English page" labels were removed from German, French and Dutch pages.
+
+On 10 German and French symbol collection pages, the heading of a link card showed the code `&amp;` where an "&" belonged, as in "Kaomoji `&amp;` Text-Emoticons". The same code appeared in one French FAQ answer about group names and in the titles shown when 17 German and Dutch collection pages were shared on social media. All of these now show a plain "&". On 49 Dutch symbol pages, 54 link descriptions said the linked page was in English when the link already went to a Dutch page, so a reader could have skipped a page written in their own language. Those labels are gone. A card on the Dutch anger symbol page described a glitch text tool but linked to a different tool in English, and it now goes to the Dutch Zalgo text generator. A link on the Finnish italic text page and a link on the Italian star symbols page, which both led to English pages, now lead to the Finnish home page and the Italian moon symbols page.
+
 ### 28 November 2026
 
 A new UltraTextGen page explains the five emoji accepted for Unicode 19.0 and offers emoji that work today in their place.

@@ -26,10 +26,14 @@ at the end.
    - If it is flagged "Unclassified — possible new lane", investigate the PR's
      files. Decide one of:
        (a) it belongs to an existing lane the classifier should learn — add the
-           path rule to LANE_RULES in scripts/weekly_pr_digest.py; or
+           path rule to LANE_RULES in scripts/weekly_pr_digest.py, or, for a
+           single root file, a whole-name entry to ROOT_FILE_LANES, so that
+           a sibling of it still raises the signal; or
        (b) it is a genuinely new lane — add a row to the page-type or
            operational-tracks table in docs/README.md and note it under
            "Known gaps" if it lacks a workflow.
+   - If it is listed under "No files reported", it is not a new-lane signal:
+     confirm by hand that its merge had no net diff.
 
 3. Check docs/README.md "Known gaps": tick off / update any gap a PR this week
    closed; add any new gap the week revealed.
