@@ -2632,8 +2632,14 @@ document.addEventListener("click", (e) => {
   openPreview(name);
 });
 
+// The one manual-copy listener on this page. symbol-explorer.js has its own
+// for the library and symbol pages that load it without this file; it stands
+// down when countsManualCopies is set, so a page that loads both records one
+// row per copy. UTG.programmaticCopy is set by symbol-explorer's textarea
+// fallback, whose native copy event is the site's own, not the visitor's.
+UTG.countsManualCopies = true;
 document.addEventListener("copy", () => {
-  if (programmaticCopy) return;
+  if (programmaticCopy || UTG.programmaticCopy) return;
   const selection = window.getSelection()?.toString();
   if (selection && selection.length > 0) {
     if (window.UltraTextGen && window.UltraTextGen.trackCopy) {

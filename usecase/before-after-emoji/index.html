@@ -775,31 +775,45 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
 <!-- Caption bridge copy buttons -->
 <script>
   document.addEventListener("DOMContentLoaded", function () {
+    // script.js's writeClipboard is the site's one clipboard path: the
+    // Clipboard API, then execCommand, resolving only when the text reached
+    // the clipboard. Until 2026-12-08 these buttons ran their own fallback,
+    // which dropped execCommand's answer, confirmed nothing, recorded nothing
+    // (or a "manual" copy, from the native copy event), and never ran at all
+    // where navigator.clipboard is missing: writeText threw first.
+    function write(text) {
+      var utg = window.UltraTextGen;
+      if (utg && typeof utg.writeClipboard === "function") return utg.writeClipboard(text);
+      if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+      return Promise.reject(new Error("no clipboard"));
+    }
     document.querySelectorAll(".etg-caption-copy").forEach(function (btn) {
+      var label = btn.textContent;
+      var timer = null;
+      function show(text, cls, announce) {
+        var live = document.getElementById("etgCopyAnnounce");
+        clearTimeout(timer);
+        btn.textContent = text;
+        btn.classList.remove("etg-copied", "etg-copy-failed");
+        btn.classList.add(cls);
+        if (live) live.textContent = announce;
+        timer = setTimeout(function () {
+          btn.textContent = label;
+          btn.classList.remove("etg-copied", "etg-copy-failed");
+          if (live) live.textContent = "";
+        }, 1500);
+      }
       btn.addEventListener("click", function () {
         var text = btn.dataset.text || "";
         if (!text) return;
-        navigator.clipboard.writeText(text).then(function () {
+        var pending;
+        try { pending = write(text); } catch (e) { pending = Promise.reject(e); }
+        pending.then(function () {
           // One copy_text row through header.js trackCopy, as the library cards do.
           if (window.UltraTextGen && window.UltraTextGen.trackCopy) window.UltraTextGen.trackCopy("button", text, { style_name: "" });
-          var orig = btn.textContent;
-          btn.textContent = "Copied ✓";
-          btn.classList.add("etg-copied");
-          var live = document.getElementById("etgCopyAnnounce");
-          if (live) live.textContent = "Copied";
-          setTimeout(function () {
-            btn.textContent = orig;
-            btn.classList.remove("etg-copied");
-            if (live) live.textContent = "";
-          }, 1500);
-        }).catch(function () {
-          var ta = document.createElement("textarea");
-          ta.value = text;
-          ta.style.cssText = "position:fixed;opacity:0";
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand("copy");
-          document.body.removeChild(ta);
+          show("Copied ✓", "etg-copied", "Copied");
+        }, function () {
+          show("Copy failed", "etg-copy-failed", "Copy failed");
         });
       });
     });

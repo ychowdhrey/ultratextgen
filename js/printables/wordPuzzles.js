@@ -625,7 +625,10 @@
     help: crosswordHelp,
     hintSquares: crosswordHintSquares,
     LEVELS: CW_LEVELS,
-    normalizeWords: function (input) { return normalizeWords(input, true); },
+    // `fold` as build() takes it, so a caller naming a sheet reads the list
+    // as the grid does: on the accent-folding pages "más" and "mas" are one
+    // word there.
+    normalizeWords: function (input, fold) { return normalizeWords(input, true, fold || false); },
     readRun: readRun,
     ACROSS: ACROSS,
     DOWN: DOWN,

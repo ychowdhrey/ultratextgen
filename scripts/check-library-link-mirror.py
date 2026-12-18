@@ -51,11 +51,14 @@ def resolve_base(base):
     except subprocess.CalledProcessError:
         branch = base[len("origin/"):] if base.startswith("origin/") else base
         try:
-            git("fetch", "--depth=200", "origin", branch)
+            subprocess.run(["node", os.path.join(mirror.REPO, "scripts", "lib", "fetch-base.js"), branch],
+                           cwd=mirror.REPO, capture_output=True, text=True, check=True)
             git("rev-parse", "--verify", f"origin/{branch}")
             return f"origin/{branch}"
         except subprocess.CalledProcessError as e:
             raise mirror.Unknown(f'could not resolve or fetch base ref "{base}": {e.stderr.strip()}')
+        except OSError as e:  # no node on PATH: the fetch could not run
+            raise mirror.Unknown(f'could not resolve base ref "{base}", and could not run node to fetch it: {e}')
 
 
 def main(argv=None):

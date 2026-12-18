@@ -29,7 +29,7 @@
 
 - [단톡방 이름 추천](https://ultratextgen.com/ko/usecase/dantokbang-ireum/): 카카오톡 단톡방, 친구 모임, 팀 이름을 예쁘게 지어 보세요.
 - [글리치 텍스트 생성기: 무서운 Zalgo 글씨 만들기](https://ultratextgen.com/ko/usecase/geullichi-tekseuteu/): 글자를 글리치하고 무서운 Zalgo 텍스트로 바꿉니다.
-- [닉네임 생성기](https://ultratextgen.com/ko/usecase/ireum-kkumigi/): 아래 닉네임 추천에서 마음에 드는 이름을 바로 복사하거나, 내 이름을 입력해 필기체·작은 대문자와 부드러운 기호 ⋆ ˚ ✧ ᥫ᭡ 로 꾸며 보세요.
+- [이름 꾸미기](https://ultratextgen.com/ko/usecase/ireum-kkumigi/): 아래 닉네임 추천에서 마음에 드는 이름을 바로 복사하거나, 내 이름을 입력해 필기체·작은 대문자와 부드러운 기호 ⋆ ˚ ✧ ᥫ᭡ 로 꾸며 보세요.
 - [타투 레터링 생성기](https://ultratextgen.com/ko/usecase/tatu-reteoring/): 레터링 타투에 필요한 것을 한곳에 모았습니다.
 - [세로 텍스트 생성기 — 글자를 위에서 아래로 쌓기](https://ultratextgen.com/ko/usecase/vertical-text/): 입력한 글자가 그 자리에서 세로로 나열됩니다.
 
