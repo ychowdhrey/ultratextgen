@@ -44,8 +44,12 @@ let mergeBase;
 try {
   mergeBase = git(['merge-base', base, 'HEAD']).trim();
 } catch (e) {
-  console.error(`Could not compute merge-base of ${base} and HEAD: ${e.message}`);
-  process.exit(0); // no base to compare against is not this check's failure
+  // Nothing can be compared: a base that does not resolve, or a shallow
+  // clone past the merge base. Until 2026-12-08 this exited 0, which the
+  // gate runner reports as a pass (.claude/rules/tooling-and-gates.md).
+  console.error(`UNKNOWN: could not compute merge-base of ${base} and HEAD: ${e.message.split('\n')[0]}`);
+  console.error('Nothing was compared. This is not a pass. (A shallow clone? git fetch --deepen=200.)');
+  process.exit(2);
 }
 
 const changed = git(['diff', '--name-only', '--diff-filter=ACMR', `${mergeBase}..HEAD`])

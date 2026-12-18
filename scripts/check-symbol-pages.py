@@ -25,11 +25,14 @@ ROOT = sp.ROOT
 
 
 def changed(base):
+    """None when nothing can be compared: a base that does not resolve, or one sharing
+    no merge base with HEAD (a shallow clone past the graft), which raised a traceback
+    until 2026-12-08."""
     try:
         subprocess.run(["git", "rev-parse", "--verify", base], cwd=ROOT, capture_output=True, check=True)
+        out = subprocess.run(["git", "diff", "--name-only", "--diff-filter=AM", base + "...HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
     except subprocess.CalledProcessError:
         return None
-    out = subprocess.run(["git", "diff", "--name-only", "--diff-filter=AM", base + "...HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
     return [p for p in out if p.endswith("index.html") and sp.is_symbol_page(p)]
 
 
@@ -49,7 +52,7 @@ def main():
     else:
         rels = changed(a.base)
         if rels is None:
-            print(f"UNKNOWN: cannot resolve base ref {a.base!r} (shallow clone or wrong name); this is not a pass")
+            print(f"UNKNOWN: cannot compare against base ref {a.base!r} (it does not resolve, or shares no merge base with HEAD: a shallow clone or a wrong name); this is not a pass")
             return 2
     bad = 0
     for rel in rels:

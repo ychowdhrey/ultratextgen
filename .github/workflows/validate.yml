@@ -348,6 +348,19 @@ jobs:
         continue-on-error: true
         run: npm run test:stranded-work | tee stranded-work-tests.log
 
+      # Gating, no backlog: the weekly PR digest's lane classifier (scripts/weekly_pr_digest.py) is not a PR gate
+      # either; it runs Mondays and feeds the weekly infrastructure review, whose first question is every PR flagged
+      # "Unclassified". From 2026-09 to 2026-12 that flag fired on paths no review treated as a new lane (root
+      # llms.txt, .claude/, reportcard.md, root tests, three verification-stub shapes): 136 of the 322 PRs merged
+      # from 2026-09-26T00:00Z through ffa30cd5d0. Pins each new placement, the lane of every rule main had then
+      # (frozen, one representative path each), that no rule sits under a broader one, that a genuinely new path
+      # still raises the signal, and the digest's list of the paths behind each flag. Fixtures only, with synthetic
+      # names for the signal cases, so a PR adding a new lane does not fail here.
+      - name: Run weekly PR digest classifier tests
+        id: weekly_pr_digest_tests
+        continue-on-error: true
+        run: npm run test:weekly-pr-digest | tee weekly-pr-digest-tests.log
+
       # Whole-site and gating, like the Funding Choices tag check and unlike the
       # informational whole-site audits: there is no backlog to be permanently
       # red against — a zalgo example card either decodes back to its own label
@@ -438,6 +451,27 @@ jobs:
         id: runtime_smoke
         continue-on-error: true
         run: npm run check:runtime-smoke | tee runtime-smoke.log
+
+      # The static half of the copy contract the smoke check presses in a
+      # browser: `document.execCommand("copy")` returns false when the browser
+      # refuses, and a fallback that throws that answer away confirms a copy
+      # that did not happen. Three discarding calls stood on main when this was
+      # added, so it is a delta: a call fails only when this branch added it,
+      # wrote a line of the statement deciding it, or wired its module into a
+      # page for the first time. Pre-existing ones are printed every run; the
+      # whole-site list is `npm run audit:copy-fallback`. Exits 2 (UNKNOWN),
+      # never 0, on a call it cannot classify, a file it cannot read or a base
+      # it cannot resolve. It never fetches: the checkout's fetch-depth: 0
+      # already holds the base. The tests pin what counts as discarding.
+      - name: Run copy fallback check
+        id: copy_fallback
+        continue-on-error: true
+        run: npm run check:copy-fallback -- --base origin/${{ github.event.pull_request.base.ref || 'main' }} | tee copy-fallback.log
+
+      - name: Run copy fallback tests
+        id: copy_fallback_tests
+        continue-on-error: true
+        run: npm run test:copy-fallback | tee copy-fallback-tests.log
 
       # Locale case policy (renderer.js, LOCALE CASE POLICY). Gating, no
       # backlog. The unit tests prove a page without data-case-policy renders
@@ -1527,6 +1561,19 @@ jobs:
         continue-on-error: true
         run: npm run test:cta-routing | tee cta-routing-tests.log
 
+      # Gating: every gating step that takes a base answers an unreadable one
+      # (a missing ref, or one with no merge base, which is what a shallow clone
+      # past the graft looks like) with UNKNOWN, exit 2. On 2026-12-08 five of
+      # 29 exited 0 there and read as a pass: three by design, two by falling
+      # back to origin/main. The suite reads the step list from this file on
+      # every run, so a gate added later is covered without editing it. Last in
+      # the job because it runs the other gates' commands, which need every
+      # dependency installed above.
+      - name: Run gate base-unknown tests
+        id: gate_base_unknown_tests
+        continue-on-error: true
+        run: pip install pyyaml >/dev/null && npm run test:gate-base-unknown | tee gate-base-unknown-tests.log
+
       - name: Build step summary
         if: always()
         run: |
@@ -1554,6 +1601,7 @@ jobs:
             echo "### Print export property check — \`${{ steps.print_export_properties.outcome }}\`"
             echo "### Share/Save module tag check — \`${{ steps.share_save_tags.outcome }}\`"
             echo "### Runtime smoke check (real browser) — \`${{ steps.runtime_smoke.outcome }}\` (Chromium install: \`${{ steps.playwright_install.outcome }}\`)"
+            echo "### Copy fallback check — \`${{ steps.copy_fallback.outcome }}\` (tests: \`${{ steps.copy_fallback_tests.outcome }}\`)"
             echo "### glyphMetrics tag check — \`${{ steps.glyph_metrics_tag.outcome }}\`"
             echo "### symbol-explorer string sync check — \`${{ steps.explorer_strings.outcome }}\`"
             echo "### Saved-items store tests — \`${{ steps.saved_items_tests.outcome }}\`"
@@ -1565,7 +1613,7 @@ jobs:
             echo "### name-report board tests — \`${{ steps.name_reports_tests.outcome }}\`"
             echo "### IndexNow submission-policy tests — \`${{ steps.indexnow_tests.outcome }}\`"
             echo '```'
-            cat printables-surface-wiring.log printables-i18n-parity.log printables-i18n-parity-tests.log print-export-properties.log fitted-page-fit.log render-invariants-tests.log practice-row-tests.log share-save-tags.log runtime-smoke.log explorer-strings.log saved-items-tests.log indexnow-tests.log share-core-tests.log image-selection-tests.log event-capabilities.log spaced-native-runs.log game-rules-tests.log name-reports-tests.log
+            cat printables-surface-wiring.log printables-i18n-parity.log printables-i18n-parity-tests.log print-export-properties.log fitted-page-fit.log render-invariants-tests.log practice-row-tests.log share-save-tags.log runtime-smoke.log copy-fallback.log copy-fallback-tests.log explorer-strings.log saved-items-tests.log indexnow-tests.log share-core-tests.log image-selection-tests.log event-capabilities.log spaced-native-runs.log game-rules-tests.log name-reports-tests.log
             echo '```'
             echo ""
             echo "### Funding Choices tag check — \`${{ steps.funding_choices.outcome }}\`"
@@ -1716,6 +1764,11 @@ jobs:
             echo "### Stranded-work tests and ledger — \`${{ steps.stranded_work_tests.outcome }}\`"
             echo '```'
             cat stranded-work-tests.log
+            echo '```'
+            echo ""
+            echo "### Weekly PR digest classifier tests — \`${{ steps.weekly_pr_digest_tests.outcome }}\`"
+            echo '```'
+            cat weekly-pr-digest-tests.log
             echo '```'
             echo ""
             echo "### Zalgo example decode check — \`${{ steps.zalgo_decodes.outcome }}\`"
@@ -2038,6 +2091,11 @@ jobs:
             cat cta-routing-tests.log
             echo '```'
             echo ""
+            echo "### Gate base-unknown tests — \`${{ steps.gate_base_unknown_tests.outcome }}\`"
+            echo '```'
+            cat gate-base-unknown-tests.log
+            echo '```'
+            echo ""
             echo "### Locale parent gap audit (whole-site, informational) — \`${{ steps.locale_parent_gap_audit.outcome }}\`"
             echo '```'
             cat locale-parent-gap-audit.log
@@ -2080,6 +2138,8 @@ jobs:
           steps.share_save_tags.outcome == 'failure' ||
           steps.playwright_install.outcome == 'failure' ||
           steps.runtime_smoke.outcome == 'failure' ||
+          steps.copy_fallback.outcome == 'failure' ||
+          steps.copy_fallback_tests.outcome == 'failure' ||
           steps.case_policy_tests.outcome == 'failure' ||
           steps.case_policy.outcome == 'failure' ||
           steps.case_policy_browser.outcome == 'failure' ||
@@ -2119,6 +2179,7 @@ jobs:
           steps.tile_unicode.outcome == 'failure' ||
           steps.tile_unicode_tests.outcome == 'failure' ||
           steps.stranded_work_tests.outcome == 'failure' ||
+          steps.weekly_pr_digest_tests.outcome == 'failure' ||
           steps.zalgo_decodes.outcome == 'failure' ||
           steps.redirects.outcome == 'failure' ||
           steps.llms_index.outcome == 'failure' ||
@@ -2187,6 +2248,7 @@ jobs:
           steps.text_object_grid_tests.outcome == 'failure' ||
           steps.tool_duplication.outcome == 'failure' ||
           steps.cta_routing_tests.outcome == 'failure' ||
+          steps.gate_base_unknown_tests.outcome == 'failure' ||
           steps.library_hub_parity.outcome == 'failure'
         run: |
           echo "One or more gating validators failed — see the Summary tab above for details."

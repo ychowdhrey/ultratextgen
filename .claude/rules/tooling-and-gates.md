@@ -20,12 +20,13 @@ gating checks** lives in `docs/README.md` between the `gate-inventory` markers.
 
 > **A check that reports nothing is indistinguishable from a check that passes.**
 
-It has happened at least seven times here, each from a different cause: a whole
+It has happened at least eight times here, each from a different cause: a whole
 workflow that could never fail, a workflow that stopped parsing, a validator whose
 answer half was never read, a direction pass that `continue`d past the absence it
 was meant to catch, a locale glob that skipped a five-character locale, a gate
-whose `main()` fell off the end and exited 0 in silence, and the gating probe
-itself running zero checks and exiting 0 for an `--only` id that matched no step.
+whose `main()` fell off the end and exited 0 in silence, the gating probe
+itself running zero checks and exiting 0 for an `--only` id that matched no step,
+and five diff-scoped gates exiting 0 when they could not read the base they diff against.
 
 The consequences are standing rules:
 
@@ -33,6 +34,18 @@ The consequences are standing rules:
   input, an unreadable store or a shallow clone says so rather than reporting a
   comforting zero. This applies to informational checks too: an author who reads
   "no problems" from a check that never ran is worse off than one who reads nothing.
+  `npm run test:gate-base-unknown` pins it for every gating step that takes a base: a
+  base that does not exist and one with no merge base must both exit 2.
+- **A gate fetches a missing base through `scripts/lib/fetch-base.js`, never with
+  `git fetch --depth`.** A depth fetch makes a full clone shallow and cuts a deepened
+  one back to its depth. The module fetches a full clone with no depth and an explicit
+  refspec, and never fetches into a shallow clone, where every fetch either cuts history
+  or can download the base's whole history: a shallow clone uses `origin/<base>` if it
+  has it, and otherwise the gate reports UNKNOWN and prints the module's error, which
+  names the fetch to run. The module prints nothing itself, so the remedy appears once.
+  The same suite runs every caller in a shallow clone and requires that, and sweeps
+  `scripts/` for a fetch or pull written with `--depth`, `--shallow-since` or
+  `--shallow-exclude`.
 - **Adding a validator is not the same as gating on it.** Before trusting a new
   check, run it against a **deliberately broken input** and watch it go red — then
   confirm CI *gates* on it (`python3 scripts/run-ci-gates.py --only <id>` returns 1

@@ -144,16 +144,25 @@
     };
     const label = (btn.closest(".event-comp-card") || btn).querySelector(".event-comp-label");
     const U = utg();
+    let result = null;
     if (U.copyText) {
-      U.copyText(text, btn, label ? label.textContent : t("copiedToast", "Copied"), "event_composition", { extra: extra });
+      result = U.copyText(text, btn, label ? label.textContent : t("copiedToast", "Copied"), "event_composition", { extra: extra });
     } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(text).then(function () {
+      result = navigator.clipboard.writeText(text).then(function () {
         if (U.trackCopy) U.trackCopy("event_composition", text, extra);
-      });
+        return true;
+      }, function () { return false; });
     }
-    if (text.indexOf("\n") !== -1 && !multiLineNoted && U.showToast) {
-      multiLineNoted = true;
-      setTimeout(function () { U.showToast(t("multiLineNote", "Copied. Some apps join the lines of a banner in a bio.")); }, 900);
+    // The note starts "Copied.", so it follows a copy that happened, never a
+    // refused one: copyText resolves true once the text was written. Until
+    // 2026-12-08 it was scheduled on the press, 900 ms after the "failed" toast.
+    if (text.indexOf("\n") !== -1 && !multiLineNoted && U.showToast &&
+        result && typeof result.then === "function") {
+      result.then(function (ok) {
+        if (!ok || multiLineNoted) return;
+        multiLineNoted = true;
+        setTimeout(function () { U.showToast(t("multiLineNote", "Copied. Some apps join the lines of a banner in a bio.")); }, 900);
+      });
     }
   }
 

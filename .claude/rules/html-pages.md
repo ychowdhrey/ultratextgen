@@ -109,6 +109,14 @@ component that reuses `.symbol-tile` for text (`.uname-chip`, `.symbol-tile--com
 sets `aspect-ratio: auto` in its own rule.
 Measurements and the decision: `docs/architecture/copy-tiles.md`.
 
+## A copy fallback in a page keeps `execCommand`'s answer
+
+The script-file rule holds in a page too: an inline script, an `on*` attribute or a
+`javascript:` URL that falls back to `document.execCommand("copy")` keeps the answer
+and confirms only when it is true. `check:copy-fallback` reads every script a browser
+would run in a page, at the page's own line and column. Rule:
+`.claude/rules/frontend-javascript.md`; evidence: `docs/architecture/copy-share-save.md`.
+
 ## Art ships in the same change
 
 A new or edited page's `og:image`, `twitter:image` and declared hero figure must
