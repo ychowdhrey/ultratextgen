@@ -172,10 +172,12 @@ async function main() {
   }
 
   // 1-formula. The "Chemical formula" card (window.UTG_FORMULA_MODE) follows the
-  // style card on the two English pages that opt in, and copies the formula as a
-  // formula; the style card beside it keeps its own output; a page of the same
-  // family that does not opt in shows no such card.
-  console.log('\nformula card (/category/subscript/, /category/superscript/, /de/tiefgestellt/)');
+  // style card on the pages that opt in, and copies the formula as a formula;
+  // the style card beside it keeps its own output. A locale sibling shows the
+  // card in its own words and counts the copy under the same style_name. A page
+  // that does not opt in (the homepage, which lists the same styles) shows no
+  // such card.
+  console.log('\nformula card (/category/subscript/, /category/superscript/, /de/tiefgestellt/, /)');
   for (const [url, input, want, styleCard] of [
     ['/category/subscript/', 'Ca2+', 'Ca²⁺', 'Cₐ₂₊'],
     ['/category/superscript/', 'SO4 2-', 'SO₄²⁻', 'ˢᴼ⁴ ²⁻'],
@@ -198,12 +200,29 @@ async function main() {
   }
   {
     const { ctx, page, errors } = await open('/de/tiefgestellt/', 'narrow');
+    await page.waitForFunction(() => window.UTG_I18N && window.UTG_I18N.ui, null, { timeout: 5000 }).catch(() => {});
+    await page.fill('#mainInput', 'Ca2+');
+    await page.waitForTimeout(300);
+    const name = await page.$$eval('#resultsGrid .formula-card .style-name', (els) => els.map((e) => e.textContent.trim()));
+    check('/de/tiefgestellt/: the formula card is named in German', name.length === 1 && name[0] === 'Chemieformel', JSON.stringify(name));
+    await sentinel(page);
+    await page.locator('#resultsGrid .formula-card .copy-btn').click();
+    await page.waitForTimeout(300);
+    const got = await clip(page);
+    check('/de/tiefgestellt/: the formula card copies Ca²⁺', got === 'Ca²⁺', got);
+    const ev = (await dl(page)).filter((e) => e.event === 'copy_text');
+    check('/de/tiefgestellt/: its copy is counted as "Chemical formula"', ev.length === 1 && ev[0].style_name === 'Chemical formula', JSON.stringify(ev));
+    check('no page errors (/de/tiefgestellt/, formula card)', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    const { ctx, page, errors } = await open('/', 'narrow');
     await page.fill('#mainInput', 'Ca2+');
     await page.waitForTimeout(300);
     const n = await page.$$eval('.formula-card', (els) => els.length);
     const cards = await page.$$eval('#resultsGrid .copy-btn', (els) => els.length);
-    check('/de/tiefgestellt/ (no flag): no formula card', n === 0 && cards > 0, `${n} formula, ${cards} cards`);
-    check('no page errors (/de/tiefgestellt/, formula card)', !errors.length, errors.join(' | '));
+    check('/ (no flag): no formula card', n === 0 && cards > 0, `${n} formula, ${cards} cards`);
+    check('no page errors (/, formula card)', !errors.length, errors.join(' | '));
     await ctx.close();
   }
 

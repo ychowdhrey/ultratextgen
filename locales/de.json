@@ -257,6 +257,10 @@
       "medium": "Mittel",
       "mediumDark": "Mitteldunkel",
       "dark": "Dunkel"
+    },
+    "formulaCard": {
+      "name": "Chemieformel",
+      "note": "Liest deinen Text als Formel: Elementsymbole bleiben, wie du sie tippst, Anzahlen rutschen nach unten, Ladungen nach oben."
     }
   },
   "useCases": {

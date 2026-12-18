@@ -24,7 +24,16 @@ const FLAG_RE = /window\.UTG_FORMULA_MODE\s*=\s*true\b/;
 
 // The pages that opt in. A decision, not a discovery: a page added here, or a
 // page that sets the flag without being listed, fails the test.
-const FORMULA_PAGES = ['category/subscript/index.html', 'category/superscript/index.html'];
+const FORMULA_PAGES = [
+  'category/subscript/index.html',
+  'category/superscript/index.html',
+  // The locale siblings carry the same tool (functional parity, 2026-12-18).
+  'de/hochgestellt/index.html',
+  'de/tiefgestellt/index.html',
+  'id/huruf-kecil-diatas/index.html',
+  'ko/araecheomja-byeonhwan/index.html',
+  'ko/wicheomja-byeonhwan/index.html',
+];
 
 // The case corpus plus what formula mode reads: formulas, ions, a word beside
 // a formula, and the Unicode cases the renderer already pins.
