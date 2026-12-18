@@ -448,6 +448,53 @@ check:runtime-smoke` drives a kaomoji tile with the clipboard forced to reject a
 `execCommand` forced to return false, and asserts the toast, the absence of a
 `copy_text` row and the absence of the copied state.
 
+**Callers confirm on the answer, not on the press (2026-12-08).** The paragraph
+above held for `copyText()` itself, but six of its callers then set a copied state
+of their own on the press, so a refused copy showed the correct "✗ Failed" toast
+beside a success: the green Copy button on the ASCII banner generator, both ASCII
+converters (en, es) and the image converter, "Tersalin dua-duanya!" on the couple
+names page, and, 900 ms later, the "Copied. Some apps join the lines" note on the 20
+event pages. `copyText()` now returns a promise of the outcome, `true` once the text
+was written and `false` when both paths refused, and never rejects; the six set
+their state only on `true`. Three paths outside `copyText()` had the same fault.
+The 404 page's fallback, used where the Clipboard API is missing (an insecure
+context, an old webview), dropped `execCommand`'s answer and said "Copied" on every
+press; it now shows the failed state the API path shows. The gothic tiles
+(`gothic-tools.js`, 3 pages) showed their copied state with no API and nothing
+written, and had no fallback when the API refused; they now copy through
+`UltraTextGen.writeClipboard`. The YouTube page's screen-reader status said "Copied
+… to clipboard." 120 ms after every press; it now waits for `script.js`'s answer,
+read from the class the press adds, because a retry lands while the last press's
+class is still on the button. A refused gothic tile still shows nothing: that is a
+silent failure, not a false confirmation.
+**Definition change on the merge date:** a gothic tile copy made through the
+fallback (the API refused or missing, `execCommand` worked) now happens and records
+its `gothic_tool` row; before, those presses copied nothing. No other row changes.
+`check:runtime-smoke` case 19b presses each of the nine twice with both clipboard
+paths refused; all but the 404 page also with the API refused and the fallback
+working; the 404 page and the gothic tiles also with no API, the fallback working
+and refused; and the gothic tiles through the real fallback. It also presses the
+YouTube Copy through a refusal and a retry, then two copies and a refusal.
+On the tree before this change 16 of the case's 150 checks fail; with it all 150
+pass (Chromium). The YouTube sequence also fails against two plausible wrong
+fixes: reading `copy-error` before `copied` never names a copy retried within
+1.5 s of a refusal, and ignoring a class added again never names a second copy
+within 1.5 s.
+
+**Still silent on a refusal (audited 2026-12-08).** These 23 copy paths confirm only
+a real copy, but show nothing when both paths refuse (a console line, an unhandled
+rejection, or nothing at all): the gothic tiles; `script.js`'s `.glyph-copy` tiles
+(213 pages; on the 171 with `#copyToast`, `announceCopyResult` returns before
+announcing); `share-core.js`'s Copy link, shown where `navigator.share` is missing;
+the character counter's Copy and "copy clean" buttons and its frequency panel; the
+emoji tool; the game-name reports; the runic and width converters; the Roblox,
+TikTok and YouTube name generators; the before/after emoji captions, in
+`before-after-emoji.js` and in the page's inline caption script; the bio-font chips;
+the classified censor bars; the LinkedIn headline page; four embed sources (bio
+font, LinkedIn headline, nickname generator, zalgo); and
+`ru/schetchik-slov-i-simvolov/counter-ru.js`, which no page loads. Each needs a
+failed state, not another helper.
+
 **Three new `copy_method` values, none of them catalogue content.** The kaomoji
 generator's Copy passes `kaomoji_generator`, its Copy Link `kaomoji_link`, and the
 decoder's Copy Face `kaomoji_decoder`; before this all three inherited
