@@ -1143,6 +1143,155 @@ function renderRedact(text, style) {
 }
 
   /* -----------------------------
+     FORMULA MODE
+     A chemical formula read as a formula. script.js shows it as its own
+     "Chemical formula" card, and only on a page that sets
+     window.UTG_FORMULA_MODE (the English subscript and superscript pages).
+     renderAny never calls it, so no style's own card changes on any page.
+
+     The subscript style writes a formula letter by letter: it lowers the a
+     of Ca and the l of Cl (NaCl -> NₐCₗ) and lowers a charge with its digit
+     (Ca2+ -> Cₐ₂₊). Read as a formula instead:
+       - an element symbol (a capital, plus a lowercase letter when the two
+         name an element) stays as typed;
+       - a count (digits after an element or a closing bracket) goes down;
+       - a charge (a sign and its digits at the end of a species, or digits
+         and a sign after a space: SO4 2-) goes up;
+       - a leading coefficient (2H2O), a state ((aq) (s) (l) (g)), sentence
+         punctuation after a formula, and a + = or arrow between two
+         formulas stay as typed.
+     Digits before a final sign are split the way formulas are written: one
+     element takes them all as its charge (Ca2+ -> Ca²⁺); after anything
+     longer the last digit is the charge and the rest the count (SO42- ->
+     SO₄²⁻), and a single digit is the count (NH4+ -> NH₄⁺).
+     A run the reading does not cover (a word, a run with any other
+     character) gets the card style's own output, so text with no formula in
+     it comes out exactly as renderAny gives it. The lowered and raised forms
+     are the subscript and superscript styles' own maps.
+     ----------------------------- */
+  const ELEMENT_SYMBOLS = new Set((
+    'H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As ' +
+    'Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd ' +
+    'Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am ' +
+    'Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og').split(' '));
+  const FORMULA_COUNT_STYLE = 'Ultra Tiny Subscript';
+  const FORMULA_CHARGE_STYLE = 'Ultra Small Superscript Style';
+  const FORMULA_PUNCT_RE = /[.,;:!?]+$/;
+  const FORMULA_STATE_RE = /\((?:aq|s|l|g)\)$/;
+  const FORMULA_CHARGE_RE = /(\d*)([+\-−])$/;
+  const FORMULA_SPACED_CHARGE_RE = /^(\d+[+\-−])([.,;:!?]*)$/;
+  const FORMULA_OPERATOR_RE = /^(?:\+|=|->|<->|<=>|→|⇌)$/;
+
+  // A formula body (no coefficient, charge or state): element symbols and
+  // bracketed groups, each with an optional count. Returns its parts as
+  // [kind, text] pairs and its element count, or null when it is not one.
+  function formulaUnits(body) {
+    const parts = [];
+    let elements = 0;
+    let depth = 0;
+    let i = 0;
+    while (i < body.length) {
+      const ch = body[i];
+      if (ch === '(') {
+        depth += 1;
+        parts.push(['plain', ch]);
+        i += 1;
+        continue;
+      }
+      if (ch === ')') {
+        if (!depth || parts[parts.length - 1][1] === '(') return null;
+        depth -= 1;
+        parts.push(['plain', ch]);
+        i += 1;
+      } else if (ch >= 'A' && ch <= 'Z') {
+        const pair = body.slice(i, i + 2);
+        const symbol = /^[A-Z][a-z]$/.test(pair) ? pair : ch;
+        if (!ELEMENT_SYMBOLS.has(symbol)) return null;
+        parts.push(['plain', symbol]);
+        elements += 1;
+        i += symbol.length;
+      } else {
+        return null;
+      }
+      const count = /^\d+/.exec(body.slice(i));
+      if (count) {
+        parts.push(['count', count[0]]);
+        i += count[0].length;
+      }
+    }
+    return depth || !elements ? null : { parts, elements };
+  }
+
+  // One run with no whitespace, read as [coefficient] body [charge] [state]
+  // [punctuation]. `open` says whether a charge typed after a space may
+  // still join it (no charge, state or punctuation of its own yet).
+  function formulaSpecies(run) {
+    let rest = run;
+    const tail = [];
+    const punct = FORMULA_PUNCT_RE.exec(rest);
+    if (punct) { tail.unshift(['plain', punct[0]]); rest = rest.slice(0, punct.index); }
+    const state = FORMULA_STATE_RE.exec(rest);
+    if (state) { tail.unshift(['plain', state[0]]); rest = rest.slice(0, state.index); }
+    const coefficient = /^\d+/.exec(rest);
+    if (coefficient) rest = rest.slice(coefficient[0].length);
+    const charge = FORMULA_CHARGE_RE.exec(rest);
+    if (charge) rest = rest.slice(0, charge.index);
+    const body = formulaUnits(rest);
+    if (!body) return null;
+    const parts = (coefficient ? [['plain', coefficient[0]]] : []).concat(body.parts);
+    if (charge) {
+      const digits = charge[1];
+      const oneElement = body.parts.length === 1;
+      if (digits && !oneElement) {
+        parts.push(['count', digits.length > 1 ? digits.slice(0, -1) : digits]);
+        parts.push(['charge', (digits.length > 1 ? digits.slice(-1) : '') + charge[2]]);
+      } else {
+        parts.push(['charge', digits + charge[2]]);
+      }
+    }
+    return { parts: parts.concat(tail), open: !charge && !tail.length };
+  }
+
+  function renderFormula(text, style) {
+    const registry = window.textStyles || {};
+    const lower = registry[FORMULA_COUNT_STYLE];
+    const raise = registry[FORMULA_CHARGE_STYLE];
+    if (typeof text !== 'string' || !text || !style || !lower || !raise) return renderAny(text, style);
+    // Even indices are runs, odd ones the whitespace between them.
+    const tokens = text.split(/(\s+)/);
+    const read = tokens.map((t, i) => (i % 2 || !t ? null : formulaSpecies(t)));
+    for (let i = 2; i < tokens.length; i += 2) {
+      if (read[i]) continue;
+      const spaced = FORMULA_SPACED_CHARGE_RE.exec(tokens[i]);
+      if (spaced && /^[ \t]+$/.test(tokens[i - 1]) && read[i - 2] && read[i - 2].open) {
+        read[i] = { parts: [['charge', spaced[1]], ['plain', spaced[2]]], joins: true };
+        read[i - 2].open = false;
+      }
+    }
+    for (let i = 2; i + 2 < tokens.length; i += 2) {
+      if (!read[i] && FORMULA_OPERATOR_RE.test(tokens[i]) && read[i - 2] && read[i + 2] && !read[i + 2].joins) {
+        read[i] = { parts: [['plain', tokens[i]]] };
+      }
+    }
+    if (!read.some(Boolean)) return renderAny(text, style);
+    let out = '';
+    tokens.forEach((token, i) => {
+      if (i % 2) {
+        if (!(read[i + 1] && read[i + 1].joins)) out += token;
+        return;
+      }
+      if (!read[i]) {
+        out += token ? renderAny(token, style) : '';
+        return;
+      }
+      read[i].parts.forEach(([kind, part]) => {
+        out += kind === 'count' ? renderMap(part, lower) : kind === 'charge' ? renderMap(part, raise) : part;
+      });
+    });
+    return out;
+  }
+
+  /* -----------------------------
      INPUT NORMALISATION AND PROTECTED EMOJI
      Runs once in renderAny, before any style sees the text.
 
@@ -1232,6 +1381,8 @@ function renderRedact(text, style) {
      ----------------------------- */
   window.UltraTextGenRender = {
     renderAny,
+    // The "Chemical formula" card on pages that set window.UTG_FORMULA_MODE.
+    renderFormula,
     // Languages with a verified case policy (read by check-case-policy.js).
     casePolicyLanguages: Object.keys(CASE_POLICIES)
   };
