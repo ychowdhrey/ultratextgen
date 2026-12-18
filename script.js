@@ -742,17 +742,19 @@ const decorations = window.UTG_DECORATIONS
   // 'first-line' styles only the first line and leaves the remaining lines as
   // plain text — the recommended pattern for social posts (the hook pops while
   // the body stays searchable and screen-reader friendly). Single-line input
-  // falls back to styling the whole thing.
-  function applyScope(text, style) {
-    if (!text || !Render || typeof Render.renderAny !== "function") return "";
+  // falls back to styling the whole thing. `method` names the renderer
+  // function (default renderAny; the formula card passes "renderFormula").
+  function applyScope(text, style, method) {
+    const fn = method || "renderAny";
+    if (!text || !Render || typeof Render[fn] !== "function") return "";
     if (currentScope === "first-line") {
       const nlIndex = text.indexOf("\n");
-      if (nlIndex === -1) return Render.renderAny(text, style);
+      if (nlIndex === -1) return Render[fn](text, style);
       const firstLine = text.slice(0, nlIndex);
       const rest = text.slice(nlIndex); // original newline(s) + body, untouched
-      return Render.renderAny(firstLine, style) + rest;
+      return Render[fn](firstLine, style) + rest;
     }
-    return Render.renderAny(text, style);
+    return Render[fn](text, style);
   }
 
    function isStyleInFamily(style, familyKey) {
@@ -1228,6 +1230,37 @@ const decorations = window.UTG_DECORATIONS
     `;
 
     UTG.markSharedCard(card, shareId);
+    return card;
+  }
+
+  // The "Chemical formula" card. Opt-in per page via window.UTG_FORMULA_MODE
+  // (the English subscript and superscript pages). It follows the card of a
+  // style that carries formula signs and shows the same text read as a
+  // formula by renderer.js renderFormula: element symbols as typed, counts
+  // lowered, charges raised (NaCl stays NaCl, Ca2+ becomes Ca²⁺). The style's
+  // own card above it is unchanged. Copy only: it is not a registry style, so
+  // it has nothing to save, preview or share by slug. Its copies are counted
+  // under style_name "Chemical formula".
+  const FORMULA_CARD_ID = "Chemical formula";
+  function createFormulaCard(style, text, isDemo) {
+    const converted = applyFormatMarks(applyScope(text, style, "renderFormula"));
+    const decorated = selectedDecoration && converted ? applyDecoration(converted) : "";
+    const fullText = isDemo ? "" : decorated || converted;
+    const card = document.createElement("div");
+    card.className = "style-card formula-card";
+    card.innerHTML = `
+      <div class="style-info">
+        <p class="style-name">${escapeHtml(uiText("formulaCard.name", FORMULA_CARD_ID))}</p>
+        <p class="style-note">${escapeHtml(uiText("formulaCard.note", "Reads your text as a formula: element symbols stay as typed, counts go down, charges go up."))}</p>
+        <p class="style-preview ${!converted ? "placeholder" : ""}">${converted ? escapeHtml(converted) : STR.empty}</p>
+        ${decorated && !isDemo ? `<div class="style-decoration">${escapeHtml(decorated)}</div>` : ""}
+      </div>
+      <div class="style-actions-stack">
+        <div class="style-actions">
+          <button class="copy-btn" data-text="${safeAttr(fullText)}" data-style="${safeAttr(FORMULA_CARD_ID)}" ${!fullText ? "disabled" : ""} title="${STR.copyTitle}">${ICONS.copy}<span class="copy-label">${STR.copy}</span> <kbd class="copy-kbd">↵</kbd></button>
+        </div>
+      </div>
+    `;
     return card;
   }
 
@@ -2096,6 +2129,7 @@ const decorations = window.UTG_DECORATIONS
       const decorated = converted ? applyDecoration(converted) : "";
       cards.push(createStyleCard(name, converted, selectedDecoration ? decorated : null, style, isDemo, converted === asTyped));
       count += 1;
+      if (window.UTG_FORMULA_MODE === true && style.signs) cards.push(createFormulaCard(style, inputText || DEMO_TEXT, isDemo));
     });
     appendAroundAds(grid, keptAds, cards);
 
