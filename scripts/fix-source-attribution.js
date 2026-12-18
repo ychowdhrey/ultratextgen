@@ -115,6 +115,13 @@ for (const rel of targets) {
   const sec2 = L.sourceSection(L.bodyOf(html), locale);
   if (sec2) {
     const list = L.citationsFromSection(sec2.html);
+    for (const c of list) {
+      const left = L.referencesIn(c.name);
+      if (left.length) {
+        console.warn(`  ! ${rel}: citation name "${c.name}" keeps ${left.join(' ')} as text; check it is what `
+          + 'the reader sees, or add the reference to NAMED_REFERENCES in scripts/lib/source-attribution.js');
+      }
+    }
     const withLd = L.withJsonLdCitations(html, list);
     if (withLd === null) {
       console.warn(`  ! ${rel}: has a Sources block but no JSON-LD CreativeWork node to carry citation`);

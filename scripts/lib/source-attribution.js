@@ -292,9 +292,57 @@ function inspect(relPath, html) {
 
 const HOST_TYPE_PRIORITY = ['NewsArticle', 'Article', 'CollectionPage', 'WebApplication', 'WebPage', 'FAQPage'];
 
+// The named references a citation's anchor text is written with. A name not
+// listed is left as written, never guessed.
+const NAMED_REFERENCES = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00A0',
+  lsquo: '‘', rsquo: '’', sbquo: '‚', ldquo: '“', rdquo: '”', bdquo: '„',
+  laquo: '«', raquo: '»', lsaquo: '‹', rsaquo: '›',
+  ndash: '–', mdash: '—', hellip: '…', middot: '·', bull: '•',
+  copy: '©', reg: '®', trade: '™', deg: '°', times: '×', divide: '÷',
+  euro: '€', pound: '£', yen: '¥', cent: '¢', sect: '§', para: '¶',
+};
+
+// A numeric reference from 128 to 159 names the Windows-1252 character, as a
+// browser reads it (`&#146;` is ’, not the control U+0092). The five numbers
+// the table leaves out stay as written.
+const WINDOWS_1252 = {
+  0x80: 0x20AC, 0x82: 0x201A, 0x83: 0x0192, 0x84: 0x201E, 0x85: 0x2026, 0x86: 0x2020,
+  0x87: 0x2021, 0x88: 0x02C6, 0x89: 0x2030, 0x8A: 0x0160, 0x8B: 0x2039, 0x8C: 0x0152,
+  0x8E: 0x017D, 0x91: 0x2018, 0x92: 0x2019, 0x93: 0x201C, 0x94: 0x201D, 0x95: 0x2022,
+  0x96: 0x2013, 0x97: 0x2014, 0x98: 0x02DC, 0x99: 0x2122, 0x9A: 0x0161, 0x9B: 0x203A,
+  0x9C: 0x0153, 0x9E: 0x017E, 0x9F: 0x0178,
+};
+
+const REFERENCE = /&(#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,10});/g;
+
+/**
+ * Anchor text as the reader sees it, for the JSON-LD `name` it becomes: each
+ * numeric reference, and each named reference in NAMED_REFERENCES, decoded
+ * exactly once, so `&amp;lt;` stays `&lt;`, the text the page shows. A name is
+ * plain text that no reader decodes again, so a reference this cannot read (a
+ * name not in the table, `&#0;`, a reference without its `;`) is left as
+ * written, and scripts/fix-source-attribution.js warns when one reaches a
+ * citation (`referencesIn`).
+ */
 function decodeEntities(s) {
-  return s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
-          .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ');
+  return s.replace(REFERENCE, (ref, body) => {
+    if (body[0] === '#') {
+      const hex = body[1] === 'x' || body[1] === 'X';
+      let cp = hex ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+      if (cp >= 0x80 && cp <= 0x9F) cp = WINDOWS_1252[cp] || 0;
+      return cp > 0 && cp <= 0x10FFFF && !(cp >= 0xD800 && cp <= 0xDFFF) ? String.fromCodePoint(cp) : ref;
+    }
+    return Object.prototype.hasOwnProperty.call(NAMED_REFERENCES, body) ? NAMED_REFERENCES[body] : ref;
+  });
+}
+
+/**
+ * The references still written as text in `s`: in a decoded name, ones the decoder could not read.
+ * Each is named once, in the order it first appears.
+ */
+function referencesIn(s) {
+  return [...new Set(s.match(REFERENCE) || [])];
 }
 
 /** The citation list a Sources block implies: one entry per distinct URL. */
@@ -309,9 +357,15 @@ function citationsFromSection(sectionHtml) {
   return out;
 }
 
-/** Serialise that list at the 2-space top-level indent these blocks use. */
+/**
+ * Serialise that list at the 2-space top-level indent these blocks use. A
+ * `<` is written `\u003c`, which JSON reads back as `<`: a decoded name can
+ * hold one (`Why </script> matters`), and a raw `</script` would end the
+ * ld+json element early.
+ */
 function renderCitationJson(list) {
-  const body = JSON.stringify(list, null, 2).split('\n').map((l, i) => (i === 0 ? l : '  ' + l)).join('\n');
+  const body = JSON.stringify(list, null, 2).replace(/</g, '\\u003c')
+    .split('\n').map((l, i) => (i === 0 ? l : '  ' + l)).join('\n');
   return `  "citation": ${body},`;
 }
 
@@ -376,4 +430,5 @@ module.exports = {
   hostOf, tierOf, relFor, isClassified, bodyOf, localeOf, isExempt,
   citationLinks, sourceSection, inspect, authority, resourceLedger, isResourceLink,
   citationsFromSection, renderCitationJson, citationsInJsonLd, withJsonLdCitations, decodeEntities,
+  referencesIn,
 };
