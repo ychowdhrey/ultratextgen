@@ -25,6 +25,39 @@ share/save modules after it and the generator throws and renders **zero cards**.
 `npm run inject:share-save-tags` positions them and `npm run check:share-save-tags`
 gates presence **and order**.
 
+### A deferred header holds its place (measured 2026-12-19)
+
+`header.js` is deferred on most pages, so it runs after the browser has painted the
+content below it. It replaces `<div id="shared-header"></div>`, and `style.css` gives
+that placeholder the header's rendered height in four width bands, so nothing moves
+when the header lands. Both ways this has gone wrong were measured on 2026-12-19:
+
+- **The bands drift when the header's wrap points move.** The rendered header is 229px
+  up to 375px wide, 189px to 457px, 133px to 640px and 65px above, the same on all 33
+  language home pages at 1px steps (Kazakh keeps 229px to 379px). The bands, derived on
+  2026-09-13, still edged at 409px and 594px: a 390px phone reserved 229px for a 189px
+  header and the content jumped 40px up as it landed, a layout shift of 0.039 per load
+  in a lab test (390px, 4x CPU slowdown, 1.6 Mbps), on every page with the placeholder;
+  458-594px reserved 189px for 133px. `check:runtime-smoke` case 12b holds `header.js`
+  back, measures the first element below the placeholder at 21 widths from 280px to
+  1280px, lets the header land, measures again, and fails on any move over 2px.
+- **A page that defers `header.js` with no placeholder** paints its content and then
+  pushes all of it down by the header's full height. Six hand-built pages did that, and
+  four of them measured a layout shift of 0.23-0.27 at 390px. `npm run
+  check:document-head` fails a page that loads `header.js` with `defer` or `async` and
+  has no `#shared-header` element. A classic `<script src="/header.js">` in the body
+  (1,566 pages, most of them under `symbol/`) inserts the header before the content
+  after it is parsed, and needs none.
+
+To re-derive the bands, load a page, step the viewport from 270px to 1920px 1px at a
+time and read `.header`'s height at each width; do it on every language's home page,
+because the nav labels are what wrap.
+
+**Not covered:** 14 languages wrap the desktop nav to 83px somewhere between 1101px
+and 1240px (Tagalog at every width above 1100px), where 65px is reserved, so the page
+moves about 18px down there. A width band cannot follow a per-language wrap; shorter
+nav labels in those languages, or a nav that does not wrap, would.
+
 ## Module map
 
 | Module | Owns |
