@@ -2631,6 +2631,292 @@
       },
       "evidence": "Owner decision 2026-11-26 ('Build locale hubs'). The hub is navigation for the locale's own library pages, which each carry their own Rule B entry; no demand claim is made for the hub itself, so every instrument is null. Recheck with the cohort's 90-day readout (2027-02-24).",
       "recordedBy": "claude-session-2026-11-26-rule-b-exception-owner-authorized"
+    },
+    {
+      "pattern": "library/aesthetic-symbols",
+      "scope": "page",
+      "locale": "cs",
+      "checkedDate": "2026-12-19",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 5,
+        "window": "2026-09-07..2026-12-05"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 5 languages at >= 100 Google impressions each, 2026-09-07..2026-12-05 (id 322, fr 199, ja 153, es 129, en 119). Target-language evidence insufficient (no same-job target-language measurement); no same-job market measurement. Experimental slot in EXP-20261126 (owner-delegated execution session 2026-12-19), ranked #3. Built as /cs/library/esteticke-symboly/.",
+      "recordedBy": "claude-session-2026-12-19-aesthetic-batch-owner-delegated",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-03-19"
+    },
+    {
+      "pattern": "library/aesthetic-symbols",
+      "scope": "page",
+      "locale": "da",
+      "checkedDate": "2026-12-19",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 5,
+        "window": "2026-09-07..2026-12-05"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 5 languages at >= 100 Google impressions each, 2026-09-07..2026-12-05 (id 322, fr 199, ja 153, es 129, en 119). Target-language evidence insufficient (no same-job target-language measurement); no same-job market measurement. Experimental slot in EXP-20261126 (owner-delegated execution session 2026-12-19), ranked #4. Built as /da/library/aesthetic-symboler/.",
+      "recordedBy": "claude-session-2026-12-19-aesthetic-batch-owner-delegated",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-03-19"
+    },
+    {
+      "pattern": "library/aesthetic-symbols",
+      "scope": "page",
+      "locale": "fi",
+      "checkedDate": "2026-12-19",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 5,
+        "window": "2026-09-07..2026-12-05"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 5 languages at >= 100 Google impressions each, 2026-09-07..2026-12-05 (id 322, fr 199, ja 153, es 129, en 119). Target-language evidence insufficient (no same-job target-language measurement); market evidence: 'aesthetic symbols' 590/mo measured in Finland (the English form, so not counted as target-language evidence). Experimental slot in EXP-20261126 (owner-delegated execution session 2026-12-19), ranked #5. Built as /fi/library/aesthetic-symbolit/.",
+      "recordedBy": "claude-session-2026-12-19-aesthetic-batch-owner-delegated",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-03-19"
+    },
+    {
+      "pattern": "library/aesthetic-symbols",
+      "scope": "page",
+      "locale": "hi",
+      "checkedDate": "2026-12-19",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 5,
+        "window": "2026-09-07..2026-12-05"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 5 languages at >= 100 Google impressions each, 2026-09-07..2026-12-05 (id 322, fr 199, ja 153, es 129, en 119). Target-language evidence insufficient (no same-job target-language measurement); no same-job market measurement. Experimental slot in EXP-20261126 (owner-delegated execution session 2026-12-19), ranked #6. Built as /hi/library/aesthetic-symbols/.",
+      "recordedBy": "claude-session-2026-12-19-aesthetic-batch-owner-delegated",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-03-19"
+    },
+    {
+      "pattern": "library/aesthetic-symbols",
+      "scope": "page",
+      "locale": "hr",
+      "checkedDate": "2026-12-19",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 5,
+        "window": "2026-09-07..2026-12-05"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 5 languages at >= 100 Google impressions each, 2026-09-07..2026-12-05 (id 322, fr 199, ja 153, es 129, en 119). Target-language evidence insufficient (no same-job target-language measurement); no same-job market measurement. Experimental slot in EXP-20261126 (owner-delegated execution session 2026-12-19), ranked #7. Built as /hr/library/estetski-simboli/.",
+      "recordedBy": "claude-session-2026-12-19-aesthetic-batch-owner-delegated",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-03-19"
+    },
+    {
+      "pattern": "library/aesthetic-symbols",
+      "scope": "page",
+      "locale": "hu",
+      "checkedDate": "2026-12-19",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 5,
+        "window": "2026-09-07..2026-12-05"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 5 languages at >= 100 Google impressions each, 2026-09-07..2026-12-05 (id 322, fr 199, ja 153, es 129, en 119). Target-language evidence insufficient (no same-job target-language measurement); no same-job market measurement. Experimental slot in EXP-20261126 (owner-delegated execution session 2026-12-19), ranked #8. Built as /hu/library/esztetikus-szimbolumok/.",
+      "recordedBy": "claude-session-2026-12-19-aesthetic-batch-owner-delegated",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-03-19"
+    },
+    {
+      "pattern": "library/aesthetic-symbols",
+      "scope": "page",
+      "locale": "ms",
+      "checkedDate": "2026-12-19",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 5,
+        "window": "2026-09-07..2026-12-05"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 5 languages at >= 100 Google impressions each, 2026-09-07..2026-12-05 (id 322, fr 199, ja 153, es 129, en 119). Target-language evidence insufficient (no same-job target-language measurement); market evidence: 'estetik' 390/mo measured in Malaysia (generic word, not the same job); Malaysia sent 6 impressions and 0 clicks to /id/library/simbol-aesthetic/ in 2026-09-18..2026-12-16, so the page takes no measurable traffic from a revenue page. Experimental slot in EXP-20261126 (owner-delegated execution session 2026-12-19), ranked #9. Built as /ms/library/simbol-aesthetic/.",
+      "recordedBy": "claude-session-2026-12-19-aesthetic-batch-owner-delegated",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-03-19"
+    },
+    {
+      "pattern": "library/aesthetic-symbols",
+      "scope": "page",
+      "locale": "no",
+      "checkedDate": "2026-12-19",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 5,
+        "window": "2026-09-07..2026-12-05"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 5 languages at >= 100 Google impressions each, 2026-09-07..2026-12-05 (id 322, fr 199, ja 153, es 129, en 119). Target-language evidence insufficient (no same-job target-language measurement); market evidence: 'aesthetic' 5400/mo measured in Norway (generic word, not the same job). Experimental slot in EXP-20261126 (owner-delegated execution session 2026-12-19), ranked #10. Built as /no/library/aesthetic-symboler/.",
+      "recordedBy": "claude-session-2026-12-19-aesthetic-batch-owner-delegated",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-03-19"
+    },
+    {
+      "pattern": "library/aesthetic-symbols",
+      "scope": "page",
+      "locale": "ro",
+      "checkedDate": "2026-12-19",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 5,
+        "window": "2026-09-07..2026-12-05"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 5 languages at >= 100 Google impressions each, 2026-09-07..2026-12-05 (id 322, fr 199, ja 153, es 129, en 119). Target-language evidence insufficient (no same-job target-language measurement); no same-job market measurement. Experimental slot in EXP-20261126 (owner-delegated execution session 2026-12-19), ranked #11. Built as /ro/library/simboluri-estetice/.",
+      "recordedBy": "claude-session-2026-12-19-aesthetic-batch-owner-delegated",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-03-19"
+    },
+    {
+      "pattern": "library/aesthetic-symbols",
+      "scope": "page",
+      "locale": "sk",
+      "checkedDate": "2026-12-19",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 5,
+        "window": "2026-09-07..2026-12-05"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 5 languages at >= 100 Google impressions each, 2026-09-07..2026-12-05 (id 322, fr 199, ja 153, es 129, en 119). Target-language evidence insufficient (no same-job target-language measurement); no same-job market measurement. Experimental slot in EXP-20261126 (owner-delegated execution session 2026-12-19), ranked #12. Built as /sk/library/esteticke-symboly/.",
+      "recordedBy": "claude-session-2026-12-19-aesthetic-batch-owner-delegated",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-03-19"
+    },
+    {
+      "pattern": "library/aesthetic-symbols",
+      "scope": "page",
+      "locale": "sv",
+      "checkedDate": "2026-12-19",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 5,
+        "window": "2026-09-07..2026-12-05"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 5 languages at >= 100 Google impressions each, 2026-09-07..2026-12-05 (id 322, fr 199, ja 153, es 129, en 119). Target-language evidence insufficient (no same-job target-language measurement); no same-job market measurement. Experimental slot in EXP-20261126 (owner-delegated execution session 2026-12-19), ranked #13. Built as /sv/library/aesthetic-symboler/.",
+      "recordedBy": "claude-session-2026-12-19-aesthetic-batch-owner-delegated",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-03-19"
+    },
+    {
+      "pattern": "library/aesthetic-symbols",
+      "scope": "page",
+      "locale": "tl",
+      "checkedDate": "2026-12-19",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 5,
+        "window": "2026-09-07..2026-12-05"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 5 languages at >= 100 Google impressions each, 2026-09-07..2026-12-05 (id 322, fr 199, ja 153, es 129, en 119). Target-language evidence insufficient (no same-job target-language measurement); no same-job market measurement. Experimental slot in EXP-20261126 (owner-delegated execution session 2026-12-19), ranked #14. Built as /tl/library/aesthetic-symbols/.",
+      "recordedBy": "claude-session-2026-12-19-aesthetic-batch-owner-delegated",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-03-19"
+    },
+    {
+      "pattern": "library/aesthetic-symbols",
+      "scope": "page",
+      "locale": "uk",
+      "checkedDate": "2026-12-19",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 5,
+        "window": "2026-09-07..2026-12-05"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 5 languages at >= 100 Google impressions each, 2026-09-07..2026-12-05 (id 322, fr 199, ja 153, es 129, en 119). Target-language evidence insufficient (no same-job target-language measurement); no same-job market measurement. Experimental slot in EXP-20261126 (owner-delegated execution session 2026-12-19), ranked #15. Built as /uk/library/estetychni-symvoly/.",
+      "recordedBy": "claude-session-2026-12-19-aesthetic-batch-owner-delegated",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-03-19"
     }
   ]
 }
