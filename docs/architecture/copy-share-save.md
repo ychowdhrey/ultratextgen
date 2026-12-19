@@ -541,6 +541,21 @@ visible in the dataLayer only. The tests are `header.test.js` (payload shape, pr
 and debounce, by slicing the shipped code), `npm run test:site-search` (the no-result
 reporter), and `check:runtime-smoke` (the wiring in a real browser).
 
+*(2026-12-19)* The header search gained a second pass: when no page holds every word
+typed, the list shows the pages that hold the most of them
+(`docs/architecture/frontend-runtime.md`). Two of the statements above changed with it.
+`site_search` gains one parameter, `search_match`: `all_words` when the opened result
+came from the first pass, `some_words` when it came from the second. And
+`site_search_no_results` now fires only when the second pass finds nothing too. Over
+the Google queries that reached the site from 1 November to 16 December 2026, the
+first pass answered 63% of them, and 30% of their clicks, with an empty list; with
+the second pass that share is 0.2% of clicks. So from the day this deploys,
+`site_search_no_results` falls and `site_search` rises for a reason that is not
+traffic: read either series across that day as a definition change. `search_match`
+reaches GA4 only once the GTM container forwards it. `npm run test:site-search` now
+gates as `site_search_tests`, and `check:runtime-smoke` case 6g drives the second pass
+in a real browser.
+
 **Library contextual links (added 2026-11-07).** `printable_nav` recorded which
 related card a reader followed only on printables paths; a library page's Related
 cards and section pointers recorded nothing.
