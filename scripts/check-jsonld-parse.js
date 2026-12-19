@@ -160,7 +160,7 @@ if (preExisting.length || elsewhere.length) {
 }
 
 if (!introduced.length) {
-  console.log('This branch adds no JSON-LD block that fails to parse. ✓');
+  console.log('This branch adds no JSON-LD block that fails to parse or names no type. ✓');
   process.exit(0);
 }
 
@@ -170,7 +170,9 @@ console.log('');
 console.log(
   'Fix: make each block valid JSON whose top level is an object or array. The usual\n' +
     '     causes are an unescaped " inside a string (write \\" or use typographic quotes),\n' +
-    '     a trailing comma, or a raw line break inside a string. If a generator wrote\n' +
+    '     a trailing comma, or a raw line break inside a string. Every @type stays the\n' +
+    '     schema.org name (FAQPage, Question, Answer) in every language: translate the\n' +
+    '     values a reader sees (name, text, headline), never a type. If a generator wrote\n' +
     '     the block, fix the generator and regenerate rather than patching the page.'
 );
 process.exit(1);
