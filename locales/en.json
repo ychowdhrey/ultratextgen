@@ -74,7 +74,7 @@
           },
           {
             "question": "How is a Unicode font different from a regular font like Arial or Helvetica?",
-            "answer": "A regular font is a file stored on your device that tells the screen how to draw each letter. If a website doesn't load the font, the letter still says \"A\" — it just gets drawn in a default font.<br><br>Unicode \"fonts\" are not fonts in that sense. They're separate characters in the Unicode standard with their own code points: A, 𝐀, 𝘈, 𝓐, 𝔄, 𝕬, Ⓐ are six different letters. That's why they survive copy-paste — you're not styling the letter A, you're using a different letter that happens to look styled.<br><br>The downside: screen readers will read 𝐀 as \"Mathematical Bold Capital A,\" not \"A.\" Use Unicode fonts for headlines and accents, not whole paragraphs."
+            "answer": "A regular font is a file stored on your device that tells the screen how to draw each letter. If a website doesn't load the font, the letter still says \"A\" — it just gets drawn in a default font.<br><br>Unicode \"fonts\" are not fonts in that sense. They're separate characters in the Unicode standard with their own code points: A, 𝐀, 𝘈, 𝓐, 𝔄, 𝕬, Ⓐ are six different letters. That's why they survive copy-paste — you're not styling the letter A, you're using a different letter that happens to look styled.<br><br>The downside: a screen reader may read 𝐀 as \"Mathematical Bold Capital A,\" not \"A.\" Use Unicode fonts for headlines and accents, not whole paragraphs."
           },
           {
             "question": "Is it free, and what's the catch?",
@@ -133,7 +133,7 @@
           },
           {
             "question": "Are these fonts safe for screen readers and accessibility?",
-            "answer": "Honestly: mostly no, and this is something most generators won't tell you.<br><br>Screen readers — VoiceOver on iOS, TalkBack on Android, NVDA and JAWS on Windows — read each Unicode code point literally. 𝐀 is announced as \"Mathematical Bold Capital A,\" not \"A.\" A LinkedIn headline written entirely in Unicode bold becomes hostile to anyone using a screen reader.<br><br><strong>How to use Unicode fonts responsibly:</strong><br>— Style a word or phrase, not an entire bio.<br>— Keep your name, contact info, and anything actionable in plain text.<br>— Avoid Zalgo, fullwidth, and decorative wrappers in professional contexts.<br>— If a platform has a separate plain-text name field (Discord, Instagram), put the readable version there."
+            "answer": "Honestly: not reliably, and this is something most generators won't tell you.<br><br>It depends on the screen reader and its version, and you cannot choose which one your audience uses. NVDA on Windows has read bold and italic Unicode letters as plain letters by default since version 2025.1 (June 2025). Other screen readers and older versions may spell 𝐀 out as \"Mathematical Bold Capital A\" or skip it. A LinkedIn headline written entirely in Unicode bold can still be unreadable for someone using a screen reader.<br><br><strong>How to use Unicode fonts responsibly:</strong><br>— Style a word or phrase, not an entire bio.<br>— Keep your name, contact info, and anything actionable in plain text.<br>— Avoid Zalgo, fullwidth, and decorative wrappers in professional contexts.<br>— If a platform has a separate plain-text name field (Discord, Instagram), put the readable version there."
           },
           {
             "question": "Can I use bold Unicode in email subject lines?",
