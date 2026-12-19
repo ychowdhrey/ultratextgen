@@ -2,7 +2,7 @@
 
 > Symboler du kan kopiere og lime inn: hjerte ♡, stjerne ★, pil →, greske bokstaver, matematiske symboler, kors og mer. Klikk på et symbol for å kopiere det.
 
-15 pages under https://ultratextgen.com/no/library/, in no. Site index: https://ultratextgen.com/llms.txt — no index: https://ultratextgen.com/no/llms.txt. Complete canonical URL list: https://ultratextgen.com/sitemap.xml
+16 pages under https://ultratextgen.com/no/library/, in no. Site index: https://ultratextgen.com/llms.txt — no index: https://ultratextgen.com/no/llms.txt. Complete canonical URL list: https://ultratextgen.com/sitemap.xml
 
 ## Symbol & emoji library
 
@@ -10,6 +10,7 @@
 
 ## Decorative (Dekorativ)
 
+- [Aesthetic-symboler](https://ultratextgen.com/no/library/aesthetic-symboler/): Et håndplukket utvalg dekorative Unicode-tegn til bio, brukernavn, bildetekster og tekstpynt.
 - [Stjernesymboler](https://ultratextgen.com/no/library/stjernesymboler/): Stjernetegn, gnister og glitter klare til å kopieres: enkle stjerner, flerpunkts stjerner, stjerne-emojier og ferdige stjernerangeringer…
 
 ## Emojis (Emojier)
