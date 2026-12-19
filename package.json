@@ -206,7 +206,7 @@
     "check:ci-gates": "python3 scripts/run-ci-gates.py",
     "test:ci-gates": "python3 scripts/test-run-ci-gates.py",
     "test:gate-base-unknown": "python3 scripts/test-gate-base-unknown.py",
-    "test:indexnow": "node scripts/lib/indexnow.test.js",
+    "test:indexnow": "node scripts/lib/indexnow.test.js && node scripts/update-sitemap.indexnow.test.js",
     "check:gate-inventory": "python3 scripts/build-gate-inventory.py",
     "build:gate-inventory": "python3 scripts/build-gate-inventory.py --write",
     "check:stranded-work": "python3 scripts/check-stranded-work.py",

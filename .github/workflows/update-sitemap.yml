@@ -67,8 +67,10 @@ jobs:
         with:
           node-version: '24'
 
-      # --submit-indexnow announces ONLY the URLs whose <lastmod> this run
-      # advanced, to Bing/Naver/Seznam/Yandex/Yep via api.indexnow.org. It runs
+      # --submit-indexnow announces ONLY the URLs whose <lastmod> advanced since
+      # the last announcement: the ones this run advanced, and the ones a merged
+      # PR brought already dated because its branch regenerated the cache. They
+      # go to Bing/Naver/Seznam/Yandex/Yep via api.indexnow.org. It runs
       # after the sitemap and cache are written and can never fail this step.
       # Pages it could not announce are queued in data/indexnow-pending.json
       # (committed below) and sent, oldest first and at most 1,000 per run, by
