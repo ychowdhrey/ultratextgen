@@ -79,10 +79,11 @@
 
      The styles are built from the Latin alphabet. Typed Cyrillic, Arabic,
      Thai, Hebrew, Devanagari, Korean, Japanese or Chinese text comes back in
-     its own shape from about half of them, and from the rest with spacing,
-     lines or marks added, so a visitor who types `жирный шрифт` sees the same
-     letters under every card and nothing says why. This says it once, and says
-     what still works.
+     its own shape from about half of them (the spaced styles included: they
+     never space a native run apart), and from the rest mostly with lines,
+     marks or word frames added, so a visitor who types `жирный шрифт` sees the
+     same letters under every card and nothing says why. This says it once, and
+     says what still works.
 
      English pages only: the sentence has no translation yet, and the accent
      notice above is the precedent for a locale getting its own wording rather
@@ -103,7 +104,7 @@
   scriptNotice.setAttribute('role', 'note');
   scriptNotice.hidden = true;
   var scriptText = localScript ? localScript.innerHTML :
-    'These styles are built from the Latin alphabet, so letters from other scripts keep their own shape. Styles that only add spacing, lines or marks still work on them, and any English letters and numbers in the same text are styled.';
+    'These styles are built from the Latin alphabet, so letters from other scripts keep their own shape. Styles that draw a line through or under the text, or wrap each word in a frame, still work on them, and any English letters and numbers in the same text are styled.';
   var scriptDismiss = localScript && closeBtn ? closeBtn.getAttribute('aria-label') : 'Dismiss';
   scriptNotice.innerHTML =
     '<span class="accent-notice-icon" aria-hidden="true">Aa</span>' +
