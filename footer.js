@@ -1046,14 +1046,15 @@
         { label: "Жауаптар", href: "/answers/" },
         { label: "Қолдану", href: "/usecase/" },
         { label: "Санаттар", href: "/category/" },
-        { label: "Кітапхана", href: "/library/" },
+        { label: "Кітапхана", href: "/kk/library/" },
         { label: "Басып шығаруға", href: "/printables/" },
         { label: "Оқиғалар", href: "/events/" }
       ],
       tools: [
         { label: "Лақап ат генераторы", href: "/kk/laqap-at-generatory/" },
         { label: "Көрінбейтін мәтін", href: "/kk/korinbeitin-matin/" },
-        { label: "Таңба және сөз санау", href: "/kk/soz-sanau/" }
+        { label: "Таңба және сөз санау", href: "/kk/soz-sanau/" },
+        { label: "Арнайы таңбалар", href: "/kk/library/arnaiy-tanbalar/" }
       ],
       categories: [
         { label: "Қаріп генераторы", href: "/kk/" },
