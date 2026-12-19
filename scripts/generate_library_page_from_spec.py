@@ -318,7 +318,7 @@ LOCALE_UI_STRINGS = {
     # ("Көшіру: Ақ жүрек"). cta_body names Latin letters on purpose: the
     # renderer's bold/script/gothic styles change only A-Z and 0-9, and
     # Kazakh Cyrillic letters pass through unchanged.
-    "kk": {"copy": "Көшіру", "copyAria": "{copy}: {label}", "related": "Ұқсас беттер", "cta_h3": "Мәтінді Unicode қаріптерімен өзгертіңіз", "cta_body": "UltraTextGen латын әріптері мен цифрларды жуан, курсив, жазба және 100-ден астам басқа Unicode стиліне айналдырады. Тегін әрі лезде.", "cta_btn": "Мәтін стильдерін ашу →", "home": "Басты бет", "symbols": "Белгілер", "library": "Кітапхана"},
+    "kk": {"copy": "Көшіру", "copyAria": "{copy}: {label}", "related": "Ұқсас беттер", "cta_h3": "Мәтінді Unicode қаріптерімен өзгертіңіз", "cta_body": "UltraTextGen латын әріптері мен цифрларды жуан, курсив, жазба және 100-ден астам басқа Unicode стиліне айналдырады. Тегін әрі лезде.", "cta_btn": "Қаріп генераторын ашу →", "home": "Басты бет", "symbols": "Белгілер", "library": "Кітапхана"},
     # Rule B exception cohort (2026-11-26): cs, sk, hu, ro, hr, uk, da, no, ms, hi, tl had no entry, so a generated
     # page there would fall back to English chrome. Every value is harvested from that locale's own live pages
     # (file:line kept with the batch record); none is authored here. sk cta_body and tl related are assembled from

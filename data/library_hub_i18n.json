@@ -1339,5 +1339,36 @@
       "noItems": "walang item",
       "directoryLabel": "Direktoryo ng mga simbolo"
     }
+  },
+  "kk": {
+    "labels": {
+      "platforms": {},
+      "types": {
+        "Decorative": "Безендіру",
+        "Guide": "Нұсқаулық",
+        "Symbols": "Таңбалар"
+      },
+      "useCases": {
+        "Bios": "Профиль сипаттамасы",
+        "Captions": "Жазбалар",
+        "Comments": "Пікірлер",
+        "Professional Posts": "Кәсіби жазбалар",
+        "Reactions": "Реакциялар"
+      }
+    },
+    "ui": {
+      "alphaJump": "Әріпке өту",
+      "backTop": "Жоғарыға",
+      "clearFilters": "Сүзгілерді тазарту",
+      "directoryLabel": "Таңбалар каталогы",
+      "emptyBody": "Басқа сөзбен іздеп көріңіз немесе сүзгіні өзгертіңіз.",
+      "emptyReset": "Бәрін тазарту",
+      "emptyTitle": "Ештеңе табылмады",
+      "filterBy": "Сүзгі",
+      "noItems": "элемент жоқ",
+      "resultCount": "{total} жинақтың {shown}",
+      "searchLabel": "Кітапханадан іздеу",
+      "searchPlaceholder": "Іздеу, мысалы: шексіздік, эмодзи …"
+    }
   }
 }

@@ -1046,7 +1046,7 @@
         { label: "Жауаптар", href: "/answers/" },
         { label: "Қолдану", href: "/usecase/" },
         { label: "Санаттар", href: "/category/" },
-        { label: "Кітапхана", href: "/library/" },
+        { label: "Кітапхана", href: "/kk/library/" },
         { label: "Басып шығаруға", href: "/printables/" },
         { label: "Оқиғалар", href: "/events/" }
       ],
