@@ -136,7 +136,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       "datePublished": "2026-07-02T00:00:00+00:00",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Behaviour varies by reader and version. NVDA has read bold and italic Unicode letters as plain letters by default since version 2025.1 (June 2025). Other screen readers and older versions may skip the styled text entirely, read each character by its Unicode name (“mathematical bold capital B…”), or mispronounce it. There is no consistent, reliable pronunciation.",
+        "text": "Behaviour varies by reader and version. NVDA has spoken bold and italic Unicode letters as plain letters by default since version 2025.1 (June 2025). Other screen readers and older versions may skip the styled text entirely, read each character by its Unicode name (“mathematical bold capital B…”), or mispronounce it. There is no consistent, reliable pronunciation.",
         "author": {
           "@id": "https://ultratextgen.com/#organization"
         },
@@ -270,7 +270,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       <li><strong>Skipped entirely</strong>: some readers may say nothing, so styled words simply vanish from what the listener hears. If a “not” or a name was styled, the meaning can flip.</li>
       <li><strong>Spelled out</strong>: others may read every glyph by its Unicode name: “mathematical bold capital B, mathematical bold small e…” A short word becomes a long, confusing recitation.</li>
       <li><strong>Mispronounced</strong>: some may map them oddly or read digits/letters wrong.</li>
-      <li><strong>Read as plain letters</strong>: NVDA, a free screen reader for Windows, has done this for bold and italic Unicode letters by default since version 2025.1 (June 2025). The word comes through and the emphasis does not.</li>
+      <li><strong>Spoken as plain letters</strong>: NVDA, a free screen reader for Windows, has done this for bold and italic Unicode letters by default since version 2025.1 (June 2025). The word comes through and the emphasis does not.</li>
     </ul>
     <div class="mood-explainer">
       <div class="mood-example">You wrote: <strong>𝗛𝗲𝗹𝗹𝗼</strong> &nbsp;·&nbsp; a reader may say: “Hello”, “mathematical sans-serif bold capital H, mathematical sans-serif bold small e…” or nothing at all.</div>
@@ -284,7 +284,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   <span class="article-section-label">Why</span>
   <h2>Why it happens</h2>
   <div class="editorial-block">
-    <p>Because these aren’t letters wearing a style: they’re separate characters from a block Unicode built for equations. A screen reader that does not convert them back reads them by their character identity, which is “mathematical bold capital B,” not “B.” The same property breaks search and Ctrl+F, for the same reason.</p>
+    <p>Because these aren’t letters wearing a style: they’re separate characters from a block Unicode built for equations. A screen reader that does not convert them back sees them by their character identity, which is “mathematical bold capital B,” not “B.” The same property breaks search and Ctrl+F, for the same reason.</p>
   </div>
 </section>
 
@@ -294,7 +294,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   <span class="article-section-label">The rule</span>
   <h2>How to style without excluding anyone</h2>
   <div class="editorial-block">
-    <p>Keep every load-bearing word (your name, the core message, any call to action) in <strong>plain text</strong>, and use styling only for emphasis a listener can afford to miss. Style a word, not a paragraph. Done this way it adds personality at almost no accessibility cost. The full version, with a screen-reader demo, is in the <a href="/guide/fancy-fonts-accessibility-guide/">fancy fonts &amp; accessibility guide</a>.</p>
+    <p>Keep every load-bearing word (your name, the core message, any call to action) in <strong>plain text</strong>, and use styling only for emphasis a listener can afford to miss. Style a word, not a paragraph. Done this way it adds personality at almost no accessibility cost. The full version, with a worked example and a 60-second phone test, is in the <a href="/guide/fancy-fonts-accessibility-guide/">fancy fonts &amp; accessibility guide</a>.</p>
     <p><strong>Already styled a whole bio and want it back?</strong> Paste it into the <a href="/character-counter/">character counter</a> and use <em>Convert fancy text to plain</em>: it turns styled Unicode letters back into ordinary ones, so a screen reader reads them normally again.</p>
   </div>
 </section>
@@ -314,7 +314,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
 <section class="editorial-section">
   <span class="article-section-label">Sources</span>
   <div class="source-note">
-    <p>The NVDA line rests on NV Access, which makes it. The <a href="https://download.nvaccess.org/documentation/changes.html" rel="nofollow noopener" target="_blank">NVDA change log</a> records Unicode normalization for speech and braille as added in version 2024.3 and turned on by default for speech in 2025.1, the <a href="https://download.nvaccess.org/documentation/userGuide.html#SpeechUnicodeNormalization" rel="nofollow noopener" target="_blank">NVDA user guide</a> names the bold and italic letters used on social media as what it converts, and the <a href="https://www.nvaccess.org/post/nvda-2025-1/" rel="nofollow noopener" target="_blank">NVDA 2025.1 release announcement</a> is dated June 16, 2025. Skipping, and reading out a mathematical character name where the letter should be, are described in <a href="https://business.scope.org.uk/accessibility-screen-readers-special-characters-and-unicode-symbols/" rel="nofollow noopener" target="_blank">Scope’s guide to special characters and screen readers</a> (last updated May 2025). <a href="https://www.section508.gov/create/social-media/" rel="nofollow noopener" target="_blank">Section508.gov’s social media guidance</a> (reviewed October 2026) says screen readers may struggle to identify special characters and that it is best to avoid them in posts. That the block was built for equations is the <a href="https://www.unicode.org/versions/Unicode18.0.0/core-spec/chapter-22/#G15993" rel="noopener" target="_blank">Unicode Standard, version 18.0, section 22.2.1</a>: the Mathematical Alphanumeric Symbols are intended only for mathematical or technical notation.</p>
+    <p>The NVDA line rests on NV Access, which makes it. The <a href="https://download.nvaccess.org/documentation/changes.html" rel="nofollow noopener" target="_blank">NVDA change log</a> records Unicode normalization for speech and braille as added in version 2024.3 and turned on by default for speech in 2025.1, the <a href="https://download.nvaccess.org/documentation/userGuide.html#SpeechUnicodeNormalization" rel="nofollow noopener" target="_blank">NVDA user guide</a> names the bold and italic letters used on social media as what it converts, and the <a href="https://www.nvaccess.org/post/nvda-2025-1/" rel="nofollow noopener" target="_blank">NVDA 2025.1 release announcement</a> is dated June 16, 2025. Skipping, and reading out a mathematical character name where the letter should be, are described in <a href="https://business.scope.org.uk/accessibility-screen-readers-special-characters-and-unicode-symbols/" rel="nofollow noopener" target="_blank">Scope’s guide to special characters and screen readers</a> (published October 2021, page revised May 2025). <a href="https://www.section508.gov/create/social-media/" rel="nofollow noopener" target="_blank">Section508.gov’s social media guidance</a> (reviewed October 2026) says screen readers may struggle to identify special characters and that it is best to avoid them in posts. That the block was built for equations is the <a href="https://www.unicode.org/versions/Unicode18.0.0/core-spec/chapter-22/#G15993" rel="noopener" target="_blank">Unicode Standard, version 18.0, section 22.2.1</a>: the Mathematical Alphanumeric Symbols are intended only for mathematical or technical notation.</p>
   </div>
 </section>
 
@@ -332,7 +332,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   <div class="faq-item">
     <button class="faq-question" type="button">What do screen readers do with fancy fonts?</button>
     <div class="faq-answer">
-      <p>Behaviour varies by reader and version. NVDA has read bold and italic Unicode letters as plain letters by default since version 2025.1 (June 2025). Other screen readers and older versions may skip the styled text entirely, read each character by its Unicode name (“mathematical bold capital B…”), or mispronounce it. There is no consistent, reliable pronunciation.</p>
+      <p>Behaviour varies by reader and version. NVDA has spoken bold and italic Unicode letters as plain letters by default since version 2025.1 (June 2025). Other screen readers and older versions may skip the styled text entirely, read each character by its Unicode name (“mathematical bold capital B…”), or mispronounce it. There is no consistent, reliable pronunciation.</p>
     </div>
   </div>
   <div class="faq-item">

@@ -360,7 +360,7 @@ module.exports = [
       <li><strong>Skipped entirely</strong>: some readers may say nothing, so styled words simply vanish from what the listener hears. If a “not” or a name was styled, the meaning can flip.</li>
       <li><strong>Spelled out</strong>: others may read every glyph by its Unicode name: “mathematical bold capital B, mathematical bold small e…” A short word becomes a long, confusing recitation.</li>
       <li><strong>Mispronounced</strong>: some may map them oddly or read digits/letters wrong.</li>
-      <li><strong>Read as plain letters</strong>: NVDA, a free screen reader for Windows, has done this for bold and italic Unicode letters by default since version 2025.1 (June 2025). The word comes through and the emphasis does not.</li>
+      <li><strong>Spoken as plain letters</strong>: NVDA, a free screen reader for Windows, has done this for bold and italic Unicode letters by default since version 2025.1 (June 2025). The word comes through and the emphasis does not.</li>
     </ul>
     <div class="mood-explainer">
       <div class="mood-example">You wrote: <strong>𝗛𝗲𝗹𝗹𝗼</strong> &nbsp;·&nbsp; a reader may say: “Hello”, “mathematical sans-serif bold capital H, mathematical sans-serif bold small e…” or nothing at all.</div>
@@ -371,14 +371,14 @@ module.exports = [
       label: 'Why',
       h2: 'Why it happens',
       bodyHtml: `<div class="editorial-block">
-    <p>Because these aren’t letters wearing a style: they’re separate characters from a block Unicode built for equations. A screen reader that does not convert them back reads them by their character identity, which is “mathematical bold capital B,” not “B.” The same property breaks search and Ctrl+F, for the same reason.</p>
+    <p>Because these aren’t letters wearing a style: they’re separate characters from a block Unicode built for equations. A screen reader that does not convert them back sees them by their character identity, which is “mathematical bold capital B,” not “B.” The same property breaks search and Ctrl+F, for the same reason.</p>
   </div>`
     },
     {
       label: 'The rule',
       h2: 'How to style without excluding anyone',
       bodyHtml: `<div class="editorial-block">
-    <p>Keep every load-bearing word — your name, the core message, any call to action — in <strong>plain text</strong>, and use styling only for emphasis a listener can afford to miss. Style a word, not a paragraph. Done this way it adds personality at almost no accessibility cost. The full version, with a screen-reader demo, is in the <a href="/guide/fancy-fonts-accessibility-guide/">fancy fonts &amp; accessibility guide</a>.</p>
+    <p>Keep every load-bearing word — your name, the core message, any call to action — in <strong>plain text</strong>, and use styling only for emphasis a listener can afford to miss. Style a word, not a paragraph. Done this way it adds personality at almost no accessibility cost. The full version, with a worked example and a 60-second phone test, is in the <a href="/guide/fancy-fonts-accessibility-guide/">fancy fonts &amp; accessibility guide</a>.</p>
   </div>`
     }
   ],
@@ -391,7 +391,7 @@ module.exports = [
   related: 'Related: the deeper <a href="/guide/fancy-fonts-accessibility-guide/">fancy fonts &amp; accessibility guide</a>, <a href="/answers/is-linkedin-bold-text-safe/">is LinkedIn bold text safe</a>, and <a href="/answers/is-fancy-text-bad-for-seo/">is fancy text bad for SEO</a>.',
   faq: [
     { q: 'Is fancy text bad for accessibility?', a: 'It can be if overused. Screen readers may skip styled Unicode, spell it out one glyph at a time as “mathematical bold capital B,” or mispronounce it, so a fully styled sentence can be silent or unintelligible. Used on a word or two, with the core message in plain text, it is low-risk.' },
-    { q: 'What do screen readers do with fancy fonts?', a: 'Behaviour varies by reader and version. NVDA has read bold and italic Unicode letters as plain letters by default since version 2025.1 (June 2025). Other screen readers and older versions may skip the styled text entirely, read each character by its Unicode name (“mathematical bold capital B…”), or mispronounce it. There is no consistent, reliable pronunciation.' },
+    { q: 'What do screen readers do with fancy fonts?', a: 'Behaviour varies by reader and version. NVDA has spoken bold and italic Unicode letters as plain letters by default since version 2025.1 (June 2025). Other screen readers and older versions may skip the styled text entirely, read each character by its Unicode name (“mathematical bold capital B…”), or mispronounce it. There is no consistent, reliable pronunciation.' },
     { q: 'Is it OK to use bold Unicode on social media?', a: 'Yes, sparingly. Emphasise a word or two and keep your name, message and any call to action in plain text so screen-reader users don’t lose the meaning. Avoid styling whole posts.' },
     { q: 'How do I use fancy text accessibly?', a: 'Follow the plain-core rule: load-bearing words stay plain, styling is only decoration a listener can miss. Style a word, not a paragraph, and never hide essential meaning inside styled characters.' },
     { q: 'Does fancy text fail WCAG?', a: 'Styled Unicode used for meaning can create WCAG problems because assistive tech may not convey it correctly. Used purely as decoration alongside plain-text content, it is much lower risk. Keep the real information in plain text.' }
