@@ -24,6 +24,8 @@ pre-rendering), `docs/architecture/page-art.md` (the art pipeline),
    updated to match the content when you edit the page. Every block must parse
    as JSON whose top level is an object or array: the other schema readers skip a
    block that does not, so `npm run check:jsonld-parse` gates any such block a PR adds.
+   It also fails an `@type` that is not one Latin-letter word or an IRI: a type is
+   the schema.org name (`FAQPage`) in every language, never a translation.
 5. **Script load order**, and it is load-bearing.** The contract is not a fixed
    list**: every share/save module tag must precede the **first host script** —
    `script.js`, `symbol-explorer.js`, `printablesEngine.js` and the other entries in

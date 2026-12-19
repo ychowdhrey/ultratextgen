@@ -166,6 +166,13 @@ as written in every locale, title-case or ALL-CAPS; the copy around it is transl
 and the same name used as a heading or human label is page copy (owner decision
 2026-11-08: `docs/decisions/unicode-character-names.md`).
 
+The reverse holds in structured data: **a JSON-LD key or `@type` is vocabulary,
+never copy.** Translate the values a reader sees (`name`, `text`, `headline`) and
+leave `FAQPage`, `Question`, `Answer` and every key as schema.org spells them. A
+translated type (`Häufige FragenPage`) parses, so it looks fine, but no consumer
+reads it and the FAQ checks, which look for `FAQPage`, skip it.
+`npm run check:jsonld-parse` fails one that is not a Latin-letter word or an IRI.
+
 ## 6. Numbers are their own axis
 
 **Do not correct a number on one page of a cluster without correcting its siblings

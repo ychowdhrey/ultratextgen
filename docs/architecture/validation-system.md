@@ -561,6 +561,20 @@ carries the broken page, touching it, renaming it, and touching another page eac
 An unresolvable base returns 2. The same pass wired `test:sitemap-images` (23 assertions, previously run by no
 workflow) into the gate set: disabling its decorative-figure rule returned 1.
 
+**Type names (added 2026-12-19).** A whole-site sweep found six library pages whose FAQ block parsed but whose
+`@type` had been translated with the page: `Häufige FragenPage` (`de/library/instagram-symbole`,
+`de/library/weinendes-emoji`), `Domande FrequentiPage` (`it/library/simboli-instagram`, `it/library/emoji-pianto`),
+`よくある質問Page` (`ja/library/naku-emoji`) and `Veelgestelde VragenPage` (`nl/library/huil-emoji`). No consumer
+recognises those types, and `faq-schema-audit.js` collects questions only from nodes typed `FAQPage` or `QAPage`,
+so `check:faq-schema` had never looked at the six FAQs either: every structured-data gate was green on markup that
+said nothing. With the type restored, all 26 questions are visible on their pages and no answer drifts. The
+definition now also fails an `@type` that is not a string, or a string that is not a term or keyword (`FAQPage`,
+`@json`) or an IRI (`https://schema.org/FAQPage`, `schema:FAQPage`, `xsd:date`); term definitions inside an inline
+`@context` are skipped. It tests the shape, not the vocabulary: a translation that happens to be one ASCII word
+(`Frage`) or a misspelling (`FAQpage`) still passes. Every other `@type` on the site (12,951 blocks on 4,984 pages)
+already had that shape, and so did the pages added or changed by the open content PRs of the day, so the delta
+and the state again agree at zero.
+
 ## Printables translation key parity (`check:printables-i18n-parity`)
 
 The printables modules carry their own per-language UI tables (the engine's
