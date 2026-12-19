@@ -31,6 +31,8 @@ Checks (all currently at zero site-wide, which is why this gates):
   * no rel=alternate / rel=canonical after </head>
   * at most one canonical per page
   * a <meta name=viewport> inside <head> (added 2026-10-03, see below)
+  * a page that defers header.js has a #shared-header placeholder
+    (added 2026-12-19, see below)
 
 Usage:  python3 scripts/check-document-head.py [paths...]
 Exit 0 when clean, 1 otherwise.
@@ -66,6 +68,26 @@ VIEWPORT_RE = re.compile(r'<meta[^>]*name=[\'"]viewport[\'"][^>]*>', re.I)
 # until a downstream parser reported the section as empty.
 TILE_ARIA_RE = re.compile(
     r'<button class="flag-emoji symbol-tile" data-symbol="[^"]*" aria-label="[^"]*"(?!>)')
+
+# header.js replaces #shared-header with the site header, and the placeholder's
+# min-height bands in style.css hold that space until it runs. A deferred (or
+# async) header.js runs after the page has painted, so a page that defers it
+# with no placeholder shows its content first and then pushes all of it down by
+# the header's full height (65-229px) when the header arrives. Six hand-built
+# pages did that; on a 390px phone four of them measured a layout shift of
+# 0.23-0.27 in a lab test (2026-12-19), around Google's 0.25 "poor" line from
+# one element. A classic header.js tag in the body inserts the header before
+# the content after it is parsed, so it needs no placeholder.
+HEADER_JS_RE = re.compile(r'<script\b[^>]*\bsrc=[\'"]/header\.js(?:\?[^\'"]*)?[\'"][^>]*>', re.I)
+ATTR_NAME_RE = re.compile(r'\s([^\s"\'>/=]+)(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'=<>`]+))?')
+PLACEHOLDER_RE = re.compile(r'<[a-z][a-z0-9-]*\b[^>]*\sid=[\'"]shared-header[\'"]', re.I)
+COMMENT_RE = re.compile(r'<!--.*?-->', re.S)
+
+
+def runs_late(tag):
+    """True when a script tag carries a defer or async attribute (by name, not text)."""
+    names = {m.group(1).lower() for m in ATTR_NAME_RE.finditer(tag[len('<script'):])}
+    return bool(names & {'defer', 'async'})
 
 
 def check(path):
@@ -106,6 +128,12 @@ def check(path):
             'tile aria-label contains an unescaped double quote, which ends the '
             f'attribute early and breaks the button: …{m.group(0)[-70:]}')
 
+    late = [t for t in HEADER_JS_RE.findall(src) if runs_late(t)]
+    if late and not PLACEHOLDER_RE.search(COMMENT_RE.sub('', body)):
+        problems.append(
+            f'{late[0]} runs after the page paints, and there is no #shared-header '
+            'placeholder to hold its place: the content jumps down when the header lands')
+
     return problems
 
 
@@ -122,7 +150,8 @@ def main():
     print(f'  document-structure problems: {len(bad)}')
 
     if not bad:
-        print('\nEvery page declares its head metadata where a crawler will see it. ✓')
+        print('\nEvery page declares its head metadata where a crawler will see it,')
+        print('and every page that defers header.js holds the header\'s place. ✓')
         return 0
 
     print()
@@ -137,7 +166,10 @@ def main():
     if any('viewport' in p for _, p in bad):
         print('  Fix (viewport): add <meta name="viewport" content="width=device-width, initial-scale=1.0">')
         print('  inside <head>, after <meta charset>.')
-    if any('aria-label' not in p and 'viewport' not in p for _, p in bad):
+    if any('shared-header' in p for _, p in bad):
+        print('  Fix (header): put <div id="shared-header"></div> directly before the header.js')
+        print('  tag; header.js replaces it, and style.css reserves the header\'s height in it.')
+    if any('aria-label' not in p and 'viewport' not in p and 'shared-header' not in p for _, p in bad):
         print('  Fix (placement): move the tag inside <head>, after the canonical.')
         print('  If a generator put it there, fix the generator too — see this file\'s')
         print('  header for the audit-hreflang.js insertion bug that caused the first two.')

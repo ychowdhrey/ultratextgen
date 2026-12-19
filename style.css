@@ -577,11 +577,19 @@
        directions: 187px under-reserved a 229px header below 410px (a real
        shift on the narrowest phones, and it was under-reserved before the fix
        too, at 189px), while 83px over-reserved a 65px header from 641px up. */
+    /* Re-derived 2026-12-19 at 1px steps on all 33 language home pages: the
+       header is 229px up to 375px, 189px from 376px (380px in Kazakh) to
+       457px, 133px to 640px and 65px above. The 2026-09-13 bands still edged
+       at 409px and 594px, so a 390px phone reserved 229px for a 189px header
+       and the page jumped 40px up as it landed, and 458-594px reserved 189px
+       for 133px. check:runtime-smoke now fails when these drift again.
+       Not covered: 14 languages wrap the desktop nav to 83px somewhere
+       between 1101px and 1240px (Tagalog at every width above 1100px), where
+       65px is reserved. */
     #shared-header { min-height: 65px; }
-    @media (max-width: 861px) { #shared-header { min-height: 65px; } }
     @media (max-width: 640px) { #shared-header { min-height: 133px; } }
-    @media (max-width: 594px) { #shared-header { min-height: 189px; } }
-    @media (max-width: 409px) { #shared-header { min-height: 229px; } }
+    @media (max-width: 457px) { #shared-header { min-height: 189px; } }
+    @media (max-width: 375px) { #shared-header { min-height: 229px; } }
 
     .header {
       position: sticky;
