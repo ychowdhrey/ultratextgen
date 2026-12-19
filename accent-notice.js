@@ -103,7 +103,12 @@
   scriptNotice.id = 'scriptNotice';
   scriptNotice.setAttribute('role', 'note');
   scriptNotice.hidden = true;
-  var scriptText = localScript ? localScript.innerHTML :
+  // The case converter is the one family that does change another script:
+  // its styles change the case of Cyrillic and Greek letters, and it has no
+  // line or frame styles, so the general sentence would be wrong there.
+  var caseFamily = String(window.UTG_FAMILY || '').toLowerCase() === 'case-converter';
+  var scriptText = localScript ? localScript.innerHTML : caseFamily ?
+    'The case styles change Cyrillic and Greek letters too. Letters from scripts with no capitals, such as Arabic, Hindi, Chinese, Japanese or Korean, stay as typed.' :
     'These styles are built from the Latin alphabet, so letters from other scripts keep their own shape. Styles that draw a line through or under the text, or wrap each word in a frame, still work on them, and any English letters and numbers in the same text are styled.';
   var scriptDismiss = localScript && closeBtn ? closeBtn.getAttribute('aria-label') : 'Dismiss';
   scriptNotice.innerHTML =
