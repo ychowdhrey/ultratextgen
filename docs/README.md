@@ -249,6 +249,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:moon-phase`
 - `test:name-reports`
 - `test:old-roblox`
+- `test:page-infra-targets`
 - `test:parity-exception-policy`
 - `test:poster-tiles`
 - `test:practice-row`
