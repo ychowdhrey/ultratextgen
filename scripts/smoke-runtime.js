@@ -1209,14 +1209,23 @@ async function main() {
     const WIDTHS = [280, 320, 360, 375, 390, 393, 412, 430, 457, 458, 500, 540, 594, 600, 640, 641, 768, 861, 862, 1024, 1280];
     // A resize reaches the page asynchronously; under load a read straight
     // after setViewportSize measured the previous width, which hid a 41px jump.
-    // So each read waits until the page itself reports the width.
+    // So each read waits until the page itself reports the width. It also
+    // waits for the header's own transitions to end: the nav buttons animate
+    // their padding (transition: all 0.2s) when the width crosses 1100px, and
+    // at 458px the row has no pixel to spare, so the tail of that animation
+    // wrapped the search box to a third row in CI (2026-12-19). A visitor's
+    // header lands at one width and never animates.
     const top = (w) => page.evaluate((w) => new Promise((resolve) => {
       let frames = 0;
+      const settled = () => {
+        const header = document.querySelector('.header');
+        return !header || !header.getAnimations({ subtree: true }).some((a) => a.playState === 'running');
+      };
       const read = () => {
-        if (window.innerWidth !== w && frames++ < 120) { requestAnimationFrame(read); return; }
+        if ((window.innerWidth !== w || !settled()) && frames++ < 120) { requestAnimationFrame(read); return; }
         let n = document.querySelector('[data-smoke-after-header]');
         while (n && (!n.getClientRects().length || /^(fixed|absolute)$/.test(getComputedStyle(n).position))) n = n.nextElementSibling;
-        resolve({ width: window.innerWidth, top: n ? Math.round(n.getBoundingClientRect().top + window.scrollY) : null });
+        resolve({ width: window.innerWidth, settled: settled(), top: n ? Math.round(n.getBoundingClientRect().top + window.scrollY) : null });
       };
       requestAnimationFrame(read);
     }), w);
@@ -1235,6 +1244,7 @@ async function main() {
         const b = before[w];
         const a = await at(w);
         if (b.width !== w || a.width !== w) moved.push(`${w}px: the page never reached this width (${b.width}, ${a.width})`);
+        else if (!a.settled) moved.push(`${w}px: the header was still animating after 120 frames`);
         else if (b.top === null || a.top === null) moved.push(`${w}px: nothing rendered below the header`);
         else if (Math.abs(a.top - b.top) > 2) moved.push(`${w}px: ${a.top > b.top ? 'down' : 'up'} ${Math.abs(a.top - b.top)}px`);
       }
