@@ -17,7 +17,7 @@
 - [Where Fancy Fonts Work in Discord](https://ultratextgen.com/guide/discord-where-fonts-work/): "Invalid username." A channel name that lost its capitals.
 - [Dividers, Separators & Headers: Structuring a Bio or Post With Symbols](https://ultratextgen.com/guide/dividers-separators-guide/): Divider dump sites hand you 500 options and zero guidance.
 - [Emoticon vs Emoji vs Kaomoji: What's the Difference?](https://ultratextgen.com/guide/emoticon-vs-emoji-vs-kaomoji/): Three families of little faces, three completely different mechanics.
-- [Are Fancy Fonts Bad for Accessibility?](https://ultratextgen.com/guide/fancy-fonts-accessibility-guide/): Yes, styled Unicode breaks screen readers.
+- [Are Fancy Fonts Bad for Accessibility?](https://ultratextgen.com/guide/fancy-fonts-accessibility-guide/): It can be.
 - [Accents, Diacritics & Fancy Fonts](https://ultratextgen.com/guide/fancy-fonts-and-accents/): Style café and the é now stays styled too.
 - [What Your Font Says About You](https://ultratextgen.com/guide/font-personality-and-brand/): Before anyone reads a single word, your text style has already spoken.
 - [Will Fancy Text Make You Invisible in Search?](https://ultratextgen.com/guide/fonts-and-search-visibility/): Styled Unicode doesn't trip an algorithm.
