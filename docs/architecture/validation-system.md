@@ -21,7 +21,7 @@ a gate red regardless of what a PR touches is a gate people learn to ignore, so 
 concern with a standing backlog informs or measures a delta, and a concern standing
 at zero gates.
 
-## The one lesson, and its eight instances
+## The one lesson, and its instances
 
 > **A check that reports nothing is indistinguishable from a check that passes.**
 
@@ -295,6 +295,34 @@ swapped into an otherwise identical module, so only the policy differs):
 
 Negative control: a base the remote lacks still fails the fetch and leaves the clone
 unchanged.
+
+### 10. A test suite that no workflow ran (2026-12-19)
+
+`js/search/siteSearch.test.js` shipped on 2026-10-02 with its own npm alias,
+`test:site-search`, and `.claude/rules/generated-artifacts.md` names it as one of the
+two validators of the header search index. No workflow ran it: `git log -S` over
+`.github/workflows/`, back to the start of the history this clone holds (2026-03-01),
+finds no mention before 2026-12-19. For 78 days its assertions on the engine, the
+no-result reporter and the index (every indexed path is a page in the tree) guarded
+nothing. It passes on `main`, so what was missing was the guard, not a fix.
+
+*(2026-12-19)* It gates as `site_search_tests`, whole-tree, because it reads the
+generated indexes and stands at zero on `main`. Proved with
+`run-ci-gates.py --only site_search_tests`: 1 with the search module's second pass
+removed, 1 with one row pointing at a missing page added to
+`js/search/index/en.json`, 0 for a comment-only edit to the module (the negative
+control), 0 on the clean tree, and 2 for a misspelt id.
+
+A sweep of `package.json` the same day for `test:` and `check:` scripts that no
+workflow runs, directly or through another script, found six more. Five are not gaps:
+`check:ci-gates` is the local runner itself; `check:locale-parent-tier` is a lookup
+that takes a page and a locale; `check:stranded-work-ledger` is a subset of what
+`stranded-work.yml` already runs; `check:locale-library-directory` is the check
+`check:library-hub` replaced on 2026-08-31, and now says it verified nothing and exits
+1; and `check:search-index` is left to the nightly sitemap workflow, which regenerates
+the index (as a PR gate it would fail every PR that adds or retitles a page without
+regenerating it). The sixth is this entry's gap again: on 2026-12-19 no workflow ran
+`test:page-infra-targets` (38 assertions, passing).
 
 ## Never assemble the gate list by hand
 

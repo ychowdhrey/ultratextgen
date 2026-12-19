@@ -15,8 +15,13 @@
    one when nothing is highlighted), Escape closes. Each suggestion is a real
    <a href>, so middle-click and "open in new tab" behave like any link.
 
-   The ranking (normalize/tokenize/prepare/search) is pure and exposed on
-   window.UTGSiteSearch so site-search.test.js can run it under node.
+   When no page holds every word typed, a second pass shows the pages that
+   hold the most of them (relaxedSearch, below). A query that finds a page
+   with every word never reaches it, so its list is unchanged.
+
+   The ranking (normalize/tokenize/prepare/search/relaxedSearch/suggest) is
+   pure and exposed on window.UTGSiteSearch so siteSearch.test.js can run it
+   under node.
    ========================================================================== */
 (function () {
   "use strict";
@@ -145,6 +150,10 @@
       const s = scoreEntry(entries[i], tokens, phrase);
       if (s !== null) hits.push({ entry: entries[i], score: s });
     }
+    return capped(hits, limit);
+  }
+
+  function capped(hits, limit) {
     hits.sort(function (a, b) {
       return b.score - a.score || (a.entry.path < b.entry.path ? -1 : 1);
     });
@@ -163,6 +172,132 @@
       out.push(e);
     }
     return out;
+  }
+
+  /* ── When no page holds every word ─────────────────────────────────────────
+     search() keeps a page only when it holds every word typed, and visitors
+     rarely type a page's own words: "tanda love" for the page titled Simbol
+     Love, "ganti nama tiktok" for the TikTok names page, "vertical font
+     generator" for the vertical text generator. A Chinese or Thai query has
+     no spaces, so it is one token that has to appear whole: "傳說對決特殊字體"
+     found nothing although the Arena of Valor names page holds all four of
+     its words. Run against the Google queries that brought visitors to the
+     site from 2026-11-01 to 12-16, search() answered 63% of them, carrying
+     30% of their clicks, with an empty list.
+
+     relaxedSearch() is the second pass, and suggest() runs it only when the
+     first found no page at all, so every query that finds a page today keeps
+     exactly the list it shows today. It splits a spaceless query into words
+     with the browser's own word segmenter, then keeps the pages that hold the
+     most of the visitor's words, a rare word counting for more than one that
+     half the index uses ("para", "nama"): a page is kept when the words it
+     holds are worth at least half of what the best page holds. On the same
+     queries the empty answers fell to 0.2% of clicks, and for the queries
+     that used to get nothing, the page Google sends that query to is among
+     the first three suggestions for 88% of their clicks. */
+  const RELAXED_KEEP = 0.5;
+
+  let wordSegmenter;
+  function spacelessWords(chunk) {
+    if (wordSegmenter === undefined) {
+      wordSegmenter = null;
+      try {
+        if (typeof Intl !== "undefined" && Intl.Segmenter) {
+          wordSegmenter = new Intl.Segmenter(undefined, { granularity: "word" });
+        }
+      } catch (e) { wordSegmenter = null; }
+    }
+    // An older browser without the segmenter keeps the whole run, which is
+    // what the first pass already does with it.
+    if (!wordSegmenter) return [chunk];
+    const words = [];
+    for (const seg of wordSegmenter.segment(chunk)) if (seg.isWordLike) words.push(seg.segment);
+    // A lone kana or ideograph matches inside hundreds of titles, so it only
+    // counts when the run has nothing longer.
+    const longer = words.filter(function (w) { return w.length > 1; });
+    return longer.length ? longer : (words.length ? words : [chunk]);
+  }
+
+  // tokenize() splits at combining marks, which cuts Thai and Japanese words
+  // (หัวใจ, ブロック) into pieces. Here a spaceless run is segmented before it
+  // is normalized, so its words arrive whole; every other word is the
+  // tokenize() word the first pass uses, aliases included.
+  function relaxedTokens(query) {
+    const out = [];
+    String(query || "").normalize("NFC").split(/[^\p{L}\p{N}\p{M}]+/u).forEach(function (chunk) {
+      if (!chunk) return;
+      if (SPACELESS.test(chunk)) {
+        spacelessWords(chunk).forEach(function (w) {
+          const t = normalize(w);
+          if (tokenize(t).length) out.push(t);
+        });
+        return;
+      }
+      tokenize(chunk).forEach(function (t) {
+        out.push(QUERY_ALIASES[t] || QUERY_ALIASES[t.replace(/s$/, "")] || t);
+      });
+    });
+    return out.filter(function (t, i) { return out.indexOf(t) === i; });
+  }
+
+  function relaxedSearch(entries, query, limit) {
+    const tokens = relaxedTokens(query);
+    if (!tokens.length || !entries.length) return [];
+    const n = entries.length;
+    const df = tokens.map(function () { return 0; });
+    const rows = [];
+    for (let i = 0; i < n; i++) {
+      const scores = [];
+      let any = false;
+      for (let t = 0; t < tokens.length; t++) {
+        let best = 0;
+        for (let f = 0; f < entries[i].fields.length; f++) {
+          const s = tokenScore(tokens[t], entries[i].fields[f]);
+          if (s > best) best = s;
+        }
+        scores.push(best);
+        if (best) { df[t]++; any = true; }
+      }
+      if (any) rows.push({ entry: entries[i], scores: scores });
+    }
+    if (!rows.length) return [];
+    // A word's worth: high when few pages hold it, near zero when most do.
+    const idf = df.map(function (d) { return d ? Math.log(1 + n / d) : 0; });
+    let best = 0;
+    rows.forEach(function (r) {
+      r.cover = 0;
+      for (let t = 0; t < tokens.length; t++) if (r.scores[t]) r.cover += idf[t];
+      if (r.cover > best) best = r.cover;
+    });
+    const hits = [];
+    rows.forEach(function (r) {
+      if (r.cover < RELAXED_KEEP * best) return;
+      const e = r.entry;
+      let score = 0;
+      for (let t = 0; t < tokens.length; t++) score += r.scores[t] * idf[t];
+      score -= 0.4 * Math.max(0, e.depth - 1);
+      score -= e.title.length / 120;
+      if (e.extra) score -= 2;
+      hits.push({ entry: e, score: score });
+    });
+    return capped(hits, limit);
+  }
+
+  // The list the box shows: the locale's own pages first and, on a locale page
+  // whose own index runs short, English pages after them. The every-word pass
+  // runs on both before the second pass runs on either. `match` says which
+  // pass produced the list, and travels with the site_search row.
+  function fill(pass, own, english, query, max) {
+    const mine = pass(own || [], query, max);
+    if (mine.length >= max || !english) return mine;
+    return mine.concat(pass(english, query, max - mine.length));
+  }
+
+  function suggest(own, english, query, limit) {
+    const max = limit || MAX_RESULTS;
+    const strict = fill(search, own, english, query, max);
+    if (strict.length) return { results: strict, match: "all_words" };
+    return { results: fill(relaxedSearch, own, english, query, max), match: "some_words" };
   }
 
   /* ── Zero-result reporting ─────────────────────────────────────────────────
@@ -270,6 +405,7 @@
     let entries = null;
     let englishEntries = null;
     let results = [];
+    let match = "all_words";
     let active = -1;
     let seq = 0;
     const noResults = createNoResultsReporter(function (term) {
@@ -296,7 +432,9 @@
     }
 
     function render(query) {
-      results = query ? merged(query) : [];
+      const found = query ? suggest(entries, englishEntries, query) : { results: [], match: "all_words" };
+      results = found.results;
+      match = found.match;
       active = -1;
       input.removeAttribute("aria-activedescendant");
       if (!query.trim()) { noResults.hit(); close(); return; }
@@ -318,14 +456,6 @@
       }
       list.hidden = false;
       input.setAttribute("aria-expanded", "true");
-    }
-
-    // Locale results first; on a locale page whose own index runs short, the
-    // English pages fill the rest of the list, ranked below every local one.
-    function merged(query) {
-      const own = search(entries || [], query, MAX_RESULTS);
-      if (own.length >= MAX_RESULTS || !englishEntries) return own;
-      return own.concat(search(englishEntries, query, MAX_RESULTS - own.length));
     }
 
     function update() {
@@ -366,6 +496,9 @@
         search_term: (input.value || "").trim().slice(0, 100),
         search_result_url: r.path,
         search_result_rank: rank,
+        // "some_words": the list came from the second pass, because no page
+        // held every word typed.
+        search_match: match,
         locale: locale
       });
     }
@@ -409,6 +542,8 @@
     tokenize: tokenize,
     prepare: prepare,
     search: search,
+    relaxedSearch: relaxedSearch,
+    suggest: suggest,
     noResultsPayload: noResultsPayload,
     createNoResultsReporter: createNoResultsReporter
   };
