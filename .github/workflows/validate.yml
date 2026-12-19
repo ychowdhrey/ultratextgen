@@ -167,6 +167,18 @@ jobs:
         continue-on-error: true
         run: npm run check:funding-choices | tee funding-choices.log
 
+      # The rule that decides which pages the tag checks cover
+      # (scripts/lib/page-infra-targets.js, shared by check:gtm, check:ads and
+      # check:funding-choices above). Gating, no backlog. A wrong answer there
+      # either turns those checks red on every PR (a verification stub counted
+      # as a page, as when PR #793 landed one) or, worse, makes them skip real
+      # pages, so a page with no ad or analytics tag reads as covered. The test
+      # file shipped on 2026-08-25 and no workflow ran it until 2026-12-19.
+      - name: Run page-infra target tests
+        id: page_infra_targets_tests
+        continue-on-error: true
+        run: npm run test:page-infra-targets | tee page-infra-targets-tests.log
+
       # Gating. Structural validators cannot see a number written in prose or
       # in a <meta>, which is how "LinkedIn cuts at 210" survived the rule
       # changing and how "27 platform limits" stayed in the snippet text long
@@ -1621,6 +1633,11 @@ jobs:
             cat funding-choices.log
             echo '```'
             echo ""
+            echo "### page-infra target tests — \`${{ steps.page_infra_targets_tests.outcome }}\`"
+            echo '```'
+            cat page-infra-targets-tests.log
+            echo '```'
+            echo ""
             echo "### Counter claim-consistency check — \`${{ steps.counter_claims.outcome }}\`"
             echo '```'
             cat counter-claims.log
@@ -2128,6 +2145,7 @@ jobs:
           steps.intent_clusters_tests.outcome == 'failure' ||
           steps.library.outcome == 'failure' ||
           steps.funding_choices.outcome == 'failure' ||
+          steps.page_infra_targets_tests.outcome == 'failure' ||
           steps.printables_surface_wiring.outcome == 'failure' ||
           steps.printables_i18n_parity.outcome == 'failure' ||
           steps.printables_i18n_parity_tests.outcome == 'failure' ||
