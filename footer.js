@@ -1053,8 +1053,7 @@
       tools: [
         { label: "Лақап ат генераторы", href: "/kk/laqap-at-generatory/" },
         { label: "Көрінбейтін мәтін", href: "/kk/korinbeitin-matin/" },
-        { label: "Таңба және сөз санау", href: "/kk/soz-sanau/" },
-        { label: "Арнайы таңбалар", href: "/kk/library/arnaiy-tanbalar/" }
+        { label: "Таңба және сөз санау", href: "/kk/soz-sanau/" }
       ],
       categories: [
         { label: "Қаріп генераторы", href: "/kk/" },
