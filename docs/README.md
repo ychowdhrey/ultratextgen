@@ -1321,6 +1321,7 @@ here so they aren't lost. Update as they're closed or new ones appear.
       for the contract as a class. Candidate: a static whole-site check that
       every copy fallback reads `execCommand`'s return value (via
       `build-a-gate`).
+      **Closed 2026-12-18 (PR #1299, integrated by #1306):** see #37.
     - **Per-card coverage line** (#1254): new generated
       `js/style-coverage.js` (`npm run build:style-coverage`) with
       `check:style-coverage` and `test:coverage-line`; already in the gate
@@ -1341,6 +1342,63 @@ here so they aren't lost. Update as they're closed or new ones appear.
     Input note: as last week, the PR set came from the GitHub search API
     (19 merged since 2026-11-21), per-PR files from
     `git diff <merge>^1 <merge>` on `origin/main`, fed to
+    `weekly_pr_digest.py` on stdin.
+37. **Review of 2026-12-19 (PRs #1283-#1311, 16 merged since 12-12): no new
+    lane, the first week with no unclassified path, two sweeps turned into
+    gates, and one commercial outbound link with no governing rule.**
+    (Numbered after #36, which is the 2026-12-05 review in PR #1289, still
+    open at review time. No review PR exists for 2026-12-12.)
+    - **Classifier: zero unclassified PRs.** The first clean digest since
+      the gap #24-#26 fix (#1295, 2026-12-08); every path of all 16 PRs
+      matched a lane. Confirms the fix rather than assuming it.
+    - **Copy confirmation, systematized** (#1297, #1299, #1301, integrated
+      by #1306): review #35's candidate shipped as `check:copy-fallback`
+      (gating, delta against the merge base; 3 standing discards on `main`
+      are printed, not counted), `audit:copy-fallback` (whole-site,
+      informational) and `test:copy-fallback`. Already in the generated
+      gate inventory; the Copy/Save/Share row above covers the surface.
+    - **Double escaping, systematized** (#1296): review #36's open item
+      (two `pt/` pages still rendering `&amp;` as text) is answered by a
+      24-page, 9-language repair and `check:double-escape` /
+      `test:double-escape` for the two unambiguous shapes. The other shapes
+      (`&amp;lt;`, single references in JSON-LD, FAQ answer text) are a
+      review item by design, not a gate; the PR's "Not gated" section is
+      the record.
+    - **Gate base fetch** (#1302): new `scripts/lib/fetch-base.js` is the
+      one policy for the 21 diff-scoped gates that fetch a missing
+      `origin/main`. A full clone fetches without depth; **a shallow clone
+      is never fetched into** and the gate exits 2 (UNKNOWN) naming the
+      fetch to run by hand. Sessions work shallow clones, so a local
+      UNKNOWN from a gate is now the expected signal to fetch the base,
+      not a broken gate. CI (`fetch-depth: 0`) is unaffected.
+    - **Formula mode** (#1283, superseded by #1311): a "Chemical formula"
+      card on the subscript/superscript pages and their five de/ko/id
+      siblings, via `renderFormula` in `renderer.js`; `renderAny` never
+      calls it. Parity closed by building the locale cards, not by a
+      ledger exception. Placed in Category pages; no row needed.
+    - **New gap: commercial outbound links have no rule** (#1305, #1307):
+      `/id/usecase/nama-pubg-keren/` now carries a section linking to a
+      third-party top-up seller (anchor `uc PUBG`) with **no `rel`
+      attribute**, while 624 links elsewhere on the site carry
+      `nofollow noopener`. No rule or decision doc says whether a supplied
+      commercial link is allowed, which lanes may carry one, or whether it
+      takes `rel="sponsored"`; `check:external-refs` and the ads gate do
+      not look at it. The page is not changed here (this review's diff is
+      limited to this file). Needs an owner decision recorded in
+      `docs/decisions/`, then a rule, before a second such link ships.
+    - **Placed, no map change:** Kazakh pages load the localization rule
+      (#1300); recent word-tool sheet naming (#1303); symbol-explorer
+      selection copies counted once per copy (#1294); held names and Xbox
+      copy (#1288); ASCII table pages show all 52 letters in it/pl/zh-tw
+      (#1291); Korean arrow page keyboard answer after its readout (#1293).
+    - **Recurring manual work (systematize candidate, 11th week):** the
+      documented `gh pr list` command is GraphQL and is refused in the
+      routine's environment, so each review from #34 on rebuilds the
+      digest's JSON by hand from the REST search and per-PR files
+      endpoints. The script stays network-free; a checked-in REST recipe
+      (or a tiny fetch script beside it) would end the hand step.
+    Input note: PR set from the GitHub search API (16 merged since
+    2026-12-12), per-PR files from `pulls/<n>/files`, fed to
     `weekly_pr_digest.py` on stdin.
 
 ---
