@@ -252,7 +252,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       "name": "What languages and alphabets work?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Unicode styled variants only exist for the Latin alphabet (A–Z) and Arabic digits (0–9). That means every language using Latin script works for styling — English, Spanish, French, Portuguese, German, Italian, Dutch, Polish, Vietnamese, Turkish, Indonesian, Tagalog, Afrikaans, Swahili, and dozens more. Languages written in Arabic, Hebrew, Devanagari (Hindi, Marathi), Bengali, Tamil, Thai, Chinese, Japanese, Korean, Cyrillic, or Greek will not transform — there are no styled variants of those characters in Unicode. Latin-script words inside non-Latin sentences (brand names, hashtags) will still convert. Accented letters (á, é, ñ, ü, ç) style too — the generator reattaches the original accent mark onto the styled base letter across almost every style, so a name like María or Muñoz comes out fully styled instead of half plain."
+        "text": "The font styles here cover the Latin alphabet (A–Z, a–z) and the digits 0–9. So the core letters of every Latin-script language are supported: English, Spanish, French, Portuguese, German, Italian, Dutch, Polish, Vietnamese, Turkish, Indonesian, Malay, Tagalog, Afrikaans, Swahili, Hungarian, Czech. Accented letters (á, é, ñ, ü, ç, and Vietnamese letters like ữ, ế, đ) style too, not just the plain letters around them. Unicode has no bold á, so most fancy-text tools quietly leave accented letters plain. This one splits the accented letter into its base letter and its accent mark, styles the base, and reattaches the mark on top. That works across almost every style, bold, italic, script and fraktur included. The exceptions are the upside-down/flip styles, which reposition an accent but don’t flip it, and a handful of one-piece letters (đ, ø, ß, ł, ı) with no separate mark to lift off."
       }
     },
     {
@@ -671,7 +671,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
     <br><br>
     Unicode "fonts" are not fonts in that sense. They&rsquo;re separate characters in the Unicode standard with their own code points: A, 𝐀, 𝘈, 𝓐, 𝔄, 𝕬, Ⓐ are six different letters. That&rsquo;s why they survive copy-paste: you&rsquo;re not styling the letter A, you&rsquo;re using a different letter that happens to look styled.
     <br><br>
-    The downside: screen readers will read 𝐀 as "Mathematical Bold Capital A," not "A." Use Unicode fonts for headlines and accents, not whole paragraphs.
+    The downside: a screen reader may read 𝐀 as "Mathematical Bold Capital A," not "A." Use Unicode fonts for headlines and accents, not whole paragraphs.
   </div>
 </div>
 
@@ -868,9 +868,9 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
     </svg>
   </button>
   <div class="faq-answer" data-i18n-html="faq.categories.3.items.2.answer">
-    Honestly: mostly no, and this is something most generators won&rsquo;t tell you.
+    Honestly: not reliably, and this is something most generators won&rsquo;t tell you.
     <br><br>
-    Screen readers (VoiceOver on iOS, TalkBack on Android, NVDA and JAWS on Windows) read each Unicode code point literally. 𝐀 is announced as "Mathematical Bold Capital A," not "A." A LinkedIn headline written entirely in Unicode bold becomes hostile to anyone using a screen reader.
+    It depends on the screen reader and its version, and you cannot choose which one your audience uses. NVDA on Windows has spoken bold and italic Unicode letters as plain letters by default since version 2025.1 (June 2025). Other screen readers and older versions may spell 𝐀 out as "Mathematical Bold Capital A" or skip it. A LinkedIn headline written entirely in Unicode bold can still be unreadable for someone using a screen reader.
     <br><br>
     <strong>How to use Unicode fonts responsibly:</strong><br>
     – Style a word or phrase, not an entire bio.<br>
@@ -906,9 +906,9 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
     </svg>
   </button>
   <div class="faq-answer" data-i18n-html="faq.categories.4.items.0.answer">
-    Unicode styled variants only exist for the Latin alphabet (A–Z, a–z) and Arabic digits (0–9). So the core letters of every Latin-script language are supported: English, Spanish, French, Portuguese, German, Italian, Dutch, Polish, Vietnamese, Turkish, Indonesian, Malay, Tagalog, Afrikaans, Swahili, Hungarian, Czech.
+    The font styles here cover the Latin alphabet (A–Z, a–z) and the digits 0–9. So the core letters of every Latin-script language are supported: English, Spanish, French, Portuguese, German, Italian, Dutch, Polish, Vietnamese, Turkish, Indonesian, Malay, Tagalog, Afrikaans, Swahili, Hungarian, Czech.
     <br><br>
-    Accented letters (á, é, ñ, ü, ç, and Vietnamese letters like ữ, ế, đ) style too, not just the plain letters around them. Unicode has no bold á, so most fancy-text tools quietly leave accented letters plain &mdash; this one splits the accented letter into its base letter and its accent mark, styles the base, and reattaches the mark on top. That works across almost every style, bold, italic, script and fraktur included. The exceptions are the upside-down/flip styles, which reposition an accent but don&rsquo;t flip it, and a handful of one-piece letters (đ, ø, ß, ł, ı) with no separate mark to lift off.
+    Accented letters (á, é, ñ, ü, ç, and Vietnamese letters like ữ, ế, đ) style too, not just the plain letters around them. Unicode has no bold á, so most fancy-text tools quietly leave accented letters plain. This one splits the accented letter into its base letter and its accent mark, styles the base, and reattaches the mark on top. That works across almost every style, bold, italic, script and fraktur included. The exceptions are the upside-down/flip styles, which reposition an accent but don&rsquo;t flip it, and a handful of one-piece letters (đ, ø, ß, ł, ı) with no separate mark to lift off.
   </div>
 </div>
 
@@ -920,9 +920,9 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
     </svg>
   </button>
   <div class="faq-answer" data-i18n-html="faq.categories.4.items.1.answer">
-    Unicode simply doesn&rsquo;t define styled variants for non-Latin scripts. There&rsquo;s no "bold Arabic" or "italic Devanagari" character in the standard, so there&rsquo;s nothing to swap in. Arabic, Urdu, Persian, Hebrew, Hindi, Bengali, Tamil, Telugu, Thai, Chinese (Hanzi), Japanese (Kanji, Hiragana, Katakana), Korean (Hangul), Cyrillic and Greek all pass through unchanged.
+    The font styles swap each Latin letter for a matching Unicode character. Unicode has bold, italic, script and similar alphabets for Latin letters and digits. It has some for Greek letters too, made for mathematics, which these styles do not use. There&rsquo;s no "bold Arabic" or "italic Devanagari" character to swap in, so Arabic, Urdu, Persian, Hebrew, Hindi, Bengali, Tamil, Telugu, Thai, Chinese (Hanzi), Japanese (Kanji, Hiragana, Katakana), Korean (Hangul), Cyrillic and Greek letters keep their own shape in the font styles. Line styles (strikethrough, underline, wavy) and the text decorator styles still work on all of them.
     <br><br>
-    The exception: Latin-script words inside a non-Latin sentence (brand names, English loanwords, hashtags) will still convert. The non-Latin characters around them stay as they are.
+    In the font styles, Latin-script words inside a non-Latin sentence (brand names, English loanwords, hashtags) still convert, and the letters around them stay as they are.
   </div>
 </div>
 

@@ -264,6 +264,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:sitemap-images`
 - `test:skin-tone`
 - `test:source-attribution`
+- `test:spaced-native-punctuation`
 - `test:spaced-native-runs`
 - `test:spec-combos`
 - `test:spec-sentence-reuse`

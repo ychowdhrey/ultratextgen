@@ -634,6 +634,13 @@ jobs:
         continue-on-error: true
         run: npm run test:spaced-native-runs | tee spaced-native-runs.log
 
+      # ...nor the punctuation typed against such a run ("привет, друг!" came
+      # out as "привет , друг !"). Gating, no backlog; Latin text keeps its spacing.
+      - name: Run spaced-style native-punctuation tests
+        id: spaced_native_punctuation
+        continue-on-error: true
+        run: npm run test:spaced-native-punctuation | tee spaced-native-punctuation.log
+
       # The selection behind "Select and share image" on library pages,
       # headless. Gating, no backlog: these rules decide what ends up in the
       # picture (order kept, a repeat is one item, a set past the limit adds
@@ -1609,6 +1616,7 @@ jobs:
             echo "### image-selection tests — \`${{ steps.image_selection_tests.outcome }}\`"
             echo "### Event capability check — \`${{ steps.event_capabilities.outcome }}\`"
             echo "### Spaced-style native-run tests — \`${{ steps.spaced_native_runs.outcome }}\`"
+            echo "### Spaced-style native-punctuation tests — \`${{ steps.spaced_native_punctuation.outcome }}\`"
             echo "### game-rules outcome reporter tests — \`${{ steps.game_rules_tests.outcome }}\`"
             echo "### name-report board tests — \`${{ steps.name_reports_tests.outcome }}\`"
             echo "### IndexNow submission-policy tests — \`${{ steps.indexnow_tests.outcome }}\`"
@@ -2150,6 +2158,7 @@ jobs:
           steps.image_selection_tests.outcome == 'failure' ||
           steps.event_capabilities.outcome == 'failure' ||
           steps.spaced_native_runs.outcome == 'failure' ||
+          steps.spaced_native_punctuation.outcome == 'failure' ||
           steps.game_rules_tests.outcome == 'failure' ||
           steps.name_reports_tests.outcome == 'failure' ||
           steps.indexnow_tests.outcome == 'failure' ||
