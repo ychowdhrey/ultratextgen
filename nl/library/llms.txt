@@ -2,7 +2,7 @@
 
 > Alle symbolen en speciale tekens om te kopiëren op één plek: hartjes, sterretjes, pijlen, vinkjes, het euroteken, Griekse letters en meer. Tik om te kopiëren.
 
-59 pages under https://ultratextgen.com/nl/library/, in nl. Site index: https://ultratextgen.com/llms.txt — nl index: https://ultratextgen.com/nl/llms.txt. Complete canonical URL list: https://ultratextgen.com/sitemap.xml
+60 pages under https://ultratextgen.com/nl/library/, in nl. Site index: https://ultratextgen.com/llms.txt — nl index: https://ultratextgen.com/nl/llms.txt. Complete canonical URL list: https://ultratextgen.com/sitemap.xml
 
 ## Symbol & emoji library
 
@@ -10,6 +10,7 @@
 
 ## Decorative (Decoratief)
 
+- [Aesthetic Symbolen](https://ultratextgen.com/nl/library/aesthetic-symbolen/): Een zorgvuldig gekozen verzameling aesthetic Unicode-tekens voor bio's, gebruikersnamen, bijschriften en tekstversiering.
 - [ASCII Kunst](https://ultratextgen.com/nl/library/ascii-kunst/): Bouwstenen voor eigen tekstkunst: lijnen, blokken, braillepatronen en vormen: klik om te kopiëren.
 - [Discord symbolen kopiëren — ⌗ ➤ ♡ voor gebruikersnaam & bio](https://ultratextgen.com/nl/library/discord-symbolen/): Esthetische symbolen om te kopiëren en plakken in je Discord-gebruikersnaam, bio en servernaam.
 - [Kawaii & Schattige Symbolen](https://ultratextgen.com/nl/library/kawaii-schattige-symbolen/): Zachte hartjes, kleine gezichtjes, sterretjes en pastelversiering in kawaii-stijl.
