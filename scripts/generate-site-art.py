@@ -2836,6 +2836,16 @@ PAGES = {
   "pl-ozdobniki": ("Ozdobniki do Skopiowania", "Symbole i ozdoby do nicku i bio", m_grid, K_LIB),
   "pl-library": ("Biblioteka Symboli i Emotek", "Kolekcje gotowe do skopiowania", m_grid, K_LIB),
   "hi-library": ("कॉपी-पेस्ट करने के लिए सिंबल", "कॉपी-पेस्ट के लिए तैयार कलेक्शन", m_grid, K_LIB),
+  # 2026-12-20: these three were drawn from data/generated_page_art.json, whose
+  # subtitle is the page tagline cut at 70 code points, mid-word ("…का एक रेफर").
+  # Same title and glyphs as the generated entry; the subtitle is a phrase from
+  # the page's own tagline.
+  "hi-library-heart-symbols": ("हार्ट सिंबल (Heart Symbol) कॉपी करें", "हार्ट इमोजी और Unicode हार्ट कैरेक्टर",
+        glyphs("🌈", "❤", "🧡", "💛", "💚"), K_LIB),
+  "hi-library-arrow-symbols": ("एरो सिंबल (Arrow Symbol) कॉपी करें", "सीधे, घुमावदार, डबल और इमोजी एरो",
+        glyphs("→", "←", "↑", "↓", "↗"), K_LIB),
+  "hi-library-special-characters": ("स्पेशल कैरेक्टर (Special Characters)", "इनफ़िनिटी, शांति, विज्ञान और कानूनी निशान",
+        glyphs("∞", "♾️", "⧜", "⧝", "⧞"), K_LIB),
   "tl-library": ("Mga Simbolo na Pwedeng I-copy Paste", "Mga koleksyong handang i-copy", m_grid, K_LIB),
   "cs-library": ("Symboly ke zkopírování", "Sbírky připravené ke zkopírování", m_grid, K_LIB),
   "sk-library": ("Symboly na kopírovanie", "Zbierky pripravené na skopírovanie", m_grid, K_LIB),
