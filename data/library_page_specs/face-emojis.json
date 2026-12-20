@@ -275,7 +275,8 @@
         { "char": "🤩", "label": "Star Struck" },
         { "char": "🥳", "label": "Partying Face" },
         { "char": "😸", "label": "Grinning Cat" }
-      ]
+      ],
+      "more_link": { "href": "/library/happy-emoji/", "text": "See every happy emoji" }
     },
     {
       "id": "affectionate-faces",
@@ -323,7 +324,8 @@
         { "char": "😈", "label": "Smiling Devil" },
         { "char": "💀", "label": "Skull" },
         { "char": "☠", "label": "Skull and Crossbones" }
-      ]
+      ],
+      "more_link": { "href": "/library/angry-emoji/", "text": "See every angry emoji" }
     },
     {
       "id": "sadness-sympathy",
@@ -346,7 +348,8 @@
         { "char": "😟", "label": "Worried Face" },
         { "char": "🙁", "label": "Slightly Frowning" },
         { "char": "🥹", "label": "Holding Back Tears" }
-      ]
+      ],
+      "more_link": { "href": "/library/sad-emoji/", "text": "See every sad emoji" }
     },
     {
       "id": "surprise-shock",
@@ -511,6 +514,8 @@
       "title": "Smiley Face Guide",
       "desc": "Understand what each smiley face emoji means and when to use it."
     },
+    { "href": "/library/crying-emoji/", "title": "Crying Emoji", "desc": "Crying and sobbing faces, teary emoticons, and tearful combos." },
+    { "href": "/library/laughing-emoji/", "title": "Laughing Emoji", "desc": "LOL faces, skull combos, and crying-laughing reactions." },
     { "href": "/library/thinking-emoji/", "title": "Thinking Emoji & Kaomoji", "desc": "Skeptical faces, honest shrugs, and pondering kaomoji." },
     {
       "href": "/library/sunglasses-emoji/",

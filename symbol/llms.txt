@@ -2,7 +2,7 @@
 
 > Look up one symbol at a time: meaning, history, how to type it, and where it's safe to use. Browse individual symbol pages, or see the full category libraries.
 
-118 pages under https://ultratextgen.com/symbol/, in en. Site index: https://ultratextgen.com/llms.txt. Complete canonical URL list: https://ultratextgen.com/sitemap.xml
+120 pages under https://ultratextgen.com/symbol/, in en. Site index: https://ultratextgen.com/llms.txt. Complete canonical URL list: https://ultratextgen.com/sitemap.xml
 
 ## Individual symbols
 
@@ -85,6 +85,8 @@
 - [Pi Symbol](https://ultratextgen.com/symbol/pi-symbol/): The lowercase π everyone means by ‘the pi symbol,’ the capital Π that means ‘product’ in math, and the dedicated ∏ product operator, the…
 - [Pickle Emoji](https://ultratextgen.com/symbol/pickle-emoji/): A whole pickle (gherkin), distinct from cucumber and eggplant, final in Emoji 18.0 since September 16, 2026.
 - [Pilcrow Symbol (¶)](https://ultratextgen.com/symbol/pilcrow/): What ¶ means, where the word comes from, and how to type it: click to copy.
+- [Pinched Fingers Emoji](https://ultratextgen.com/symbol/pinched-fingers-emoji/): 🤌, the fingertips-together, palm-up hand Italians shake at you when something makes no sense.
+- [Pinching Hand Emoji](https://ultratextgen.com/symbol/pinching-hand-emoji/): 🤏, finger and thumb held a hair apart: the emoji for 'just a smidge'.
 - [Pisces Symbol](https://ultratextgen.com/symbol/pisces-symbol/): Pisces's glyph (♓) is two crescents joined by a bar, two fish tied tail-to-tail by a cord, the only zodiac symbol that binds two creatures…
 - [Plus-Minus Symbol (±)](https://ultratextgen.com/symbol/plus-minus/): What ± means, how to type it, and how it differs from ∓: click to copy.
 - [Pound Sign (£)](https://ultratextgen.com/symbol/pound-sign/): What £ means, its Latin origin, and how to type it: click to copy.

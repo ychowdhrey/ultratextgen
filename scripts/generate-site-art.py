@@ -2298,6 +2298,8 @@ PAGES = {
   "symbol-trombone-emoji": ("Trombone Emoji", "U+1FA8A, the slide that earned its own glyph", m_note, K_SYM),
   "symbol-treasure-chest-emoji": ("Treasure Chest Emoji", "U+1FA8E, filed under money, not objects", m_coin, K_SYM),
   "symbol-fight-cloud-emoji": ("Fight Cloud Emoji", "U+1FAEF, a century-old cartoon shorthand", m_burst_angry, K_SYM),
+  "symbol-pinched-fingers-emoji": ("Pinched Fingers Emoji", "U+1F90C, the Italian 'what do you want?' hand", m_hamsa, K_SYM),
+  "symbol-pinching-hand-emoji": ("Pinching Hand Emoji", "U+1F90F, the hand for 'just a little'", m_hamsa, K_SYM),
   "symbol-dirham-sign": ("Dirham Sign", "Final in Unicode 18.0 · U+20C3, the UAE dirham", m_coin, K_SYM),
   "symbol-omani-rial-sign": ("Omani Rial Sign", "Final in Unicode 18.0 · U+20C4, Oman's rial", m_coin, K_SYM),
   "symbol-saudi-riyal-sign": ("Saudi Riyal Sign", "Final since Unicode 17.0", m_coin, K_SYM),
