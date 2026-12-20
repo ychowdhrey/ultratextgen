@@ -288,6 +288,23 @@ jobs:
         continue-on-error: true
         run: npm run check:jsonld-parse -- --base origin/${{ github.event.pull_request.base.ref || 'main' }} | tee jsonld-parse.log
 
+      # State, whole tree, gating: every research study that shows its data
+      # files declares a schema.org Dataset with the two properties Google's
+      # Dataset documentation requires (a name, and a 50-5,000 character
+      # description), and every DataDownload names a tracked file with the
+      # right format. Until this was added none of the eight studies could be
+      # listed by Dataset Search, with every other gate green. The site stood at
+      # zero when it was added. Definition: scripts/lib/research-datasets.js.
+      - name: Run research dataset check
+        id: research_datasets
+        continue-on-error: true
+        run: npm run check:research-datasets | tee research-datasets.log
+
+      - name: Run research dataset check tests
+        id: research_datasets_tests
+        continue-on-error: true
+        run: npm run test:research-datasets | tee research-datasets-tests.log
+
       # Gating, zero backlog: which on-page images the sitemap declares
       # (content images in, decorative heroes out). Breaking that rule is
       # silent in either direction, so its unit tests run here.
@@ -1734,6 +1751,16 @@ jobs:
             cat jsonld-parse.log
             echo '```'
             echo ""
+            echo "### Research dataset check — \`${{ steps.research_datasets.outcome }}\`"
+            echo '```'
+            cat research-datasets.log
+            echo '```'
+            echo ""
+            echo "### Research dataset check tests — \`${{ steps.research_datasets_tests.outcome }}\`"
+            echo '```'
+            cat research-datasets-tests.log
+            echo '```'
+            echo ""
             echo "### Sitemap image tests — \`${{ steps.sitemap_images_tests.outcome }}\`"
             echo '```'
             cat sitemap-images-tests.log
@@ -2132,6 +2159,8 @@ jobs:
         # enforce these systems on new/changed pages.
         if: steps.hreflang.outcome == 'failure' ||
           steps.hreflang_completeness.outcome == 'failure' ||
+          steps.research_datasets.outcome == 'failure' ||
+          steps.research_datasets_tests.outcome == 'failure' ||
           steps.canonical_intents.outcome == 'failure' ||
           steps.intent_clusters_tests.outcome == 'failure' ||
           steps.library.outcome == 'failure' ||

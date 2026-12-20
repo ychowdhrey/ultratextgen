@@ -642,3 +642,51 @@ Proof it gates, each a worktree off the gate commit against `origin/main`:
 probes and 0 on the negative control and the clean branch. Three mutations of
 the library (slash-insensitive rule matching, links inside `<script>` counted,
 `noindex` pages counted as targets) each turned `test:link-graph` red.
+
+## Research dataset check (`check:research-datasets`)
+
+Added 2026-12-20. Every study under `/research/` publishes its data files, and a
+dataset search engine finds them only through schema.org `Dataset` markup. Google's
+Dataset documentation marks two properties as required, `name` and a `description`
+of 50 to 5,000 characters, and says a page must include them to be eligible. On
+`main` that day three studies declared a `Dataset` (nested in the `Article` as
+`isBasedOn`) with no `description`, and five declared none, so none of the eight
+could be listed. Every gate was green: `check:jsonld-parse` asks only whether a
+block parses.
+
+`scripts/lib/research-datasets.js` is the one definition. A study page is
+`research/<slug>/index.html`; its data files are the links a reader sees (scripts
+and comments stripped) to `/research/<slug>/data/` with a data extension (`.csv`,
+`.csv.gz`, `.json`, `.jsonl`, `.tsv`, `.zip`), except anything under `data/scripts/`,
+which holds code and its package manifests. Defects: a study that shows data files
+and declares no `Dataset`; a `Dataset` anywhere on the site with no `name`, a
+`description` outside 50 to 5,000 characters, or markup or a character reference
+in either; a `url` that is not the page's canonical address, or whose fragment
+names no element; a `distribution` entry that is not a `DataDownload`, names a file
+that is not tracked, or carries a format that does not match its extension; and a
+data file the page shows that no `DataDownload` lists. Where the `Dataset` sits
+(top level, or nested) is not a defect, because the documentation does not say.
+
+It is a **state** check on the whole tree, not a delta: the site stood at zero
+once the eight studies were fixed, there are only eight study pages, and a study
+can drift without its markup being touched (a data table that gains a file). It
+exits 2 when the tree cannot be listed, holds no study page, or a block on a
+checked page does not parse.
+
+The fix gave each study a top-level `Dataset` block (`@id` `<page>#dataset`,
+referenced from the `Article`'s `isBasedOn`) whose description is the study's
+title, its summary and its own data table, file by file, in plain characters
+(636 to 2,331 characters). The three existing names and the unicode study's six
+downloads and `temporalCoverage` were kept. No `license` was added: no study page
+states a data licence, and choosing one is the owner's decision. The study PDFs
+were not rebuilt: they print the page body, and the markup sits in `<head>`.
+
+Proof it gates (`run-ci-gates.py --only research_datasets`): `main`'s eight
+study pages restored onto the branch returned 1 with 28 defects named; the fixed
+pages returned 0. `test:research-datasets` (24 cases on scratch repositories)
+covers fifteen defect shapes, five negative controls (a study with no data links,
+a valid nested `Dataset`, code under `data/scripts/`, a data link inside a comment
+or a script, a gzip file) and three UNKNOWN cases. Four mutations (the description
+rule, the missing-Dataset rule, the `data/scripts/` exclusion, and exit 2 turned
+into 0) each turned it red.
+

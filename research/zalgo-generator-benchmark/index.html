@@ -121,23 +121,88 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
     "name": "Zalgo text generators"
   },
   "isBasedOn": {
-    "@type": "Dataset",
-    "name": "Zalgo generator benchmark data, September 2026",
-    "url": "https://ultratextgen.com/research/zalgo-generator-benchmark/#data",
-    "temporalCoverage": "2026-09-29",
-    "distribution": [
-      {
-        "@type": "DataDownload",
-        "encodingFormat": "text/csv",
-        "contentUrl": "https://ultratextgen.com/research/zalgo-generator-benchmark/data/capabilities.csv"
-      },
-      {
-        "@type": "DataDownload",
-        "encodingFormat": "application/json",
-        "contentUrl": "https://ultratextgen.com/research/zalgo-generator-benchmark/data/samples.json"
-      }
-    ]
+    "@id": "https://ultratextgen.com/research/zalgo-generator-benchmark/#dataset"
   }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  "@id": "https://ultratextgen.com/research/zalgo-generator-benchmark/#dataset",
+  "name": "Zalgo generator benchmark data, September 2026",
+  "description": "Data behind the UltraTextGen study “Zalgo Generator Benchmark 2026: Testing Creative Control Across 13 Tools”. We ran 13 Zalgo generators through the same procedure on September 29, 2026 and could test 12 (one blocked every request): placement, mark control, presets, decoders and 3,774 measured outputs. Files: capabilities.csv: One row per generator and capability, with the result, value, evidence type and evidence; creative-tasks.csv: The 15 creative tasks for every generator, with how each was produced and the measured check; output-measurements.csv: Measured output per generator, input and setting: marks per letter, zones, unique marks, length; shape-fidelity.csv: Shape fit and wave test for the two generators with progression shapes; samples.json: All 3,774 captured outputs plus the 20-per-shape samples, exactly as each page produced them (split emoji halves stored as U+FFFD); tools.csv: The 13 generators, the address tested, why each was included and whether it could be tested; serp-sample.csv: Every search result used to choose the sample: phrase, index, position, address, date; inputs.json: The ten standard inputs; v1.1-ultratextgen-changes.csv: Version 1.1: every UltraTextGen capability that changed, before and after, with its evidence; v1.1-ultratextgen-samples.json: Version 1.1: 474 UltraTextGen outputs captured on September 30, 2026 with the same procedure; v1.1-shape-fidelity-ultratextgen.csv: Version 1.1: UltraTextGen shape fit at the default and at 100% frequency; v1.1-cross-decode.csv: Version 1.1: every tool's outputs through each decoder.",
+  "url": "https://ultratextgen.com/research/zalgo-generator-benchmark/#data",
+  "creator": {
+    "@type": "Organization",
+    "name": "UltraTextGen",
+    "url": "https://ultratextgen.com/"
+  },
+  "version": "1.1",
+  "isAccessibleForFree": true,
+  "temporalCoverage": "2026-09-29",
+  "distribution": [
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/zalgo-generator-benchmark/data/capabilities.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "application/json",
+      "contentUrl": "https://ultratextgen.com/research/zalgo-generator-benchmark/data/samples.json"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/zalgo-generator-benchmark/data/creative-tasks.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/zalgo-generator-benchmark/data/output-measurements.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/zalgo-generator-benchmark/data/shape-fidelity.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/zalgo-generator-benchmark/data/tools.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/zalgo-generator-benchmark/data/serp-sample.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "application/json",
+      "contentUrl": "https://ultratextgen.com/research/zalgo-generator-benchmark/data/inputs.json"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/zalgo-generator-benchmark/data/v1.1-ultratextgen-changes.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "application/json",
+      "contentUrl": "https://ultratextgen.com/research/zalgo-generator-benchmark/data/v1.1-ultratextgen-samples.json"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/zalgo-generator-benchmark/data/v1.1-shape-fidelity-ultratextgen.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/zalgo-generator-benchmark/data/v1.1-cross-decode.csv"
+    }
+  ]
 }
 </script>
 </head>

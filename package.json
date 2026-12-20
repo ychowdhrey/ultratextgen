@@ -73,6 +73,8 @@
     "check:faq-schema": "node scripts/check-faq-schema.js",
     "audit:jsonld-parse": "node scripts/audit-jsonld-parse.js",
     "check:jsonld-parse": "node scripts/check-jsonld-parse.js",
+    "check:research-datasets": "node scripts/check-research-datasets.js",
+    "test:research-datasets": "node scripts/check-research-datasets.test.js",
     "check:symbol-pages": "python3 scripts/check-symbol-pages.py",
     "audit:symbol-pages": "python3 scripts/audit-symbol-pages.py",
     "test:symbol-pages": "python3 scripts/test-symbol-pages.py",
