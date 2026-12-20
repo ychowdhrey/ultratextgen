@@ -69,6 +69,43 @@ const rendered = L.renderCitationJson(tagged);
 eq('no raw "<" reaches the page', rendered.includes('<'), false);
 eq('JSON reads the name back as written', JSON.parse(`{${rendered.replace(/,$/, '')}}`).citation, tagged);
 
+// ── a FAQPage-only host, projected twice ───────────────────────────────────
+// The answers/ lane's pages carry one FAQPage node. Once projected, each
+// citation is a nested "@type": "WebPage" node, and WebPage outranks FAQPage
+// as a host. A host search that read nested nodes chose one the insert step
+// cannot anchor on, so the second run returned null and the fixer reported
+// "no JSON-LD CreativeWork node" on a page already carrying the array.
+const faqPage = `<!DOCTYPE html>
+<html lang="en"><head><title>T</title>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Q?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A."
+      }
+    }
+  ]
+}
+</script>
+</head><body></body></html>
+`;
+const faqList = [
+  { '@type': 'WebPage', name: 'One', url: 'https://www.unicode.org/a' },
+  { '@type': 'WebPage', name: 'Two', url: 'https://example.invalid/b' },
+];
+const faqOnce = L.withJsonLdCitations(faqPage, faqList);
+eq('a FAQPage-only page takes the citation array', faqOnce !== null && /"@type": "FAQPage",\n {2}"citation": \[/.test(faqOnce), true);
+eq('a second projection on it returns the same HTML, not null', L.withJsonLdCitations(faqOnce, faqList), faqOnce);
+eq('an edited Sources block re-syncs on it',
+  L.citationsInJsonLd(L.withJsonLdCitations(faqOnce, faqList.slice(0, 1)) || ''), faqList.slice(0, 1));
+eq('and stripping the array reproduces the page', L.withJsonLdCitations(faqOnce, []), faqPage);
+
 // ── the fixer, end to end, on a throwaway page ─────────────────────────────
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'source-attribution-'));
 const page = path.join(dir, 'index.html');
