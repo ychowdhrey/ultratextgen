@@ -45,7 +45,8 @@ to the copy and download buttons.
   (`<tool>/embed/index.html`).** Google's placement policy disallows ads on screens
   without publisher content, and an ad request from inside a cross-domain iframe
   carries the host page's URL, which is not in the Sites list and can never fill.
-  `isAdFreePage()` in `scripts/lib/page-infra-targets.js` names both classes. GTM
+  `isAdFreePage()` in `scripts/lib/page-infra-targets.js` names both classes, and
+  `npm run test:page-infra-targets` (gating) pins it. GTM
   and the Funding Choices tag stay on them — the Funding Choices message is also
   the consent signal GA4 runs under. The `/embed/…` *documentation* pages are
   ordinary indexable pages and keep their loader.

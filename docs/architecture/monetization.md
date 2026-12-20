@@ -117,6 +117,19 @@ embed (`<tool>/embed/index.html`) used to ship the loader.
 `check-ads.js` fails if either carries the loader. Verified: re-adding it to
 `404.html` and to one iframe source exits 1 naming both; restored, exit 0.
 
+*(2026-12-19)* `npm run test:page-infra-targets` pins this rule and the page-selection
+rule the three tag checks share (`check:gtm`, `check:ads`, `check:funding-choices`).
+It shipped on 2026-08-25 and no workflow ran it until 2026-12-19; it now gates as
+`page_infra_targets_tests`. Wiring it showed a blind spot: an ad-free rule widened to
+every page under a `library` or `usecase` folder still passed all 38 assertions, and
+`check:ads` would then have demanded that every locale library or usecase page drop
+the AdSense loader. Two assertions now pin a locale library page and a locale usecase
+page as not ad-free. Proved with `run-ci-gates.py --only page_infra_targets_tests`: 1
+with verification stubs no longer recognised (seven failures: the regression that
+turned all three checks red on every PR when a search engine's stub landed in the
+root), 1 with the ad-free rule widened to `library` and again to `usecase`, 0 for a
+comment-only edit, 0 on the clean tree, and 2 for a misspelt id.
+
 GTM and the Funding Choices tag stay on all of them — **the Funding Choices message is
 also the consent signal GA4 runs under.** The `/embed/…` *documentation* pages are
 ordinary indexable pages and keep their loader.

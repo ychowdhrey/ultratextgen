@@ -98,6 +98,13 @@ check('homepage is not ad-free', isAdFreePage(at('index.html'), ROOT), false);
 check('_root.html is not ad-free', isAdFreePage(at('_root.html'), ROOT), false);
 check('"embedded" in a slug is not ad-free',
   isAdFreePage(at('guide/embedded-fonts/index.html'), ROOT), false);
+// The lanes below the locale folders carry most of the site's ads. A rule
+// widened to one of their directory names would exempt every page in it from
+// check:ads without a single check going red, so two of them are pinned.
+check('a locale library page is not ad-free',
+  isAdFreePage(at('id/library/simbol-love/index.html'), ROOT), false);
+check('a locale usecase page is not ad-free',
+  isAdFreePage(at('id/usecase/nama-ff-keren/index.html'), ROOT), false);
 
 /* ---- verification stubs are skipped by content ---------------------------- */
 check('naver stub is a stub',
