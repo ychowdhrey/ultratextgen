@@ -68,7 +68,29 @@ DEFAULT_LOCALE = "en"
 #               docs/architecture/copy-share-save.md
 #   2026-09-13  share_text began firing on success instead of intent.
 #               .claude/rules/copy-share-analytics.md
+#   2026-12-18  copy_text: selection copies (Ctrl+C, long-press) count on the
+#               library and symbol pages that load symbol-explorer.js without
+#               script.js, and a fallback tile copy on pages with both scripts
+#               stops adding a second `manual` row (PR #1294, merged 03:07 UTC).
+#               docs/architecture/copy-share-save.md
+#   2026-12-20  site_search_no_results fires only when the second search pass
+#               finds nothing too, and site_search gains the results that pass
+#               lists (PR #1317, merged 08:18 UTC).
+#               docs/architecture/copy-share-save.md
 METRIC_BOUNDARIES = [
+    {
+        "date": "2026-12-20",
+        "metrics": ["site_search_no_results", "site_search"],
+        "why": "a second search pass lists pages that hold some of the words; "
+               "no-result rows fall and opened results rise without a change "
+               "in what visitors search for",
+    },
+    {
+        "date": "2026-12-18",
+        "metrics": ["copy_text"],
+        "why": "selection copies count on library and symbol pages without "
+               "script.js; a fallback tile copy no longer adds a manual row",
+    },
     {
         "date": "2026-11-08",
         "metrics": ["screenPageViews", "page_view", "pages_per_session"],

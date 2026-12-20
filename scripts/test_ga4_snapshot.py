@@ -324,6 +324,18 @@ class ComparabilityTests(unittest.TestCase):
         dates = [b["date"] for b in self.snapshot["comparability_boundaries"]]
         self.assertIn("2026-11-08", dates)
         self.assertIn("2026-09-13", dates)
+        self.assertIn("2026-12-18", dates)
+        self.assertIn("2026-12-20", dates)
+
+    def test_recent_event_definition_changes_name_their_events(self):
+        by_date = {b["date"]: b["metrics"]
+                   for b in self.snapshot["comparability_boundaries"]}
+        self.assertIn("copy_text", by_date.get("2026-12-18", []))
+        self.assertIn("site_search_no_results", by_date.get("2026-12-20", []))
+
+    def test_boundaries_are_newest_first(self):
+        dates = [b["date"] for b in self.snapshot["comparability_boundaries"]]
+        self.assertEqual(dates, sorted(dates, reverse=True))
 
     def test_boundaries_are_rendered_for_a_human(self):
         markdown = mod.render_markdown(self.snapshot)
