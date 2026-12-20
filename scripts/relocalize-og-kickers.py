@@ -41,7 +41,6 @@ import io
 import os
 import sys
 
-import cairosvg
 from PIL import Image, ImageChops
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -67,8 +66,10 @@ def band_png(text_svg):
   <rect width="1200" height="630" fill="url(#dotskb)"/>
   {text_svg}
 </svg>"""
-    img = Image.open(io.BytesIO(cairosvg.svg2png(bytestring=svg.encode(), output_width=1200,
-                                                  output_height=630))).convert("RGB")
+    # Through the same rasteriser that drew the card, so a shaped kicker
+    # (Devanagari) is compared against itself, not against cairosvg's
+    # unshaped drawing of it.
+    img = Image.open(io.BytesIO(gsa.rasterize_card(svg))).convert("RGB")
     return img.crop(BAND)
 
 

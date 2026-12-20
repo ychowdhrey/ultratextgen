@@ -15,7 +15,9 @@ Run:  python3 scripts/generate-site-art.py --only <slug>   (incremental)
 Requires: cairosvg (PNG rasterization). SVGs are valid standalone assets.
 Arabic titles additionally need arabic-reshaper + python-bidi (cairosvg has
 no shaping/bidi engine of its own — see spanned()) and the fonts-noto-core
-apt package for Noto Sans Arabic/Devanagari glyph coverage.
+apt package for Noto Sans Arabic/Devanagari glyph coverage. Devanagari and
+the other Indic scripts need rsvg-convert (apt package librsvg2-bin), which
+draws a card's shaped text over cairosvg's render — see rasterize_card().
 
 Visual system (shared with the guide set): soft off-white panel, brand
 purple->blue gradient accents, a faint dot grid, and one focal motif per page
@@ -303,6 +305,15 @@ def wrap_width_for(text, native):
     if native:
         return 14
     return 17
+
+
+def _letters_width(text, width):
+    """`width` counted in the letters a reader sees rather than code points.
+    A combining mark sits on its letter and takes no width of its own, but
+    textwrap counts it; about a quarter of a Devanagari title is marks."""
+    import unicodedata
+    base = sum(1 for ch in text if not unicodedata.category(ch).startswith("M"))
+    return max(width, round(width * len(text) / max(base, 1)))
 
 
 # ---------------------------------------------------------------- motifs
@@ -1827,9 +1838,12 @@ PAGES = {
   # (bio-font locale cards are owned by the bio-font localization effort.)
   # Arabic and Devanagari both get their own card: spanned() pre-shapes
   # Arabic through arabic_reshaper + python-bidi before layout (cairosvg has
-  # no shaping/bidi engine of its own), and Noto Sans Devanagari's
-  # precomposed conjuncts already render correctly with simple mark
-  # placement, so neither needs the shared-English-card fallback.
+  # no shaping/bidi engine of its own), and rasterize_card() draws
+  # Devanagari through rsvg-convert, so neither needs the
+  # shared-English-card fallback. (Corrected 2026-12-20: this note used to
+  # say Noto Sans Devanagari rendered correctly with simple mark placement.
+  # It did not. cairosvg drew every vowel sign after its consonant and broke
+  # every conjunct, on every Hindi card.)
   "de-usecase-emoji-uebersetzer": ("Emoji-Übersetzer", "Text in Emojis – und zurück", m_smiley, K_USE),
   "tr-usecase-emoji-ceviri": ("Emoji Çevirici", "Metni emojiye çevir, geri çöz", m_smiley, K_USE),
   "ar-usecase-mutarjim-emoji": ("مترجم إيموجي", "النص إلى إيموجي، وبالعكس", m_smiley, K_USE),
@@ -3366,6 +3380,15 @@ def _fit_title(slug, title, native):
     --strict-titles to make it fatal.
     """
     lines = smart_wrap(title, wrap_width_for(title, native))
+    if len(lines) > 3 and needs_shaping(title):
+        # Four lines clear the kicker for Latin, not for Devanagari: its top
+        # marks rise above a Latin ascender into the kicker line. Such a title
+        # usually reached four lines only because textwrap counted its marks
+        # as letters, so re-wrap it counting letters. Titles of three lines or
+        # fewer keep the wrap they always had.
+        wider = smart_wrap(title, _letters_width(title, wrap_width_for(title, native)))
+        if len(wider) < len(lines):
+            lines = wider
     if len(lines) > OG_TITLE_MAX_LINES:
         TITLE_OVERFLOWS.append((slug, title, len(lines), lines[OG_TITLE_MAX_LINES:]))
         lines = lines[:OG_TITLE_MAX_LINES]
@@ -3486,6 +3509,111 @@ def kicker_svg(kicker, slug, native):
     spacing = "0" if (locale_of_slug(slug) in _KICKER_TIGHT and text != KICKER_BRAND) else "3"
     return (f'<text x="80" y="96" font-family="{SANS}" font-size="22" font-weight="700"\n'
             f'        letter-spacing="{spacing}" fill="{PURPLE}">{spanned(text, native)}</text>')
+
+
+# ------------------------------------------------------------- rasterising
+# cairosvg has no text-shaping engine: it draws each code point with the
+# font's default glyph, left to right, in the order typed. Latin, CJK and
+# Thai survive that, and spanned() pre-shapes Arabic so it does too. An Indic
+# script does not: a Devanagari vowel sign such as ि (U+093F) is typed after
+# its consonant but drawn before it, and a virama (U+094D) fuses two
+# consonants into one conjunct glyph. cairosvg drew "सिंबल" with the i-matra
+# after its consonant and every conjunct broken apart, on every Hindi card
+# until 2026-12-20.
+#
+# librsvg (`rsvg-convert`, apt package librsvg2-bin) shapes text through
+# Pango and HarfBuzz and draws these correctly, but it draws the colour
+# emoji most motifs are built from wrongly. So a card whose text needs
+# shaping is rasterised in two layers: cairosvg draws everything except that
+# text, rsvg-convert draws only that text (with the card's <defs>) on a
+# transparent canvas, and the second is composited over the first. A card
+# with no such text goes through cairosvg alone, byte for byte as before.
+_SVG_NS = "http://www.w3.org/2000/svg"
+# Devanagari through Sinhala: the Brahmic scripts whose marks reorder and
+# form conjuncts. A run with no combining mark (a bare ॐ in a motif) draws
+# correctly without shaping and stays with cairosvg.
+_SHAPED_SCRIPT_RANGE = (0x0900, 0x0DFF)
+
+
+def needs_shaping(text):
+    """True when `text` carries an Indic combining mark cairosvg cannot place."""
+    import unicodedata
+    lo, hi = _SHAPED_SCRIPT_RANGE
+    return any(lo <= ord(ch) <= hi and unicodedata.category(ch) in ("Mn", "Mc")
+               for ch in text)
+
+
+def _split_shaped_text(svg):
+    """(base_svg, text_svg): the card without its shaped <text> elements, and
+    those elements alone with the card's <defs> and any group they sit in."""
+    import copy
+    import xml.etree.ElementTree as ET
+    ET.register_namespace("", _SVG_NS)
+    ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")
+    text_tag, defs_tag = f"{{{_SVG_NS}}}text", f"{{{_SVG_NS}}}defs"
+
+    def shaped(el):
+        return el.tag == text_tag and needs_shaping("".join(el.itertext()))
+
+    def drop_shaped(el):
+        for child in list(el):
+            if shaped(child):
+                el.remove(child)
+            else:
+                drop_shaped(child)
+
+    def keep_only_shaped(el):
+        found = False
+        for child in list(el):
+            if child.tag == defs_tag:
+                continue
+            if shaped(child) or keep_only_shaped(child):
+                found = True
+            else:
+                el.remove(child)
+        return found
+
+    root = ET.fromstring(svg)
+    base, text = copy.deepcopy(root), copy.deepcopy(root)
+    drop_shaped(base)
+    keep_only_shaped(text)
+    return ET.tostring(base, encoding="unicode"), ET.tostring(text, encoding="unicode")
+
+
+def rasterize_card(svg, write_to=None, width=1200, height=630):
+    """PNG bytes for the card `svg`, also written to `write_to` when given.
+
+    Every OG card goes through here rather than straight to cairosvg, so a
+    card whose text needs shaping (see needs_shaping) is drawn correctly by
+    whichever script renders it. Fails loudly, never with broken art, when
+    rsvg-convert is missing and a card needs it."""
+    import cairosvg
+    if not needs_shaping(svg):
+        png = cairosvg.svg2png(bytestring=svg.encode(), output_width=width,
+                               output_height=height)
+    else:
+        import shutil
+        import subprocess
+        from PIL import Image
+        if not shutil.which("rsvg-convert"):
+            raise SystemExit(
+                "error: this card has Indic text (Devanagari or a related script), which "
+                "cairosvg draws with its vowel signs and conjuncts broken. Install "
+                "rsvg-convert (apt-get install -y librsvg2-bin) and re-run; no PNG was written.")
+        base_svg, text_svg = _split_shaped_text(svg)
+        base = Image.open(io.BytesIO(cairosvg.svg2png(
+            bytestring=base_svg.encode(), output_width=width, output_height=height)))
+        text = Image.open(io.BytesIO(subprocess.run(
+            ["rsvg-convert", "-w", str(width), "-h", str(height), "-f", "png"],
+            input=text_svg.encode(), capture_output=True, check=True).stdout))
+        out = io.BytesIO()
+        Image.alpha_composite(base.convert("RGBA"), text.convert("RGBA")).save(
+            out, format="PNG", optimize=True)
+        png = out.getvalue()
+    if write_to:
+        with open(write_to, "wb") as f:
+            f.write(png)
+    return png
 
 
 def og_png_svg(slug, title, sub, motif, kicker, a=PURPLE, b=BLUE, native=None):
@@ -4142,7 +4270,6 @@ def _warn_font_build():
 def main():
     _warn_font_build()
     import argparse
-    import cairosvg
 
     ap = argparse.ArgumentParser(
         prog="generate-site-art.py",
@@ -4256,10 +4383,8 @@ def main():
         native = _native_for_slug(slug)
         with open(os.path.join(HERO, f"{slug}.svg"), "w", encoding="utf-8") as f:
             f.write(hero_svg(slug, title, motif, kicker))
-        cairosvg.svg2png(
-            bytestring=og_png_svg(slug, title, sub, motif, kicker, native=native).encode(),
-            write_to=os.path.join(OG, f"{slug}.png"),
-            output_width=1200, output_height=630)
+        rasterize_card(og_png_svg(slug, title, sub, motif, kicker, native=native),
+                       os.path.join(OG, f"{slug}.png"))
         n += 1
 
     # Homepage social card + hero figure, and the localized homepage cards.
@@ -4271,23 +4396,18 @@ def main():
 
     with open(os.path.join(HERO, f"{HOME_CARD}.svg"), "w", encoding="utf-8") as f:
         f.write(hero_svg(HOME_CARD, "Fancy Text Generator", m_brand, K_SITE))
-    cairosvg.svg2png(
-        bytestring=og_png_svg(
-            HOME_CARD, "Fancy Text Generator",
-            "90+ Unicode fonts to copy and paste anywhere",
-            m_brand, K_SITE).encode(),
-        write_to=os.path.join(OG, f"{HOME_CARD}.png"),
-        output_width=1200, output_height=630)
+    rasterize_card(og_png_svg(HOME_CARD, "Fancy Text Generator",
+                              "90+ Unicode fonts to copy and paste anywhere",
+                              m_brand, K_SITE),
+                   os.path.join(OG, f"{HOME_CARD}.png"))
 
     # Localized homepage cards — translated copy on a translated page.
     # High-demand locales (LOCALIZED_HOME_MOTIF) get a bespoke motif; the
     # rest still use the master brand motif.
     for loc, (fname, title, sub) in LOCALIZED_HOME.items():
         motif = LOCALIZED_HOME_MOTIF.get(loc, m_brand)
-        cairosvg.svg2png(
-            bytestring=og_png_svg(fname, title, sub, motif, K_SITE).encode(),
-            write_to=os.path.join(OG, f"{fname}.png"),
-            output_width=1200, output_height=630)
+        rasterize_card(og_png_svg(fname, title, sub, motif, K_SITE),
+                       os.path.join(OG, f"{fname}.png"))
 
     print(f"wrote {n} hero SVGs to assets/hero/ and {n} OG PNGs to assets/og/")
     print(f"wrote homepage card + {len(LOCALIZED_HOME)} localized homepage cards "

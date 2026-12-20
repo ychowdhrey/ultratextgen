@@ -29,8 +29,11 @@ tofu** — on a container missing them that silently deletes glyphs from regener
 cards.
 
 ```bash
-apt-get install -y fonts-noto-core fonts-noto-cjk fonts-wqy-zenhei
+apt-get install -y fonts-noto-core fonts-noto-cjk fonts-wqy-zenhei librsvg2-bin
 ```
+
+`librsvg2-bin` supplies `rsvg-convert`, which draws a card's Devanagari (or other Indic)
+text: cairosvg cannot shape it. Without it a card with Indic text refuses to render.
 
 Then confirm every path in those two tables exists. If your font build differs from
 the one that produced the committed PNGs, a wide run rewrites **visually identical but
