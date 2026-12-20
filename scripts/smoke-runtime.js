@@ -1177,6 +1177,83 @@ async function main() {
     await ctx.close();
   }
 
+  // 12b. The header lands without moving the page. header.js is deferred and
+  // replaces #shared-header, whose min-height bands in style.css hold the
+  // header's place until it arrives. The header's wrap points moved and the
+  // bands did not: a 390px phone reserved 229px for a 189px header, so the
+  // page jumped 40px up as the header landed (2026-12-19). Six pages had no
+  // placeholder at all and jumped down by the whole header. header.js is held
+  // back here so the page is measured before and after it runs, at each width.
+  console.log('\nheader landing (the content below the header does not move)');
+  for (const url of ['/', '/id/library/simbol-love/', '/kaomoji-generator/']) {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await ctx.route(/\/header\.js(\?|$)/, async (r) => { await held; await r.continue(); });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(BASE + url, { waitUntil: 'commit' });
+    await page.waitForFunction(() => document.readyState !== 'loading');
+    // The content the header pushes: the first rendered element after the
+    // placeholder. Which one that is can change with the width (a figure
+    // hidden on phones), so it is found again at every width.
+    const marked = await page.evaluate(() => {
+      const ph = document.getElementById('shared-header');
+      if (!ph) return false;
+      if (ph.nextElementSibling) ph.nextElementSibling.setAttribute('data-smoke-after-header', '');
+      return !!ph.nextElementSibling;
+    });
+    check(`${url}: a #shared-header placeholder holds the header's place`, marked, 'no #shared-header with content after it');
+    const WIDTHS = [280, 320, 360, 375, 390, 393, 412, 430, 457, 458, 500, 540, 594, 600, 640, 641, 768, 861, 862, 1024, 1280];
+    // A resize reaches the page asynchronously; under load a read straight
+    // after setViewportSize measured the previous width, which hid a 41px jump.
+    // So each read waits until the page itself reports the width. It also
+    // waits for the header's own transitions to end: the nav buttons animate
+    // their padding (transition: all 0.2s) when the width crosses 1100px, and
+    // at 458px the row has no pixel to spare, so the tail of that animation
+    // wrapped the search box to a third row in CI (2026-12-19). A visitor's
+    // header lands at one width and never animates.
+    const top = (w) => page.evaluate((w) => new Promise((resolve) => {
+      let frames = 0;
+      const settled = () => {
+        const header = document.querySelector('.header');
+        return !header || !header.getAnimations({ subtree: true }).some((a) => a.playState === 'running');
+      };
+      const read = () => {
+        if ((window.innerWidth !== w || !settled()) && frames++ < 120) { requestAnimationFrame(read); return; }
+        let n = document.querySelector('[data-smoke-after-header]');
+        while (n && (!n.getClientRects().length || /^(fixed|absolute)$/.test(getComputedStyle(n).position))) n = n.nextElementSibling;
+        resolve({ width: window.innerWidth, settled: settled(), top: n ? Math.round(n.getBoundingClientRect().top + window.scrollY) : null });
+      };
+      requestAnimationFrame(read);
+    }), w);
+    const at = async (w) => { await page.setViewportSize({ width: w, height: 900 }); return top(w); };
+    const before = {};
+    if (marked) {
+      for (const w of WIDTHS) before[w] = await at(w);
+    }
+    release();
+    await page.waitForSelector('.header', { state: 'attached' });
+    await page.waitForLoadState('load');
+    await page.waitForTimeout(300);
+    if (marked) {
+      const moved = [];
+      for (const w of WIDTHS) {
+        const b = before[w];
+        const a = await at(w);
+        if (b.width !== w || a.width !== w) moved.push(`${w}px: the page never reached this width (${b.width}, ${a.width})`);
+        else if (!a.settled) moved.push(`${w}px: the header was still animating after 120 frames`);
+        else if (b.top === null || a.top === null) moved.push(`${w}px: nothing rendered below the header`);
+        else if (Math.abs(a.top - b.top) > 2) moved.push(`${w}px: ${a.top > b.top ? 'down' : 'up'} ${Math.abs(a.top - b.top)}px`);
+      }
+      check(`${url}: the header lands without moving the content below it, ${WIDTHS[0]}-${WIDTHS[WIDTHS.length - 1]}px`, !moved.length, moved.join(', '));
+    }
+    check(`${url}: no page errors`, !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
   // 13. A language's own letters are in its printable picker.
   console.log('\n/es/imprimibles/moldes-de-letras/ and /de/zum-ausdrucken/buchstaben-vorlagen/ (letter picker)');
   for (const [url, want] of [['/es/imprimibles/moldes-de-letras/', ['Ñ']], ['/de/zum-ausdrucken/buchstaben-vorlagen/', ['Ä', 'Ö', 'Ü', 'ß']]]) {

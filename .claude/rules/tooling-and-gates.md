@@ -117,7 +117,8 @@ drives Chromium through one page per runtime architecture, asserting the job wor
 results render after typing, a tile copies its exact symbol, tabs never empty a
 family page, dark-mode tiles are legible, the cursive sheet prints on one page in a
 cursive face, an accented name traces like a plain one, typed text never
-reaches `copy_item`, and no checked page overflows a 390px layout. Every other gate reads files
+reaches `copy_item`, no checked page overflows a 390px layout, and the header
+lands without moving the content below it. Every other gate reads files
 as text, and each of those defects shipped with them green. When a shared module
 breaks in a way only a browser can see, add its assertion here rather than a page.
 It exits 2 (UNKNOWN), never 0, when Playwright or Chromium is missing.

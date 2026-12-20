@@ -50,6 +50,12 @@ pre-rendering), `docs/architecture/page-art.md` (the art pipeline),
 
    **Never hand-place these tags.** `npm run inject:share-save-tags` positions them and
    `npm run check:share-save-tags` gates presence **and order**.
+
+   **A deferred `header.js` takes a placeholder**, `<div id="shared-header"></div>`
+   directly before its tag. `header.js` replaces it, and `style.css` reserves the
+   header's height in it, so nothing moves when the header lands; without one the
+   whole page jumps down by the header's height. `npm run check:document-head` gates
+   it. A classic `<script src="/header.js">` in the body needs none.
 6. **Dark mode** via a `dark` class on `<html>`, never a `prefers-color-scheme`
    media query.
 7. No inline `<style>` blocks and no inline styles — add to `style.css`.
