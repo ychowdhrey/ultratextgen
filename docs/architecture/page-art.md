@@ -104,7 +104,7 @@ only in the PNG.
   pins it, and fails on any registry sub sliced from its tagline that no hand entry
   overrides.
 - `_register_art` never overwrites an entry, so the fix reaches new pages only. The 29
-  existing cards got hand `PAGES` entries (three Hindi in #1327, 26 more on this date):
+  existing cards got hand `PAGES` entries (three Hindi in #1327, 26 more in #1330):
   same title and motif, and a run of the page's own tagline as the sub.
 - Still open: 18 registry subs are whole but wider than 55 units, a full tagline or a
   hand-written registry sub (mostly `ko` and `sv`). Not changed.
