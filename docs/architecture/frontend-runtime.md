@@ -93,6 +93,34 @@ page adds one tab without redeclaring the rest. Load `flair-engine.js`
 **non-deferred, before** the inline `window.UTG_DECORATIONS = …compose(…)` config,
 which must itself run before the deferred `script.js`.
 
+### A keystroke paints before the cards rebuild (2026-12-19)
+
+Real-user speed data named `#mainInput` the slowest interaction on the site. Each
+keystroke rebuilt every result card (`renderSavedStyles()` and `renderResults()`)
+inside the `input` handler, so the typed letter could not paint until the whole
+grid had been rebuilt, laid out and painted. On a phone-class CPU (Chromium at 12x
+CPU slowdown, Moto G4 profile, 16 keystrokes each) the worst keystroke took
+248 to 368 ms to paint on `/`, `/id/usecase/nama-keren/`, `/id/font-tiktok/` and
+`/usecase/nickname-generator/`; with the change, 88 to 192 ms.
+
+The rule now:
+
+- A **trusted** `input` (a real keystroke, paste, IME commit, undo) updates the box,
+  its counters and the draft at once, and rebuilds the grid **after that frame
+  paints** (`requestAnimationFrame` then `setTimeout(0)`), once for however many
+  keystrokes arrived in between. The final grid is the same; it arrives one frame
+  later.
+- A **synthetic** `input` (`dispatchEvent(new Event("input"))` from the clear
+  button, the trimmed paste, a page's mode tabs, a context page) still rebuilds
+  **synchronously**, because the code that sent it may read the grid on the next
+  line.
+- **Ctrl/Cmd+Enter** builds any pending grid first, so it copies the text in the
+  box and never the previous keystroke's card.
+
+`check:runtime-smoke` case 1d asserts all three. Do not move the rebuild back into
+the handler to make a test that reads the grid straight after `page.fill()` pass:
+wait for the frame instead.
+
 ## Opt-in surfaces, and why the count matters
 
 Several surfaces in `script.js` exist only on pages that declare a flag:

@@ -2517,20 +2517,55 @@ const decorations = window.UTG_DECORATIONS
       dropInboundQuery(val);
     }
 
+    // A keystroke paints before the cards are rebuilt (2026-12-19). Real-user
+    // speed data named #mainInput as the slowest interaction on the site, and
+    // most of each keystroke's wait was the rebuild below running before the
+    // browser could show the typed letter (on a phone-class CPU, 12x slower
+    // than a desktop, the worst keystroke on /id/usecase/nama-keren/ took
+    // 368 ms to paint, 168 ms with this change). A typed change now updates
+    // the box and its counters at once and rebuilds the cards just after
+    // that frame is painted, once however many keystrokes arrived in
+    // between. A synthetic input (the clear button, a paste trimmed to fit, a
+    // page's own mode tabs) still rebuilds at once, because the code that
+    // sent it may read the grid next.
+    let resultsFrame = 0;
+    let resultsTimer = 0;
+    function renderResultsNow() {
+      if (resultsFrame) cancelAnimationFrame(resultsFrame);
+      clearTimeout(resultsTimer);
+      resultsFrame = 0;
+      resultsTimer = 0;
+      renderSavedStyles();
+      renderResults();
+    }
+    function renderResultsAfterPaint() {
+      if (resultsFrame || resultsTimer) return;
+      resultsFrame = requestAnimationFrame(() => {
+        resultsFrame = 0;
+        resultsTimer = setTimeout(renderResultsNow, 0);
+      });
+    }
+    function resultsPending() {
+      return Boolean(resultsFrame || resultsTimer);
+    }
+
     if (el.mainInput) {
-      el.mainInput.addEventListener("input", () => {
+      el.mainInput.addEventListener("input", (e) => {
         syncInputUI();
         trackGenerateUse();
         clearTimeout(urlSyncTimer);
         urlSyncTimer = setTimeout(persistDraft, 400);
-        renderSavedStyles();
-        renderResults();
+        if (e.isTrusted) renderResultsAfterPaint();
+        else renderResultsNow();
       });
 
       // Ctrl/Cmd+Enter copies the top result (saved styles first) without
       // leaving the input — plain Enter still inserts a newline.
       el.mainInput.addEventListener("keydown", (e) => {
         if (e.key !== "Enter" || (!e.ctrlKey && !e.metaKey)) return;
+        // The last keystroke's cards may not be built yet: build them, so
+        // the copy is of the text in the box.
+        if (resultsPending()) renderResultsNow();
         const topBtn = $("#savedGrid .copy-btn:not([disabled])") ||
           $("#resultsGrid .copy-btn:not([disabled])");
         if (!topBtn) return;

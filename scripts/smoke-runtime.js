@@ -390,6 +390,54 @@ async function main() {
     await en.ctx.close();
   }
 
+  // 1d. A keystroke paints before the cards are rebuilt. Real-user speed data
+  // named #mainInput the slowest interaction on the site, because every
+  // keystroke rebuilt the whole grid before the typed letter could show. A
+  // typed change now rebuilds the grid just after that frame; a script's own
+  // input event still rebuilds at once, because the code that sent it may
+  // read the grid next; and Ctrl+Enter pressed before the rebuild copies the
+  // text in the box, not the previous card.
+  console.log('\n/ (a keystroke paints before the cards rebuild)');
+  {
+    const { ctx, page, errors } = await open('/', 'desktop');
+    const firstCard = () => page.evaluate(() => { const b = document.querySelector('#resultsGrid .copy-btn'); return b ? b.getAttribute('data-text') : null; });
+    await page.click('#mainInput');
+    const seen = page.evaluate(() => new Promise((resolve) => {
+      const box = document.getElementById('mainInput');
+      const text = () => { const b = document.querySelector('#resultsGrid .copy-btn'); return b ? b.getAttribute('data-text') : null; };
+      const out = {};
+      setTimeout(() => resolve({ timedOut: true, ...out }), 4000);
+      box.addEventListener('input', (e) => {
+        out.trusted = e.isTrusted;
+        out.during = text();
+        requestAnimationFrame(() => setTimeout(() => setTimeout(() => { out.after = text(); resolve(out); }, 0), 0));
+      }, { once: true });
+    }));
+    await page.waitForTimeout(100);
+    await page.keyboard.type('Z');
+    const typed = await seen;
+    check('a typed key leaves the grid for after its frame', typed.trusted === true && typed.during !== '𝗭', JSON.stringify(typed));
+    check('the grid shows the typed key one frame later', typed.after === '𝗭', JSON.stringify(typed));
+    const sync = await page.evaluate(() => {
+      const box = document.getElementById('mainInput');
+      box.value = 'Sync';
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      const b = document.querySelector('#resultsGrid .copy-btn');
+      return b ? b.getAttribute('data-text') : null;
+    });
+    check('a script-sent input rebuilds the grid before dispatchEvent returns', sync === '𝗦𝘆𝗻𝗰', sync);
+    await page.fill('#mainInput', 'Luna');
+    await page.waitForTimeout(300);
+    await sentinel(page);
+    await page.keyboard.type('!', { delay: 0 });
+    await page.keyboard.press('Control+Enter');
+    await page.waitForTimeout(300);
+    check('Ctrl+Enter right after a key copies the text in the box', (await clip(page)) === '𝗟𝘂𝗻𝗮!', await clip(page));
+    check('the grid then matches the box', (await firstCard()) === '𝗟𝘂𝗻𝗮!', await firstCard());
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
   // 2. Family page: no tab empties the results; the active tab clears.
   console.log('\n/id/tulisan-kecil/ (family-scoped generator)');
   {
