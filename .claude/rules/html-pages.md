@@ -87,6 +87,16 @@ every page a PR touches.
 **Never hand-write a schema.org `citation` array or hand-edit a Sources block's
 JSON-LD** — it is generated from the block so the two cannot drift.
 
+**A research study that shows its data files declares a schema.org `Dataset`**
+with a `name` and a `description` of 50 to 5,000 characters (the two properties
+Google's Dataset documentation requires before it lists a dataset), plus one
+`DataDownload` per data file its data table shows, each naming a tracked file with
+the format of its extension. Write the description from the study's own data
+table, in plain characters. Anything under `data/scripts/` is code, not data. Add
+a `license` only once the owner has chosen one: no study states a data licence
+today. `npm run check:research-datasets` gates the whole tree; reasoning in
+`docs/architecture/validation-system.md`.
+
 ## The payload must exist in static HTML
 
 Several search and AI crawlers execute no JavaScript, so a page whose payload is

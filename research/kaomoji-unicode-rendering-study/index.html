@@ -163,7 +163,74 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   "mainEntityOfPage": "https://ultratextgen.com/research/kaomoji-unicode-rendering-study/",
   "datePublished": "2026-10-16T00:00:00+00:00",
   "dateModified": "2026-10-16T00:00:00+00:00",
-  "version": "1.0"
+  "version": "1.0",
+  "isBasedOn": {
+    "@id": "https://ultratextgen.com/research/kaomoji-unicode-rendering-study/#dataset"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  "@id": "https://ultratextgen.com/research/kaomoji-unicode-rendering-study/#dataset",
+  "name": "Kaomoji Unicode rendering study data, October 2026",
+  "description": "Data behind the UltraTextGen study “What Kaomoji Are Made Of, and Where They Break in Basic Fonts and Markdown”. We took apart 1,616 kaomoji by Unicode script, tested which fonts can draw them and checked what copy-paste and Markdown do to each face. Files: faces.csv: All 1,616 faces with their characters, scripts, whether they break in each font set, and whether Markdown changes them; characters.csv: All 692 characters with name, script, block, width class, how many faces use each and how many break it in each font set; markdown-results.csv: For every face, whether each Markdown engine changed it, in each placement; script-distribution.csv: Faces and characters per Unicode script; block-distribution.csv: Faces and characters per Unicode block; script-pairs.csv: How often two scripts appear in the same face; summary-statistics.json: Every figure on this page as machine-readable numbers; source-files.csv: Address, size and SHA-256 hash of each Unicode 18.0.0 file used; data-dictionary.csv: What every column in the CSV files means.",
+  "url": "https://ultratextgen.com/research/kaomoji-unicode-rendering-study/#data",
+  "creator": {
+    "@type": "Organization",
+    "name": "UltraTextGen",
+    "url": "https://ultratextgen.com/"
+  },
+  "version": "1.0",
+  "isAccessibleForFree": true,
+  "distribution": [
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/kaomoji-unicode-rendering-study/data/faces.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/kaomoji-unicode-rendering-study/data/characters.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/kaomoji-unicode-rendering-study/data/markdown-results.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/kaomoji-unicode-rendering-study/data/script-distribution.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/kaomoji-unicode-rendering-study/data/block-distribution.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/kaomoji-unicode-rendering-study/data/script-pairs.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "application/json",
+      "contentUrl": "https://ultratextgen.com/research/kaomoji-unicode-rendering-study/data/summary-statistics.json"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/kaomoji-unicode-rendering-study/data/source-files.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/kaomoji-unicode-rendering-study/data/data-dictionary.csv"
+    }
+  ]
 }
 </script>
 </head>
