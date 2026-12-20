@@ -265,6 +265,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:romanize`
 - `test:saved-items`
 - `test:share-core`
+- `test:site-search`
 - `test:sitemap-images`
 - `test:skin-tone`
 - `test:source-attribution`

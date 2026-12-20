@@ -691,6 +691,19 @@ jobs:
         continue-on-error: true
         run: npm run test:image-selection | tee image-selection-tests.log
 
+      # The header search box's ranking and its generated index, headless
+      # (js/search/siteSearch.test.js). Gating, whole-tree, no backlog. The file
+      # shipped with the search on 2026-10-02 and no workflow ran it until
+      # 2026-12-19. It asserts what no visual check can: a query that lists the
+      # wrong page, or none, looks exactly like a working box. That includes the
+      # second pass for queries no page fully matches, the rule that it never
+      # changes a list the every-word pass already fills, and every row of
+      # js/search/index/<locale>.json pointing at a page in this tree.
+      - name: Run site search tests
+        id: site_search_tests
+        continue-on-error: true
+        run: npm run test:site-search | tee site-search-tests.log
+
       # The name checker's in-game outcome reporter (js/gamename/game-rules.js),
       # headless. Gating, no backlog: it asks only where the public board is on,
       # says the name goes public before anyone answers, tallies decoration
@@ -1654,6 +1667,7 @@ jobs:
             echo "### Saved-items store tests — \`${{ steps.saved_items_tests.outcome }}\`"
             echo "### share-core analytics tests — \`${{ steps.share_core_tests.outcome }}\`"
             echo "### image-selection tests — \`${{ steps.image_selection_tests.outcome }}\`"
+            echo "### site search tests — \`${{ steps.site_search_tests.outcome }}\`"
             echo "### Event capability check — \`${{ steps.event_capabilities.outcome }}\`"
             echo "### Spaced-style native-run tests — \`${{ steps.spaced_native_runs.outcome }}\`"
             echo "### Spaced-style native-punctuation tests — \`${{ steps.spaced_native_punctuation.outcome }}\`"
@@ -2219,6 +2233,7 @@ jobs:
           steps.saved_items_tests.outcome == 'failure' ||
           steps.share_core_tests.outcome == 'failure' ||
           steps.image_selection_tests.outcome == 'failure' ||
+          steps.site_search_tests.outcome == 'failure' ||
           steps.event_capabilities.outcome == 'failure' ||
           steps.spaced_native_runs.outcome == 'failure' ||
           steps.spaced_native_punctuation.outcome == 'failure' ||

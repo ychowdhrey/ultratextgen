@@ -102,6 +102,57 @@ eq(bubble.filter((t) => /^Bubble Letter [A-Z]$/.test(t)).length, 2,
 
 eq(S.tokenize('Love & Heart, kaomoji!'), ['love', 'heart', 'kaomoji'], 'tokenize splits on punctuation');
 
+/* ---- the second pass: when no page holds every word -------------------- */
+
+{
+  const relaxed = (q) => S.relaxedSearch(entries, q, 8).map((e) => e.title);
+  eq(relaxed('heart xyz')[0], 'Heart Symbol Collection',
+    'second pass: a word no page holds no longer empties the list');
+  eq(relaxed('heart symbol zzz')[0], 'Heart Symbol Collection',
+    'second pass: the page holding the most of the words leads');
+  eq(relaxed('zzzq qqq'), [], 'second pass: a query matching nothing still returns nothing');
+  // A word most pages share ("symbols", "nama", "para") must not pull every one
+  // of those pages in beside the one page that holds the rare word.
+  const common = S.prepare(['moon', 'star', 'heart', 'arrow', 'music', 'flower', 'cross', 'check']
+    .map((w) => [`/library/${w}-symbols/`, `${w} symbols`, `Copy ${w} symbols.`, 'library'])
+    .concat([['/symbol/crescent/', 'Crescent Moon Emoji', 'The crescent.', 'symbols']]));
+  eq(S.relaxedSearch(common, 'crescent symbols zzz', 8).map((e) => e.path), ['/symbol/crescent/'],
+    'second pass: pages holding only a common word stay out beside a page holding the rare one');
+  eq(relaxed(''), [], 'second pass: an empty query returns nothing');
+
+  // A spaceless query is one token to search(), so it had to appear whole.
+  ok(typeof Intl === 'object' && typeof Intl.Segmenter === 'function',
+    'the test runtime has Intl.Segmenter (the spaceless cases below need it)');
+  const spaceless = S.prepare([
+    ['/zh-tw/usecase/aov/', '傳說對決暱稱特殊符號產生器', '把傳說對決的暱稱套上框飾。', 'use-cases'],
+    ['/zh-tw/library/heart/', '愛心符號', '複製愛心。', 'library'],
+    ['/th/library/heart/', 'สัญลักษณ์หัวใจ', 'รวมหัวใจ', 'library'],
+  ]);
+  const both = (q) => [S.search(spaceless, q, 8).length, S.relaxedSearch(spaceless, q, 8).map((e) => e.path)];
+  eq(both('傳說對決特殊字體'), [0, ['/zh-tw/usecase/aov/']],
+    'Chinese: a query of four words, three on the page, finds it in the second pass only');
+  eq(both('หัวใจสวยๆ'), [0, ['/th/library/heart/']],
+    'Thai: "pretty heart" finds the heart page once the run is split into words');
+}
+
+{
+  const strictPaths = (q) => S.search(entries, q, 8).map((e) => e.path);
+  const a = S.suggest(entries, null, 'heart');
+  eq([a.match, a.results.map((e) => e.path)], ['all_words', strictPaths('heart')],
+    'suggest: a query some page fully matches shows the every-word list, untouched');
+  const b = S.suggest(entries, null, 'heart xyz');
+  eq([b.match, (b.results[0] || {}).title], ['some_words', 'Heart Symbol Collection'],
+    'suggest: only when no page holds every word does the second pass answer');
+  eq(S.suggest(entries, null, 'zzzq').results, [], 'suggest: nonsense still gets an empty list');
+
+  const fr = S.prepare([['/fr/library/symboles-coeur/', 'Symboles cœur à copier', 'Cœurs élégants.', 'library']]);
+  const en = S.prepare(rows.filter((r) => !/^\/(fr|th|ja)\//.test(r[0])), true);
+  eq(S.suggest(fr, en, 'heart xyz').results.map((e) => e.path)[0], '/library/heart-symbols/',
+    'suggest: on a locale page with no own match, English pages still fill the list');
+  eq(S.suggest(fr, en, 'symboles xyz').results.map((e) => e.path)[0], '/fr/library/symboles-coeur/',
+    'suggest: the locale page leads the second pass as it leads the first');
+}
+
 /* ---- site_search_no_results: one row per settled zero-result query ----- */
 
 eq(S.noResultsPayload('  zzzq  ', 'fr'),
@@ -208,6 +259,46 @@ if (files.includes('en.json')) {
   ok(kaomoji('sad kamoji'), 'live: "sad kamoji" finds a kaomoji page');
   eq(S.search(en, 'zzzs', 8).length, 0, 'live: a plural fallback does not invent matches for nonsense');
   eq(top('bold'), '/category/bold-fonts/', 'live: the plural fallback leaves an exact match on top');
+}
+
+/* ---- the live indexes answer the queries visitors actually type -------- */
+// Each query below reached the site from Google in November or December 2026
+// and got an empty list from search(), because no page holds every word.
+
+{
+  const load = (l) => S.prepare(JSON.parse(fs.readFileSync(path.join(INDEX_DIR, `${l}.json`), 'utf8')).pages);
+  const enRows = load('en');
+  const extras = enRows.map((x) => Object.assign({}, x, { extra: true }));
+  const box = (l, q) => {
+    const own = l === 'en' ? enRows : load(l);
+    return S.suggest(own, l === 'en' ? null : extras, q);
+  };
+  // In the first three rather than first: a page added later may rightly
+  // outrank these, and this whole-tree test should not go red for it.
+  const top3 = (l, q) => box(l, q).results.slice(0, 3).map((e) => e.path);
+  const lists = (l, q, p, label) => ok(top3(l, q).includes(p), `${label} (got ${JSON.stringify(top3(l, q))})`);
+
+  lists('id', 'tanda love', '/id/library/simbol-love/', 'live: "tanda love" lists the love symbols page');
+  lists('id', 'ganti nama tiktok', '/id/usecase/nama-tiktok-keren/', 'live: "ganti nama tiktok" lists the TikTok names page');
+  lists('en', 'vertical font generator', '/usecase/vertical-text/', 'live: "vertical font generator" lists the vertical text tool');
+  lists('es', 'letras en diferentes idiomas', '/es/letras-en-otros-idiomas/',
+    'live: "letras en diferentes idiomas" lists the letters-in-other-languages page');
+  lists('zh-tw', '傳說對決特殊字體', '/zh-tw/usecase/chuanshuo-duijue-mingzi-fuhao/',
+    'live: an Arena of Valor query written without spaces lists the Arena of Valor names page');
+  eq(box('en', 'qzxjvk').results, [], 'live: nonsense still gets an empty list, so its no-results row is still sent');
+
+  // The second pass never touches a list the first pass already fills.
+  const kept = [];
+  for (const [l, q] of [['en', 'bold'], ['en', 'heart'], ['en', 'sad kamoji'], ['en', 'cursive'],
+    ['id', 'simbol love'], ['id', 'nama ff'], ['es', 'letras'], ['zh-tw', '特殊符號']]) {
+    const own = l === 'en' ? enRows : load(l);
+    const strict = S.search(own, q, 8);
+    const merged = strict.length >= 8 || l === 'en' ? strict : strict.concat(S.search(extras, q, 8 - strict.length));
+    const got = box(l, q);
+    if (!merged.length || got.match !== 'all_words'
+      || JSON.stringify(got.results.map((e) => e.path)) !== JSON.stringify(merged.map((e) => e.path))) kept.push(`${l}: ${q}`);
+  }
+  eq(kept, [], 'live: a query some page fully matches keeps exactly the list it had');
 }
 
 /* ---- report ------------------------------------------------------------ */

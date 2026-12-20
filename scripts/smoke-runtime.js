@@ -680,6 +680,44 @@ async function main() {
     await ctx.close();
   }
 
+  // 6g. The header search's second pass: a query no page fully matches lists
+  // the pages that hold most of its words, the opened result says which pass it
+  // came from, and text written without spaces is split into words.
+  console.log('\n/id/ and /zh-tw/ (header search: second pass)');
+  {
+    const { ctx, page, errors } = await open('/id/', 'desktop');
+    // Stop the opened result navigating, so its data layer row can be read.
+    await page.evaluate(() => document.addEventListener('click', (e) => { if (e.target.closest('.site-search-results a')) e.preventDefault(); }, true));
+    const n0 = (await dl(page)).length;
+    const hrefs = async () => page.$$eval('#siteSearchResults a', (as) => as.map((a) => a.getAttribute('href')));
+    // An empty list is a failed check below, not a harness error that stops every later case.
+    const openFirst = async () => { if (await page.locator('#siteSearchResults a').count()) await page.locator('#siteSearchResults a').first().click(); };
+    await page.locator('#searchInput').fill('tanda love');
+    await page.waitForTimeout(1300);
+    const partial = await hrefs();
+    check('"tanda love" lists the love symbols page in the first three', partial.slice(0, 3).includes('/id/library/simbol-love/'), JSON.stringify(partial));
+    await openFirst();
+    await page.locator('#searchInput').fill('simbol love');
+    await page.waitForTimeout(1300);
+    await openFirst();
+    const rows = (await dl(page)).slice(n0);
+    const opened = rows.filter((e) => e.event === 'site_search');
+    check('a result from the second pass is sent as some_words, one from the first as all_words',
+      opened.length === 2 && opened[0].search_match === 'some_words' && opened[0].search_term === 'tanda love' && opened[0].search_result_rank === 1 &&
+      opened[1].search_match === 'all_words' && opened[1].search_term === 'simbol love' && opened.every((e) => e.locale === 'id'), JSON.stringify(opened));
+    check('a query the second pass answers sends no site_search_no_results', !rows.some((e) => e.event === 'site_search_no_results'), JSON.stringify(rows.filter((e) => e.event === 'site_search_no_results')));
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+
+    const z = await open('/zh-tw/', 'desktop');
+    await z.page.locator('#searchInput').fill('傳說對決特殊字體');
+    await z.page.waitForTimeout(1300);
+    const zh = await z.page.$$eval('#siteSearchResults a', (as) => as.map((a) => a.getAttribute('href')));
+    check('an Arena of Valor query written without spaces lists its names page in the first three', zh.slice(0, 3).includes('/zh-tw/usecase/chuanshuo-duijue-mingzi-fuhao/'), JSON.stringify(zh));
+    check('no page errors', !z.errors.length, z.errors.join(' | '));
+    await z.ctx.close();
+  }
+
   // 7. No-viewport regression: a phone gets the phone layout.
   console.log('\n/zh-tw/keai-ziti/ (viewport)');
   {
