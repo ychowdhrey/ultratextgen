@@ -1333,7 +1333,8 @@ jobs:
       # three English specs carried, so every translation built from them shipped
       # without the combo rows (es emojis-graciosos: 35 of 75 copy tiles). Pins the
       # renderer to the live English markup and keeps the English hand-off line
-      # off a non-English page.
+      # off a non-English page. Also pins the OG card subtitle the generator
+      # registers to a whole phrase (26 cards shipped cut at 70 code points).
       - name: Run spec combos tests
         id: spec_combos_tests
         continue-on-error: true

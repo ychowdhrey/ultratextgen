@@ -37,6 +37,7 @@ import os
 import re
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -1283,6 +1284,79 @@ def art_key_for(spec):
         spec.get("lang", "en"), spec.get("page_type", "library"), spec["slug"])
 
 
+# The card's subtitle is one unwrapped line beside the motif (og_png_svg in
+# generate-site-art.py). Measured in width units: a wide (CJK) character
+# counts 2, a combining mark 0, anything else 1. 46 is the Latin cap
+# generate-locale-art.py uses for the same line (a wide script gets 23); past
+# 55 that script found the line running under the motif, so 55 is tried only
+# when no phrase fits within 46.
+CARD_SUB_MAX = 46
+CARD_SUB_HARD_MAX = 55
+CARD_SUB_MIN_CLAUSE = 12
+_SENTENCE_END = re.compile(r"[.!?](?=\s|$)|[।॥。！？]")
+# An en dash only when spaced: unspaced it is a range ("33–126").
+_STRONG_MARK = re.compile(r"\s*[:;]\s|\s*—+\s*|\s–\s|[：；]")
+_WEAK_MARK = re.compile(r"[,、，]")
+_TRAILING = " \t,;:.、，：；。।॥–—"
+
+
+def _card_width(text):
+    w = 0
+    for ch in text:
+        if unicodedata.category(ch).startswith("M"):
+            continue
+        w += 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
+    return w
+
+
+def _without_dangling_word(phrase):
+    """A cut at a space can end on "and", "of", "do", "का": drop trailing
+    words of three code points or fewer while another word remains. Code
+    points, not letters: an abugida syllable carries its vowel as a mark, so
+    "सिंबल" has three letters and is not a function word."""
+    words = phrase.split(" ")
+    while len(words) > 1 and len(words[-1]) <= 3 \
+            and all(unicodedata.category(c)[0] in "LM" for c in words[-1]):
+        words.pop()
+    return " ".join(words).rstrip(_TRAILING)
+
+
+def card_sub(tagline, limit=CARD_SUB_MAX, hard_limit=CARD_SUB_HARD_MAX):
+    """The OG card subtitle for a page: a whole phrase from its tagline.
+
+    The registry used to store hero_tagline[:70], a code-point slice: 51 of
+    128 generated entries were cut there, mid-word on most cards ("...adun",
+    "...का एक रेफर"; measured 2026-12-20). Every cut here lands on a boundary
+    the tagline itself supplies, best first: the whole first sentence; the
+    clause before a colon, semicolon or dash; a run of the first clause's comma
+    list; the last space, less any dangling short word. A tagline with none of
+    those within the hard limit (a long CJK run with no punctuation) gives ""
+    rather than a cut that could split a word.
+    """
+    text = " ".join((tagline or "").split())
+    m = _SENTENCE_END.search(text)
+    first = text[:m.start()] if m else text
+    first = first.rstrip(_TRAILING)
+    if _card_width(first) <= limit:
+        return first
+
+    strong_at = [s.start() for s in _STRONG_MARK.finditer(first)]
+    first_strong = strong_at[0] if strong_at else len(first)
+    weak_at = [w.start() for w in _WEAK_MARK.finditer(first) if w.start() < first_strong]
+    space_at = [i for i, ch in enumerate(first) if ch.isspace()]
+
+    for cap in (limit, hard_limit):
+        for cuts, floor, tidy in ((strong_at, CARD_SUB_MIN_CLAUSE, None),
+                                  (weak_at, CARD_SUB_MIN_CLAUSE, None),
+                                  (space_at, 1, _without_dangling_word)):
+            fits = [c for c in cuts
+                    if floor <= _card_width(first[:c].rstrip(_TRAILING)) <= cap]
+            if fits:
+                phrase = first[:max(fits)].rstrip(_TRAILING)
+                return tidy(phrase) if tidy else phrase
+    return ""
+
+
 def _register_art(spec, key):
     """Add this page to data/generated_page_art.json so generate-site-art.py
     will draw it. Without this the art script refuses the slug outright
@@ -1304,7 +1378,7 @@ def _register_art(spec, key):
              for sym in (sec.get("symbols") or []) if sym.get("char")]
     entries[key] = {
         "title": spec.get("hero_h1") or spec["slug"],
-        "sub": spec.get("hero_tagline", "")[:70],
+        "sub": card_sub(spec.get("hero_tagline", "")),
         "glyphs": tiles[:5],
         "kicker": "SYM" if spec.get("page_type") == "symbol" else "LIB",
         "added": spec.get("date_published", ""),

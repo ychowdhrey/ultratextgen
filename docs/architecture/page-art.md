@@ -88,6 +88,27 @@ the card title and the answer in the **sub** line, which does not wrap. Seven ti
 remain over the cap, all `unicode-18` emoji-vote and beta-review pages in `ar`, `de`,
 `ko`, `pl`, `ru`, `th`; shortening those is a content decision per page.
 
+## Card subtitles: the generator sliced the tagline mid-word
+
+*2026-12-20.* `generate_library_page_from_spec.py` registered each new page's card with
+`hero_tagline[:70]`, a code-point slice. 51 of 128 generated entries carried one, and 29
+of them reached a card with no hand `PAGES` entry in front: cut mid-word (`…adun`,
+`…का एक रेफर`) or long enough to run under the motif. Like the titles, it was visible
+only in the PNG.
+
+- `card_sub()` now takes a whole phrase of the tagline, cutting only where the tagline
+  itself breaks (sentence end; colon, semicolon or dash; a comma inside the first clause;
+  a space, less a dangling word of three code points or fewer), within 46 width units (a
+  CJK character counts 2, a combining mark 0) and 55 only when nothing fits. A CJK run
+  with no break in reach gives no subtitle rather than a cut. `npm run test:spec-combos`
+  pins it, and fails on any registry sub sliced from its tagline that no hand entry
+  overrides.
+- `_register_art` never overwrites an entry, so the fix reaches new pages only. The 29
+  existing cards got hand `PAGES` entries (three Hindi in #1327, 26 more in #1330):
+  same title and motif, and a run of the page's own tagline as the sub.
+- Still open: 18 registry subs are whole but wider than 55 units, a full tagline or a
+  hand-written registry sub (mostly `ko` and `sv`). Not changed.
+
 ## Page-derived motifs
 
 The registry in `PAGES` pairs each page with a motif function. **718 of 1,209 pages
