@@ -80,6 +80,19 @@ Other controllers (`js/repeat`, `js/tattoo`, `js/decorator`, `js/events`) still
 rebuild grids with `innerHTML = ""`. Smaller surfaces, not measured, recorded here so
 the pattern is not rediscovered one controller at a time.
 
+*Correction (2026-12-19): no longer true since `de7292b4ea` (2026-10-11). Those four,
+and `js/cursive`, `js/scroll`, `js/vertical` and `js/romanize`, rebuild their result
+grids through `UltraTextGen.rebuildGridKeepingAds()` in `header.js`, which keeps each
+auto-placed unit where it is as `clearGridKeepingAds()` does; a plain clear runs only
+where that helper is missing. Read on `main` at `d68f5ac476`, smaller output lists
+still reset `innerHTML` on input, among them the cursive page's name list
+(`renderNames()` in `js/cursive/cursivePageController.js`), the character counter's
+fit list (`js/counter/counterController.js`), the kaomoji decoder's result
+(`js/kaomoji/kaomojiDecoderController.js`), the emoji tool's breakdown
+(`js/emoji/emoji-tool.js`) and the couple name generator's output
+(`js/gamename/couple-generator.js`). Whether Auto Ads places a unit inside any of them
+is not measured. The rule file carried the old sentence until this date.*
+
 ## The mobile anchor covered the copy toast
 
 The anchor is `position: fixed` at the viewport bottom with the maximum z-index; the

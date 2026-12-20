@@ -60,9 +60,15 @@ Ads never re-placed them. Clear through `clearGridKeepingAds()` /
 bare `ins.adsbygoogle`) where it is and **never detach it** — moving an iframe
 reloads it, which would blank a filled ad.
 
-Other controllers (`js/repeat`, `js/tattoo`, `js/decorator`, `js/events`) still
-rebuild grids with `innerHTML = ""`. Smaller surfaces, not measured — apply the same
-rule when you touch one.
+The tool controllers that rebuild a result grid on every keystroke (`js/repeat`,
+`js/tattoo`, `js/decorator`, `js/events`, `js/cursive`, `js/scroll`, `js/vertical`,
+`js/romanize`) do it through `UltraTextGen.rebuildGridKeepingAds()` in `header.js`,
+which follows the same rule and is there because not all of those pages load
+`script.js`; a plain clear runs only where that helper is missing. Some smaller
+output lists still reset `innerHTML` on input, among them the cursive page's name
+list, the character counter's fit list, the kaomoji decoder's result, the emoji
+tool's breakdown and the couple name generator's output. Whether a unit lands inside
+one is not measured; use the helper when you touch one.
 
 ## A fixed bottom element must clear the anchor
 
