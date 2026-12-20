@@ -2,7 +2,7 @@
 
 > Instagram, TikTok және лақап атқа арналған 100-ден астам әдемі қаріп стилі. Сызу мен асты сызу қазақ әріптерінде де жұмыс істейді.
 
-5 pages under https://ultratextgen.com/kk/, written in kk. Site index: https://ultratextgen.com/llms.txt. Complete canonical URL list for the whole site: https://ultratextgen.com/sitemap.xml
+9 pages under https://ultratextgen.com/kk/, written in kk. Site index: https://ultratextgen.com/llms.txt. Complete canonical URL list for the whole site: https://ultratextgen.com/sitemap.xml
 
 ## Main generator
 
@@ -20,6 +20,10 @@
 
 - [Таңба және сөз санау](https://ultratextgen.com/kk/soz-sanau/): Тегін сөз санау құралы: сөздер, таңбалар, сөйлемдер, абзацтар және оқу уақыты жазған сәтте шығады.
 
-## Symbol & emoji library
+## Symbol & emoji library (Кітапхана)
 
 - [Көрінбейтін мәтін және бос таңба](https://ultratextgen.com/kk/korinbeitin-matin/): Unicode жүйесіндегі барлық бос орындар мен көрінбейтін таңбалар: zero width space, толтырғыштар және бос Брайль таңбасы.
+- [Көшіруге арналған таңбалар](https://ultratextgen.com/kk/library/): Бір басумен көшірілетін Unicode таңбаларының жинағы.
+- [Әдемі таңбалар](https://ultratextgen.com/kk/library/ademi-tanbalar/): Профиль сипаттамасына, пайдаланушы атына, жазбаға және мәтінді безендіруге арналған Unicode таңбаларының таңдалған жинағы.
+- [Арнайы таңбалар](https://ultratextgen.com/kk/library/arnaiy-tanbalar/): Ерекше Unicode таңбаларының анықтамалық жинағы: шексіздік, бейбітшілік, ғылым, заң белгілері, жеке қолданылатын әдемі таңбалар және сирек…
+- [Эмодзи мағыналары](https://ultratextgen.com/kk/library/emodzi-magynalary/): Әр танымал эмодзи шын мәнінде нені білдіреді: бет-әлпет пен қол ишараттарынан бастап жүрек түстеріне, жануарлардың бейнелі мағынасына және…
