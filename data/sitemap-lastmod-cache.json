@@ -1188,8 +1188,8 @@
   "lastmod": "2026-10-04"
  },
  "/cs/goticke-pismo/": {
-  "hash": "559a5bed75b296ea",
-  "lastmod": "2026-10-04"
+  "hash": "27252c6c4e189b70",
+  "lastmod": "2026-12-19"
  },
  "/cs/guide/": {
   "hash": "976a67a4dfe94644",
@@ -1212,8 +1212,12 @@
   "lastmod": "2026-10-28"
  },
  "/cs/library/": {
-  "hash": "6426a1d1c683ca1e",
-  "lastmod": "2026-11-26"
+  "hash": "47b96d167d14c0d3",
+  "lastmod": "2026-12-19"
+ },
+ "/cs/library/esteticke-symboly/": {
+  "hash": "4cab11eafc16665d",
+  "lastmod": "2026-12-19"
  },
  "/cs/library/sipky/": {
   "hash": "1e083351d6c71234",
@@ -1224,24 +1228,24 @@
   "lastmod": "2026-11-26"
  },
  "/cs/male-pismo/": {
-  "hash": "8af7ddc8f130927e",
-  "lastmod": "2026-10-04"
+  "hash": "50c3c42e699f7e56",
+  "lastmod": "2026-12-19"
  },
  "/cs/pismo-pro-discord/": {
-  "hash": "39eac7ddfb5fc2ef",
-  "lastmod": "2026-10-28"
+  "hash": "23873aee0b7be3c0",
+  "lastmod": "2026-12-19"
  },
  "/cs/pismo-pro-instagram/": {
-  "hash": "97809a67f0742f55",
-  "lastmod": "2026-10-24"
+  "hash": "878ddf82f6ca5e82",
+  "lastmod": "2026-12-19"
  },
  "/cs/specialni-znaky/": {
-  "hash": "164553295aaff633",
-  "lastmod": "2026-10-04"
+  "hash": "0efcc13741295275",
+  "lastmod": "2026-12-19"
  },
  "/cs/tucne-pismo/": {
-  "hash": "1954aabf98b56e41",
-  "lastmod": "2026-10-04"
+  "hash": "a59c4a749511a53f",
+  "lastmod": "2026-12-19"
  },
  "/cs/usecase/pismo-pro-bio/": {
   "hash": "f9403591af797b2b",
@@ -1272,8 +1276,12 @@
   "lastmod": "2026-10-04"
  },
  "/da/library/": {
-  "hash": "66ed81745b21c9ec",
-  "lastmod": "2026-11-26"
+  "hash": "af82a883c62f7793",
+  "lastmod": "2026-12-19"
+ },
+ "/da/library/aesthetic-symboler/": {
+  "hash": "e1941ed15ba5e179",
+  "lastmod": "2026-12-19"
  },
  "/da/library/flueben-symboler/": {
   "hash": "70aa0951b70d9792",
@@ -4516,8 +4524,8 @@
   "lastmod": "2026-10-28"
  },
  "/fi/discord-fontit/": {
-  "hash": "36ce3dcec3f9edb8",
-  "lastmod": "2026-10-28"
+  "hash": "b289a4df44611d3f",
+  "lastmod": "2026-12-19"
  },
  "/fi/goottilaiset-kirjaimet/": {
   "hash": "b94baf696fd2c1ad",
@@ -4540,8 +4548,8 @@
   "lastmod": "2026-10-04"
  },
  "/fi/instagram-fontit/": {
-  "hash": "12f8a8c9c1e737da",
-  "lastmod": "2026-10-04"
+  "hash": "a2964cb55c5dbd6d",
+  "lastmod": "2026-12-19"
  },
  "/fi/kaunokirjoitus/": {
   "hash": "123ef70962bb03c1",
@@ -4552,8 +4560,12 @@
   "lastmod": "2026-11-28"
  },
  "/fi/library/": {
-  "hash": "459490d1f1e6b016",
-  "lastmod": "2026-11-26"
+  "hash": "18da3da381e95a51",
+  "lastmod": "2026-12-19"
+ },
+ "/fi/library/aesthetic-symbolit/": {
+  "hash": "5889aeb2234e1f8d",
+  "lastmod": "2026-12-19"
  },
  "/fi/library/erikoismerkit/": {
   "hash": "05c3ead7636c7b9e",
@@ -4572,8 +4584,8 @@
   "lastmod": "2026-11-26"
  },
  "/fi/lihavoitu-teksti/": {
-  "hash": "cb1b410271bb832e",
-  "lastmod": "2026-10-04"
+  "hash": "77238b6ba7ea4b97",
+  "lastmod": "2026-12-19"
  },
  "/fi/merkkilaskuri/": {
   "hash": "acdc554c556f2e11",
@@ -5692,8 +5704,12 @@
   "lastmod": "2026-11-26"
  },
  "/hi/library/": {
-  "hash": "a81d8bed285f5cc9",
-  "lastmod": "2026-11-26"
+  "hash": "e080a717fbac8861",
+  "lastmod": "2026-12-19"
+ },
+ "/hi/library/aesthetic-symbols/": {
+  "hash": "a11a2bd7d1ff3758",
+  "lastmod": "2026-12-19"
  },
  "/hi/library/arrow-symbols/": {
   "hash": "fc646c088b3771b7",
@@ -5732,20 +5748,20 @@
   "lastmod": "2026-09-01"
  },
  "/hr/fontovi-za-discord/": {
-  "hash": "a32df413aa2f87a1",
-  "lastmod": "2026-10-28"
+  "hash": "9cf0e3b0c5588466",
+  "lastmod": "2026-12-19"
  },
  "/hr/fontovi-za-instagram/": {
-  "hash": "7774ac7079aa7fe8",
-  "lastmod": "2026-10-04"
+  "hash": "5e1a6ddf0be8450f",
+  "lastmod": "2026-12-19"
  },
  "/hr/generator-nadimaka/": {
   "hash": "553a3e3afecafa12",
   "lastmod": "2026-10-04"
  },
  "/hr/goticka-slova/": {
-  "hash": "c1d4a2fd8ee841ab",
-  "lastmod": "2026-10-04"
+  "hash": "f8aaf0fcc62c7185",
+  "lastmod": "2026-12-19"
  },
  "/hr/guide/": {
   "hash": "56c2c32b8e589cd8",
@@ -5768,20 +5784,24 @@
   "lastmod": "2026-10-04"
  },
  "/hr/library/": {
-  "hash": "2f7b4c4124bd76a7",
-  "lastmod": "2026-11-26"
+  "hash": "23b89ec4b4fdc732",
+  "lastmod": "2026-12-19"
+ },
+ "/hr/library/estetski-simboli/": {
+  "hash": "50c6f4e53612e68a",
+  "lastmod": "2026-12-19"
  },
  "/hr/library/strelice/": {
   "hash": "ed66373ba11a6cec",
   "lastmod": "2026-12-20"
  },
  "/hr/mala-slova/": {
-  "hash": "4c643e282de8a319",
-  "lastmod": "2026-10-04"
+  "hash": "7f9f07a7011f1b33",
+  "lastmod": "2026-12-19"
  },
  "/hr/podebljana-slova/": {
-  "hash": "7aa0cb072df11091",
-  "lastmod": "2026-10-04"
+  "hash": "633cbb7a5e591370",
+  "lastmod": "2026-12-19"
  },
  "/hr/posebni-znakovi/": {
   "hash": "32016437543b966f",
@@ -5792,28 +5812,28 @@
   "lastmod": "2026-10-04"
  },
  "/hu/apro-betuk/": {
-  "hash": "7a731d6a2d8ed97f",
-  "lastmod": "2026-10-04"
+  "hash": "60d71d6965285015",
+  "lastmod": "2026-12-19"
  },
  "/hu/becenev-generator/": {
   "hash": "350d2d0c61d44ccb",
   "lastmod": "2026-10-27"
  },
  "/hu/discord-betutipusok/": {
-  "hash": "ea0814471023d2f7",
-  "lastmod": "2026-10-28"
+  "hash": "94b60bb83cdb640a",
+  "lastmod": "2026-12-19"
  },
  "/hu/dolt-szoveg/": {
   "hash": "f539de7b9a6e4ebf",
   "lastmod": "2026-10-04"
  },
  "/hu/felkover-szoveg/": {
-  "hash": "8034301cdbf2ea18",
-  "lastmod": "2026-10-04"
+  "hash": "6430f0d1e4950683",
+  "lastmod": "2026-12-19"
  },
  "/hu/gotikus-betuk/": {
-  "hash": "51753d7bbbcaf81e",
-  "lastmod": "2026-10-04"
+  "hash": "e5ca6b51a0e23976",
+  "lastmod": "2026-12-19"
  },
  "/hu/guide/": {
   "hash": "98e598587f99bf85",
@@ -5832,16 +5852,20 @@
   "lastmod": "2026-10-04"
  },
  "/hu/instagram-betutipusok/": {
-  "hash": "ef1f70136f0d36a2",
-  "lastmod": "2026-10-24"
+  "hash": "0515795a43ce191c",
+  "lastmod": "2026-12-19"
  },
  "/hu/kulonleges-karakterek/": {
-  "hash": "4f0e2d020e887538",
-  "lastmod": "2026-10-04"
+  "hash": "e2f2a82e83f9fe68",
+  "lastmod": "2026-12-19"
  },
  "/hu/library/": {
-  "hash": "d63e65cc5553ebd2",
-  "lastmod": "2026-11-26"
+  "hash": "3f34fcb7d1eef8bc",
+  "lastmod": "2026-12-19"
+ },
+ "/hu/library/esztetikus-szimbolumok/": {
+  "hash": "d4fa8e7ad640d674",
+  "lastmod": "2026-12-19"
  },
  "/hu/library/nyil-szimbolum/": {
   "hash": "7babb923e687327e",
@@ -8796,7 +8820,7 @@
   "lastmod": "2026-12-19"
  },
  "/kk/library/ademi-tanbalar/": {
-  "hash": "7b1e6fcd1b697dbb",
+  "hash": "bdde385d641ce216",
   "lastmod": "2026-12-19"
  },
  "/kk/library/arnaiy-tanbalar/": {
@@ -11584,8 +11608,8 @@
   "lastmod": "2026-11-15"
  },
  "/ms/": {
-  "hash": "da58885c6a602b43",
-  "lastmod": "2026-10-27"
+  "hash": "d113254e5bc86486",
+  "lastmod": "2026-12-19"
  },
  "/ms/answers/cara-buat-nama-kosong/": {
   "hash": "40c4ca64605413d1",
@@ -11628,8 +11652,8 @@
   "lastmod": "2026-10-08"
  },
  "/ms/library/": {
-  "hash": "b9b0513a91b9a80d",
-  "lastmod": "2026-11-26"
+  "hash": "53eeeae4e4a00941",
+  "lastmod": "2026-12-19"
  },
  "/ms/library/aksara-khas/": {
   "hash": "f1f60850044d3632",
@@ -11638,6 +11662,10 @@
  "/ms/library/ruang-kosong/": {
   "hash": "05304b4e90db77b4",
   "lastmod": "2026-11-26"
+ },
+ "/ms/library/simbol-aesthetic/": {
+  "hash": "5a5ae9311dab7a7d",
+  "lastmod": "2026-12-19"
  },
  "/ms/library/simbol-discord/": {
   "hash": "b4084c38f98432a0",
@@ -11652,12 +11680,12 @@
   "lastmod": "2026-12-20"
  },
  "/ms/library/simbol-roblox/": {
-  "hash": "cb927581f5556338",
-  "lastmod": "2026-10-09"
+  "hash": "0ae35c8fb2489fd1",
+  "lastmod": "2026-12-19"
  },
  "/ms/library/simbol-y2k/": {
-  "hash": "de599f29e81ea919",
-  "lastmod": "2026-10-04"
+  "hash": "88c6cdb9811d9512",
+  "lastmod": "2026-12-19"
  },
  "/ms/symbol/aksara-tak-nampak/": {
   "hash": "388f143017446ada",
@@ -11756,8 +11784,12 @@
   "lastmod": "2026-10-04"
  },
  "/nl/library/": {
-  "hash": "9f013289d7082c84",
-  "lastmod": "2026-10-08"
+  "hash": "a2d77b480e7ae7fa",
+  "lastmod": "2026-12-19"
+ },
+ "/nl/library/aesthetic-symbolen/": {
+  "hash": "db21b1cd439ccf8f",
+  "lastmod": "2026-12-19"
  },
  "/nl/library/alt-codes/": {
   "hash": "d0e00c14d7681944",
@@ -11848,8 +11880,8 @@
   "lastmod": "2026-09-02"
  },
  "/nl/library/kawaii-schattige-symbolen/": {
-  "hash": "136444e11f58cc5a",
-  "lastmod": "2026-10-28"
+  "hash": "62600020763d9c81",
+  "lastmod": "2026-12-19"
  },
  "/nl/library/knipoog-emoji/": {
   "hash": "be3d4e57a3f01d7c",
@@ -11881,7 +11913,7 @@
  },
  "/nl/library/muzieksymbolen/": {
   "hash": "2661ba3bc2dc5b82",
-  "lastmod": "2026-10-24"
+  "lastmod": "2026-12-19"
  },
  "/nl/library/nerd-emoji/": {
   "hash": "c0e7e0688bba047a",
@@ -11920,8 +11952,8 @@
   "lastmod": "2026-10-09"
  },
  "/nl/library/schaaksymbolen/": {
-  "hash": "5def1c7251357851",
-  "lastmod": "2026-10-28"
+  "hash": "91d780ce39e7e04e",
+  "lastmod": "2026-12-19"
  },
  "/nl/library/seahorse-emoji/": {
   "hash": "07ea6bafbcb5bc73",
@@ -11936,8 +11968,8 @@
   "lastmod": "2026-10-09"
  },
  "/nl/library/speciale-tekens/": {
-  "hash": "83edf63817f774e1",
-  "lastmod": "2026-10-04"
+  "hash": "82dfc607b352ec3b",
+  "lastmod": "2026-12-19"
  },
  "/nl/library/ster-symbolen/": {
   "hash": "f4d47855ef7a9052",
@@ -11988,8 +12020,8 @@
   "lastmod": "2026-10-08"
  },
  "/nl/library/y2k-symbolen/": {
-  "hash": "77bd5780a85bd724",
-  "lastmod": "2026-11-17"
+  "hash": "7936772a92849cb4",
+  "lastmod": "2026-12-19"
  },
  "/nl/mooie-letters/": {
   "hash": "13b307c3d24d645f",
@@ -12564,8 +12596,12 @@
   "lastmod": "2026-10-09"
  },
  "/no/library/": {
-  "hash": "9305a74f9ad935b2",
-  "lastmod": "2026-11-26"
+  "hash": "1d7d74c0265cdf50",
+  "lastmod": "2026-12-19"
+ },
+ "/no/library/aesthetic-symboler/": {
+  "hash": "25fa6a970baa5d7e",
+  "lastmod": "2026-12-19"
  },
  "/no/library/facebook-symboler/": {
   "hash": "6c526505f87a7166",
@@ -15384,12 +15420,12 @@
   "lastmod": "2026-10-04"
  },
  "/ro/fonturi-pentru-discord/": {
-  "hash": "161fa765d1da8d33",
-  "lastmod": "2026-10-28"
+  "hash": "4375d3a60d6f5856",
+  "lastmod": "2026-12-19"
  },
  "/ro/fonturi-pentru-instagram/": {
-  "hash": "863e45d8948050e9",
-  "lastmod": "2026-10-24"
+  "hash": "aaf0db0c65586360",
+  "lastmod": "2026-12-19"
  },
  "/ro/guide/": {
   "hash": "7f5f699e2b87d311",
@@ -15408,8 +15444,8 @@
   "lastmod": "2026-10-04"
  },
  "/ro/library/": {
-  "hash": "30ffb36a6ac69b58",
-  "lastmod": "2026-11-26"
+  "hash": "8b32f0773709a76a",
+  "lastmod": "2026-12-19"
  },
  "/ro/library/sageti/": {
   "hash": "77f4aca5b904e2d6",
@@ -15419,25 +15455,29 @@
   "hash": "ec0dccf8fbf53935",
   "lastmod": "2026-11-26"
  },
+ "/ro/library/simboluri-estetice/": {
+  "hash": "b54a29e0bd4d4c50",
+  "lastmod": "2026-12-19"
+ },
  "/ro/nume-pentru-free-fire/": {
   "hash": "385ce52022eae14f",
   "lastmod": "2026-10-04"
  },
  "/ro/scriere-gotica/": {
-  "hash": "f32eb4959de829cc",
-  "lastmod": "2026-10-04"
+  "hash": "ad20e2199bb60c12",
+  "lastmod": "2026-12-19"
  },
  "/ro/text-cursiv/": {
   "hash": "c69cbf5fecc3092d",
   "lastmod": "2026-10-04"
  },
  "/ro/text-ingrosat/": {
-  "hash": "aa535d2387544f28",
-  "lastmod": "2026-10-04"
+  "hash": "1bacd78597ab7324",
+  "lastmod": "2026-12-19"
  },
  "/ro/text-mic/": {
-  "hash": "5b87ad6429a4a6d4",
-  "lastmod": "2026-10-04"
+  "hash": "90f5839631102952",
+  "lastmod": "2026-12-19"
  },
  "/roblox/": {
   "hash": "7a2b1ebd162b7e17",
@@ -16180,8 +16220,8 @@
   "lastmod": "2026-10-03"
  },
  "/sk/goticke-pismo/": {
-  "hash": "667685c7ad907cb7",
-  "lastmod": "2026-10-04"
+  "hash": "7f8d57557f818fa7",
+  "lastmod": "2026-12-19"
  },
  "/sk/guide/": {
   "hash": "ea91f252cf88ae6e",
@@ -16204,8 +16244,12 @@
   "lastmod": "2026-10-28"
  },
  "/sk/library/": {
-  "hash": "ed7d1597379bd1b2",
-  "lastmod": "2026-11-26"
+  "hash": "09d15e4772d08fc8",
+  "lastmod": "2026-12-19"
+ },
+ "/sk/library/esteticke-symboly/": {
+  "hash": "c6ede4222d5be8d6",
+  "lastmod": "2026-12-19"
  },
  "/sk/library/sipky/": {
   "hash": "26faf4918abd44f9",
@@ -16220,20 +16264,20 @@
   "lastmod": "2026-11-26"
  },
  "/sk/male-pismo/": {
-  "hash": "b7d8c60711a4aa60",
-  "lastmod": "2026-10-04"
+  "hash": "c41f13575761f170",
+  "lastmod": "2026-12-19"
  },
  "/sk/pismo-pre-discord/": {
-  "hash": "2ddb5f221f83a50a",
-  "lastmod": "2026-10-28"
+  "hash": "f643888be7eacd2b",
+  "lastmod": "2026-12-19"
  },
  "/sk/pismo-pre-instagram/": {
-  "hash": "e7aa4a039a1f17f3",
-  "lastmod": "2026-10-24"
+  "hash": "624851585e44f8e1",
+  "lastmod": "2026-12-19"
  },
  "/sk/tucne-pismo/": {
-  "hash": "d88c5c9afaa95dac",
-  "lastmod": "2026-10-04"
+  "hash": "3b14a546624fb8eb",
+  "lastmod": "2026-12-19"
  },
  "/sk/usecase/pismo-pre-bio/": {
   "hash": "2aa7dd46362d4205",
@@ -16288,8 +16332,8 @@
   "lastmod": "2026-10-04"
  },
  "/sv/": {
-  "hash": "d70e38419f5fc988",
-  "lastmod": "2026-10-09"
+  "hash": "18a02f85c0317d90",
+  "lastmod": "2026-12-19"
  },
  "/sv/guide/": {
   "hash": "c654a7ddca9ff114",
@@ -16308,12 +16352,16 @@
   "lastmod": "2026-10-04"
  },
  "/sv/instagram-typsnitt/": {
-  "hash": "0ae60a061870cffb",
-  "lastmod": "2026-10-09"
+  "hash": "7ec8fd3dc22a97fa",
+  "lastmod": "2026-12-19"
  },
  "/sv/library/": {
-  "hash": "1242d2c63d869905",
-  "lastmod": "2026-11-26"
+  "hash": "d76371bedeece826",
+  "lastmod": "2026-12-19"
+ },
+ "/sv/library/aesthetic-symboler/": {
+  "hash": "afc7782171574bcf",
+  "lastmod": "2026-12-19"
  },
  "/sv/library/bock-symboler/": {
   "hash": "7fe150485de37a5f",
@@ -16324,8 +16372,8 @@
   "lastmod": "2026-09-10"
  },
  "/sv/library/discord-symboler/": {
-  "hash": "15e992a6004dd76c",
-  "lastmod": "2026-10-26"
+  "hash": "f9c3133a870558df",
+  "lastmod": "2026-12-19"
  },
  "/sv/library/emoji-combos/": {
   "hash": "89dff6609cd26531",
@@ -16368,8 +16416,8 @@
   "lastmod": "2026-10-04"
  },
  "/sv/library/roblox-symboler/": {
-  "hash": "537177dc97e55f51",
-  "lastmod": "2026-10-09"
+  "hash": "f6a8d70e5b7a6fe7",
+  "lastmod": "2026-12-19"
  },
  "/sv/library/skiljetecken/": {
   "hash": "02e1d02dc9d7b04e",
@@ -16400,8 +16448,8 @@
   "lastmod": "2026-11-01"
  },
  "/sv/library/y2k-symboler/": {
-  "hash": "247374ccf05bd690",
-  "lastmod": "2026-11-17"
+  "hash": "a5873804f3e01558",
+  "lastmod": "2026-12-19"
  },
  "/sv/updates/dirham-symbol-unicode-18/": {
   "hash": "a1bf048dbd3626de",
@@ -17564,8 +17612,12 @@
   "lastmod": "2026-10-04"
  },
  "/tl/library/": {
-  "hash": "7f363734b27ef016",
-  "lastmod": "2026-11-26"
+  "hash": "fdb18abda5b75245",
+  "lastmod": "2026-12-19"
+ },
+ "/tl/library/aesthetic-symbols/": {
+  "hash": "e129aea12ba92768",
+  "lastmod": "2026-12-19"
  },
  "/tl/library/arrow-symbols/": {
   "hash": "c16a13e729038b1e",
@@ -18544,8 +18596,12 @@
   "lastmod": "2026-10-07"
  },
  "/uk/library/": {
-  "hash": "753a7e13b3b736f8",
-  "lastmod": "2026-11-26"
+  "hash": "4495cb8ea0207352",
+  "lastmod": "2026-12-19"
+ },
+ "/uk/library/estetychni-symvoly/": {
+  "hash": "8268c6e47a4541ba",
+  "lastmod": "2026-12-19"
  },
  "/uk/library/serdechka/": {
   "hash": "75289341f5823d63",
