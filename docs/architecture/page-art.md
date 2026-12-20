@@ -152,6 +152,16 @@ and a Latin and an Arabic card must stay byte-identical. It needs cairosvg, Pill
 itself and exits 2 (UNKNOWN), never 0, without them. It goes red when the shaping path is
 bypassed (checked when it was added).
 
+**Redrawing a locale card's text is not a `--force` regenerate.** `generate-locale-art.py
+--force` re-derives a card's motif from today's registries, and a card made before a
+registry changed comes back different: on 2026-12-20 it would have swapped the chat-bubble
+motif on four Hindi guide cards for the generic brand mark, and a gamepad onto two that never
+had one. To redraw only the text, rebuild the card from its committed motif (the motif group
+in its committed hero SVG, with the `h` id prefix swapped for the card's `o` prefix), kicker,
+title and subtitle. Then draw it the old way and diff it against the committed PNG before
+writing the new one: an anti-aliasing-level difference (a mean of about 1 in 255) means the
+inputs match. Copy no generator holds any more can be transcribed and confirmed the same way.
+
 Devanagari's top marks also rise above a Latin ascender, so the four-line title cap
 below does not hold for it: the first line of a four-line Hindi title ran into the
 kicker. Such titles reached four lines because textwrap counted their combining marks as
