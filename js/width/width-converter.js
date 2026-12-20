@@ -46,6 +46,13 @@
   var CUR_TO_FULL = { "\u00a5": "\uffe5", "\u20a9": "\uffe6", "\u00a2": "\uffe0", "\u00a3": "\uffe1" };
   var CUR_TO_HALF = { "\uffe5": "\u00a5", "\uffe6": "\u20a9", "\uffe0": "\u00a2", "\uffe1": "\u00a3" };
 
+  // The ASCII letters and digits. They sit inside the punctuation range
+  // (0x21 to 0x7e), so the punctuation branch must leave them out, or
+  // unticking "Letters & digits" does nothing while "Punctuation" is on.
+  function isAsciiAlnum(cp) {
+    return (cp >= 0x30 && cp <= 0x39) || (cp >= 0x41 && cp <= 0x5a) || (cp >= 0x61 && cp <= 0x7a);
+  }
+
   function toFull(text, cls) {
     var out = "", i = 0, cp, ch, two;
     while (i < text.length) {
@@ -55,9 +62,9 @@
         two = ch + text[i + 1];
         if (KANA_VOICED[two] !== undefined) { out += KANA_VOICED[two]; i += 2; continue; }
       }
-      if (cls.alnum && ((cp >= 0x30 && cp <= 0x39) || (cp >= 0x41 && cp <= 0x5a) || (cp >= 0x61 && cp <= 0x7a))) {
+      if (cls.alnum && isAsciiAlnum(cp)) {
         out += String.fromCodePoint(cp + 0xfee0);
-      } else if (cls.punct && cp >= 0x21 && cp <= 0x7e) {
+      } else if (cls.punct && cp >= 0x21 && cp <= 0x7e && !isAsciiAlnum(cp)) {
         out += String.fromCodePoint(cp + 0xfee0);
       } else if (cls.punct && CUR_TO_FULL[ch] !== undefined) {
         out += CUR_TO_FULL[ch];
@@ -87,9 +94,9 @@
         else if (SMALL_HALF[ch] !== undefined) ch = SMALL_HALF[ch];
         cp = ch.codePointAt(0);
       }
-      if (cls.alnum && ((cp >= 0xff10 && cp <= 0xff19) || (cp >= 0xff21 && cp <= 0xff3a) || (cp >= 0xff41 && cp <= 0xff5a))) {
+      if (cls.alnum && isAsciiAlnum(cp - 0xfee0)) {
         out += String.fromCodePoint(cp - 0xfee0);
-      } else if (cls.punct && cp >= 0xff01 && cp <= 0xff5e) {
+      } else if (cls.punct && cp >= 0xff01 && cp <= 0xff5e && !isAsciiAlnum(cp - 0xfee0)) {
         out += String.fromCodePoint(cp - 0xfee0);
       } else if (cls.punct && CUR_TO_HALF[ch] !== undefined) {
         out += CUR_TO_HALF[ch];

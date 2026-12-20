@@ -437,6 +437,11 @@ function mapChar(ch, normalUpper, normalLower, normalNums, upperArr, lowerArr, n
 // Latin, or with a joiner. Used by the spaced path below to keep such runs whole.
 const NATIVE_RUN_RE = /^(?:(?![\p{Script=Latin}\p{Script=Common}])[\p{L}\p{M}]|[‌‍])/u;
 
+// A cluster that is punctuation (comma, full stop, quote, bracket, dash, the
+// ideographic comma, the Arabic comma, the danda...). Next to a native run it
+// belongs to that run: the spaced path adds no space between them.
+const PUNCT_RE = /^\p{P}/u;
+
 function renderMap(text, style) {
   if (!text) return '';
 
@@ -490,12 +495,24 @@ function renderMap(text, style) {
   // So no space goes between two consecutive clusters of a non-Latin script;
   // the run stays exactly as typed. Text with no such letters is untouched,
   // byte for byte.
+  //
+  // Punctuation typed against such a run stays against it too: "привет, друг!"
+  // must not become "привет , друг !". A punctuation cluster next to a native
+  // cluster, on either side, takes no space between them. Latin-only text
+  // never meets that rule, so it is still untouched, byte for byte.
   const out = [];
   let prevNative = false;
+  let prevPunct = false;
   for (const cluster of splitGraphemes(text)) {
     const native = NATIVE_RUN_RE.test(cluster);
-    if (native && prevNative && out[out.length - 1] === ' ') out.pop();
-    prevNative = native;
+    const punct = !native && PUNCT_RE.test(cluster);
+    const joins = (native && (prevNative || prevPunct)) || (punct && prevNative);
+    if (joins && out[out.length - 1] === ' ') out.pop();
+    // A punctuation mark that joined a native run carries the run on, so the
+    // next native letter joins it too ("こんにちは、東京。").
+    const carry = punct && prevNative;
+    prevNative = native || carry;
+    prevPunct = punct;
     if (cluster === '\n' || cluster === '\r\n') {
       if (out[out.length - 1] === ' ') out.pop();
       out.push(cluster);

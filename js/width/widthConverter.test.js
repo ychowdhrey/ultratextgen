@@ -32,6 +32,16 @@ eq("kana punct", W.convert("｢ﾃｽﾄ｣｡", { direction: "full", classes: A
 // Class selection: only checked classes convert
 eq("selective", W.convert("ABC ｶﾞｷﾞ 123", { direction: "full", classes: { alnum: false, punct: false, space: false, kana: true, jamo: false } }), "ABC ガギ 123");
 
+// Letters and digits sit inside the ASCII punctuation range: with "Letters &
+// digits" off and "Punctuation" on, only the punctuation may convert.
+const PUNCT_ONLY = { alnum: false, punct: true, space: false, kana: false, jamo: false };
+const ALNUM_ONLY = { alnum: true, punct: false, space: false, kana: false, jamo: false };
+eq("punct only toFull", W.convert("Abc 12! (x)", { direction: "full", classes: PUNCT_ONLY }), "Abc 12！ （x）");
+eq("punct only toHalf", W.convert("Ａｂｃ　１２！（ｘ）", { direction: "half", classes: PUNCT_ONLY }), "Ａｂｃ　１２!(ｘ)");
+eq("alnum only toFull", W.convert("Abc 12! (x)", { direction: "full", classes: ALNUM_ONLY }), "Ａｂｃ １２! (ｘ)");
+eq("alnum only toHalf", W.convert("Ａｂｃ　１２！（ｘ）", { direction: "half", classes: ALNUM_ONLY }), "Abc　12！（x）");
+eq("punct range edges toFull", W.convert("!/:@[`{~09AZaz", { direction: "full", classes: PUNCT_ONLY }), "！／：＠［｀｛～09AZaz");
+
 // Hangul: compatibility jamo, not conjoining (renders standalone)
 eq("jamo toFull", W.convert("ﾡﾢﾣ", { direction: "full", classes: ALL }), "ㄱㄲㄳ");
 eq("jamo toHalf", W.convert("ㄱㄲㄳ", { direction: "half", classes: ALL }), "ﾡﾢﾣ");
