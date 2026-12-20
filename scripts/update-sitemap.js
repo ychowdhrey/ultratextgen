@@ -478,8 +478,9 @@ function generateSitemap() {
 // announced. The marker advances only when the run's pages were announced,
 // queued or deliberately refused; a misconfigured run keeps it, so the next
 // run announces what this one could not. A run with no marker yet measures
-// from the cache the last nightly run committed, so the switch-over loses
-// nothing merged since that run, and records one.
+// from the cache of the last nightly run before the switch-over
+// (SWITCHOVER_FLOOR), so the switch-over loses nothing merged since that run
+// whenever it lands, and records one.
 function readPending() {
   try {
     const raw = JSON.parse(fs.readFileSync(INDEXNOW_PENDING, 'utf8'));
@@ -539,6 +540,34 @@ function lastNightlyCache() {
   }
 }
 
+// The last nightly run before this generator measured arrivals: the
+// 2026-12-19 00:19 UTC run, the newest one when the change was written. With
+// no marker yet, the switch-over measures from it whenever it is in history,
+// so a page that reached main between this change being written and its merge
+// is announced, whichever night the merge lands. Every later nightly run of the
+// previous generator announced its own changes; this run announces those pages
+// once more, which IndexNow accepts. Once a run has recorded a marker this is
+// never read again. A history without it (a fork, a test repository) measures
+// from the newest nightly run instead.
+const SWITCHOVER_FLOOR = 'd68f5ac476e6f74716e59e5ff839744e4eff22e6';
+
+function switchoverBaseline() {
+  try {
+    execFileSync('git', ['merge-base', '--is-ancestor', SWITCHOVER_FLOOR, 'HEAD'], { cwd: REPO_ROOT, stdio: 'ignore' });
+  } catch {
+    return { ...lastNightlyCache(), from: 'the cache the last nightly run committed' };
+  }
+  const rel = path.relative(REPO_ROOT, LASTMOD_CACHE).split(path.sep).join('/');
+  try {
+    const blob = execFileSync('git', ['rev-parse', `${SWITCHOVER_FLOOR}:${rel}`], {
+      cwd: REPO_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    return { blob, commit: SWITCHOVER_FLOOR, from: 'the cache of the last nightly run before the switch-over' };
+  } catch (err) {
+    return { blob: null, error: `cannot read the cache at the switch-over floor ${SWITCHOVER_FLOOR.slice(0, 10)} (${err.message.split('\n')[0]})` };
+  }
+}
+
 // The blob id the cache this run wrote will have once the workflow commits it.
 function writtenCacheBlob() {
   try {
@@ -588,8 +617,9 @@ async function announceToIndexNow({ changed, total, live = [], cache = {} }) {
 
   // Pages that reached main already dated: a merge carried their cache entries.
   // Measured from the cache the last announcing run left behind, or, before
-  // any run has recorded one, from the cache the last nightly run committed.
-  const since = pending.announcedCacheBlob ? { blob: pending.announcedCacheBlob } : lastNightlyCache();
+  // any run has recorded one, from the switch-over floor or the cache the last
+  // nightly run committed.
+  const since = pending.announcedCacheBlob ? { blob: pending.announcedCacheBlob } : switchoverBaseline();
   const baseline = since.error ? { cache: null, error: since.error } : readAnnouncedCache(since.blob);
   const ranToday = new Set(indexnow.sanitizeUrls(changed, BASE_URL));
   const arrived = baseline.cache
@@ -597,7 +627,7 @@ async function announceToIndexNow({ changed, total, live = [], cache = {} }) {
     : [];
   if (!pending.announcedCacheBlob) {
     console.log(since.commit
-      ? `   IndexNow:         no announced-cache marker yet; measuring from the cache the last nightly run committed (${since.commit.slice(0, 10)}), and recording one`
+      ? `   IndexNow:         no announced-cache marker yet; measuring from ${since.from} (${since.commit.slice(0, 10)}), and recording one`
       : '   IndexNow:         no announced-cache marker and no earlier nightly run; this run records one');
   }
   if (arrived.length) console.log(`   IndexNow:         ${arrived.length} page(s) reached main already dated since the last announcement (a merge carried their cache entries)`);

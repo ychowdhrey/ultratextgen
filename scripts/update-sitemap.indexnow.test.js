@@ -207,17 +207,30 @@ try {
     assert.ok(readPending().urls.includes(`${BASE}/p16/`));
   });
 
-  // The switch-over: main as the previous generator left it (a nightly commit,
+  // The switch-over: main as the previous generator left it (nightly commits,
   // no marker in the queue file), then a merge, then the first run of this one.
+  // The previous generator's run: it writes the cache and announces nothing.
+  const previousNightly = () => {
+    execFileSync(process.execPath, ['scripts/update-sitemap.js'], { cwd: repo, stdio: 'ignore' });
+    git('add', '-A');
+    git('commit', '-q', '-m', 'chore: regenerate sitemap.xml [skip ci]');
+  };
   fs.writeFileSync(PENDING(), JSON.stringify({ _comment: 'previous generator', announcedCacheCommit: null, urls: [] }, null, 2) + '\n');
-  execFileSync(process.execPath, ['scripts/update-sitemap.js'], { cwd: repo, stdio: 'ignore' });
-  git('add', '-A');
-  git('commit', '-q', '-m', 'chore: regenerate sitemap.xml [skip ci]');
+  previousNightly();
+  const floor = git('rev-parse', 'HEAD').trim();
   day = 8;
+  // Between the floor and the previous generator's last run: a page merged with
+  // its own cache entry, which that generator never announced, and an edit its
+  // run dated.
+  pullRequest('merged-before-last-nightly', () => page('early', 'Early page', 'new'), { commitsItsOwnCache: true });
+  pullRequest('edited-before-last-nightly', () => page('p18', 'Page 18', 'body 18, edited'), { commitsItsOwnCache: false });
+  previousNightly();
+  day = 9;
   // A contributor's build commit that borrowed the nightly subject: merged with a
   // merge commit, it is in main's history but never on its first-parent line.
   pullRequest('merged-before-switch', () => { page('switch', 'Switch page', 'new'); page('p17', 'Page 17', 'body 17, edited'); },
     { commitsItsOwnCache: true, buildSubject: 'chore: regenerate sitemap.xml [skip ci]' });
+  const beforeSwitch = git('rev-parse', 'HEAD').trim();
   const night10 = nightly();
   t('with no marker yet, pages merged since the last nightly run are announced, not lost in the switch-over', () => {
     assert.strictEqual(night10.status.status, 'submitted');
@@ -229,6 +242,30 @@ try {
   t('the marker the switch-over run recorded is used from then on', () => {
     assert.deepStrictEqual(night11.announced, []);
     assert.strictEqual(night11.status.status, 'skip');
+  });
+
+  // The same switch-over with the floor in history, as on main: the generator
+  // names the last nightly run from before it was written.
+  git('reset', '-q', '--hard', beforeSwitch);
+  const generator = path.join(repo, 'scripts', 'update-sitemap.js');
+  const shipped = fs.readFileSync(generator, 'utf8');
+  const pinned = shipped.replace(/const SWITCHOVER_FLOOR = '[0-9a-f]{40}';/, `const SWITCHOVER_FLOOR = '${floor}';`);
+  if (pinned === shipped) throw new Error('scripts/update-sitemap.js declares no SWITCHOVER_FLOOR to pin');
+  fs.writeFileSync(generator, pinned);
+  git('commit', '-q', '-am', 'chore: pin the switch-over floor');
+  const night12 = nightly();
+  t('measured from the newest nightly run, a page merged before that run is not found', () => {
+    assert.ok(!night10.announced.includes('/early/'));
+  });
+  t('with the switch-over floor in history, a page merged before the last nightly run is announced too, whichever night the switch lands', () => {
+    assert.strictEqual(night12.status.status, 'submitted');
+    assert.deepStrictEqual([...night12.announced].sort(), ['/early/', '/p17/', '/p18/', '/switch/']);
+    assert.strictEqual(night12.status.arrived, 4);
+  });
+  const night13 = nightly();
+  t('once a marker exists the floor is not read again', () => {
+    assert.deepStrictEqual(night13.announced, []);
+    assert.strictEqual(night13.status.status, 'skip');
   });
 } catch (err) {
   fail++;
