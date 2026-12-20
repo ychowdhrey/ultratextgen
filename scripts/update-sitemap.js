@@ -207,7 +207,7 @@ function getUrlDefaults(url) {
 function getGitLastMod(filePath) {
   try {
     const isoDate = execSync(
-      `git log -1 --format=%cI -- "${filePath}"`,
+      `git log -1 --first-parent --format=%cI -- "${filePath}"`,
       { cwd: REPO_ROOT, encoding: 'utf8' }
     ).trim();
     return isoDate ? isoDate.split('T')[0] : todayDate();
@@ -230,6 +230,18 @@ function todayDate() {
 // hash differs from the one before it (scripts/lib/content-significance.js,
 // pickSignificantDate). Only bumped pages pay for the walk; a held page costs
 // nothing, as before.
+//
+// The walk follows the first-parent line, so a change dates by the commit that
+// put it on main. Without it, git log follows a merge commit into its branch
+// (the merged file matches the branch side) and dates the page by the branch
+// commit, however long the PR stayed open. That shipped: the Xbox and Stumble
+// Guys name pages merged on 2026-12-18 (#1288) were dated 2026-11-30, and the
+// sitemap told crawlers that already held the old page that nothing had changed
+// since; 25 of the 383 dates set between 2026-11-17 and 2026-12-19 trailed
+// their arrival on main by 2 to 20 days. A squash merge has one parent, so it
+// dates the same either way. On a branch, the first-parent line is the
+// branch's own, which can only date a change later than main did, never
+// earlier.
 
 const SIGNIFICANT_WALK_LIMIT = 15;
 
@@ -238,7 +250,7 @@ function gitTouches(filePath, limit) {
     // execFileSync, not execSync: the format string carries a `|`, which a
     // shell would read as a pipe and silently return nothing — every page
     // would then date as today, which is the failure this walk exists to fix.
-    const out = execFileSync('git', ['log', '-n', String(limit), '--format=%H|%cI', '--', filePath],
+    const out = execFileSync('git', ['log', '--first-parent', '-n', String(limit), '--format=%H|%cI', '--', filePath],
       { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
     if (!out) return [];
     return out.split('\n').map((line) => {
