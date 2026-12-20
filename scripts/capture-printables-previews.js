@@ -66,7 +66,10 @@ const MIN_INK = 0.002;              // share of dark pixels below which a captur
 const PRIMARY = [
   "#pt-gen-print", "#pt-design-print", "#pt-banner-print", "#pt-puzzle-print",
   "#mono-print", "#cs-print", "#pt-practice-print", "#pt-alphabet-print",
-  "#pt-name-print", "#lb-pdf", ".pt-pdf-btn"
+  "#pt-name-print", "#lb-pdf",
+  // The four word tools (word search, crossword, word scramble, spelling).
+  "#pt-search-print", "#pt-cw-print", "#pt-sc-print", "#pt-sp-print",
+  ".pt-pdf-btn"
 ];
 
 function usage(code) {

@@ -50,6 +50,7 @@
     "inject:glyph-metrics-tag": "node scripts/inject-glyph-metrics-tag.js",
     "check:printables-surface-wiring": "node scripts/check-printables-surface-wiring.js",
     "check:printables-i18n-parity": "node scripts/check-printables-i18n-parity.js",
+    "check:printables-previews": "python3 scripts/wire-printables-previews.py --check",
     "audit:printables-i18n-parity": "node scripts/check-printables-i18n-parity.js --all",
     "test:printables-i18n-parity": "node scripts/lib/printables-i18n.test.js",
     "check:print-export-properties": "node scripts/check-print-export-properties.js",

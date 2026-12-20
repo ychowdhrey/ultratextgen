@@ -296,6 +296,16 @@ jobs:
         continue-on-error: true
         run: npm run test:sitemap-images | tee sitemap-images-tests.log
 
+      # Gating, zero backlog since 2026-12-20, whole tree: every printables page
+      # carries its sheet preview (the PNG on disk and the <img> in its preview
+      # box). It is what a crawler that runs no JavaScript sees there, what the
+      # sitemap declares for image search, and what Pin pins. 24 pages had none
+      # until that date and nothing failed. Exits 2 when discovery finds no page.
+      - name: Run printables sheet preview check
+        id: printables_previews
+        continue-on-error: true
+        run: npm run check:printables-previews | tee printables-previews.log
+
       # State check on changed symbol pages (FAQ above the footer, no copy of an unassigned code point without a
       # disclosed data-provisional, no double-escaped entity). The lane stands at zero, so nothing is red by default.
       - name: Run symbol page state check
@@ -1739,6 +1749,11 @@ jobs:
             cat sitemap-images-tests.log
             echo '```'
             echo ""
+            echo "### Printables sheet preview check — \`${{ steps.printables_previews.outcome }}\`"
+            echo '```'
+            cat printables-previews.log
+            echo '```'
+            echo ""
             echo "### Symbol page state check — \`${{ steps.symbol_pages.outcome }}\`"
             echo '```'
             cat symbol-pages.log
@@ -2181,6 +2196,7 @@ jobs:
           steps.faq_schema.outcome == 'failure' ||
           steps.jsonld_parse.outcome == 'failure' ||
           steps.sitemap_images_tests.outcome == 'failure' ||
+          steps.printables_previews.outcome == 'failure' ||
           steps.symbol_pages.outcome == 'failure' ||
           steps.symbol_pages_tests.outcome == 'failure' ||
           steps.double_escape.outcome == 'failure' ||
