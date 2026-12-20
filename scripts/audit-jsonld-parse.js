@@ -9,8 +9,8 @@
  * Usage:
  *   node scripts/audit-jsonld-parse.js
  *
- * Exit 0 = every block on every tracked page parses, 1 = at least one does
- * not, 2 = UNKNOWN (the tree could not be listed).
+ * Exit 0 = every block on every tracked page parses and names its types,
+ * 1 = at least one does not, 2 = UNKNOWN (the tree could not be listed).
  */
 
 const path = require('path');
@@ -32,7 +32,7 @@ console.log(`  JSON-LD blocks:     ${result.blocks}`);
 console.log(`  unreadable blocks:  ${result.failures.length}`);
 
 if (!result.failures.length) {
-  console.log('\nEvery JSON-LD block on every tracked page parses. ✓');
+  console.log('\nEvery JSON-LD block on every tracked page parses and names its types. ✓');
   process.exit(0);
 }
 
