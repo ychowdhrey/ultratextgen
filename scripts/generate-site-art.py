@@ -2343,7 +2343,7 @@ PAGES = {
         glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
   "fi-library-aesthetic-symbolit": ("Aesthetic-symbolit", "Pehmeät koristeelliset Unicode-merkit",
         glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
-  "hi-library-aesthetic-symbols": ("Aesthetic Symbols", "सजावटी Unicode, कॉपी करें",
+  "hi-library-aesthetic-symbols": ("एस्थेटिक सिंबल", "सजावटी Unicode, कॉपी करें",
         glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
   "hr-library-estetski-simboli": ("Estetski simboli", "Nježni ukrasni Unicode znakovi",
         glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
