@@ -191,6 +191,7 @@ Required, blocking checks:
 - `check:parity-exception-policy`
 - `check:print-export-properties`
 - `check:printables-i18n-parity`
+- `check:printables-previews`
 - `check:printables-surface-wiring`
 - `check:redirects`
 - `check:research-datasets`

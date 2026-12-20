@@ -605,6 +605,64 @@ no attested Japanese string exists in the repo), and 69 `optional` word-search
 and crossword hints in seven languages. Hence a delta gate.
 
 
+## Printables sheet preview check (`check:printables-previews`)
+
+**What it gates.** Every page `scripts/lib/printables_previews.py` discovers (a printables
+landing or spoke, English or in one of its nine locale directories, that loads a printables
+engine) carries its sheet preview: the PNG in `assets/printables-previews/` and the `<img>`
+in the page's preview box. The definition is `wire-printables-previews.py --check`, so the
+gate and the writer share one notion of "wired". Whole tree and state, not delta: the
+backlog is zero, and a page missing its preview is the same defect whichever PR added it.
+
+**Why.** The preview is the box's no-JavaScript content (hidden under
+`@media (scripting: enabled)`, emptied by the engine before it draws), so it is what a crawler
+that runs no JavaScript sees where the tool is, what `update-sitemap.js` declares for image
+search, and the URL `printPrefs.sheetPreviewUrl()` gives Pin, which otherwise falls back to
+the 1200x630 landscape brand card. On 2026-12-20, 24 of 392 pages had none: the four word
+tools (word search, crossword, word scramble, spelling), their crossword, word-search and
+scramble pages in de, es, fr, it, nl, pl and pt, and block letters in pl, pt, it and nl.
+The report mode of the wiring script had failed on them for as long as they existed, and
+nothing ran it. Two causes, both fixed in the same change: the capture listed only pages
+that already had a PNG, so it could never take a first one, and neither the capture's
+PDF buttons nor the wiring's preview boxes named the word tools' ids.
+
+**What it does not fail.** A wired image whose markup differs from what `--write` would
+write is listed as a note. Twelve locale pages carry a native alt written by hand that is
+better than the generated `<H1>: <suffix>` one, and a blanket `--write` would replace it.
+
+**What it cannot see: a preview that no longer matches the sheet.** It reads files, so a
+PNG captured before an engine change passes. Measured 2026-12-20 with
+`capture-printables-previews.js --all` on `main` at `0dd5f3a409`: 352 of the 368 stored
+previews differ from a fresh capture, 1 is byte-identical, and 15 failed (below). About 300
+differ by anti-aliasing and a re-encoded QR only; two runs of the same script differ on about
+1 page in 8 for the same reason, so a byte or pixel difference is not by itself drift. The
+visible changes, about 50 pages: the alphabet sets now print cut lines and a retitled header;
+`fr/imprimables/prenom-a-tracer/` stored the Seyès ruling at the 2.03x scale the engine has
+since fixed, where it now prints five names a row at 8 mm with the 2 cm bar; the cursive name
+pages print three names a row, not two; `id/printables/huruf-bubble/`'s primary PDF is now a
+name sheet, not the letter A; and all eight monogram previews still show the credit QR the
+monogram deliberately stopped printing. Refreshing is `--only <slug>` per page, then a look:
+the decision of which to refresh is a judgment, not a gate.
+
+**Tools that refuse an untouched example.** Monogram and cross-stitch keep their example in
+the field and `printPrefs.sampleGuard()` refuses to export it; the label maker starts empty and
+asks for a name. Until 2026-12-20 the capture pressed their PDF button and got nothing ("no page
+was rendered"), on all 15 such pages, so `--only` could not give a new one its first preview.
+The capture now accepts the example the way a visitor would, only where those markers are up:
+an `input` event on each field still holding its page value, and the page's own
+`UTG_LABELS.sampleName` typed into the empty label name. All 15 capture; the sheet is each
+page's own example (the labels lose the example class line, which only an untouched sheet
+shows). On a page without either marker the step changes nothing in the page (it counts 0 and
+does not wait). Measured on 40 such pages: old and new script wrote byte-identical files on 36,
+and two runs of the new script alone differed on 5 of the same 40.
+
+**Proof.** Exit 1 for: a new page's PNG removed; an established page's PNG removed
+(`printables/bubble-letters/`, outside the changed set); the `<img>` stripped from an
+established page; a preview box id renamed; a new engine page with no preview. Exit 0 for
+the same page with its alt rewritten by hand. Exit 2 when discovery returns no page.
+`python3 scripts/run-ci-gates.py --only printables_previews`: 1 on `main`'s pages at
+`0dd5f3a409` (24 errors), 0 on the branch, 2 for a misspelt id.
+
 ## Link reachability (`check:link-reachability`)
 
 Added 2026-11-01. A static link-graph walk from `/` that morning found 23

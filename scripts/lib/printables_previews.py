@@ -31,7 +31,8 @@ LOCALE_DIRS = ("de", "es", "fr", "id", "it", "nl", "pl", "pt", "tr")
 # The PDF buttons capture-printables-previews.js presses, in its PRIMARY order.
 # Listed here only so capture_query() can tell which one a page will use.
 TOOL_PDF_IDS = ("pt-gen-print", "pt-design-print", "pt-banner-print", "pt-puzzle-print",
-                "mono-print", "cs-print", "pt-practice-print", "lb-pdf")
+                "mono-print", "cs-print", "pt-practice-print", "lb-pdf",
+                "pt-search-print", "pt-cw-print", "pt-sc-print", "pt-sp-print")
 
 
 def esc(s):
@@ -275,6 +276,21 @@ EN_ALT = {
     },
     "name-labels": {
         "landing": "Name label sheet sample: Maya Lopez on small rounded labels, four across, with dashed cut lines",
+    },
+    # The four word tools (added 2026-12-20). Their default sheet is drawn
+    # at random from the page's own word list, so these name what every
+    # capture shows, never a word or a count.
+    "word-search-maker": {
+        "landing": "Word search sample: a square grid of letters hiding the words, with the list of words to find below it",
+    },
+    "crossword-maker": {
+        "landing": "Crossword sample: numbered answer squares, with the Across and Down clues below them",
+    },
+    "word-scramble-maker": {
+        "landing": "Word scramble sample: each word with its letters mixed up, beside a line to write it unscrambled",
+    },
+    "spelling-worksheet-generator": {
+        "landing": "Spelling worksheet sample: each word in dotted letters to trace, beside a column to write it from memory with the page folded back",
     },
     "cursive-name": {
         "landing": "Cursive name tracing worksheet sample for {demo}: a joined cursive model above outlined rows to trace, then blank ruled lines",
