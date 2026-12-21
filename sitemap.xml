@@ -4,7 +4,7 @@
 
   <url>
     <loc>https://ultratextgen.com/</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -334,7 +334,7 @@
 
   <url>
     <loc>https://ultratextgen.com/answers/is-fancy-text-bad-for-accessibility/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -1006,7 +1006,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ar/library/evil-eye-hamsa-symbols/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -6092,6 +6092,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/de-zum-ausdrucken-kreuzwortraetsel.png</image:loc>
+      <image:title>Kreuzworträtsel erstellen: Vorschau der Druckvorlage</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/de-zum-ausdrucken-kreuzwortraetsel.png</image:loc>
     </image:image>
   </url>
@@ -6213,6 +6217,10 @@
     <lastmod>2026-10-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/de-zum-ausdrucken-suchsel.png</image:loc>
+      <image:title>Suchsel erstellen: Vorschau der Druckvorlage</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/de-zum-ausdrucken-suchsel.png</image:loc>
     </image:image>
@@ -7200,6 +7208,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/es-imprimibles-crucigrama.png</image:loc>
+      <image:title>Generador de crucigramas: vista previa de la hoja para imprimir</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/es-imprimibles-crucigrama.png</image:loc>
     </image:image>
   </url>
@@ -7350,6 +7362,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/es-imprimibles-palabras-desordenadas.png</image:loc>
+      <image:title>Generador de palabras desordenadas: vista previa de la hoja para imprimir</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/es-imprimibles-palabras-desordenadas.png</image:loc>
     </image:image>
   </url>
@@ -7373,6 +7389,10 @@
     <lastmod>2026-10-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/es-imprimibles-sopa-de-letras.png</image:loc>
+      <image:title>Generador de sopa de letras: vista previa de la hoja para imprimir</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/es-imprimibles-sopa-de-letras.png</image:loc>
     </image:image>
@@ -12280,6 +12300,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/fr-imprimables-mots-croises.png</image:loc>
+      <image:title>Générateur de mots croisés: aperçu de la fiche à imprimer</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/fr-imprimables-mots-croises.png</image:loc>
     </image:image>
   </url>
@@ -12289,6 +12313,10 @@
     <lastmod>2026-10-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/fr-imprimables-mots-meles.png</image:loc>
+      <image:title>Générateur de mots mêlés: aperçu de la fiche à imprimer</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/fr-imprimables-mots-meles.png</image:loc>
     </image:image>
@@ -14316,7 +14344,7 @@
 
   <url>
     <loc>https://ultratextgen.com/guide/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -14470,7 +14498,7 @@
 
   <url>
     <loc>https://ultratextgen.com/guide/fancy-fonts-accessibility-guide/</loc>
-    <lastmod>2026-08-15</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -18314,6 +18342,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/it-da-stampare-crucipuzzle.png</image:loc>
+      <image:title>Crucipuzzle da stampare: anteprima della scheda da stampare</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/it-da-stampare-crucipuzzle.png</image:loc>
     </image:image>
   </url>
@@ -18323,6 +18355,10 @@
     <lastmod>2026-10-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/it-da-stampare-cruciverba.png</image:loc>
+      <image:title>Crea un cruciverba da stampare: anteprima della scheda da stampare</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/it-da-stampare-cruciverba.png</image:loc>
     </image:image>
@@ -18362,6 +18398,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/it-da-stampare-lettere-da-colorare.png</image:loc>
+      <image:title>Lettere da colorare da stampare, alfabeto A–Z: anteprima della scheda da stampare</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/it-da-stampare-lettere-da-colorare.png</image:loc>
     </image:image>
   </url>
@@ -18371,6 +18411,10 @@
     <lastmod>2026-10-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/it-da-stampare-lettere-stampatello.png</image:loc>
+      <image:title>Lettere stampatello da stampare, sagome A–Z e 0–9: anteprima della scheda da stampare</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/it-da-stampare-lettere-stampatello.png</image:loc>
     </image:image>
@@ -27236,7 +27280,7 @@
 
   <url>
     <loc>https://ultratextgen.com/library/evil-eye-hamsa-symbols/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -30812,7 +30856,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/library/speciale-tekens/</loc>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -30976,6 +31020,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/nl-om-uit-te-printen-blokletters.png</image:loc>
+      <image:title>Blokletters om uit te printen, letters A–Z en cijfers 0–9</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/nl-om-uit-te-printen-blokletters.png</image:loc>
     </image:image>
   </url>
@@ -31041,6 +31089,10 @@
     <lastmod>2026-10-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/nl-om-uit-te-printen-kruiswoordpuzzel.png</image:loc>
+      <image:title>Kruiswoordpuzzel maken</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/nl-om-uit-te-printen-kruiswoordpuzzel.png</image:loc>
     </image:image>
@@ -31121,6 +31173,10 @@
     <lastmod>2026-10-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/nl-om-uit-te-printen-woordzoeker.png</image:loc>
+      <image:title>Woordzoeker maken</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/nl-om-uit-te-printen-woordzoeker.png</image:loc>
     </image:image>
@@ -32878,6 +32934,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/pl-do-druku-krzyzowka.png</image:loc>
+      <image:title>Krzyżówka z własnych słów: podgląd arkusza do druku</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/pl-do-druku-krzyzowka.png</image:loc>
     </image:image>
   </url>
@@ -32901,6 +32961,10 @@
     <lastmod>2026-10-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/pl-do-druku-litery-do-druku.png</image:loc>
+      <image:title>Litery do druku, szablony A–Z i cyfry 0–9: podgląd arkusza do druku</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/pl-do-druku-litery-do-druku.png</image:loc>
     </image:image>
@@ -32995,6 +33059,10 @@
     <lastmod>2026-10-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/pl-do-druku-wykreslanka.png</image:loc>
+      <image:title>Wykreślanka z własnych słów: podgląd arkusza do druku</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/pl-do-druku-wykreslanka.png</image:loc>
     </image:image>
@@ -36884,6 +36952,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/printables-crossword-maker.png</image:loc>
+      <image:title>Crossword sample: numbered answer squares, with the Across and Down clues below them</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/printables-crossword-maker.png</image:loc>
     </image:image>
   </url>
@@ -38006,6 +38078,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/printables-spelling-worksheet-generator.png</image:loc>
+      <image:title>Spelling worksheet sample: each word in dotted letters to trace, beside a column to write it from memory with the page folded back</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/printables-spelling-worksheet-generator.png</image:loc>
     </image:image>
   </url>
@@ -38016,6 +38092,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/printables-word-scramble-maker.png</image:loc>
+      <image:title>Word scramble sample: each word with its letters mixed up, beside a line to write it unscrambled</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/printables-word-scramble-maker.png</image:loc>
     </image:image>
   </url>
@@ -38025,6 +38105,10 @@
     <lastmod>2026-11-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/printables-word-search-maker.png</image:loc>
+      <image:title>Word search sample: a square grid of letters hiding the words, with the list of words to find below it</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/printables-word-search-maker.png</image:loc>
     </image:image>
@@ -38392,6 +38476,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/pt-imprimiveis-caca-palavras.png</image:loc>
+      <image:title>Criar caça-palavras para imprimir: pré-visualização da folha para imprimir</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/pt-imprimiveis-caca-palavras.png</image:loc>
     </image:image>
   </url>
@@ -38415,6 +38503,10 @@
     <lastmod>2026-10-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/pt-imprimiveis-letra-bastao.png</image:loc>
+      <image:title>Letra bastão para imprimir, moldes A–Z e 0–9: pré-visualização da folha para imprimir</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/pt-imprimiveis-letra-bastao.png</image:loc>
     </image:image>
@@ -38495,6 +38587,10 @@
     <lastmod>2026-10-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/pt-imprimiveis-palavras-cruzadas.png</image:loc>
+      <image:title>Criar palavras cruzadas para imprimir: pré-visualização da folha para imprimir</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/pt-imprimiveis-palavras-cruzadas.png</image:loc>
     </image:image>
@@ -47058,7 +47154,7 @@
 
   <url>
     <loc>https://ultratextgen.com/tr/library/nazar-sembolleri/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
