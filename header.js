@@ -1655,8 +1655,9 @@
 
      The loader ships switched off as well (RETURN_LOADER_ON). Off, it
      returns before it does anything: no buffer, no listener, no idle work,
-     no request and no element, so every page runs as it did before the
-     module existed. */
+     no request and no element. emitAction still dispatches utg:action after
+     each copy, download and print row; nothing listens to it while this
+     switch is off. */
 
   // Master switch. Turning the module on is two flips in one owner PR: this
   // constant and `enabled` in js/return/return-config.js. Each is inert

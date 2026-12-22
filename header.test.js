@@ -910,13 +910,16 @@ t('return loader: is called last in both boot branches', () => {
 });
 t('return loader: switch off and no hook: nothing happens', () => {
   // As shipped, on a visitor's page: no buffer, no listener, no idle work, no
-  // request, no element and no namespace key, so the page runs as it did
-  // before the module existed. This is the one test that reads the shipped
+  // request, no element and no namespace key, so the loader adds nothing to
+  // the page. This is the one test in this file that reads the shipped
   // value of the switch. Activation is an owner PR that flips
   // RETURN_LOADER_ON and `enabled` in js/return/return-config.js together;
-  // in this file it changes exactly this test, and in
+  // in this file it turns exactly this test red. It also turns red
   // js/return/returnCore.test.js 'shipped: everything is switched off' and
-  // the four 'enabled:false:' checks after it.
+  // the four 'enabled:false:' checks after it, and in
+  // scripts/return-browser.test.js section 1 the two checks that read the
+  // switches as shipped and the six page checks 'with no hook' (the list is
+  // in the activation runbook of docs/architecture/return-to-utg.md).
   eq((LOADER_SRC.match(LOADER_SWITCH_RE) || []).join(), '  const RETURN_LOADER_ON = false;', 'the shipped switch:');
   for (const readyState of ['interactive', 'complete']) {
     const h = loaderHarness({ forced: false, readyState });
