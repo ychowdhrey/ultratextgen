@@ -1,5 +1,5 @@
 /* =====================================================================
-   return-core.js: the "Return to UTG" orchestrator.
+   return-core.js: the core of "Return to UTG".
 
    Loaded only by js/return/return-config.js, and only when the gate there
    set UltraTextGen.returnMode to "full" (a pilot page) or "measure" (a
