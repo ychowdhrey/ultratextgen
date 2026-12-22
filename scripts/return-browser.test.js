@@ -3329,7 +3329,15 @@ async function scenarioPhone() {
   await fitCase(PILOT_LIB, 'iphone', { width: 390, height: 844 }, null, true, LIB_SLIDE);
   // Opening the steps never sends the sheet away.
   for (const y of [100, 150, 200, 250, 300]) await stepsOpen(y, 'tap');
-  for (const y of [100, 120, 140]) await stepsOpen(y, 'script');
+  let reached = 0;
+  for (const y of [100, 120, 140]) if (await stepsOpen(y, 'script')) reached++;
+  // Where the opened sheet ends up relative to the controls depends on a few
+  // pixels of layout that differ between machines (a CI runner put the
+  // controls about as high as the sheet's top at 140), so each position
+  // checks that the sheet stays shown and this check makes sure that the
+  // case it describes, the grown sheet over a control, was exercised at all.
+  check(`S15 iPhone 390x844, /category/cursive-fonts/ (no focus): the opened steps reached over a generator control at ${reached} of 3 scroll positions (at least one is needed, or the checks above would not test the case they name)`,
+    reached >= 1, { reached });
 }
 
 // The iPhone sheet at the bottom of /category/cursive-fonts/ (390x844, no
@@ -3338,7 +3346,8 @@ async function scenarioPhone() {
 // focus taken off the text box and the details opened where focus stands,
 // as iOS Safari may do on a tap. Opened, the sheet grows up from the edge
 // it is anchored to and may reach over the text box or the scope control;
-// it is judged at its closed height, so it stays shown either way.
+// it is judged at its closed height, so it stays shown either way. Returns,
+// for the `script` case, whether the opened sheet reached over a control.
 async function stepsOpen(y, how) {
   const url = '/category/cursive-fonts/';
   const tag = `S15 iPhone 390x844, ${url} at ${y}`;
@@ -3392,11 +3401,12 @@ async function stepsOpen(y, how) {
         !closed.hidden && !closed.top && opened.open && !opened.hidden && !later.hidden && flips.length === 0 && grew && opened.active === 'SUMMARY (in the sheet)',
         { closed, opened, later, flips, why: later.hidden ? await whyHidden(page) : null });
     } else {
-      check(`${tag}: the steps opened with focus on nothing (the text box blurred, no tap): the sheet stays shown three frames on and 300 ms later, grown up from its bottom edge over a generator control (${opened.under.join(' ') || 'none'}) that its closed band leaves clear`,
+      check(`${tag}: the steps opened with focus on nothing (the text box blurred, no tap): the sheet stays shown three frames on and 300 ms later, grown up from its bottom edge over whatever generator control it then reaches (${opened.under.join(' ') || 'none'}) that its closed band leaves clear`,
         !closed.hidden && !closed.top && closed.under.length === 0 && opened.open && !opened.hidden && !later.hidden && flips.length === 0 && grew &&
-        opened.active === 'BODY' && opened.under.length > 0, { closed, opened, later, flips, why: later.hidden ? await whyHidden(page) : null });
+        opened.active === 'BODY', { closed, opened, later, flips, why: later.hidden ? await whyHidden(page) : null });
     }
     check(`${tag} (${how === 'tap' ? 'tap' : 'no focus'}): no page error`, rec.errors.length === 0, rec.errors);
+    return how === 'script' && opened.under.length > 0;
   } finally {
     await ctx.close();
   }
