@@ -37,9 +37,17 @@ const UTM = "utm_source=web_push&utm_medium=notification";
 
 let passed = 0;
 let failed = 0;
+const failures = [];
 function t(name, ok, detail) {
   if (ok) { passed++; console.log(`PASS ${name}`); }
-  else { failed++; console.log(`FAIL ${name}${detail === undefined ? "" : `  -- ${detail}`}`); }
+  else { failed++; const line = `FAIL ${name}${detail === undefined ? "" : `  -- ${detail}`}`; failures.push(line); console.log(line); }
+}
+// The failures again after the count: the CI gate runner shows only the last 25 lines of a suite's output.
+function recap() {
+  if (!failures.length) return;
+  console.log("\nFailed:");
+  for (const l of failures.slice(0, 20)) console.log(l.length > 400 ? l.slice(0, 400) + "..." : l);
+  if (failures.length > 20) console.log(`... and ${failures.length - 20} more above`);
 }
 function finish() {
   const total = passed + failed;
@@ -48,6 +56,7 @@ function finish() {
     process.exit(1);
   }
   console.log(`\n${passed} passed, ${failed} failed`);
+  recap();
   process.exit(failed ? 1 : 0);
 }
 const plain = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));

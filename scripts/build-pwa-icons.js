@@ -239,9 +239,12 @@ function inspect(o, img) {
   return problems;
 }
 
+// Every line of a check goes to stdout, failures included: the CI step keeps
+// only stdout in its log (`| tee`), and the gate runner shows stdout when there
+// is any, so a failure on stderr would show as a list of passing files.
 function check(dir) {
   if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
-    console.error(`build-pwa-icons: UNKNOWN, ${dir} is not a directory; nothing was checked.`);
+    console.log(`build-pwa-icons: UNKNOWN, ${dir} is not a directory; nothing was checked.`);
     process.exit(2);
   }
   const shown = (f) => {
@@ -253,23 +256,23 @@ function check(dir) {
   for (const o of OUTPUTS) {
     const f = path.join(dir, o.file);
     examined++;
-    if (!fs.existsSync(f)) { console.error(`FAIL ${shown(f)} is missing`); bad++; continue; }
+    if (!fs.existsSync(f)) { console.log(`FAIL ${shown(f)} is missing`); bad++; continue; }
     let problems;
     try { problems = inspect(o, decodePng(fs.readFileSync(f))); } catch (e) { problems = [e.message]; }
     if (problems.length) {
       bad++;
-      for (const p of problems) console.error(`FAIL ${shown(f)}: ${p}`);
+      for (const p of problems) console.log(`FAIL ${shown(f)}: ${p}`);
     } else {
       console.log(`ok   ${shown(f)} (${o.size}x${o.size}, ${o.src})`);
     }
   }
   const svg = path.join(dir, SVG_FILE);
   examined++;
-  if (!fs.existsSync(svg)) { console.error(`FAIL ${shown(svg)} is missing`); bad++; }
-  else if (fs.readFileSync(svg, 'utf8') !== SOURCES.any + '\n') { console.error(`FAIL ${shown(svg)} differs from the "any" source in this script`); bad++; }
+  if (!fs.existsSync(svg)) { console.log(`FAIL ${shown(svg)} is missing`); bad++; }
+  else if (fs.readFileSync(svg, 'utf8') !== SOURCES.any + '\n') { console.log(`FAIL ${shown(svg)} differs from the "any" source in this script`); bad++; }
   else console.log(`ok   ${shown(svg)}`);
-  if (!examined) { console.error('build-pwa-icons: UNKNOWN, nothing was checked.'); process.exit(2); }
-  if (bad) { console.error(`build-pwa-icons: ${bad} problem(s). Run: node scripts/build-pwa-icons.js --write (or --only <file>[,...])`); process.exit(1); }
+  if (!examined) { console.log('build-pwa-icons: UNKNOWN, nothing was checked.'); process.exit(2); }
+  if (bad) { console.log(`build-pwa-icons: ${bad} problem(s). Run: node scripts/build-pwa-icons.js --write (or --only <file>[,...])`); process.exit(1); }
   console.log(`build-pwa-icons: ${OUTPUTS.length} icons and ${SVG_FILE} are sound.`);
 }
 

@@ -265,18 +265,20 @@ function main() {
       }
     }
     for (const f of strays) drift.push(`${OUT_DIR}/${f} is not produced by any listed locale; delete it or list its locale`);
-    for (const e of inputErrors) console.error(`MISSING ${e}`);
-    for (const d of drift) console.error(`DRIFT ${d}`);
+    // Findings go to stdout with the ok lines: the CI step keeps only stdout in
+    // its log (`| tee`), and the gate runner shows stdout when there is any.
+    for (const e of inputErrors) console.log(`MISSING ${e}`);
+    for (const d of drift) console.log(`DRIFT ${d}`);
     if (inputErrors.length) {
-      console.error(`build-pwa-manifests: UNKNOWN, ${inputErrors.length} input(s) missing or unusable.`);
+      console.log(`build-pwa-manifests: UNKNOWN, ${inputErrors.length} input(s) missing or unusable.`);
       process.exit(2);
     }
     if (!expected.size) {
-      console.error('build-pwa-manifests: UNKNOWN, nothing was checked.');
+      console.log('build-pwa-manifests: UNKNOWN, nothing was checked.');
       process.exit(2);
     }
     if (drift.length) {
-      console.error(`build-pwa-manifests: ${drift.length} manifest problem(s).`);
+      console.log(`build-pwa-manifests: ${drift.length} manifest problem(s).`);
       process.exit(1);
     }
     console.log(`build-pwa-manifests: ${expected.size} manifest(s) match their inputs.`);

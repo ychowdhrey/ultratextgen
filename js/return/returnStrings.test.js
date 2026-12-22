@@ -70,6 +70,7 @@ const PRODUCT_NAMES = /\b(Safari|Chrome|Chromium|Firefox|Edge|Opera|Samsung|Appl
 
 let passed = 0;
 let failed = 0;
+const failures = [];
 
 function check(name, ok, detail) {
   if (ok) {
@@ -77,8 +78,18 @@ function check(name, ok, detail) {
     console.log("PASS " + name);
   } else {
     failed++;
-    console.log("FAIL " + name + (detail ? "  (" + detail + ")" : ""));
+    const line = "FAIL " + name + (detail ? "  (" + detail + ")" : "");
+    failures.push(line);
+    console.log(line);
   }
+}
+
+// The failures again after the count: the CI gate runner shows only the last 25 lines of a suite's output.
+function recap() {
+  if (!failures.length) return;
+  console.log("\nFailed:");
+  failures.slice(0, 20).forEach(function (l) { console.log(l.length > 400 ? l.slice(0, 400) + "..." : l); });
+  if (failures.length > 20) console.log("... and " + (failures.length - 20) + " more above");
 }
 
 function eq(name, got, want) {
@@ -1546,6 +1557,7 @@ async function behaviour(src, blank, T) {
 function finish() {
   const total = passed + failed;
   console.log("\n" + passed + " passed, " + failed + " failed");
+  recap();
   if (total < MIN_CHECKS) {
     console.log("FAIL only " + total + " checks ran (expected at least " + MIN_CHECKS + "): something was skipped");
     process.exit(1);
