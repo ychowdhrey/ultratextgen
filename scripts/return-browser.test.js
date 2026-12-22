@@ -24,14 +24,21 @@
  *   2b typed text (generator pilot page): in no row, buffered entry, stored
  *      record or address; "Copy page link" copies the clean canonical address
  *   3  inline card: mounted below the fold without moving anything, counted
- *      only once it is on screen; the bookmark key thanks the visitor
+ *      only once it is on screen; until then it adds no window or document
+ *      listener (an IntersectionObserver watches for it), once seen only the
+ *      bookmark key's, and none once closed; the bookmark key thanks the
+ *      visitor
  *   4  control arm: one exposure row, no UI file, no card; the manifest and
  *      Home Screen icon links in every arm; a locale page gets its own
  *      manifest and locale
  *   5  ad guard: hidden while an ad overlaps the sheet, back when it goes,
  *      above a displayed anchor ad; on a phone it moves to the top, 8px
  *      below whatever of the site header is still on screen, with the
- *      page's scroll padding to match, and nothing drawn over it
+ *      page's scroll padding to match, and nothing drawn over it; on a
+ *      generator page (iPhone and Pixel 7) it starts 8px below the stuck
+ *      style-tab bar, or the cursive page's stuck section nav, so it shows
+ *      in the results, and while the text box is in its band (the bar not
+ *      yet stuck) it stays hidden and writes no row
  *   6  storage refused: no page error, no mode, nothing loaded or shown
  *   7  measure mode: a stored activation, a notification click from a
  *      visitor who turned push on here and a first launch as an installed
@@ -59,19 +66,26 @@
  *      off; a follow card the page cannot show hands over to the next in
  *      line; a followed page is listed once in the welcome-back links
  *  14  presses and focus: a press in the sheet's first 100 ms (or just
- *      after it moves) does nothing, the same press at 600 ms works; Tab
- *      never leaves focus under the sheet; Escape on a page control closes
- *      it as Escape inside it does, Escape in the text box does not;
- *      closing by pointer moves no focus and no scroll, closing by keyboard
- *      hands focus back; the window and document listeners it adds while
- *      up go when it closes; with the visitor on the keyboard its clock
- *      waits, and starts at the next mouse move
+ *      after an anchor ad moves it to the top, in a generator's results)
+ *      does nothing, the same press at 600 ms works; Tab never leaves focus
+ *      under the sheet; with focus inside it, a scroll that brings a
+ *      generator control into its band neither hides it nor moves focus,
+ *      and Tab goes on inside it; Escape on a page control closes it as
+ *      Escape inside it does, Escape in the text box does not; closing by
+ *      pointer moves no focus and no scroll, closing by keyboard hands focus
+ *      back; the twelve window and document listeners it adds while up, each
+ *      one named, go when it closes; with the visitor on the keyboard its
+ *      clock waits, and starts at the next mouse move
  *  15  phone sheet: the iPhone steps fold behind "Show me how" (at most
  *      190px closed, in English, Korean and four other pilot languages),
  *      open by click, Enter and Space, and are then fully on screen with
- *      "Add to Home Screen" on one line; an inline card shows its steps
- *      unfolded; the sheet stays hidden where it cannot fit whole, and
- *      neither hides nor shows as the header's bar slides in and out
+ *      "Add to Home Screen" on one line; opening them (by a tap, or with
+ *      focus on nothing) never hides the sheet, even where it then reaches
+ *      over the text box: it is judged at its closed height; an inline card
+ *      shows its steps unfolded; the sheet stays hidden where it cannot fit
+ *      whole, and neither hides nor shows as the header's bar slides in and
+ *      out, on a library page and in a generator's results below the stuck
+ *      style-tab bar
  *  16  layout: the dark sheet's edge stands apart from the result cards;
  *      the inline card lines up with the results, sits after a symbol
  *      page's collection link and stays narrow on a long page; the copy
@@ -85,6 +99,9 @@
  *      recorded as off; when it goes, the card closes with one row
  *  19  autofocus: a tap on Copy that leaves focus in the untouched,
  *      autofocused box still shows the sheet; a tap in the box hides it
+ *      (tapped where the sheet has settled shown, every generator control
+ *      clear of its band; where it is not showing, the failure names the
+ *      guard's rule that hid it)
  *
  *   node scripts/return-browser.test.js                  # serve this checkout
  *   node scripts/return-browser.test.js --root DIR       # serve another tree
@@ -98,7 +115,9 @@
  * outside the repository and outside the served tree.
  *
  * Exit 0 all passed; 1 any check failed; 2 could not run (no Playwright, no
- * Chromium, a harness error, or no check ran). Never 0 without a check.
+ * Chromium, a harness error, an unknown --only section) or checked nothing
+ * (a section that ran and added no check). Never 0 unless every section
+ * that ran checked something.
  *
  * Every request that does not go to the local server is aborted (ads,
  * analytics, fonts). Service workers are blocked and PushManager's subscribe
@@ -1021,6 +1040,170 @@ function measureCard(page) {
   });
 }
 
+// ── the sheet's guard, read from outside ──────────────────────────────
+
+// The generator's own controls, which the sheet never covers (CONTROL_BAND
+// in return-ui.js).
+const CONTROLS = '#mainInput, #scopeControl, #categoryTabs';
+
+// Why the sheet is hidden, judged by the guard's own rules from outside:
+// busy (the core's isSuppressed), ad (an ad rect touching it), fit (no room
+// for it), focus (keyboard focus, or a focused text field, outside it and
+// under it) and band (one of the generator's controls in its band while focus
+// is outside it). Measured where it would be, as the guard measures it:
+// shown, read and hidden again before the next paint. Also read while it
+// shows: `inBand` then names the controls its band holds.
+function whyHidden(page) {
+  return page.evaluate((sel) => {
+    const el = document.getElementById('utg-return');
+    if (!el) return { card: 'none' };
+    const html = document.documentElement;
+    const core = window.UltraTextGen && window.UltraTextGen.returnCore;
+    const px = (n) => parseFloat(getComputedStyle(html).getPropertyValue(n)) || 0;
+    const box = (q) => (q ? [q.left, q.top, q.right, q.bottom].map(Math.round) : null);
+    const meets = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    const top = el.classList.contains('utg-return--top');
+    const was = el.hidden;
+    el.hidden = false;
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    const edge = top ? parseFloat(cs.top) : window.innerHeight - parseFloat(cs.bottom);
+    const need = el.scrollHeight + (el.offsetHeight - el.clientHeight);
+    el.hidden = was;
+    const band = { left: r.left, right: r.right, top: top ? edge : edge - r.height, bottom: top ? edge + r.height : edge };
+    const header = document.querySelector('header.header');
+    const mini = document.querySelector('.header-mini');
+    const hb = header ? header.getBoundingClientRect().bottom : 0;
+    const headerShown = Math.max(px('--utg-header-h'), mini ? mini.offsetHeight : 0, hb > 0 ? Math.ceil(hb) : 0);
+    const room = window.innerHeight - 48 - px('--utg-anchor-h') - Math.max(headerShown, top ? edge - 8 : 0);
+    const open = !!el.querySelector('details[open]');
+    const a = document.activeElement;
+    const inside = !!a && el.contains(a);
+    let keyboard = false;
+    try { keyboard = !!a && a.matches(':focus-visible'); } catch (e) { keyboard = false; }
+    const f = a && a !== document.body && a !== html ? a.getBoundingClientRect() : null;
+    const controls = Array.from(document.querySelectorAll(sel)).map((c) => ({ id: c.id, q: c.getBoundingClientRect() }))
+      .filter((c) => c.q.width > 0 && c.q.height > 0 && meets(c.q, band));
+    const rules = [];
+    if (!core || core.isSuppressed() !== false) rules.push('busy');
+    if (core && core.overlapsAd({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }) !== false) rules.push('ad');
+    if (!open && need > room) rules.push('fit');
+    if (f && !inside && keyboard && f.width > 0 && f.height > 0 && meets(f, r)) rules.push('focus');
+    if (!inside && controls.length) rules.push('band');
+    return {
+      hidden: was, rules, top, open, sheet: box(r), band: box(band), need: Math.round(need), room: Math.round(room),
+      inBand: controls.map((c) => c.id + ' ' + JSON.stringify(box(c.q))),
+      focus: a ? a.tagName.toLowerCase() + (a.id ? '#' + a.id : '') + (inside ? ' (in the sheet)' : '') + (keyboard ? ' :focus-visible' : '') : null,
+      focusBox: box(f), ads: core && core.adRects ? (core.adRects() || []).map(box) : null
+    };
+  }, CONTROLS);
+}
+
+// Whether the sheet has settled: shown without a break for longer than its
+// buttons ignore presses after it appears or moves (PRESS_GUARD_MS), with
+// the same box in three frames running. Watched on the page's own frames
+// for up to `limit` ms; false if it never settles shown.
+function settled(page, limit) {
+  return page.evaluate(([hold, lim]) => new Promise((resolve) => {
+    const t0 = performance.now();
+    let since = null;
+    let last = '';
+    let same = 0;
+    const step = () => {
+      const el = document.getElementById('utg-return');
+      const now = performance.now();
+      const shown = !!el && el.isConnected && !el.hidden;
+      const q = shown ? el.getBoundingClientRect() : null;
+      const key = q ? [q.left, q.top, q.right, q.bottom].map(Math.round).join() : '';
+      since = shown ? (since === null ? now : since) : null;
+      same = shown && key === last ? same + 1 : 0;
+      last = key;
+      if (shown && now - since >= hold && same >= 2) resolve(true);
+      else if (now - t0 >= lim) resolve(false);
+      else requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }), [PRESS_GUARD_MS + 100, limit || 3000]);
+}
+
+// The top sheet and what the page pins above it: the bar (`bar`, a
+// selector) and whether it is stuck (fixed, or sticky with its top within
+// 1px of its offset), the style tabs, what <html> carries for the sheet, and
+// every target a finger or a pointer aims at in the sheet (its title, the
+// close button, every action button and the steps' summary), probed with
+// elementFromPoint at its centre and four inner corners.
+function topLook(page, bar) {
+  return page.evaluate((sel) => {
+    const el = document.getElementById('utg-return');
+    const html = document.documentElement;
+    const R = (n) => {
+      if (!n) return null;
+      const q = n.getBoundingClientRect();
+      return { left: q.left, top: q.top, right: q.right, bottom: q.bottom };
+    };
+    const b = document.querySelector(sel);
+    const bcs = b ? getComputedStyle(b) : null;
+    const br = R(b);
+    const stuck = !!b && br.bottom - br.top > 0 && br.right - br.left > 0 &&
+      (bcs.position === 'fixed' || (bcs.position === 'sticky' && Math.abs(br.top - parseFloat(bcs.top)) <= 1));
+    const out = {
+      y: Math.round(window.scrollY), bar: br, barStuck: stuck, barCss: bcs ? `${bcs.position} top ${bcs.top}` : null,
+      tabs: R(document.getElementById('categoryTabs')),
+      htmlTop: html.style.getPropertyValue('--utg-return-top').trim(), htmlH: html.style.getPropertyValue('--utg-return-h').trim(),
+      htmlCls: ['utg-return-sheet-top', 'utg-return-sheet-bottom'].filter((c) => html.classList.contains(c)),
+      pad: parseFloat(getComputedStyle(html).scrollPaddingTop) || 0,
+      offers: (window.dataLayer || []).filter((x) => x && x.event === 'return_offer').length,
+      sheet: null
+    };
+    if (!el) return out;
+    out.sheet = {
+      hidden: el.hidden, top: el.classList.contains('utg-return--top'), own: el.style.getPropertyValue('--utg-return-top').trim(),
+      rect: el.hidden ? null : R(el), mech: el.getAttribute('data-mechanism'), missed: [], probed: 0
+    };
+    if (!el.hidden) {
+      const targets = [el.querySelector('.utg-return-title'), el.querySelector('.utg-return-close')]
+        .concat(Array.from(el.querySelectorAll('.utg-return-actions button, summary')));
+      targets.forEach((n) => {
+        if (!n) return;
+        const q = n.getBoundingClientRect();
+        if (!(q.width > 0 && q.height > 0)) return;
+        out.sheet.probed += 1;
+        const name = ((n.textContent || '').trim() || n.getAttribute('aria-label') || n.className).slice(0, 18);
+        [[q.left + q.width / 2, q.top + q.height / 2], [q.left + 2, q.top + 2], [q.right - 2, q.top + 2], [q.left + 2, q.bottom - 2], [q.right - 2, q.bottom - 2]]
+          .forEach(([x, y]) => {
+            const hit = document.elementFromPoint(x, y);
+            if (!hit || !el.contains(hit)) {
+              out.sheet.missed.push(`${name} at ${Math.round(x)},${Math.round(y)} under ${hit ? hit.tagName.toLowerCase() + (hit.id ? '#' + hit.id : '') + (typeof hit.className === 'string' && hit.className.trim() ? '.' + hit.className.trim().split(/\s+/)[0] : '') : 'nothing'}`);
+            }
+          });
+      });
+    }
+    return out;
+  }, bar);
+}
+
+const meets = (a, b) => !!a && !!b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+// How far a generator control is kept from the sheet's band where a check
+// needs the sheet to show: the page's layout can still shift by a few
+// pixels as its header and style-tab bar settle.
+const CLEAR_PX = 24;
+
+// The text box and the generator's controls against the sheet's band
+// ([top, bottom] on screen): `ok` when the box is on screen below the
+// header's bar (48px, plus 8) and above the band, and every control is at
+// least CLEAR_PX clear of the band; `near` names the ones that are not.
+function clearOfBand(page, band) {
+  return page.evaluate(([sel, top, bottom, clear]) => {
+    const q = document.getElementById('mainInput').getBoundingClientRect();
+    const near = Array.from(document.querySelectorAll(sel)).filter((c) => {
+      const r = c.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.top < bottom + clear && r.bottom > top - clear;
+    }).map((c) => '#' + c.id);
+    return { y: Math.round(window.scrollY), top: q.top, bottom: q.bottom, near, ok: q.top >= 56 && q.bottom <= top - clear && near.length === 0 };
+  }, [CONTROLS, band[0], band[1], CLEAR_PX]);
+}
+
 // ── 1. shipped off ────────────────────────────────────────────────────
 
 // What a page shows of the module: everything the off states must leave alone.
@@ -1280,16 +1463,21 @@ async function scenarioInline() {
     };
   });
   let rows = await rowsOf(page);
+  const unseen = await listenersFrom(page, '/js/return/return-ui.js');
   check('S3 the bookmark card mounts in the page flow, as a section', /\butg-return--inline\b/.test(m.cls) && m.tag === 'SECTION' && m.mech === 'bookmark', m);
   check('S3 below the fold, and nothing on screen moved', m.top >= m.vh && m.y === before.y && Math.abs(m.h1 - before.h1) < 0.5, { m, before });
   check('S3 outside results, saved items, symbol rows, CTA cards and the footer', !m.inNoGo, m);
   check('S3 no return_offer while it is off screen', pick(rows, 'return_offer').length === 0, rows.map(brief));
+  check('S3 mounted at load and not yet seen, the card adds no listener to window or document (an IntersectionObserver watches for it)',
+    unseen.length === 0, unseen.map((l) => `${l.on} ${l.type}`));
   await page.evaluate(() => document.getElementById('utg-return').scrollIntoView({ block: 'center' }));
   await attempt(() => waitRows(page, 'return_offer', 1));
   await page.waitForTimeout(300);
   rows = await rowsOf(page);
   const off = pick(rows, 'return_offer');
   check('S3 one return_offer (bookmark, inline) once it is on screen', off.length === 1 && rowIs(off[0], 'bookmark', 'inline', 'rx1:inline', 'en'), rows.map(brief));
+  const seenOn = (await listenersFrom(page, '/js/return/return-ui.js')).map((l) => `${l.on} ${l.type}`);
+  check('S3 once seen, its one listener on window or document is the bookmark key (document keydown)', seenOn.join() === 'document keydown', seenOn);
   await shot(page, 'card-inline-bookmark-desktop.png');
   await page.keyboard.press('Control+KeyD');
   const thanked = await attempt(() => waitStatus(page, 'Thanks'));
@@ -1300,6 +1488,8 @@ async function scenarioInline() {
   const st = await stored(page);
   check('S3 ... stored as activated today, by shortcut', !!st.state && st.state.act.bookmark === TODAY && st.state.actHow.bookmark === 'shortcut', st.state);
   check('S3 ... and the card closes', await attempt(() => waitGone(page, 6000)));
+  const gone = (await listenersFrom(page, '/js/return/return-ui.js')).map((l) => `${l.on} ${l.type}`);
+  check('S3 ... closed, nothing of return-ui.js is left listening on window or document', gone.length === 0, gone);
   await checkRowsAndErrors('S3', page, rec);
   await ctx.close();
 }
@@ -1441,6 +1631,84 @@ async function scenarioAdGuard() {
     check('S5 phone: shown again once the ad unit is gone', await attempt(() => waitHidden(page, false)));
     c = await cardState(page);
     check('S5 phone: no page error', rec.errors.length === 0, rec.errors);
+    await ctx.close();
+  }
+  // On a generator page the top sheet starts 8px below what the page pins
+  // at the top of the screen, so it can show in the results: below the
+  // stuck style-tab bar (.category-section), and below the cursive page's
+  // stuck section nav. While the text box is in its band, with the bar
+  // still in its place in the flow, it stays hidden and writes no row.
+  for (const device of ['iphone', 'pixel']) {
+    await pinnedStart(device, PILOT_GEN, '.category-section');
+    await pinnedStart(device, '/es/usecase/nombre-de-usuario/', '.category-section');
+    await pinnedStart(device, '/category/cursive-fonts/', '.cursive-section-nav');
+  }
+}
+
+// The post-success sheet in the top placement (390x844, a displayed 100px
+// anchor ad) on a generator page whose `bar` sticks at the top: copied
+// with the text box 100px down the screen (a style-tab bar's page only),
+// then scrolled to where the bar is stuck. The relations are checked, not
+// the pixels: the start is the stuck bar's bottom, rounded up, plus 8.
+async function pinnedStart(device, url, bar) {
+  const name = device === 'iphone' ? 'iPhone' : 'Pixel 7';
+  const mech = device === 'iphone' ? 'install_ios' : 'install';
+  const tag = `S5 ${name} 390x844, ${url}, a 100px anchor ad`;
+  const { ctx, page, rec } = await openPage({ url, device, hook: hook('post_success', FAST) });
+  try {
+    await waitCore(page);
+    if (device === 'pixel') await offerInstall(page, 'accepted');
+    await addAd(page, 'return-test-anchor', 'left:0;right:0;bottom:0;height:100px;z-index:2147483647', true);
+    await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--utg-anchor-h').trim() === '100px',
+      null, { timeout: 8000, polling: 50 });
+    let y;
+    if (bar === '.category-section') {
+      y = await page.evaluate(() => Math.round(document.getElementById('mainInput').getBoundingClientRect().top + window.scrollY - 100));
+      await scrollTo(page, y);
+      await emitCopy(page);
+      await waitCard(page, false, 8000);
+      await page.waitForTimeout(900); // past the copy's delay and the guard's next passes
+      const a = await topLook(page, bar);
+      const why = await whyHidden(page);
+      check(`${tag}: copied with the text box 100px down the screen (scrolled ${a.y}px, the style-tab bar in its place, not stuck): the sheet stays hidden for the box in its band, no return_offer row, <html> carries no start and no placement class`,
+        !!a.sheet && a.sheet.hidden && a.sheet.top && !a.barStuck && a.offers === 0 && a.htmlTop === '' && a.htmlH === '' && a.htmlCls.length === 0 &&
+        why.rules.indexOf('band') !== -1 && why.inBand.some((s) => s.indexOf('mainInput ') === 0), { ...a, why });
+      y = 1500;
+    } else {
+      y = await page.evaluate((q) => {
+        const n = document.querySelector(q);
+        return n ? Math.round(n.getBoundingClientRect().top + window.scrollY + 700) : null;
+      }, bar);
+      if (y === null) {
+        check(`${tag}: the page has its ${bar}`, false, 'not found');
+        return;
+      }
+    }
+    await scrollTo(page, y);
+    if (bar !== '.category-section') await emitCopy(page);
+    const shown = await attempt(() => waitCard(page, true, 8000));
+    const calm = shown && await settled(page, 4000);
+    const b = await topLook(page, bar);
+    const s = b.sheet || {};
+    const start = b.bar ? Math.ceil(b.bar.bottom) + 8 : null;
+    const r = s.rect;
+    const what = bar === '.category-section' ? 'style-tab bar' : 'section nav';
+    const where = `scrolled ${b.y}px, the ${what} (${bar}) stuck`;
+    check(`${tag}, ${where}: the sheet shows at the top and settles there`,
+      b.barStuck && shown && calm && s.top === true && !s.hidden && s.mech === mech, { ...b, why: s.hidden ? await whyHidden(page) : null });
+    check(`${tag}, ${where}: the sheet starts 8px below the stuck ${what}'s bottom, rounded up (its own --utg-return-top and its box)`,
+      start !== null && !!r && s.own === `${start}px` && Math.abs(r.top - start) <= 0.5, { start, own: s.own, rect: r, bar: b.bar });
+    check(`${tag}, ${where}: the sheet meets neither the stuck ${what} nor #categoryTabs (where the page has them), and stays 12px clear of the anchor ad`,
+      !!r && (bar !== '.category-section' || !!b.tabs) && !meets(r, b.bar) && !meets(r, b.tabs) && r.bottom <= PHONE.height - 100 - 12,
+      { rect: r, bar: b.bar, tabs: b.tabs });
+    check(`${tag}, ${where}: nothing drawn over the sheet: its title, close button, every action button and the steps' summary answer elementFromPoint at the centre and four inner corners`,
+      !!r && s.probed >= 4 && s.missed.length === 0, { probed: s.probed, missed: s.missed });
+    check(`${tag}, ${where}: <html> carries the sheet's start and utg-return-sheet-top, and scroll-padding-top is that start plus the sheet's height plus 6px`,
+      !!r && b.htmlTop === s.own && b.htmlCls.join() === 'utg-return-sheet-top' && b.htmlH !== '' &&
+      Math.abs(b.pad - (parseFloat(b.htmlTop) + parseFloat(b.htmlH) + 6)) <= 0.5, { htmlTop: b.htmlTop, htmlH: b.htmlH, htmlCls: b.htmlCls, pad: b.pad });
+    check(`${tag}: exactly one return_offer row`, b.offers === 1, { offers: b.offers });
+    check(`${tag}: no page error`, rec.errors.length === 0, rec.errors);
+  } finally {
     await ctx.close();
   }
 }
@@ -2369,6 +2637,16 @@ async function scenarioFollow() {
 
 // ── 14. presses and focus ─────────────────────────────────────────────
 
+// Every window and document listener of return-ui.js while a bookmark sheet
+// is up: the guard's wake-ups (scroll, resize, visibilitychange, focusout,
+// focusin, pointerdown, input), its clock's record of how the visitor moves
+// (keydown for keyboard navigation, pointerdown, pointermove), and keydown
+// for Escape and for the bookmark key.
+const SHEET_LISTENERS = [
+  'document focusin', 'document focusout', 'document input', 'document keydown', 'document keydown', 'document keydown',
+  'document pointerdown', 'document pointerdown', 'document pointermove', 'document visibilitychange', 'window resize', 'window scroll'
+];
+
 // From the page's own clock: when the sheet was first on screen, when it
 // last moved, and every click that reached one of its buttons.
 async function watchSheet(page) {
@@ -2430,28 +2708,33 @@ async function guardCase(o) {
     await watchSheet(page);
     await emitCopy(page);
     let since = 'shownAt';
-    await page.waitForFunction(() => window.__sheet.shownAt !== null, null, { timeout: 8000, polling: 'raf' });
-    if (o.move) {
+    const shown = await attempt(() => page.waitForFunction(() => window.__sheet.shownAt !== null, null, { timeout: 8000, polling: 'raf' }));
+    let moved = true;
+    if (o.move && shown) {
       await page.waitForTimeout(PRESS_GUARD_MS + 100);
       await page.evaluate(() => { window.__sheet.movedAt = null; });
       await addAd(page, 'return-test-anchor', 'left:0;right:0;bottom:0;height:100px;z-index:2147483647', true);
-      await page.waitForFunction(() => window.__sheet.movedAt !== null, null, { timeout: 8000, polling: 'raf' });
+      moved = await attempt(() => page.waitForFunction(() => window.__sheet.movedAt !== null, null, { timeout: 8000, polling: 'raf' }));
       since = 'movedAt';
     }
-    await pressNow(page, o.how, o.sel);
+    // Where the press lands: at the top once an anchor ad moved it there.
+    const placed = await page.evaluate(() => document.getElementById('utg-return').classList.contains('utg-return--top'));
+    const why = shown && moved ? null : await whyHidden(page);
+    if (shown && moved) await pressNow(page, o.how, o.sel);
     await page.waitForTimeout(150);
     const early = await page.evaluate((k) => {
       const w = window.__sheet;
       const p = w.presses[0];
-      return { after: p ? Math.round(p.at - w[k]) : null, name: p ? p.name : null };
+      return { after: p && w[k] !== null ? Math.round(p.at - w[k]) : null, name: p ? p.name : null };
     }, since);
     const none = await pressEffect(page, o.mech);
     check(`S14 ${o.label}: a ${o.how} on "${o.name}" ${o.move ? 'just after the sheet moved' : 'in its first 100 ms'} does nothing (no row, nothing stored, the card still open)`,
-      early.after !== null && early.after >= 0 && early.after <= 100 && none.rows.length === 0 && !none.dismissed && !none.activated &&
-      !!none.card && !none.card.hidden && none.card.status === null, { early, none });
-    await page.waitForFunction((k) => performance.now() - window.__sheet[k] >= 600, since, { timeout: 4000, polling: 50 });
-    await pressNow(page, o.how, o.sel);
-    const worked = await attempt(() => page.waitForFunction(o.done, null, { timeout: 4000, polling: 50 }));
+      shown && moved && placed === !!o.move && early.after !== null && early.after >= 0 && early.after <= 100 && none.rows.length === 0 && !none.dismissed && !none.activated &&
+      !!none.card && !none.card.hidden && none.card.status === null, { shown, moved, placed, early, none, why });
+    const ready = shown && moved &&
+      await attempt(() => page.waitForFunction((k) => window.__sheet[k] !== null && performance.now() - window.__sheet[k] >= 600, since, { timeout: 4000, polling: 50 }));
+    if (ready) await pressNow(page, o.how, o.sel);
+    const worked = ready && await attempt(() => page.waitForFunction(o.done, null, { timeout: 4000, polling: 50 }));
     const after = await pressEffect(page, o.mech);
     check(`S14 ${o.label}: the same ${o.how} at 600 ms works (${o.expect})`, worked && after.rows.join('|') === o.row, { worked, after });
     check(`S14 ${o.label}: no page error`, rec.errors.length === 0, rec.errors);
@@ -2536,6 +2819,68 @@ async function focusWalk(device, size) {
   }
 }
 
+// Focus inside the sheet, here by Tab, keeps it up while the page is
+// scrolled (as a wheel or a scrollbar drag would, leaving focus where it
+// is) until one of the generator's controls lies in its band: it neither
+// hides nor drops focus, and the next Tab goes on inside it.
+async function focusInside() {
+  const label = `S14 desktop Chrome 1280x900, ${PILOT_GEN}`;
+  const { ctx, page, rec } = await openPage({ url: PILOT_GEN, device: 'desktop', hook: hook('post_success', FAST) });
+  try {
+    await waitCore(page);
+    await scrollTo(page, 600);
+    await emitCopy(page);
+    await pressable(page);
+    // From the last focusable page element before the sheet, Tab into it.
+    const from = await page.evaluate(() => {
+      const el = document.getElementById('utg-return');
+      const all = Array.from(document.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'))
+        .filter((n) => { const q = n.getBoundingClientRect(); return q.width > 0 && q.height > 0; });
+      const first = all.findIndex((n) => el.contains(n));
+      const prev = first > 0 ? all[first - 1] : null;
+      if (!prev || el.contains(prev)) return null;
+      prev.focus({ preventScroll: true });
+      return prev.tagName.toLowerCase() + (prev.id ? '#' + prev.id : '');
+    });
+    const where = () => page.evaluate(() => {
+      const el = document.getElementById('utg-return');
+      const a = document.activeElement;
+      return {
+        shown: !!el && !el.hidden, inSheet: !!el && !!a && el.contains(a),
+        name: !a || a === document.body ? 'body' : ((a.textContent || '').trim() || a.getAttribute('aria-label') || a.tagName.toLowerCase()).slice(0, 30),
+        y: Math.round(window.scrollY)
+      };
+    });
+    let at = await where();
+    for (let i = 0; i < 10 && !at.inSheet; i++) {
+      await page.keyboard.press('Tab');
+      at = await where();
+    }
+    await page.evaluate(() => {
+      const el = document.getElementById('utg-return');
+      const w = (window.__flips = []);
+      new MutationObserver(() => w.push(el.hidden ? 'hidden' : 'shown')).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+    });
+    await page.evaluate(() => window.scrollTo(0, 150));
+    await frames(page, 3);
+    await page.waitForTimeout(PRESS_GUARD_MS + 100);
+    const after = await where();
+    const flips = await page.evaluate(() => window.__flips.slice());
+    const why = await whyHidden(page);
+    check(`${label}: focus moved into the sheet by Tab lands on its first button, "Copy page link"`,
+      from !== null && at.inSheet && at.shown && at.name === 'Copy page link', { from, at });
+    check(`${label}: the page then scrolled to 150, with focus left there, so a generator control lies in the sheet's band: the sheet stays shown (it never hid) and focus stays on "Copy page link"`,
+      after.y === 150 && why.inBand.length > 0 && after.shown && flips.length === 0 && after.inSheet && after.name === 'Copy page link',
+      { after, flips, why });
+    await page.keyboard.press('Tab');
+    const next = await where();
+    check(`${label}: ... and the next Tab goes on inside the sheet, to "I saved it"`, next.inSheet && next.shown && next.name === 'I saved it', next);
+    check(`${label}, focus inside: no page error`, rec.errors.length === 0, rec.errors);
+  } finally {
+    await ctx.close();
+  }
+}
+
 async function scenarioPresses() {
   section('14. Presses and focus on the sheet');
   // The press guard, on the generator page's results (scroll 900).
@@ -2556,8 +2901,11 @@ async function scenarioPresses() {
     done: () => { const s = document.querySelector('#utg-return .utg-return-status'); return !!s && !s.hidden; },
     row: 'return_activate install_ios self_report rx1:post_success en'
   });
+  // Moved: in the results, with the style-tab bar stuck, an anchor ad
+  // sends the sheet to the top, below the bar.
   await guardCase({
-    label: `iPhone 390x844, ${PILOT_LIB}, install_ios sheet moved to the top by an anchor ad`, url: PILOT_LIB, device: 'iphone', mech: 'install_ios', move: true,
+    label: `iPhone 390x844, ${PILOT_GEN} at 900 (results), install_ios sheet moved to the top by an anchor ad`, url: PILOT_GEN, scroll: 900,
+    device: 'iphone', mech: 'install_ios', move: true,
     how: 'tap', name: 'Done', sel: '#utg-return .utg-return-btn--primary', expect: 'thanks',
     done: () => { const s = document.querySelector('#utg-return .utg-return-status'); return !!s && !s.hidden; },
     row: 'return_activate install_ios self_report rx1:post_success en'
@@ -2566,6 +2914,7 @@ async function scenarioPresses() {
   // Focus never under the sheet.
   await focusWalk('desktop', 'desktop Chrome 1280x900');
   await focusWalk('iphone', 'iPhone 390x844');
+  await focusInside();
 
   {
     // Keyboard focus moved under the sheet hides it and takes its place
@@ -2605,11 +2954,9 @@ async function scenarioPresses() {
       ready.hidden === false && closed && eng.length === 1 && rowIs(eng[0], 'bookmark', 'dismiss', 'rx1:post_success', 'en') && !!st.state.dismiss.bookmark &&
       st.state.dismiss.bookmark.until === DISMISS_UNTIL && st.state.quiet === DISMISS_UNTIL, { ready, closed, rows: rows.map(brief), state: st.state });
     const left = await listenersFrom(page, '/js/return/return-ui.js');
-    const count = (on, type) => heard.filter((l) => l.on === on && l.type === type).length;
-    check('S14 while the bookmark sheet is up, return-ui.js listens on window (scroll, resize) and document (visibilitychange, focusout, focusin, pointerdown, pointermove, and keydown for Escape, navigation and the shortcut); after it closes, nothing of it is left on either',
-      count('window', 'scroll') >= 1 && count('window', 'resize') >= 1 && count('document', 'visibilitychange') >= 1 && count('document', 'focusout') >= 1 &&
-      count('document', 'focusin') >= 1 && count('document', 'pointerdown') >= 1 && count('document', 'pointermove') >= 1 && count('document', 'keydown') >= 3 &&
-      left.length === 0, { mounted: heard, after: left });
+    const names = (list) => list.map((l) => `${l.on} ${l.type}`).sort();
+    check(`S14 while the bookmark sheet is up, return-ui.js listens on exactly: ${SHEET_LISTENERS.join(', ')}; after it closes, nothing of it is left on window or document`,
+      names(heard).join() === SHEET_LISTENERS.slice().sort().join() && left.length === 0, { mounted: names(heard), after: names(left) });
     check('S14 Escape cases: no page error', rec.errors.length === 0, rec.errors);
     await ctx.close();
   }
@@ -2874,12 +3221,17 @@ async function phoneFold(url, lang, summary, scroll, full) {
   }
 }
 
-// The sheet with an anchor ad of a given height: hidden where it cannot
-// fit whole, with no return_offer; shown whole where it can.
+// Scrolls that slide the phone header's bar in (up) and out (down): on a
+// library page, and in a generator's results with the style-tab bar stuck
+// (where the top sheet starts below that bar).
+const LIB_SLIDE = [900, 780, 1000, 860, 1100, 960];
+const RESULTS_SLIDE = [1500, 1380, 1600, 1460, 1700, 1560];
+
 // The sheet with a 424px anchor ad: hidden where it cannot fit whole, with
-// no return_offer; shown whole where it can. With `slide`, the page is then
-// scrolled so the phone header's bar slides in and out: a sheet that fits
-// never hides for it, and one that does not fit never shows.
+// no return_offer; shown whole where it can. With `slide` (a list of
+// scrolls), the page is then scrolled so the phone header's bar slides in
+// and out: a sheet that fits never hides for it, and one that does not fit
+// never shows.
 async function fitCase(url, device, viewport, prompt, fitsWhole, slide) {
   const { ctx, page, rec } = await openPage({ url, device, viewport, hook: hook('post_success', FAST) });
   try {
@@ -2921,7 +3273,7 @@ async function fitCase(url, device, viewport, prompt, fitsWhole, slide) {
         }).observe(el, { attributes: true, attributeFilter: ['hidden'] });
       });
       const bars = [];
-      for (const y of [900, 780, 1000, 860, 1100, 960]) {
+      for (const y of slide) {
         await scrollTo(page, y);
         await page.waitForTimeout(150);
         bars.push(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--utg-header-h').trim()));
@@ -2929,7 +3281,7 @@ async function fitCase(url, device, viewport, prompt, fitsWhole, slide) {
       const after = await look();
       const flips = await page.evaluate(() => window.__slide.flips.slice());
       const slid = bars.some((h) => h !== '' && h !== '0px') && bars.some((h) => h === '0px');
-      check(`S15 ${label}: scrolled so the header's bar slides in and out (${bars.join(' ')}): ${fitsWhole ? 'never hidden' : 'never shown'}, still ${fitsWhole ? 'one return_offer' : 'no return_offer'}`,
+      check(`S15 ${label}: scrolled ${slide.join(', ')} so the header's bar slides in and out: ${fitsWhole ? 'never hidden' : 'never shown'}, still ${fitsWhole ? 'one return_offer' : 'no return_offer'}`,
         slid && flips.length === 0 && after.hidden === !fitsWhole && after.offers === (fitsWhole ? 1 : 0), { bars, flips, after });
     }
     check(`S15 ${label}: no page error`, rec.errors.length === 0, rec.errors);
@@ -2966,14 +3318,88 @@ async function scenarioPhone() {
       !!look && look.problems.length === 0 && wide <= 320 && rec.errors.length === 0, { problems: look && look.problems, wide, errors: rec.errors });
     await ctx.close();
   }
-  // On the generator page with the page at its top, and on a library page
-  // (no generator controls) where the header's bar can slide in and out.
-  await fitCase(PILOT_GEN, 'pixel', { width: 320, height: 640 }, 'accepted', false, false);
-  await fitCase(PILOT_GEN, 'iphone', { width: 390, height: 700 }, null, false, false);
-  await fitCase(PILOT_GEN, 'iphone', { width: 390, height: 844 }, null, true, false);
-  await fitCase(PILOT_LIB, 'pixel', { width: 320, height: 640 }, 'accepted', false, false);
-  await fitCase(PILOT_LIB, 'iphone', { width: 390, height: 700 }, null, false, true);
-  await fitCase(PILOT_LIB, 'iphone', { width: 390, height: 844 }, null, true, true);
+  // Copied with the page at its top, on the generator page (then slid in
+  // its results, below the stuck style-tab bar) and on a library page (no
+  // generator controls).
+  await fitCase(PILOT_GEN, 'pixel', { width: 320, height: 640 }, 'accepted', false, null);
+  await fitCase(PILOT_GEN, 'iphone', { width: 390, height: 700 }, null, false, RESULTS_SLIDE);
+  await fitCase(PILOT_GEN, 'iphone', { width: 390, height: 844 }, null, true, RESULTS_SLIDE);
+  await fitCase(PILOT_LIB, 'pixel', { width: 320, height: 640 }, 'accepted', false, null);
+  await fitCase(PILOT_LIB, 'iphone', { width: 390, height: 700 }, null, false, LIB_SLIDE);
+  await fitCase(PILOT_LIB, 'iphone', { width: 390, height: 844 }, null, true, LIB_SLIDE);
+  // Opening the steps never sends the sheet away.
+  for (const y of [100, 150, 200, 250, 300]) await stepsOpen(y, 'tap');
+  for (const y of [100, 120, 140]) await stepsOpen(y, 'script');
+}
+
+// The iPhone sheet at the bottom of /category/cursive-fonts/ (390x844, no
+// anchor ad), copied at scroll `y`, then its steps opened: by a tap on the
+// summary (`tap`, which in Chromium also focuses it), or (`script`) with
+// focus taken off the text box and the details opened where focus stands,
+// as iOS Safari may do on a tap. Opened, the sheet grows up from the edge
+// it is anchored to and may reach over the text box or the scope control;
+// it is judged at its closed height, so it stays shown either way.
+async function stepsOpen(y, how) {
+  const url = '/category/cursive-fonts/';
+  const tag = `S15 iPhone 390x844, ${url} at ${y}`;
+  const { ctx, page, rec } = await openPage({ url, device: 'iphone', hook: hook('post_success', FAST) });
+  try {
+    await waitCore(page);
+    await scrollTo(page, y);
+    await emitCopy(page);
+    if (!(await attempt(() => pressable(page, 8000)))) {
+      check(`${tag}: the closed sheet shows before its steps are opened`, false, await whyHidden(page));
+      return;
+    }
+    const look = () => page.evaluate((sel) => {
+      const el = document.getElementById('utg-return');
+      const d = el.querySelector('details.utg-return-more');
+      const r = el.getBoundingClientRect();
+      const a = document.activeElement;
+      const box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+      return {
+        hidden: el.hidden, top: el.classList.contains('utg-return--top'), open: !!d && d.open, box: [r.top, r.bottom].map(Math.round),
+        active: !a || a === document.body ? 'BODY' : a.tagName + (el.contains(a) ? ' (in the sheet)' : ''),
+        under: el.hidden ? [] : Array.from(document.querySelectorAll(sel)).filter((c) => {
+          const q = c.getBoundingClientRect();
+          return q.width > 0 && q.height > 0 && q.left < box.right && q.right > box.left && q.top < box.bottom && q.bottom > box.top;
+        }).map((c) => '#' + c.id),
+        rect: box
+      };
+    }, CONTROLS);
+    const closed = await look();
+    await page.evaluate(() => {
+      const el = document.getElementById('utg-return');
+      const w = (window.__flips = []);
+      new MutationObserver(() => w.push(el.hidden ? 'hidden' : 'shown')).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+    });
+    if (how === 'tap') {
+      await page.locator('#utg-return details.utg-return-more > summary').tap();
+    } else {
+      await page.evaluate(() => {
+        if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+        document.querySelector('#utg-return details.utg-return-more').open = true;
+      });
+    }
+    await frames(page, 3);
+    const opened = await look();
+    await page.waitForTimeout(300);
+    const later = await look();
+    const flips = await page.evaluate(() => window.__flips.slice());
+    const grew = opened.rect.top < closed.rect.top - 1 && Math.abs(opened.rect.bottom - closed.rect.bottom) <= 0.5;
+    if (how === 'tap') {
+      check(`${tag}: a tap on "Show me how" opens the steps and the sheet stays shown (three frames on and 300 ms later), grown up from its bottom edge, with focus on the summary`,
+        !closed.hidden && !closed.top && opened.open && !opened.hidden && !later.hidden && flips.length === 0 && grew && opened.active === 'SUMMARY (in the sheet)',
+        { closed, opened, later, flips, why: later.hidden ? await whyHidden(page) : null });
+    } else {
+      check(`${tag}: the steps opened with focus on nothing (the text box blurred, no tap): the sheet stays shown three frames on and 300 ms later, grown up from its bottom edge over a generator control (${opened.under.join(' ') || 'none'}) that its closed band leaves clear`,
+        !closed.hidden && !closed.top && closed.under.length === 0 && opened.open && !opened.hidden && !later.hidden && flips.length === 0 && grew &&
+        opened.active === 'BODY' && opened.under.length > 0, { closed, opened, later, flips, why: later.hidden ? await whyHidden(page) : null });
+    }
+    check(`${tag} (${how === 'tap' ? 'tap' : 'no focus'}): no page error`, rec.errors.length === 0, rec.errors);
+  } finally {
+    await ctx.close();
+  }
 }
 
 // ── 16. layout ────────────────────────────────────────────────────────
@@ -3262,37 +3688,44 @@ async function scenarioAutofocus() {
         };
       });
       check(`S19 ${url}: a tap on an enabled Copy, focus still in the box: the sheet shows, one return_offer (install_ios, post_success)`,
-        shown && s.active === 'mainInput' && s.suppressed === false && s.offers.join() === 'install_ios post_success', { shown, ...s });
-      // The box brought on screen with neither it nor any other generator
-      // control in the sheet's band, so the sheet shows there: from the box
-      // near the top of the screen, 10px at a time towards the band (the
-      // page's header changes the layout as it scrolls, so each step is
-      // measured, not computed).
+        shown && s.active === 'mainInput' && s.suppressed === false && s.offers.join() === 'install_ios post_success',
+        { shown, ...s, why: shown ? null : await whyHidden(page) });
+      // The box brought on screen with it and every other generator control
+      // at least CLEAR_PX clear of the sheet's band: from the box near the
+      // top of the screen, 10px at a time towards the band (the header and
+      // the style-tab bar change the layout as the page scrolls, so each
+      // step is measured, not computed). A position counts once the sheet
+      // has settled shown there (settled()); where it hides instead, the
+      // guard's reason is kept and the search goes on.
       let to = null;
+      const tried = [];
       if (s.band) {
         let y = await page.evaluate(() => Math.max(0, Math.round(document.getElementById('mainInput').getBoundingClientRect().top + window.scrollY - 70)));
         for (let i = 0; i < 60 && to === null; i++) {
           await scrollTo(page, y);
-          const m = await page.evaluate(([top, bottom]) => {
-            const q = document.getElementById('mainInput').getBoundingClientRect();
-            const inBand = Array.from(document.querySelectorAll('#mainInput, #scopeControl, #categoryTabs')).some((c) => {
-              const r = c.getBoundingClientRect();
-              return r.width > 0 && r.height > 0 && r.top < bottom && r.bottom > top;
-            });
-            return { top: q.top, bottom: q.bottom, inBand, y: Math.round(window.scrollY) };
-          }, s.band);
-          if (m.top >= 56 && m.bottom <= s.band[0] - 12 && !m.inBand) to = m.y;
-          else if (m.bottom > s.band[0] - 12 || y === 0) break;
-          else y = Math.max(0, y - 10);
+          let m = await clearOfBand(page, s.band);
+          if (m.ok && await settled(page, 2500)) {
+            m = await clearOfBand(page, s.band);
+            if (m.ok) to = m.y;
+            else tried.push(`${m.y}: moved while settling (${m.near.join(' ') || 'the box'})`);
+          } else if (m.ok) {
+            tried.push(`${m.y}: hidden (${(await whyHidden(page)).rules.join(' ') || 'no rule'})`);
+          } else if (m.near.length) {
+            tried.push(`${m.y}: ${m.near.join(' ')} within ${CLEAR_PX}px of the band`);
+          }
+          if (to !== null || m.bottom > s.band[0] - CLEAR_PX || y === 0) break;
+          y = Math.max(0, y - 10);
         }
       }
-      // Then a tap in the box itself: the visitor is about to type.
-      await frames(page, 3);
+      // Then a tap in the box itself: the visitor is about to type. If the
+      // sheet is not showing right before it, the guard's reason goes into
+      // the failure.
       const box = await page.evaluate(() => {
         const q = document.getElementById('mainInput').getBoundingClientRect();
         const el = document.getElementById('utg-return');
-        return { x: q.left + Math.min(40, q.width / 2), y: q.top + q.height / 2, shown: !el.hidden };
+        return { x: q.left + Math.min(40, q.width / 2), y: q.top + q.height / 2, shown: !el.hidden, scrollY: Math.round(window.scrollY) };
       });
+      const why = box.shown ? null : await whyHidden(page);
       if (to !== null) await page.touchscreen.tap(box.x, box.y);
       await frames(page, 2);
       const after = await page.evaluate(() => ({
@@ -3301,8 +3734,9 @@ async function scenarioAutofocus() {
         active: document.activeElement ? document.activeElement.id : null,
         offers: (window.dataLayer || []).filter((x) => x && x.event === 'return_offer').length
       }));
-      check(`S19 ${url}: a tap in the box (on screen, clear of the band, the sheet showing): suppressed, and the sheet hidden within two frames, still one return_offer`,
-        to !== null && box.shown && after.active === 'mainInput' && after.suppressed === true && after.hidden === true && after.offers === 1, { band: s.band, to, box, ...after });
+      check(`S19 ${url}: a tap in the box (on screen, every control ${CLEAR_PX}px clear of the band, the sheet settled and showing): suppressed, and the sheet hidden within two frames, still one return_offer`,
+        to !== null && box.shown && after.active === 'mainInput' && after.suppressed === true && after.hidden === true && after.offers === 1,
+        { band: s.band, to, box, why, tried, ...after });
       await page.keyboard.type('ab');
       await frames(page, 2);
       const typing = await page.evaluate(() => ({ suppressed: window.UltraTextGen.returnCore.isSuppressed(), hidden: document.getElementById('utg-return').hidden }));
@@ -3350,8 +3784,15 @@ async function main() {
     ['S16', scenarioLayout], ['S17', scenarioBand], ['S18', scenarioPushOff], ['S19', scenarioAutofocus]
   ];
   if (run.map((r) => r[0]).join() !== SECTIONS.join()) throw new Error('the section list and the run list differ');
+  // A section that ran and added no check checked nothing: the run says
+  // which, and never exits 0 for it (the whole-run check below does not
+  // count as one of its checks).
+  const empty = [];
   for (const [id, fn] of run) {
-    if (!ONLY || ONLY.indexOf(id) !== -1) await guarded(id, fn);
+    if (ONLY && ONLY.indexOf(id) === -1) continue;
+    const before = results.length;
+    await guarded(id, fn);
+    if (results.length === before) empty.push(id);
   }
 
   section('Whole run');
@@ -3363,9 +3804,9 @@ async function main() {
   const failed = results.filter((r) => !r.ok).length;
   console.log(`\nreturn-browser: ${results.length - failed}/${results.length} passed (${ROOT}); ${aborted} third-party request(s) aborted` +
     (SHOTS ? `; ${shotsSaved.length} screenshot(s) in ${SHOTS}` : ''));
-  if (results.length === 0) {
-    console.error('return-browser: UNKNOWN, no check ran.');
-    process.exit(2);
+  if (empty.length) {
+    console.error(`return-browser: UNKNOWN, ${empty.join(', ')} ran and checked nothing; a run that checks nothing is not a pass.`);
+    process.exit(failed ? 1 : 2);
   }
   process.exit(failed ? 1 : 0);
 }
