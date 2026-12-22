@@ -1443,6 +1443,227 @@
       ],
       "kicker": "LIB",
       "added": "2026-11-26"
+    },
+    "kk-library-arnaiy-tanbalar": {
+      "title": "Арнайы таңбалар",
+      "sub": "Ерекше Unicode таңбаларының анықтамалық жинағы: шексіздік, бейбітшілік",
+      "glyphs": [
+        "∞",
+        "♾️",
+        "⧜",
+        "⧝",
+        "⧞"
+      ],
+      "kicker": "LIB",
+      "added": "2026-12-19"
+    },
+    "kk-library-ademi-tanbalar": {
+      "title": "Әдемі таңбалар",
+      "sub": "Профиль сипаттамасына, пайдаланушы атына, жазбаға және мәтінді безенді",
+      "glyphs": [
+        "⋆",
+        "✦",
+        "✧",
+        "⊹",
+        "࣪"
+      ],
+      "kicker": "LIB",
+      "added": "2026-12-19"
+    },
+    "kk-library-emodzi-magynalary": {
+      "title": "Эмодзи мағыналары",
+      "sub": "Әр танымал эмодзи шын мәнінде нені білдіреді: бет-әлпет пен қол ишарат",
+      "glyphs": [
+        "😊",
+        "😂",
+        "🥺",
+        "😏",
+        "🤔"
+      ],
+      "kicker": "LIB",
+      "added": "2026-12-19"
+    },
+    "cs-library-esteticke-symboly": {
+      "title": "Estetické symboly ke zkopírování",
+      "sub": "Vybraná sbírka estetických znaků Unicode do bia, uživatelských jmen, p",
+      "glyphs": [
+        "⋆",
+        "✦",
+        "✧",
+        "⊹",
+        "࣪"
+      ],
+      "kicker": "LIB",
+      "added": "2026-12-19"
+    },
+    "da-library-aesthetic-symboler": {
+      "title": "Aesthetic symboler",
+      "sub": "En udvalgt samling af aesthetic Unicode-tegn til bio, brugernavne, bil",
+      "glyphs": [
+        "⋆",
+        "✦",
+        "✧",
+        "⊹",
+        "࣪"
+      ],
+      "kicker": "LIB",
+      "added": "2026-12-19"
+    },
+    "fi-library-aesthetic-symbolit": {
+      "title": "Aesthetic-symbolit",
+      "sub": "Valikoitu kokoelma aesthetic-tyylisiä Unicode-merkkejä bioihin, käyttä",
+      "glyphs": [
+        "⋆",
+        "✦",
+        "✧",
+        "⊹",
+        "࣪"
+      ],
+      "kicker": "LIB",
+      "added": "2026-12-19"
+    },
+    "hi-library-aesthetic-symbols": {
+      "title": "एस्थेटिक सिंबल (Aesthetic Symbols) कॉपी करें",
+      "sub": "बायो, यूज़रनेम, कैप्शन और टेक्स्ट सजाने के लिए चुने हुए एस्थेटिक Unico",
+      "glyphs": [
+        "⋆",
+        "✦",
+        "✧",
+        "⊹",
+        "࣪"
+      ],
+      "kicker": "LIB",
+      "added": "2026-12-19"
+    },
+    "hr-library-estetski-simboli": {
+      "title": "Estetski simboli",
+      "sub": "Odabrana zbirka estetskih Unicode znakova za bio, korisnička imena, op",
+      "glyphs": [
+        "⋆",
+        "✦",
+        "✧",
+        "⊹",
+        "࣪"
+      ],
+      "kicker": "LIB",
+      "added": "2026-12-19"
+    },
+    "hu-library-esztetikus-szimbolumok": {
+      "title": "Esztétikus szimbólumok",
+      "sub": "Válogatott esztétikus Unicode karakterek bióhoz, felhasználónévhez, fe",
+      "glyphs": [
+        "⋆",
+        "✦",
+        "✧",
+        "⊹",
+        "࣪"
+      ],
+      "kicker": "LIB",
+      "added": "2026-12-19"
+    },
+    "ms-library-simbol-aesthetic": {
+      "title": "Simbol Aesthetic",
+      "sub": "Koleksi pilihan aksara Unicode aesthetic untuk bio, nama pengguna, kap",
+      "glyphs": [
+        "⋆",
+        "✦",
+        "✧",
+        "⊹",
+        "࣪"
+      ],
+      "kicker": "LIB",
+      "added": "2026-12-19"
+    },
+    "nl-library-aesthetic-symbolen": {
+      "title": "Aesthetic Symbolen",
+      "sub": "Een zorgvuldig gekozen verzameling aesthetic Unicode-tekens voor bio's",
+      "glyphs": [
+        "⋆",
+        "✦",
+        "✧",
+        "⊹",
+        "࣪"
+      ],
+      "kicker": "LIB",
+      "added": "2026-12-19"
+    },
+    "no-library-aesthetic-symboler": {
+      "title": "Aesthetic-symboler",
+      "sub": "Et håndplukket utvalg dekorative Unicode-tegn til bio, brukernavn, bil",
+      "glyphs": [
+        "⋆",
+        "✦",
+        "✧",
+        "⊹",
+        "࣪"
+      ],
+      "kicker": "LIB",
+      "added": "2026-12-19"
+    },
+    "ro-library-simboluri-estetice": {
+      "title": "Simboluri estetice de copiat",
+      "sub": "O colecție aleasă cu grijă de caractere Unicode estetice pentru bio, n",
+      "glyphs": [
+        "⋆",
+        "✦",
+        "✧",
+        "⊹",
+        "࣪"
+      ],
+      "kicker": "LIB",
+      "added": "2026-12-19"
+    },
+    "sk-library-esteticke-symboly": {
+      "title": "Estetické symboly na kopírovanie",
+      "sub": "Vybraná zbierka estetických znakov Unicode do bia, používateľských mie",
+      "glyphs": [
+        "⋆",
+        "✦",
+        "✧",
+        "⊹",
+        "࣪"
+      ],
+      "kicker": "LIB",
+      "added": "2026-12-19"
+    },
+    "sv-library-aesthetic-symboler": {
+      "title": "Aesthetic symboler",
+      "sub": "Ett handplockat urval dekorativa Unicode-tecken för bio, användarnamn,",
+      "glyphs": [
+        "⋆",
+        "✦",
+        "✧",
+        "⊹",
+        "࣪"
+      ],
+      "kicker": "LIB",
+      "added": "2026-12-19"
+    },
+    "tl-library-aesthetic-symbols": {
+      "title": "Mga Aesthetic Symbol na Pwedeng I-copy Paste",
+      "sub": "Piling koleksyon ng mga aesthetic na Unicode character para sa bio, us",
+      "glyphs": [
+        "⋆",
+        "✦",
+        "✧",
+        "⊹",
+        "࣪"
+      ],
+      "kicker": "LIB",
+      "added": "2026-12-19"
+    },
+    "uk-library-estetychni-symvoly": {
+      "title": "Естетичні символи",
+      "sub": "Добірка естетичних символів Unicode для шапки профілю, ніків, підписів",
+      "glyphs": [
+        "⋆",
+        "✦",
+        "✧",
+        "⊹",
+        "࣪"
+      ],
+      "kicker": "LIB",
+      "added": "2026-12-19"
     }
   }
 }

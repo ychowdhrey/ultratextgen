@@ -219,6 +219,115 @@ Object.keys(styles).forEach(name => {
   }
 });
 
+// --- Formula mode: the "Chemical formula" card ------------------------------------
+// renderFormula backs the extra card on pages that set window.UTG_FORMULA_MODE
+// (the English subscript and superscript pages). Element symbols stay as typed,
+// counts go down, charges go up, on both pages alike. The style cards keep the
+// default output pinned just above (Ca2+ is still Cₐ₂₊ there).
+const renderFormula = window.UltraTextGenRender.renderFormula;
+const FORMULA_STYLES = ['Ultra Tiny Subscript', 'Ultra Small Superscript Style'];
+function expectFormula(name, input, want) {
+  checks += 1;
+  const got = renderFormula(input, styles[name]);
+  if (got !== want) {
+    failures += 1;
+    console.error(`FAIL formula ${name}: ${JSON.stringify(input)}\n  want ${JSON.stringify(want)}\n  got  ${JSON.stringify(got)}`);
+    return;
+  }
+  console.log(`ok   formula ${name}: ${JSON.stringify(input)} -> ${JSON.stringify(got)}`);
+}
+const FORMULA_PINS = [
+  ['H2O', 'H₂O'],                                   // H₂O
+  ['NaCl', 'NaCl'],
+  ['C6H12O6', 'C₆H₁₂O₆'],            // C₆H₁₂O₆
+  ['Ca2+', 'Ca²⁺'],                            // Ca²⁺
+  ['SO4 2-', 'SO₄²⁻'],                    // SO₄²⁻
+  ['SO4 2−', 'SO₄²⁻'],
+  ['Fe3+', 'Fe³⁺'],                            // Fe³⁺
+  ['(NH4)2SO4', '(NH₄)₂SO₄'],             // (NH₄)₂SO₄
+  // Digits before a final sign: one element takes them all as its charge;
+  // after more than one element, a single digit is the count, and of two
+  // digits the last is the charge.
+  ['NH4+', 'NH₄⁺'],                            // NH₄⁺
+  ['SO42-', 'SO₄²⁻'],                     // SO₄²⁻
+  ['MnO4-', 'MnO₄⁻'],                          // MnO₄⁻
+  ['Cr2O72-', 'Cr₂O₇²⁻'],            // Cr₂O₇²⁻
+  ['Na+ Cl-', 'Na⁺ Cl⁻'],
+  // As typed: a coefficient, a state, punctuation after a formula, a + or an
+  // arrow between two formulas.
+  ['2H2 + O2 -> 2H2O', '2H₂ + O₂ -> 2H₂O'],
+  ['NaCl(aq)', 'NaCl(aq)'],
+  ['Ca2+(aq)', 'Ca²⁺(aq)'],
+];
+FORMULA_STYLES.forEach((name) => {
+  const st = styles[name];
+  FORMULA_PINS.forEach(([input, want]) => expectFormula(name, input, want));
+  // A word beside a formula keeps the style's own output.
+  expectFormula(name, 'Water is H2O.', render('Water', st) + ' ' + render('is', st) + ' H₂O.');
+  expectFormula(name, 'SO4 2- and PO4 3-', 'SO₄²⁻ ' + render('and', st) + ' PO₄³⁻');
+  // Text with no formula in it comes out exactly as the style's own card:
+  // words, a lone digit or sign, a hydrate or a bracketed complex the reading
+  // does not cover, a symbol that is not an element, marks, keycaps, empty.
+  ['Hello world', 'x2', 'x2+1', 'Hi', 'Xy2', '2+', '+', 'CuSO4·5H2O', '[Fe(CN)6]3-', 'H2O(x)',
+    'x̄ b', 'café', '1️⃣', 'Go Ⓜ️', '豈', '', 'a\nb'].forEach((input) => {
+    expectFormula(name, input, render(input, st));
+  });
+});
+// The lowered and raised forms come from these two styles' own maps.
+FORMULA_STYLES.forEach((name) => {
+  checks += 1;
+  if (!styles[name] || !styles[name].signs) { failures += 1; console.error(`FAIL formula: ${name} is missing or has no signs`); }
+});
+
+// --- Formula mode changes no style's own output on any page ------------------------
+// Every page that loads renderer.js, grouped by what the renderer reads from it
+// (lang, data-case-policy), renders every registry style exactly as the fixture
+// recorded before formula mode existed; a group whose pages set the flag is also
+// rendered with it set. Regenerate with
+//   node scripts/build-formula-mode-snapshot.js --ref <base>
+// only when a style's output is meant to change; --diff <ref> names the inputs.
+{
+  const fsx = require('fs');
+  const { loadRenderer } = require('./scripts/lib/case-policy-harness');
+  const fm = require('./scripts/lib/formula-mode-pages');
+  const pages = fm.listRendererPages();
+  const fail = (msg) => { failures += 1; console.error('FAIL formula-mode digest: ' + msg); };
+  checks += 1;
+  if (pages.length === 0) fail('UNKNOWN: no tracked page loads renderer.js, so nothing was compared');
+  const flagged = pages.filter((p) => p.formula).map((p) => p.file);
+  checks += 1;
+  if (flagged.join('|') !== fm.FORMULA_PAGES.slice().sort().join('|')) {
+    fail(`pages that set window.UTG_FORMULA_MODE are ${JSON.stringify(flagged)}, expected ${JSON.stringify(fm.FORMULA_PAGES)}`);
+  }
+  const fx = JSON.parse(fsx.readFileSync(fm.FIXTURE, 'utf8'));
+  checks += 1;
+  if (fx.corpus_sha256 !== fm.sha(fm.DIGEST_CORPUS)) fail('the corpus changed since the fixture was written');
+  const r = loadRenderer();
+  const memo = new Map();
+  let compared = 0;
+  let groups = 0;
+  for (const env of fm.environments(pages)) {
+    checks += 1;
+    const want = fx.by_env[env.key];
+    if (!want) { fail(`no recorded digest for page group ${env.key} (${env.pages} page(s), e.g. ${env.page.file})`); continue; }
+    let same = true;
+    for (const flag of env.flags) {
+      if (fm.sha(fm.renderAll(r, env.page, flag, memo)) !== want) {
+        same = false;
+        fail(`page group ${env.key}${flag ? ' with UTG_FORMULA_MODE' : ''} renders differently (e.g. ${env.page.file}); run node scripts/build-formula-mode-snapshot.js --diff ${fx.source_ref}`);
+      }
+    }
+    if (same) { compared += env.pages; groups += 1; }
+  }
+  checks += 1;
+  if (compared !== pages.length) fail(`${pages.length - compared} of ${pages.length} pages were not proven byte-identical`);
+  checks += 1;
+  const flagReads = r.reads.flag || 0;
+  if (flagReads !== 0) fail(`renderAny read window.UTG_FORMULA_MODE ${flagReads} time(s); only script.js's formula card may`);
+  const proven = pages.length > 0 && compared === pages.length && flagReads === 0;
+  console.log(`${proven ? 'ok  ' : 'FAIL'} formula mode: ${compared} of ${pages.length} renderer pages in ${groups} groups render every style byte-identically; ${flagged.length} set the flag (${flagged.join(', ')})`);
+}
+
 // Spaced styles space GLYPHS, not code points: a pre-decomposed accent stays on
 // its letter and a ZWJ emoji sequence stays whole (it used to come out as
 // "e ́" and "👨 ‍ 👩 ‍ 👧").

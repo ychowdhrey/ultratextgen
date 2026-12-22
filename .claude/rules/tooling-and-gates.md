@@ -36,6 +36,16 @@ The consequences are standing rules:
   "no problems" from a check that never ran is worse off than one who reads nothing.
   `npm run test:gate-base-unknown` pins it for every gating step that takes a base: a
   base that does not exist and one with no merge base must both exit 2.
+- **A gate fetches a missing base through `scripts/lib/fetch-base.js`, never with
+  `git fetch --depth`.** A depth fetch makes a full clone shallow and cuts a deepened
+  one back to its depth. The module fetches a full clone with no depth and an explicit
+  refspec, and never fetches into a shallow clone, where every fetch either cuts history
+  or can download the base's whole history: a shallow clone uses `origin/<base>` if it
+  has it, and otherwise the gate reports UNKNOWN and prints the module's error, which
+  names the fetch to run. The module prints nothing itself, so the remedy appears once.
+  The same suite runs every caller in a shallow clone and requires that, and sweeps
+  `scripts/` for a fetch or pull written with `--depth`, `--shallow-since` or
+  `--shallow-exclude`.
 - **Adding a validator is not the same as gating on it.** Before trusting a new
   check, run it against a **deliberately broken input** and watch it go red — then
   confirm CI *gates* on it (`python3 scripts/run-ci-gates.py --only <id>` returns 1
@@ -107,7 +117,8 @@ drives Chromium through one page per runtime architecture, asserting the job wor
 results render after typing, a tile copies its exact symbol, tabs never empty a
 family page, dark-mode tiles are legible, the cursive sheet prints on one page in a
 cursive face, an accented name traces like a plain one, typed text never
-reaches `copy_item`, and no checked page overflows a 390px layout. Every other gate reads files
+reaches `copy_item`, no checked page overflows a 390px layout, and the header
+lands without moving the content below it. Every other gate reads files
 as text, and each of those defects shipped with them green. When a shared module
 breaks in a way only a browser can see, add its assertion here rather than a page.
 It exits 2 (UNKNOWN), never 0, when Playwright or Chromium is missing.

@@ -2,7 +2,7 @@
 
 > Symboler och emoji att kopiera och klistra in — hjärtan, stjärnor, grekiska bokstäver, matte, valuta, pilar, bockar och könssymboler.
 
-23 pages under https://ultratextgen.com/sv/library/, in sv. Site index: https://ultratextgen.com/llms.txt — sv index: https://ultratextgen.com/sv/llms.txt. Complete canonical URL list: https://ultratextgen.com/sitemap.xml
+24 pages under https://ultratextgen.com/sv/library/, in sv. Site index: https://ultratextgen.com/llms.txt — sv index: https://ultratextgen.com/sv/llms.txt. Complete canonical URL list: https://ultratextgen.com/sitemap.xml
 
 ## Symbol & emoji library
 
@@ -10,6 +10,7 @@
 
 ## Decorative (Dekorativ)
 
+- [Aesthetic symboler](https://ultratextgen.com/sv/library/aesthetic-symboler/): Ett handplockat urval dekorativa Unicode-tecken för bio, användarnamn, bildtexter och textdekoration.
 - [Discord-symboler](https://ultratextgen.com/sv/library/discord-symboler/): Kopiera och klistra in estetiska symboler för Discord-användarnamn, bios och servernamn.
 - [Roblox-symboler](https://ultratextgen.com/sv/library/roblox-symboler/): Estetiska symboler för Roblox-visningsnamn, bio och grupper.
 - [Stjärnsymboler (att kopiera)](https://ultratextgen.com/sv/library/stjarna-symboler/): En samling stjärnsymboler, gnistertecken och asterisk-varianter i Unicode.

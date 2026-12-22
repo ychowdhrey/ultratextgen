@@ -4,7 +4,7 @@
 
   <url>
     <loc>https://ultratextgen.com/</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -304,7 +304,7 @@
 
   <url>
     <loc>https://ultratextgen.com/answers/how-to-type-kaomoji/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -334,7 +334,7 @@
 
   <url>
     <loc>https://ultratextgen.com/answers/is-fancy-text-bad-for-accessibility/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -896,7 +896,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ar/library/arrow-symbols/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -1006,7 +1006,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ar/library/evil-eye-hamsa-symbols/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -2848,7 +2848,7 @@
 
   <url>
     <loc>https://ultratextgen.com/category/subscript/</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -2998,7 +2998,7 @@
 
   <url>
     <loc>https://ultratextgen.com/cs/goticke-pismo/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -3070,7 +3070,7 @@
 
   <url>
     <loc>https://ultratextgen.com/cs/library/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -3079,8 +3079,18 @@
   </url>
 
   <url>
+    <loc>https://ultratextgen.com/cs/library/esteticke-symboly/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/cs-library-esteticke-symboly.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
     <loc>https://ultratextgen.com/cs/library/sipky/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -3100,7 +3110,7 @@
 
   <url>
     <loc>https://ultratextgen.com/cs/male-pismo/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -3110,7 +3120,7 @@
 
   <url>
     <loc>https://ultratextgen.com/cs/pismo-pro-discord/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -3120,7 +3130,7 @@
 
   <url>
     <loc>https://ultratextgen.com/cs/pismo-pro-instagram/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -3130,7 +3140,7 @@
 
   <url>
     <loc>https://ultratextgen.com/cs/specialni-znaky/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -3140,7 +3150,7 @@
 
   <url>
     <loc>https://ultratextgen.com/cs/tucne-pismo/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -3232,11 +3242,21 @@
 
   <url>
     <loc>https://ultratextgen.com/da/library/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/da-library.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://ultratextgen.com/da/library/aesthetic-symboler/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/da-library-aesthetic-symboler.png</image:loc>
     </image:image>
   </url>
 
@@ -3604,7 +3624,7 @@
 
   <url>
     <loc>https://ultratextgen.com/de/library/ascii-tabelle/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -3884,7 +3904,7 @@
 
   <url>
     <loc>https://ultratextgen.com/de/library/gesichts-emojis/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -4274,7 +4294,7 @@
 
   <url>
     <loc>https://ultratextgen.com/de/library/pfeil-symbole/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -4574,7 +4594,7 @@
 
   <url>
     <loc>https://ultratextgen.com/de/library/wuetendes-emoji/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -5924,7 +5944,7 @@
 
   <url>
     <loc>https://ultratextgen.com/de/usecase/stumble-guys-namensgenerator/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -6072,6 +6092,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/de-zum-ausdrucken-kreuzwortraetsel.png</image:loc>
+      <image:title>Kreuzworträtsel erstellen: Vorschau der Druckvorlage</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/de-zum-ausdrucken-kreuzwortraetsel.png</image:loc>
     </image:image>
   </url>
@@ -6193,6 +6217,10 @@
     <lastmod>2026-10-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/de-zum-ausdrucken-suchsel.png</image:loc>
+      <image:title>Suchsel erstellen: Vorschau der Druckvorlage</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/de-zum-ausdrucken-suchsel.png</image:loc>
     </image:image>
@@ -7180,6 +7208,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/es-imprimibles-crucigrama.png</image:loc>
+      <image:title>Generador de crucigramas: vista previa de la hoja para imprimir</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/es-imprimibles-crucigrama.png</image:loc>
     </image:image>
   </url>
@@ -7330,6 +7362,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/es-imprimibles-palabras-desordenadas.png</image:loc>
+      <image:title>Generador de palabras desordenadas: vista previa de la hoja para imprimir</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/es-imprimibles-palabras-desordenadas.png</image:loc>
     </image:image>
   </url>
@@ -7353,6 +7389,10 @@
     <lastmod>2026-10-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/es-imprimibles-sopa-de-letras.png</image:loc>
+      <image:title>Generador de sopa de letras: vista previa de la hoja para imprimir</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/es-imprimibles-sopa-de-letras.png</image:loc>
     </image:image>
@@ -7614,7 +7654,7 @@
 
   <url>
     <loc>https://ultratextgen.com/es/library/crying-kaomoji/</loc>
-    <lastmod>2026-10-10</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -8844,7 +8884,7 @@
 
   <url>
     <loc>https://ultratextgen.com/es/library/emojis-de-caras/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -9064,7 +9104,7 @@
 
   <url>
     <loc>https://ultratextgen.com/es/library/happy-kaomoji/</loc>
-    <lastmod>2026-10-10</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -9244,7 +9284,7 @@
 
   <url>
     <loc>https://ultratextgen.com/es/library/love-kaomoji/</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -9274,7 +9314,7 @@
 
   <url>
     <loc>https://ultratextgen.com/es/library/sad-kaomoji/</loc>
-    <lastmod>2026-10-10</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -10064,7 +10104,7 @@
 
   <url>
     <loc>https://ultratextgen.com/es/simbolos-de-flechas/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -11634,7 +11674,7 @@
 
   <url>
     <loc>https://ultratextgen.com/fi/discord-fontit/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -11706,7 +11746,7 @@
 
   <url>
     <loc>https://ultratextgen.com/fi/instagram-fontit/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -11736,11 +11776,21 @@
 
   <url>
     <loc>https://ultratextgen.com/fi/library/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/fi-library.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://ultratextgen.com/fi/library/aesthetic-symbolit/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/fi-library-aesthetic-symbolit.png</image:loc>
     </image:image>
   </url>
 
@@ -11766,7 +11816,7 @@
 
   <url>
     <loc>https://ultratextgen.com/fi/library/nuoli-symboli/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -11786,7 +11836,7 @@
 
   <url>
     <loc>https://ultratextgen.com/fi/lihavoitu-teksti/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -12250,6 +12300,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/fr-imprimables-mots-croises.png</image:loc>
+      <image:title>Générateur de mots croisés: aperçu de la fiche à imprimer</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/fr-imprimables-mots-croises.png</image:loc>
     </image:image>
   </url>
@@ -12259,6 +12313,10 @@
     <lastmod>2026-10-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/fr-imprimables-mots-meles.png</image:loc>
+      <image:title>Générateur de mots mêlés: aperçu de la fiche à imprimer</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/fr-imprimables-mots-meles.png</image:loc>
     </image:image>
@@ -12392,7 +12450,7 @@
 
   <url>
     <loc>https://ultratextgen.com/fr/library/emoji-colere/</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -12522,7 +12580,7 @@
 
   <url>
     <loc>https://ultratextgen.com/fr/library/emojis-visages/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -12712,7 +12770,7 @@
 
   <url>
     <loc>https://ultratextgen.com/fr/library/symboles-fleches/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -14246,7 +14304,7 @@
 
   <url>
     <loc>https://ultratextgen.com/fr/usecase/pseudo-stumble-guys/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -14286,7 +14344,7 @@
 
   <url>
     <loc>https://ultratextgen.com/guide/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -14440,7 +14498,7 @@
 
   <url>
     <loc>https://ultratextgen.com/guide/fancy-fonts-accessibility-guide/</loc>
-    <lastmod>2026-08-15</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -14802,7 +14860,7 @@
 
   <url>
     <loc>https://ultratextgen.com/hi/library/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -14811,8 +14869,18 @@
   </url>
 
   <url>
+    <loc>https://ultratextgen.com/hi/library/aesthetic-symbols/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/hi-library-aesthetic-symbols.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
     <loc>https://ultratextgen.com/hi/library/arrow-symbols/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -14902,7 +14970,7 @@
 
   <url>
     <loc>https://ultratextgen.com/hr/fontovi-za-discord/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -14912,7 +14980,7 @@
 
   <url>
     <loc>https://ultratextgen.com/hr/fontovi-za-instagram/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -14932,7 +15000,7 @@
 
   <url>
     <loc>https://ultratextgen.com/hr/goticka-slova/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -15004,7 +15072,7 @@
 
   <url>
     <loc>https://ultratextgen.com/hr/library/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -15013,8 +15081,18 @@
   </url>
 
   <url>
+    <loc>https://ultratextgen.com/hr/library/estetski-simboli/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/hr-library-estetski-simboli.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
     <loc>https://ultratextgen.com/hr/library/strelice/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -15024,7 +15102,7 @@
 
   <url>
     <loc>https://ultratextgen.com/hr/mala-slova/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -15034,7 +15112,7 @@
 
   <url>
     <loc>https://ultratextgen.com/hr/podebljana-slova/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -15064,7 +15142,7 @@
 
   <url>
     <loc>https://ultratextgen.com/hu/apro-betuk/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -15084,7 +15162,7 @@
 
   <url>
     <loc>https://ultratextgen.com/hu/discord-betutipusok/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -15104,7 +15182,7 @@
 
   <url>
     <loc>https://ultratextgen.com/hu/felkover-szoveg/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -15114,7 +15192,7 @@
 
   <url>
     <loc>https://ultratextgen.com/hu/gotikus-betuk/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -15176,7 +15254,7 @@
 
   <url>
     <loc>https://ultratextgen.com/hu/instagram-betutipusok/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -15186,7 +15264,7 @@
 
   <url>
     <loc>https://ultratextgen.com/hu/kulonleges-karakterek/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -15196,7 +15274,7 @@
 
   <url>
     <loc>https://ultratextgen.com/hu/library/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -15205,8 +15283,18 @@
   </url>
 
   <url>
+    <loc>https://ultratextgen.com/hu/library/esztetikus-szimbolumok/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/hu-library-esztetikus-szimbolumok.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
     <loc>https://ultratextgen.com/hu/library/nyil-szimbolum/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -15718,7 +15806,7 @@
 
   <url>
     <loc>https://ultratextgen.com/id/library/emoji-wajah/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -16150,7 +16238,7 @@
 
   <url>
     <loc>https://ultratextgen.com/id/library/simbol-panah/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -17964,7 +18052,7 @@
 
   <url>
     <loc>https://ultratextgen.com/id/usecase/nama-pubg-keren/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -17974,7 +18062,7 @@
 
   <url>
     <loc>https://ultratextgen.com/id/usecase/nama-roblox-keren/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -18254,6 +18342,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/it-da-stampare-crucipuzzle.png</image:loc>
+      <image:title>Crucipuzzle da stampare: anteprima della scheda da stampare</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/it-da-stampare-crucipuzzle.png</image:loc>
     </image:image>
   </url>
@@ -18263,6 +18355,10 @@
     <lastmod>2026-10-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/it-da-stampare-cruciverba.png</image:loc>
+      <image:title>Crea un cruciverba da stampare: anteprima della scheda da stampare</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/it-da-stampare-cruciverba.png</image:loc>
     </image:image>
@@ -18302,6 +18398,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/it-da-stampare-lettere-da-colorare.png</image:loc>
+      <image:title>Lettere da colorare da stampare, alfabeto A–Z: anteprima della scheda da stampare</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/it-da-stampare-lettere-da-colorare.png</image:loc>
     </image:image>
   </url>
@@ -18311,6 +18411,10 @@
     <lastmod>2026-10-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/it-da-stampare-lettere-stampatello.png</image:loc>
+      <image:title>Lettere stampatello da stampare, sagome A–Z e 0–9: anteprima della scheda da stampare</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/it-da-stampare-lettere-stampatello.png</image:loc>
     </image:image>
@@ -18674,7 +18778,7 @@
 
   <url>
     <loc>https://ultratextgen.com/it/library/emoji-faccine/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -19174,7 +19278,7 @@
 
   <url>
     <loc>https://ultratextgen.com/it/library/tabella-ascii/</loc>
-    <lastmod>2026-08-15</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -20484,7 +20588,7 @@
 
   <url>
     <loc>https://ultratextgen.com/it/usecase/nomi-stumble-guys/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -20756,7 +20860,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ja/library/arrow-symbols/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -20766,7 +20870,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ja/library/ascii-hyou/</loc>
-    <lastmod>2026-08-15</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -20826,7 +20930,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ja/library/crying-kaomoji/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -20926,7 +21030,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ja/library/happy-kaomoji/</loc>
-    <lastmod>2026-10-10</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -21046,7 +21150,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ja/library/kao-emoji/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -21106,7 +21210,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ja/library/love-kaomoji/</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -21866,7 +21970,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ja/symbol/haato-kigou/</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -22346,7 +22450,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ja/symbol/sangurasu-emoji/</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -22476,7 +22580,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ja/symbol/shounari-dainari-kigou/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -22506,7 +22610,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ja/symbol/sunappuchatto-haato-no-iro/</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -22716,7 +22820,7 @@
 
   <url>
     <loc>https://ultratextgen.com/kk/korinbeitin-matin/</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -22735,8 +22839,48 @@
   </url>
 
   <url>
+    <loc>https://ultratextgen.com/kk/library/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/kk-library.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://ultratextgen.com/kk/library/ademi-tanbalar/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/kk-library-ademi-tanbalar.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://ultratextgen.com/kk/library/arnaiy-tanbalar/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/kk-library-arnaiy-tanbalar.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://ultratextgen.com/kk/library/emodzi-magynalary/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/kk-library-emodzi-magynalary.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
     <loc>https://ultratextgen.com/kk/soz-sanau/</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -23092,7 +23236,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ko/library/bukkeureoun-imotikon/</loc>
-    <lastmod>2026-10-10</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -23676,7 +23820,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ko/library/hwanan-imotikon/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -23696,7 +23840,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ko/library/hwasalpyo-giho/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -24180,7 +24324,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ko/library/sarang-imotikon/</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -24220,7 +24364,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ko/library/seulpeun-imotikon/</loc>
-    <lastmod>2026-10-10</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -24300,7 +24444,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ko/library/teureompeu-kadeu-giho/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -24370,7 +24514,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ko/library/unneun-imotikon/</loc>
-    <lastmod>2026-10-10</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -24620,7 +24764,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ko/symbol/budeungho-giho/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -24930,7 +25074,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ko/symbol/hateu-pyosi-giho/</loc>
-    <lastmod>2026-10-07</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -24970,7 +25114,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ko/symbol/hwilcheeo-giho/</loc>
-    <lastmod>2026-10-07</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -25994,7 +26138,7 @@
 
   <url>
     <loc>https://ultratextgen.com/library/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -26108,7 +26252,7 @@
 
   <url>
     <loc>https://ultratextgen.com/library/angry-kaomoji/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -26158,7 +26302,7 @@
 
   <url>
     <loc>https://ultratextgen.com/library/arrow-symbols/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -26318,7 +26462,7 @@
 
   <url>
     <loc>https://ultratextgen.com/library/body-language-emojis/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -26508,7 +26652,7 @@
 
   <url>
     <loc>https://ultratextgen.com/library/chefs-kiss-emoji/</loc>
-    <lastmod>2026-09-10</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -26788,7 +26932,7 @@
 
   <url>
     <loc>https://ultratextgen.com/library/crying-kaomoji/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -27136,7 +27280,7 @@
 
   <url>
     <loc>https://ultratextgen.com/library/evil-eye-hamsa-symbols/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -27186,7 +27330,7 @@
 
   <url>
     <loc>https://ultratextgen.com/library/face-emojis/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -27696,7 +27840,7 @@
 
   <url>
     <loc>https://ultratextgen.com/library/hand-symbols/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -27726,7 +27870,7 @@
 
   <url>
     <loc>https://ultratextgen.com/library/happy-kaomoji/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -28156,7 +28300,7 @@
 
   <url>
     <loc>https://ultratextgen.com/library/love-kaomoji/</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -29788,7 +29932,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ms/</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -29910,7 +30054,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ms/library/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -29939,6 +30083,16 @@
   </url>
 
   <url>
+    <loc>https://ultratextgen.com/ms/library/simbol-aesthetic/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/ms-library-simbol-aesthetic.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
     <loc>https://ultratextgen.com/ms/library/simbol-discord/</loc>
     <lastmod>2026-10-24</lastmod>
     <changefreq>monthly</changefreq>
@@ -29960,7 +30114,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ms/library/simbol-panah/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -29970,7 +30124,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ms/library/simbol-roblox/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -29980,7 +30134,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ms/library/simbol-y2k/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -30242,11 +30396,21 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/library/</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/nl-library.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://ultratextgen.com/nl/library/aesthetic-symbolen/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/nl-library-aesthetic-symbolen.png</image:loc>
     </image:image>
   </url>
 
@@ -30282,7 +30446,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/library/ascii-tabel/</loc>
-    <lastmod>2026-08-16</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -30472,7 +30636,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/library/kawaii-schattige-symbolen/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -30552,7 +30716,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/library/muzieksymbolen/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -30652,7 +30816,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/library/schaaksymbolen/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -30692,7 +30856,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/library/speciale-tekens/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -30822,7 +30986,7 @@
 
   <url>
     <loc>https://ultratextgen.com/nl/library/y2k-symbolen/</loc>
-    <lastmod>2026-11-17</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -30855,6 +31019,10 @@
     <lastmod>2026-10-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/nl-om-uit-te-printen-blokletters.png</image:loc>
+      <image:title>Blokletters om uit te printen, letters A–Z en cijfers 0–9</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/nl-om-uit-te-printen-blokletters.png</image:loc>
     </image:image>
@@ -30921,6 +31089,10 @@
     <lastmod>2026-10-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/nl-om-uit-te-printen-kruiswoordpuzzel.png</image:loc>
+      <image:title>Kruiswoordpuzzel maken</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/nl-om-uit-te-printen-kruiswoordpuzzel.png</image:loc>
     </image:image>
@@ -31001,6 +31173,10 @@
     <lastmod>2026-10-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/nl-om-uit-te-printen-woordzoeker.png</image:loc>
+      <image:title>Woordzoeker maken</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/nl-om-uit-te-printen-woordzoeker.png</image:loc>
     </image:image>
@@ -32310,11 +32486,21 @@
 
   <url>
     <loc>https://ultratextgen.com/no/library/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/no-library.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://ultratextgen.com/no/library/aesthetic-symboler/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/no-library-aesthetic-symboler.png</image:loc>
     </image:image>
   </url>
 
@@ -32748,6 +32934,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/pl-do-druku-krzyzowka.png</image:loc>
+      <image:title>Krzyżówka z własnych słów: podgląd arkusza do druku</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/pl-do-druku-krzyzowka.png</image:loc>
     </image:image>
   </url>
@@ -32771,6 +32961,10 @@
     <lastmod>2026-10-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/pl-do-druku-litery-do-druku.png</image:loc>
+      <image:title>Litery do druku, szablony A–Z i cyfry 0–9: podgląd arkusza do druku</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/pl-do-druku-litery-do-druku.png</image:loc>
     </image:image>
@@ -32865,6 +33059,10 @@
     <lastmod>2026-10-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/pl-do-druku-wykreslanka.png</image:loc>
+      <image:title>Wykreślanka z własnych słów: podgląd arkusza do druku</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/pl-do-druku-wykreslanka.png</image:loc>
     </image:image>
@@ -33394,7 +33592,7 @@
 
   <url>
     <loc>https://ultratextgen.com/pl/library/tabela-ascii/</loc>
-    <lastmod>2026-08-15</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -34644,7 +34842,7 @@
 
   <url>
     <loc>https://ultratextgen.com/pl/usecase/nazwy-do-robloxa/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -36754,6 +36952,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/printables-crossword-maker.png</image:loc>
+      <image:title>Crossword sample: numbered answer squares, with the Across and Down clues below them</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/printables-crossword-maker.png</image:loc>
     </image:image>
   </url>
@@ -37876,6 +38078,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/printables-spelling-worksheet-generator.png</image:loc>
+      <image:title>Spelling worksheet sample: each word in dotted letters to trace, beside a column to write it from memory with the page folded back</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/printables-spelling-worksheet-generator.png</image:loc>
     </image:image>
   </url>
@@ -37886,6 +38092,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/printables-word-scramble-maker.png</image:loc>
+      <image:title>Word scramble sample: each word with its letters mixed up, beside a line to write it unscrambled</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/printables-word-scramble-maker.png</image:loc>
     </image:image>
   </url>
@@ -37895,6 +38105,10 @@
     <lastmod>2026-11-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/printables-word-search-maker.png</image:loc>
+      <image:title>Word search sample: a square grid of letters hiding the words, with the list of words to find below it</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/printables-word-search-maker.png</image:loc>
     </image:image>
@@ -38262,6 +38476,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/pt-imprimiveis-caca-palavras.png</image:loc>
+      <image:title>Criar caça-palavras para imprimir: pré-visualização da folha para imprimir</image:title>
+    </image:image>
+    <image:image>
       <image:loc>https://ultratextgen.com/assets/og/pt-imprimiveis-caca-palavras.png</image:loc>
     </image:image>
   </url>
@@ -38285,6 +38503,10 @@
     <lastmod>2026-10-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/pt-imprimiveis-letra-bastao.png</image:loc>
+      <image:title>Letra bastão para imprimir, moldes A–Z e 0–9: pré-visualização da folha para imprimir</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/pt-imprimiveis-letra-bastao.png</image:loc>
     </image:image>
@@ -38365,6 +38587,10 @@
     <lastmod>2026-10-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/printables-previews/pt-imprimiveis-palavras-cruzadas.png</image:loc>
+      <image:title>Criar palavras cruzadas para imprimir: pré-visualização da folha para imprimir</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/pt-imprimiveis-palavras-cruzadas.png</image:loc>
     </image:image>
@@ -38686,7 +38912,7 @@
 
   <url>
     <loc>https://ultratextgen.com/pt/library/setas/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -39020,7 +39246,7 @@
 
   <url>
     <loc>https://ultratextgen.com/pt/library/tabela-ascii/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -40592,7 +40818,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ro/fonturi-pentru-discord/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -40602,7 +40828,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ro/fonturi-pentru-instagram/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -40664,7 +40890,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ro/library/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -40674,7 +40900,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ro/library/sageti/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -40693,6 +40919,16 @@
   </url>
 
   <url>
+    <loc>https://ultratextgen.com/ro/library/simboluri-estetice/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/ro-library-simboluri-estetice.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
     <loc>https://ultratextgen.com/ro/nume-pentru-free-fire/</loc>
     <lastmod>2026-10-04</lastmod>
     <changefreq>monthly</changefreq>
@@ -40704,7 +40940,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ro/scriere-gotica/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -40724,7 +40960,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ro/text-ingrosat/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -40734,7 +40970,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ro/text-mic/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -41356,7 +41592,7 @@
 
   <url>
     <loc>https://ultratextgen.com/ru/library/tablica-ascii/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -42606,7 +42842,7 @@
 
   <url>
     <loc>https://ultratextgen.com/sk/goticke-pismo/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -42678,7 +42914,7 @@
 
   <url>
     <loc>https://ultratextgen.com/sk/library/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -42687,8 +42923,18 @@
   </url>
 
   <url>
+    <loc>https://ultratextgen.com/sk/library/esteticke-symboly/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/sk-library-esteticke-symboly.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
     <loc>https://ultratextgen.com/sk/library/sipky/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -42718,7 +42964,7 @@
 
   <url>
     <loc>https://ultratextgen.com/sk/male-pismo/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -42728,7 +42974,7 @@
 
   <url>
     <loc>https://ultratextgen.com/sk/pismo-pre-discord/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -42738,7 +42984,7 @@
 
   <url>
     <loc>https://ultratextgen.com/sk/pismo-pre-instagram/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -42748,7 +42994,7 @@
 
   <url>
     <loc>https://ultratextgen.com/sk/tucne-pismo/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -42900,7 +43146,7 @@
 
   <url>
     <loc>https://ultratextgen.com/sv/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -42962,7 +43208,7 @@
 
   <url>
     <loc>https://ultratextgen.com/sv/instagram-typsnitt/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -42972,11 +43218,21 @@
 
   <url>
     <loc>https://ultratextgen.com/sv/library/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/sv-library.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://ultratextgen.com/sv/library/aesthetic-symboler/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/sv-library-aesthetic-symboler.png</image:loc>
     </image:image>
   </url>
 
@@ -43002,7 +43258,7 @@
 
   <url>
     <loc>https://ultratextgen.com/sv/library/discord-symboler/</loc>
-    <lastmod>2026-10-26</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -43092,7 +43348,7 @@
 
   <url>
     <loc>https://ultratextgen.com/sv/library/pil-symboler/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -43112,7 +43368,7 @@
 
   <url>
     <loc>https://ultratextgen.com/sv/library/roblox-symboler/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -43192,7 +43448,7 @@
 
   <url>
     <loc>https://ultratextgen.com/sv/library/y2k-symboler/</loc>
-    <lastmod>2026-11-17</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -43232,7 +43488,7 @@
 
   <url>
     <loc>https://ultratextgen.com/symbol/</loc>
-    <lastmod>2026-09-26</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -44021,6 +44277,26 @@
   </url>
 
   <url>
+    <loc>https://ultratextgen.com/symbol/pinched-fingers-emoji/</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/symbol-pinched-fingers-emoji.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://ultratextgen.com/symbol/pinching-hand-emoji/</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/symbol-pinching-hand-emoji.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
     <loc>https://ultratextgen.com/symbol/pisces-symbol/</loc>
     <lastmod>2026-10-07</lastmod>
     <changefreq>monthly</changefreq>
@@ -44584,7 +44860,7 @@
 
   <url>
     <loc>https://ultratextgen.com/th/library/arrow-symbols/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -46106,7 +46382,7 @@
 
   <url>
     <loc>https://ultratextgen.com/tl/library/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -46115,8 +46391,18 @@
   </url>
 
   <url>
+    <loc>https://ultratextgen.com/tl/library/aesthetic-symbols/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/tl-library-aesthetic-symbols.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
     <loc>https://ultratextgen.com/tl/library/arrow-symbols/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -46788,7 +47074,7 @@
 
   <url>
     <loc>https://ultratextgen.com/tr/library/kizgin-emoji/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -46868,7 +47154,7 @@
 
   <url>
     <loc>https://ultratextgen.com/tr/library/nazar-sembolleri/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -46878,7 +47164,7 @@
 
   <url>
     <loc>https://ultratextgen.com/tr/library/ok-isaretleri/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -47092,7 +47378,7 @@
 
   <url>
     <loc>https://ultratextgen.com/tr/library/yuz-emojileri/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -48412,7 +48698,7 @@
 
   <url>
     <loc>https://ultratextgen.com/tr/usecase/stumble-guys-nick/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -48600,11 +48886,21 @@
 
   <url>
     <loc>https://ultratextgen.com/uk/library/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/uk-library.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://ultratextgen.com/uk/library/estetychni-symvoly/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/uk-library-estetychni-symvoly.png</image:loc>
     </image:image>
   </url>
 
@@ -48630,7 +48926,7 @@
 
   <url>
     <loc>https://ultratextgen.com/uk/library/strilky/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -49130,7 +49426,7 @@
 
   <url>
     <loc>https://ultratextgen.com/usecase/stumble-guys-name-generator/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -49190,7 +49486,7 @@
 
   <url>
     <loc>https://ultratextgen.com/usecase/xbox-name-generator/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -49522,7 +49818,7 @@
 
   <url>
     <loc>https://ultratextgen.com/vi/ki-tu-mui-ten/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -49692,7 +49988,7 @@
 
   <url>
     <loc>https://ultratextgen.com/vi/library/emoji-mat-cuoi/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -49702,7 +49998,7 @@
 
   <url>
     <loc>https://ultratextgen.com/vi/library/emoji-tuc-gian/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -51254,7 +51550,7 @@
 
   <url>
     <loc>https://ultratextgen.com/zh-tw/library/ascii-biao/</loc>
-    <lastmod>2026-08-15</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -51434,7 +51730,7 @@
 
   <url>
     <loc>https://ultratextgen.com/zh-tw/library/jiantou-fuhao/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>

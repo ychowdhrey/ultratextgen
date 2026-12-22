@@ -229,3 +229,11 @@ listed in the test as `HELD`, each must still fail, and a fixed one must leave t
 list. Free Fire's 253 failing names are not judged by this test at all: its limit
 is the open question.
 
+**Update 2026-11-30.** The indexing measurement was read on 2026-11-21 and its page
+freeze lifted. 18 of the 26 held names were repaired: 14 by removing decoration, 2
+by keeping a head word (`ʜɪʟʟᴋɪɴɢ`, `•ᴄʜᴀꜱꜱᴇᴜʀ•`), and the two `ᴼᴳ` Roblox chips were
+removed (2 characters, and the display-name validator refuses styled letters). 8 stay
+in `HELD` because the word itself is over 12 characters or under 4 and needs a
+replacement written in the page's language (de 3, fr 2, id 2, tr 1). The Xbox page's
+copy now describes both tiers instead of "validates against the guaranteed 12".
+

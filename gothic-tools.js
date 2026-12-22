@@ -26,17 +26,26 @@
     const U = window.UltraTextGen;
     if (U && U.trackCopy) U.trackCopy("gothic_tool", text);
   }
+  // Marks a tile copied only after a write. Until 2026-12-08 a browser with
+  // no Clipboard API got the copied state with nothing written, and one that
+  // refused the API got nothing, not even the execCommand fallback.
+  // script.js loads first on these pages, and its writeClipboard tries the
+  // API, then the fallback, and rejects when neither wrote anything.
   function flashCopy(text, el) {
     if (!text) return;
     const done = () => {
       el.classList.add("is-copied");
       setTimeout(() => el.classList.remove("is-copied"), 1000);
     };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(() => { trackCopied(text); done(); }).catch(() => {});
-    } else {
-      done();
+    const U = window.UltraTextGen;
+    let write = null;
+    if (U && typeof U.writeClipboard === "function") {
+      write = U.writeClipboard(text);
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      write = navigator.clipboard.writeText(text);
     }
+    if (!write) return;
+    write.then(() => { trackCopied(text); done(); }).catch(() => {});
   }
 
   /* ---- 1. Live hero preview -------------------------------------------- */

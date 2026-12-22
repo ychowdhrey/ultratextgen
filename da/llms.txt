@@ -2,7 +2,7 @@
 
 > Seje skrifttyper: gør tekst om til 90+ Unicode-skrifttyper, fx fed, kursiv, gotisk, bobler og Zalgo. Kopiér til Instagram, TikTok og Discord, uden konto.
 
-16 pages under https://ultratextgen.com/da/, written in da. Site index: https://ultratextgen.com/llms.txt. Complete canonical URL list for the whole site: https://ultratextgen.com/sitemap.xml
+17 pages under https://ultratextgen.com/da/, written in da. Site index: https://ultratextgen.com/llms.txt. Complete canonical URL list for the whole site: https://ultratextgen.com/sitemap.xml
 
 ## Main generator
 
@@ -11,6 +11,7 @@
 ## Symbol & emoji library (Bibliotek)
 
 - [Symboler til at kopiere og indsætte](https://ultratextgen.com/da/library/): Et bibliotek med Unicode-symboler du kan kopiere med ét klik: hjerter, gradtegn, pile, græske bogstaver, matematiske tegn, valutategn og…
+- [Aesthetic symboler](https://ultratextgen.com/da/library/aesthetic-symboler/): En udvalgt samling af aesthetic Unicode-tegn til bio, brugernavne, billedtekster og tekstpynt.
 - [Fluebensymboler](https://ultratextgen.com/da/library/flueben-symboler/): Flueben, kryds og afkrydsningsbokse klar til at kopiere, ✓ ✔ ✅ ✗ ☑ ☐, plus færdige tjeklister.
 - [Græske bogstaver](https://ultratextgen.com/da/library/graeske-bogstaver/): Hele det græske alfabet, store og små bogstaver og de matematiske variantformer, klar til at kopiere.
 - [Hjertesymboler](https://ultratextgen.com/da/library/hjerte-symboler/): Hjertetegn og hjerte-emojis klar til at kopiere: klassiske Unicode-hjerter, sjældne aesthetic-hjerter og farvede hjerte-emojis til bio…

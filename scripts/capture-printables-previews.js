@@ -37,6 +37,9 @@
  *     landing's image a duplicate of its own letter-A spoke's.
  * and the coloring-page maker presses its own heart-fill and star-border
  * controls and types the page's example heading first (capture_setup()).
+ * A tool that refuses to export its untouched example (monogram,
+ * cross-stitch, name labels) has the example accepted first, so its preview
+ * is the example sheet its page shows.
  * The page list, slugs and alt text come from scripts/lib/printables_previews.py
  * (via wire-printables-previews.py --list-json), so they have one owner.
  *
@@ -66,7 +69,10 @@ const MIN_INK = 0.002;              // share of dark pixels below which a captur
 const PRIMARY = [
   "#pt-gen-print", "#pt-design-print", "#pt-banner-print", "#pt-puzzle-print",
   "#mono-print", "#cs-print", "#pt-practice-print", "#pt-alphabet-print",
-  "#pt-name-print", "#lb-pdf", ".pt-pdf-btn"
+  "#pt-name-print", "#lb-pdf",
+  // The four word tools (word search, crossword, word scramble, spelling).
+  "#pt-search-print", "#pt-cw-print", "#pt-sc-print", "#pt-sp-print",
+  ".pt-pdf-btn"
 ];
 
 function usage(code) {
@@ -214,6 +220,34 @@ async function main() {
           }, p.setup);
           await page.waitForTimeout(400);
         }
+        // An untouched example is refused at export: printPrefs.sampleGuard()
+        // (monogram, cross-stitch) moves the visitor to the field, and the
+        // label maker asks for a name. The preview IS that example, so accept
+        // it the way a visitor would. Where the guard's "Example" badge is up,
+        // an input event on each field still holding its page value releases
+        // it without changing a character. The label maker's empty name field
+        // takes the page's own sample name (UTG_LABELS.sampleName), the name
+        // its preview shows. Both stop at their marker, so no other page's
+        // capture changes.
+        const accepted = await page.evaluate(() => {
+          let n = 0;
+          if (document.querySelector(".pt-sample-badge")) {
+            document.querySelectorAll("input, textarea").forEach((f) => {
+              if (f.type === "hidden" || !f.value || f.value !== f.defaultValue) return;
+              f.dispatchEvent(new Event("input", { bubbles: true }));
+              n++;
+            });
+          }
+          const lb = document.getElementById("lb-name");
+          const sample = window.UTG_LABELS && window.UTG_LABELS.sampleName;
+          if (lb && !lb.value && sample) {
+            lb.value = sample;
+            lb.dispatchEvent(new Event("input", { bubbles: true }));
+            n++;
+          }
+          return n;
+        });
+        if (accepted) await page.waitForTimeout(400);
         await page.addScriptTag({ url: "/js/printables/printablePdf.js" });
         const r = await page.evaluate(captureInPage, { primary: PRIMARY, outW: OUT_W, border: BORDER, minInk: MIN_INK });
         if (r.error || errs.length) {

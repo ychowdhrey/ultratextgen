@@ -37,6 +37,15 @@ Usage
     python3 scripts/wire-printables-previews.py --write
     python3 scripts/wire-printables-previews.py --write --only printables-block-letters
     python3 scripts/wire-printables-previews.py --list-json  # the capture script's page list
+    python3 scripts/wire-printables-previews.py --check      # the gate (npm run check:printables-previews)
+
+--check is the CI gate, whole tree: it fails (exit 1) when a page this
+discovery names has no PNG on disk, has a PNG but no <img> in its preview
+box, or has no preview box to hold one, and reads UNKNOWN (exit 2) when the
+discovery finds no page at all. A wired image whose markup differs from what
+--write would write ("updated") is listed and does not fail: twelve pages
+carry a native alt written by hand that is better than the generated one,
+and a blanket --write would replace it.
 """
 from __future__ import annotations
 
@@ -100,6 +109,10 @@ TARGET_IDS = (
     "pt-panel",            # letter spokes and alphabet landings
     "pt-name-preview",     # name tracing, "<phrase> in cursive"
     "lb-preview",          # name-labels (labelEngine.js)
+    "pt-search-preview",   # word search maker
+    "pt-cw-preview",       # crossword maker
+    "pt-sc-preview",       # word scramble maker
+    "pt-sp-preview",       # spelling worksheet generator
 )
 
 
@@ -146,23 +159,65 @@ def wire(page, write):
     return state
 
 
+def check(pages):
+    """Every page discover_pages() names carries its sheet preview: the PNG on
+    disk and the <img> in its preview box. Read-only."""
+    if not pages:
+        print("UNKNOWN: discover_pages() found no printables page; the discovery, not the tree, is what broke")
+        return 2
+    errors, updated = [], []
+    for p in pages:
+        if not os.path.exists(GEN.png_path(p)):
+            errors.append(f"{p['rel']}: no preview PNG ({GEN.OUT_URL}/{p['slug']}.png)")
+            continue
+        state = wire(p, False)
+        if state == "no-target":
+            errors.append(f"{p['rel']}: no preview box ({', '.join(TARGET_IDS)}) to put the image in")
+        elif state == "inserted":
+            errors.append(f"{p['rel']}: {p['slug']}.png is on disk but the page does not show it")
+        elif state == "updated":
+            updated.append(p["rel"])
+    for e in errors:
+        print("ERROR " + e)
+    if updated:
+        print(f"note: {len(updated)} wired preview(s) differ from what --write would write "
+              f"(not a failure): " + ", ".join(updated))
+    if errors:
+        print(f"{len(errors)} of {len(pages)} printables pages carry no sheet preview. A crawler that runs no "
+              f"JavaScript sees an empty box there, image search has no sheet to list, and Pin falls back to "
+              f"the landscape brand card. Fix: node scripts/capture-printables-previews.js --only <slug>, then "
+              f"python3 scripts/wire-printables-previews.py --write --only <slug>.")
+        return 1
+    print(f"OK: all {len(pages)} printables pages carry their sheet preview")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--write", action="store_true", help="edit pages in place (default: report only)")
     ap.add_argument("--only", action="append", default=[], metavar="PREFIX", help="slug prefix filter (repeatable)")
     ap.add_argument("--list-json", action="store_true",
                     help="print the pages that carry a preview, for capture-printables-previews.js, and exit")
+    ap.add_argument("--check", action="store_true",
+                    help="gate: fail when a discovered page has no preview PNG, no wired <img> or no preview box")
     a = ap.parse_args(argv)
     pages = GEN.discover_pages()
+    if a.check:
+        return check(pages)
     if a.list_json:
-        # The set is the pages that already have a preview on disk: the
-        # capture refreshes images, it does not decide which pages get one.
+        # The set is every page discover_pages() names, the same set the
+        # wiring below requires a PNG for. Until 2026-12-20 it was only the
+        # pages that already had a PNG on disk, so the capture could refresh
+        # an image but never take a page's first one: 24 pages (the four word
+        # tools, the crossword and word-search pages in six languages, and
+        # block letters in pl, pt, it and nl) had no preview, and every
+        # report-mode run of this script failed on them.
         import json
         print(json.dumps([{
             "slug": p["slug"], "url": GEN.page_url(p), "query": GEN.capture_query(p),
             "setup": GEN.capture_setup(p),
             "out": os.path.relpath(GEN.png_path(p), REPO),
-        } for p in pages if os.path.exists(GEN.png_path(p))]))
+        } for p in pages]))
         return 0
     if a.only:
         pages = [p for p in pages if any(p["slug"].startswith(x) for x in a.only)]

@@ -15,7 +15,9 @@ Run:  python3 scripts/generate-site-art.py --only <slug>   (incremental)
 Requires: cairosvg (PNG rasterization). SVGs are valid standalone assets.
 Arabic titles additionally need arabic-reshaper + python-bidi (cairosvg has
 no shaping/bidi engine of its own — see spanned()) and the fonts-noto-core
-apt package for Noto Sans Arabic/Devanagari glyph coverage.
+apt package for Noto Sans Arabic/Devanagari glyph coverage. Devanagari and
+the other Indic scripts need rsvg-convert (apt package librsvg2-bin), which
+draws a card's shaped text over cairosvg's render — see rasterize_card().
 
 Visual system (shared with the guide set): soft off-white panel, brand
 purple->blue gradient accents, a faint dot grid, and one focal motif per page
@@ -303,6 +305,15 @@ def wrap_width_for(text, native):
     if native:
         return 14
     return 17
+
+
+def _letters_width(text, width):
+    """`width` counted in the letters a reader sees rather than code points.
+    A combining mark sits on its letter and takes no width of its own, but
+    textwrap counts it; about a quarter of a Devanagari title is marks."""
+    import unicodedata
+    base = sum(1 for ch in text if not unicodedata.category(ch).startswith("M"))
+    return max(width, round(width * len(text) / max(base, 1)))
 
 
 # ---------------------------------------------------------------- motifs
@@ -1827,9 +1838,12 @@ PAGES = {
   # (bio-font locale cards are owned by the bio-font localization effort.)
   # Arabic and Devanagari both get their own card: spanned() pre-shapes
   # Arabic through arabic_reshaper + python-bidi before layout (cairosvg has
-  # no shaping/bidi engine of its own), and Noto Sans Devanagari's
-  # precomposed conjuncts already render correctly with simple mark
-  # placement, so neither needs the shared-English-card fallback.
+  # no shaping/bidi engine of its own), and rasterize_card() draws
+  # Devanagari through rsvg-convert, so neither needs the
+  # shared-English-card fallback. (Corrected 2026-12-20: this note used to
+  # say Noto Sans Devanagari rendered correctly with simple mark placement.
+  # It did not. cairosvg drew every vowel sign after its consonant and broke
+  # every conjunct, on every Hindi card.)
   "de-usecase-emoji-uebersetzer": ("Emoji-Übersetzer", "Text in Emojis – und zurück", m_smiley, K_USE),
   "tr-usecase-emoji-ceviri": ("Emoji Çevirici", "Metni emojiye çevir, geri çöz", m_smiley, K_USE),
   "ar-usecase-mutarjim-emoji": ("مترجم إيموجي", "النص إلى إيموجي، وبالعكس", m_smiley, K_USE),
@@ -2298,6 +2312,8 @@ PAGES = {
   "symbol-trombone-emoji": ("Trombone Emoji", "U+1FA8A, the slide that earned its own glyph", m_note, K_SYM),
   "symbol-treasure-chest-emoji": ("Treasure Chest Emoji", "U+1FA8E, filed under money, not objects", m_coin, K_SYM),
   "symbol-fight-cloud-emoji": ("Fight Cloud Emoji", "U+1FAEF, a century-old cartoon shorthand", m_burst_angry, K_SYM),
+  "symbol-pinched-fingers-emoji": ("Pinched Fingers Emoji", "U+1F90C, the Italian 'what do you want?' hand", m_hamsa, K_SYM),
+  "symbol-pinching-hand-emoji": ("Pinching Hand Emoji", "U+1F90F, the hand for 'just a little'", m_hamsa, K_SYM),
   "symbol-dirham-sign": ("Dirham Sign", "Final in Unicode 18.0 · U+20C3, the UAE dirham", m_coin, K_SYM),
   "symbol-omani-rial-sign": ("Omani Rial Sign", "Final in Unicode 18.0 · U+20C4, Oman's rial", m_coin, K_SYM),
   "symbol-saudi-riyal-sign": ("Saudi Riyal Sign", "Final since Unicode 17.0", m_coin, K_SYM),
@@ -2320,6 +2336,34 @@ PAGES = {
   "ru-library-esteticheskie-simvoly": ("Эстетические символы", "Мягкие декоративные знаки Unicode",
         glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
   "th-library-aesthetic-symbols": ("สัญลักษณ์ Aesthetic", "ตัวตกแต่ง Unicode แนวนุ่มนวล",
+        glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
+  "cs-library-esteticke-symboly": ("Estetické symboly", "Jemné ozdobné znaky Unicode",
+        glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
+  "da-library-aesthetic-symboler": ("Aesthetic symboler", "Bløde, dekorative Unicode-tegn",
+        glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
+  "fi-library-aesthetic-symbolit": ("Aesthetic-symbolit", "Pehmeät koristeelliset Unicode-merkit",
+        glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
+  "hi-library-aesthetic-symbols": ("एस्थेटिक सिंबल", "सजावटी Unicode, कॉपी करें",
+        glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
+  "hr-library-estetski-simboli": ("Estetski simboli", "Nježni ukrasni Unicode znakovi",
+        glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
+  "hu-library-esztetikus-szimbolumok": ("Esztétikus szimbólumok", "Finom díszítő Unicode-jelek",
+        glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
+  "ms-library-simbol-aesthetic": ("Simbol Aesthetic", "Hiasan Unicode yang lembut",
+        glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
+  "nl-library-aesthetic-symbolen": ("Aesthetic symbolen", "Zachte, sierlijke Unicode-accenten",
+        glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
+  "no-library-aesthetic-symboler": ("Aesthetic-symboler", "Myke, dekorative Unicode-tegn",
+        glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
+  "ro-library-simboluri-estetice": ("Simboluri estetice", "Ornamente Unicode delicate",
+        glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
+  "sk-library-esteticke-symboly": ("Estetické symboly", "Jemné ozdobné znaky Unicode",
+        glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
+  "sv-library-aesthetic-symboler": ("Aesthetic symboler", "Mjuka, dekorativa Unicode-tecken",
+        glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
+  "tl-library-aesthetic-symbols": ("Mga Aesthetic Symbol", "Malalambot na palamuting Unicode",
+        glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
+  "uk-library-estetychni-symvoly": ("Естетичні символи", "Ніжні декоративні знаки Unicode",
         glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
   "library-angry-kaomoji": ("Angry Kaomoji", "Mad, raging text faces", m_kaomoji, K_LIB),
   "zh-tw-library-cat-kaomoji": ("貓咪顏文字", "可愛貓咪臉文字", m_kaomoji, K_LIB),
@@ -2792,6 +2836,74 @@ PAGES = {
   "pl-ozdobniki": ("Ozdobniki do Skopiowania", "Symbole i ozdoby do nicku i bio", m_grid, K_LIB),
   "pl-library": ("Biblioteka Symboli i Emotek", "Kolekcje gotowe do skopiowania", m_grid, K_LIB),
   "hi-library": ("कॉपी-पेस्ट करने के लिए सिंबल", "कॉपी-पेस्ट के लिए तैयार कलेक्शन", m_grid, K_LIB),
+  # 2026-12-20: these three were drawn from data/generated_page_art.json, whose
+  # subtitle is the page tagline cut at 70 code points, mid-word ("…का एक रेफर").
+  # Same title and glyphs as the generated entry; the subtitle is a phrase from
+  # the page's own tagline.
+  "hi-library-heart-symbols": ("हार्ट सिंबल (Heart Symbol) कॉपी करें", "हार्ट इमोजी और Unicode हार्ट कैरेक्टर",
+        glyphs("🌈", "❤", "🧡", "💛", "💚"), K_LIB),
+  "hi-library-arrow-symbols": ("एरो सिंबल (Arrow Symbol) कॉपी करें", "सीधे, घुमावदार, डबल और इमोजी एरो",
+        glyphs("→", "←", "↑", "↓", "↗"), K_LIB),
+  "hi-library-special-characters": ("स्पेशल कैरेक्टर (Special Characters)", "इनफ़िनिटी, शांति, विज्ञान और कानूनी निशान",
+        glyphs("∞", "♾️", "⧜", "⧝", "⧞"), K_LIB),
+  # 2026-12-20: 26 more locale cards whose registry subtitle was also the
+  # tagline cut at 70 code points: mid-word for 21 ("…adun"), long enough to
+  # run under the motif for the other five. Each subtitle here is a run of the
+  # page's own tagline. The 24 drawn from the registry keep its title and
+  # glyphs. fr and it were drawn by generate-locale-art.py (subtitle cut to
+  # "…coup d'œil :..."), so they keep that card's title and the English page's
+  # smiley. That script never applies motif_from_page(), so redraw these two
+  # with --no-page-motifs or their hero changes too. No hero SVG changes.
+  "fr-library-signification-emoji": ("Signification Emoji", "Ce que veulent vraiment dire les emojis", m_smiley, K_LIB),
+  "it-library-significato-emoji": ("Significato Emoji", "Cosa vogliono dire davvero le emoji più usate", m_smiley, K_LIB),
+  "cs-library-srdicka": ("Srdíčka ke zkopírování", "Sbírka srdíček emoji, textových srdcí Unicode",
+        glyphs("🌈", "❤", "🧡", "💛", "💚"), K_LIB),
+  "sk-library-srdiecka": ("Srdiečka na kopírovanie", "Zbierka srdiečok emoji, textových srdiečok Unicode",
+        glyphs("🌈", "❤", "🧡", "💛", "💚"), K_LIB),
+  "hu-library-sziv-szimbolum": ("Szív szimbólum gyűjtemény", "Szív emojik, Unicode szívkarakterek",
+        glyphs("🌈", "❤", "🧡", "💛", "💚"), K_LIB),
+  "ro-library-simbol-inima": ("Simbol inimă: colecția de inimioare", "Emoji inimă, caractere Unicode cu inimă",
+        glyphs("🌈", "❤", "🧡", "💛", "💚"), K_LIB),
+  "fi-library-sydan-symboli": ("Sydänsymbolit ja sydän-emojit", "Kokoelma sydän-emojeja, Unicoden sydänmerkkejä",
+        glyphs("🌈", "❤", "🧡", "💛", "💚"), K_LIB),
+  "uk-library-serdechka": ("Символи сердечок", "Довідкова колекція емодзі сердечок",
+        glyphs("🌈", "❤", "🧡", "💛", "💚"), K_LIB),
+  "tl-library-heart-symbols": ("Mga Heart Symbol na Pwedeng I-copy Paste", "Koleksyon ng heart emoji, Unicode na puso",
+        glyphs("🌈", "❤", "🧡", "💛", "💚"), K_LIB),
+  "cs-library-sipky": ("Šipky ke zkopírování", "Rovné, zahnuté, dvojité, trojúhelníkové i emoji",
+        glyphs("→", "←", "↑", "↓", "↗"), K_LIB),
+  "sk-library-sipky": ("Symboly šípok", "Rovné, zahnuté, dvojité, trojuholníkové a emoji",
+        glyphs("→", "←", "↑", "↓", "↗"), K_LIB),
+  "hu-library-nyil-szimbolum": ("Nyíl szimbólumok", "Egyenes, ívelt, dupla, háromszög és emoji nyilak",
+        glyphs("→", "←", "↑", "↓", "↗"), K_LIB),
+  "fi-library-nuoli-symboli": ("Nuolisymbolit ja nuolimerkit", "Suoria, kaarevia, kaksois-, kolmio- ja emojinuolia",
+        glyphs("→", "←", "↑", "↓", "↗"), K_LIB),
+  "hr-library-strelice": ("Strelice za kopiranje", "Ravne, zakrivljene, dvostruke, trokutaste",
+        glyphs("→", "←", "↑", "↓", "↗"), K_LIB),
+  "uk-library-strilky": ("Символи стрілок", "Прямі, жирні, подвійні, вигнуті, трикутні",
+        glyphs("→", "←", "↑", "↓", "↗"), K_LIB),
+  "ro-library-sageti": ("Simboluri de săgeți", "Drepte, curbate, duble, triunghiulare și emoji",
+        glyphs("→", "←", "↑", "↓", "↗"), K_LIB),
+  "tl-library-arrow-symbols": ("Mga Arrow Symbol na Pwedeng I-copy Paste", "Tuwid, kurbado, doble, tatsulok, at emoji na arrow",
+        glyphs("→", "←", "↑", "↓", "↗"), K_LIB),
+  "ms-library-simbol-panah": ("Simbol Panah", "Lurus, melengkung, berganda, segi tiga dan emoji",
+        glyphs("→", "←", "↑", "↓", "↗"), K_LIB),
+  "da-library-specialtegn": ("Specialtegn", "Uendelig, fred, videnskab, juridiske mærker",
+        glyphs("∞", "♾️", "⧜", "⧝", "⧞"), K_LIB),
+  "no-library-spesialtegn": ("Spesialtegn", "Uendelig, fred, vitenskap, juridiske merker",
+        glyphs("∞", "♾️", "⧜", "⧝", "⧞"), K_LIB),
+  "sv-library-specialtecken": ("Specialtecken", "Oändlighet, fred, vetenskap, juridiska märken",
+        glyphs("∞", "♾️", "⧜", "⧝", "⧞"), K_LIB),
+  "fi-library-erikoismerkit": ("Erikoismerkkejä ja symboleja kopioitavaksi", "Äärettömyys, rauha, tiede, lakimerkit",
+        glyphs("∞", "♾️", "⧜", "⧝", "⧞"), K_LIB),
+  "sk-library-specialne-znaky": ("Špeciálne znaky", "Nekonečno, mier, veda, právne značky",
+        glyphs("∞", "♾️", "⧜", "⧝", "⧞"), K_LIB),
+  "uk-library-spetssymvoly": ("Спецсимволи", "Нескінченність, мир, наука, юридичні знаки",
+        glyphs("∞", "♾️", "⧜", "⧝", "⧞"), K_LIB),
+  "tl-library-special-characters": ("Mga Special Character na Pwedeng I-copy", "Infinity, kapayapaan, agham, mga legal na marka",
+        glyphs("∞", "♾️", "⧜", "⧝", "⧞"), K_LIB),
+  "ms-library-aksara-khas": ("Aksara Khas", "Infiniti, keamanan, sains, tanda undang-undang",
+        glyphs("∞", "♾️", "⧜", "⧝", "⧞"), K_LIB),
   "tl-library": ("Mga Simbolo na Pwedeng I-copy Paste", "Mga koleksyong handang i-copy", m_grid, K_LIB),
   "cs-library": ("Symboly ke zkopírování", "Sbírky připravené ke zkopírování", m_grid, K_LIB),
   "sk-library": ("Symboly na kopírovanie", "Zbierky pripravené na skopírovanie", m_grid, K_LIB),
@@ -2801,6 +2913,13 @@ PAGES = {
   "hr-library": ("Simboli za kopiranje i lijepljenje", "Zbirke spremne za kopiranje", m_grid, K_LIB),
   "uk-library": ("Символи для копіювання", "Колекції символів для копіювання", m_grid, K_LIB),
   "ms-library": ("Simbol untuk Salin & Tampal", "Koleksi sedia untuk disalin", m_grid, K_LIB),
+  "kk-library": ("Көшіруге арналған таңбалар", "Көшіруге дайын жинақтар", m_grid, K_LIB),
+  "kk-library-arnaiy-tanbalar": ("Арнайы таңбалар", "Пернетақтада жоқ белгілер",
+        glyphs("§", "¶", "†", "‡", "★"), K_LIB),
+  "kk-library-ademi-tanbalar": ("Әдемі таңбалар", "Нәзік сәндік Unicode белгілері",
+        glyphs("✦", "❀", "☾", "✧", "⊹"), K_LIB),
+  "kk-library-emodzi-magynalary": ("Эмодзи мағыналары", "Әр эмодзи нені білдіреді",
+        m_smiley, K_LIB),
   "pl-library-emoji-flags": ("Flagi Emoji — Wszystkie Kraje", "Flaga każdego kraju do skopiowania", m_flag, K_LIB),
   "pl-library-alfabet-grecki": ("Alfabet Grecki", "Alfa do omega, gotowe do skopiowania",
         glyphs("α", "β", "Δ", "Ω", "π"), K_LIB),
@@ -3364,6 +3483,15 @@ def _fit_title(slug, title, native):
     --strict-titles to make it fatal.
     """
     lines = smart_wrap(title, wrap_width_for(title, native))
+    if len(lines) > 3 and needs_shaping(title):
+        # Four lines clear the kicker for Latin, not for Devanagari: its top
+        # marks rise above a Latin ascender into the kicker line. Such a title
+        # usually reached four lines only because textwrap counted its marks
+        # as letters, so re-wrap it counting letters. Titles of three lines or
+        # fewer keep the wrap they always had.
+        wider = smart_wrap(title, _letters_width(title, wrap_width_for(title, native)))
+        if len(wider) < len(lines):
+            lines = wider
     if len(lines) > OG_TITLE_MAX_LINES:
         TITLE_OVERFLOWS.append((slug, title, len(lines), lines[OG_TITLE_MAX_LINES:]))
         lines = lines[:OG_TITLE_MAX_LINES]
@@ -3484,6 +3612,111 @@ def kicker_svg(kicker, slug, native):
     spacing = "0" if (locale_of_slug(slug) in _KICKER_TIGHT and text != KICKER_BRAND) else "3"
     return (f'<text x="80" y="96" font-family="{SANS}" font-size="22" font-weight="700"\n'
             f'        letter-spacing="{spacing}" fill="{PURPLE}">{spanned(text, native)}</text>')
+
+
+# ------------------------------------------------------------- rasterising
+# cairosvg has no text-shaping engine: it draws each code point with the
+# font's default glyph, left to right, in the order typed. Latin, CJK and
+# Thai survive that, and spanned() pre-shapes Arabic so it does too. An Indic
+# script does not: a Devanagari vowel sign such as ि (U+093F) is typed after
+# its consonant but drawn before it, and a virama (U+094D) fuses two
+# consonants into one conjunct glyph. cairosvg drew "सिंबल" with the i-matra
+# after its consonant and every conjunct broken apart, on every Hindi card
+# until 2026-12-20.
+#
+# librsvg (`rsvg-convert`, apt package librsvg2-bin) shapes text through
+# Pango and HarfBuzz and draws these correctly, but it draws the colour
+# emoji most motifs are built from wrongly. So a card whose text needs
+# shaping is rasterised in two layers: cairosvg draws everything except that
+# text, rsvg-convert draws only that text (with the card's <defs>) on a
+# transparent canvas, and the second is composited over the first. A card
+# with no such text goes through cairosvg alone, byte for byte as before.
+_SVG_NS = "http://www.w3.org/2000/svg"
+# Devanagari through Sinhala: the Brahmic scripts whose marks reorder and
+# form conjuncts. A run with no combining mark (a bare ॐ in a motif) draws
+# correctly without shaping and stays with cairosvg.
+_SHAPED_SCRIPT_RANGE = (0x0900, 0x0DFF)
+
+
+def needs_shaping(text):
+    """True when `text` carries an Indic combining mark cairosvg cannot place."""
+    import unicodedata
+    lo, hi = _SHAPED_SCRIPT_RANGE
+    return any(lo <= ord(ch) <= hi and unicodedata.category(ch) in ("Mn", "Mc")
+               for ch in text)
+
+
+def _split_shaped_text(svg):
+    """(base_svg, text_svg): the card without its shaped <text> elements, and
+    those elements alone with the card's <defs> and any group they sit in."""
+    import copy
+    import xml.etree.ElementTree as ET
+    ET.register_namespace("", _SVG_NS)
+    ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")
+    text_tag, defs_tag = f"{{{_SVG_NS}}}text", f"{{{_SVG_NS}}}defs"
+
+    def shaped(el):
+        return el.tag == text_tag and needs_shaping("".join(el.itertext()))
+
+    def drop_shaped(el):
+        for child in list(el):
+            if shaped(child):
+                el.remove(child)
+            else:
+                drop_shaped(child)
+
+    def keep_only_shaped(el):
+        found = False
+        for child in list(el):
+            if child.tag == defs_tag:
+                continue
+            if shaped(child) or keep_only_shaped(child):
+                found = True
+            else:
+                el.remove(child)
+        return found
+
+    root = ET.fromstring(svg)
+    base, text = copy.deepcopy(root), copy.deepcopy(root)
+    drop_shaped(base)
+    keep_only_shaped(text)
+    return ET.tostring(base, encoding="unicode"), ET.tostring(text, encoding="unicode")
+
+
+def rasterize_card(svg, write_to=None, width=1200, height=630):
+    """PNG bytes for the card `svg`, also written to `write_to` when given.
+
+    Every OG card goes through here rather than straight to cairosvg, so a
+    card whose text needs shaping (see needs_shaping) is drawn correctly by
+    whichever script renders it. Fails loudly, never with broken art, when
+    rsvg-convert is missing and a card needs it."""
+    import cairosvg
+    if not needs_shaping(svg):
+        png = cairosvg.svg2png(bytestring=svg.encode(), output_width=width,
+                               output_height=height)
+    else:
+        import shutil
+        import subprocess
+        from PIL import Image
+        if not shutil.which("rsvg-convert"):
+            raise SystemExit(
+                "error: this card has Indic text (Devanagari or a related script), which "
+                "cairosvg draws with its vowel signs and conjuncts broken. Install "
+                "rsvg-convert (apt-get install -y librsvg2-bin) and re-run; no PNG was written.")
+        base_svg, text_svg = _split_shaped_text(svg)
+        base = Image.open(io.BytesIO(cairosvg.svg2png(
+            bytestring=base_svg.encode(), output_width=width, output_height=height)))
+        text = Image.open(io.BytesIO(subprocess.run(
+            ["rsvg-convert", "-w", str(width), "-h", str(height), "-f", "png"],
+            input=text_svg.encode(), capture_output=True, check=True).stdout))
+        out = io.BytesIO()
+        Image.alpha_composite(base.convert("RGBA"), text.convert("RGBA")).save(
+            out, format="PNG", optimize=True)
+        png = out.getvalue()
+    if write_to:
+        with open(write_to, "wb") as f:
+            f.write(png)
+    return png
 
 
 def og_png_svg(slug, title, sub, motif, kicker, a=PURPLE, b=BLUE, native=None):
@@ -4140,7 +4373,6 @@ def _warn_font_build():
 def main():
     _warn_font_build()
     import argparse
-    import cairosvg
 
     ap = argparse.ArgumentParser(
         prog="generate-site-art.py",
@@ -4254,10 +4486,8 @@ def main():
         native = _native_for_slug(slug)
         with open(os.path.join(HERO, f"{slug}.svg"), "w", encoding="utf-8") as f:
             f.write(hero_svg(slug, title, motif, kicker))
-        cairosvg.svg2png(
-            bytestring=og_png_svg(slug, title, sub, motif, kicker, native=native).encode(),
-            write_to=os.path.join(OG, f"{slug}.png"),
-            output_width=1200, output_height=630)
+        rasterize_card(og_png_svg(slug, title, sub, motif, kicker, native=native),
+                       os.path.join(OG, f"{slug}.png"))
         n += 1
 
     # Homepage social card + hero figure, and the localized homepage cards.
@@ -4269,23 +4499,18 @@ def main():
 
     with open(os.path.join(HERO, f"{HOME_CARD}.svg"), "w", encoding="utf-8") as f:
         f.write(hero_svg(HOME_CARD, "Fancy Text Generator", m_brand, K_SITE))
-    cairosvg.svg2png(
-        bytestring=og_png_svg(
-            HOME_CARD, "Fancy Text Generator",
-            "90+ Unicode fonts to copy and paste anywhere",
-            m_brand, K_SITE).encode(),
-        write_to=os.path.join(OG, f"{HOME_CARD}.png"),
-        output_width=1200, output_height=630)
+    rasterize_card(og_png_svg(HOME_CARD, "Fancy Text Generator",
+                              "90+ Unicode fonts to copy and paste anywhere",
+                              m_brand, K_SITE),
+                   os.path.join(OG, f"{HOME_CARD}.png"))
 
     # Localized homepage cards — translated copy on a translated page.
     # High-demand locales (LOCALIZED_HOME_MOTIF) get a bespoke motif; the
     # rest still use the master brand motif.
     for loc, (fname, title, sub) in LOCALIZED_HOME.items():
         motif = LOCALIZED_HOME_MOTIF.get(loc, m_brand)
-        cairosvg.svg2png(
-            bytestring=og_png_svg(fname, title, sub, motif, K_SITE).encode(),
-            write_to=os.path.join(OG, f"{fname}.png"),
-            output_width=1200, output_height=630)
+        rasterize_card(og_png_svg(fname, title, sub, motif, K_SITE),
+                       os.path.join(OG, f"{fname}.png"))
 
     print(f"wrote {n} hero SVGs to assets/hero/ and {n} OG PNGs to assets/og/")
     print(f"wrote homepage card + {len(LOCALIZED_HOME)} localized homepage cards "

@@ -280,6 +280,10 @@
       "notNow": "Nanti saja",
       "close": "Tutup",
       "appDescription": "Font keren, simbol, dan gaya teks untuk disalin dan ditempel."
+    },
+    "formulaCard": {
+      "name": "Rumus kimia",
+      "note": "Membaca teksmu sebagai rumus: lambang unsur tetap seperti yang diketik, jumlah atom turun ke bawah, muatan naik ke atas."
     }
   },
   "useCases": {

@@ -90,7 +90,9 @@ load would bill one invocation per pageview, the failure above in another form.
 
 **Never edit it directly.** `<lastmod>` means *"what a reader sees changed"*:
 `scripts/lib/content-significance.js` hashes each page and a date advances only
-when the hash moves. Three classes never move it — aria-labels and head metadata,
+when the hash moves, to the date of the first-parent commit that put the change on
+`main` (never a branch commit: before the 2026-12-20 fix a merge-commit merge was dated
+by its branch, up to 20 days early). Three classes never move it — aria-labels and head metadata,
 the generated static footer block, and punctuation or case alone. Symbols and copy
 payloads are hashed verbatim, because on this site a currency sign or a kaomoji
 **is** the content.

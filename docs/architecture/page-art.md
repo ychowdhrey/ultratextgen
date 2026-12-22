@@ -88,6 +88,27 @@ the card title and the answer in the **sub** line, which does not wrap. Seven ti
 remain over the cap, all `unicode-18` emoji-vote and beta-review pages in `ar`, `de`,
 `ko`, `pl`, `ru`, `th`; shortening those is a content decision per page.
 
+## Card subtitles: the generator sliced the tagline mid-word
+
+*2026-12-20.* `generate_library_page_from_spec.py` registered each new page's card with
+`hero_tagline[:70]`, a code-point slice. 51 of 128 generated entries carried one, and 29
+of them reached a card with no hand `PAGES` entry in front: cut mid-word (`…adun`,
+`…का एक रेफर`) or long enough to run under the motif. Like the titles, it was visible
+only in the PNG.
+
+- `card_sub()` now takes a whole phrase of the tagline, cutting only where the tagline
+  itself breaks (sentence end; colon, semicolon or dash; a comma inside the first clause;
+  a space, less a dangling word of three code points or fewer), within 46 width units (a
+  CJK character counts 2, a combining mark 0) and 55 only when nothing fits. A CJK run
+  with no break in reach gives no subtitle rather than a cut. `npm run test:spec-combos`
+  pins it, and fails on any registry sub sliced from its tagline that no hand entry
+  overrides.
+- `_register_art` never overwrites an entry, so the fix reaches new pages only. The 29
+  existing cards got hand `PAGES` entries (three Hindi in #1327, 26 more in #1330):
+  same title and motif, and a run of the page's own tagline as the sub.
+- Still open: 18 registry subs are whole but wider than 55 units, a full tagline or a
+  hand-written registry sub (mostly `ko` and `sv`). Not changed.
+
 ## Page-derived motifs
 
 The registry in `PAGES` pairs each page with a motif function. **718 of 1,209 pages
@@ -117,6 +138,56 @@ Three routing rules, each learned from a wrong result rather than reasoned up fr
   their sample names are genuinely their own.
 - **For emoji, take the page's leading grid, not a spread.** Sampling across everything
   a page mentions put a bank and a bicep on the moai card.
+
+## Indic text is shaped by a second renderer
+
+cairosvg has **no text-shaping engine**. It draws each code point with the font's
+default glyph, left to right, in the order typed. Latin, CJK and Thai survive that, and
+`spanned()` pre-shapes Arabic so it does too. An Indic script does not: a Devanagari vowel
+sign such as `ि` (U+093F) is typed after its consonant but drawn before it, and a virama
+(U+094D) fuses two consonants into one conjunct glyph. Every Hindi card from the first one
+until 2026-12-20 drew `सिंबल` as `सबिल` (the i-matra after its consonant, the conjuncts broken
+apart). A comment in the generator stated the opposite: that Noto Sans Devanagari's
+precomposed conjuncts rendered correctly with simple mark placement. Nobody had looked
+at a rendered card side by side with a browser's rendering of the same text.
+
+`rasterize_card()` is now the only way a card becomes a PNG, in all three scripts that
+draw one (`generate-site-art.py`, `generate-locale-art.py`, `relocalize-og-kickers.py`).
+A card with a `<text>` element carrying an Indic combining mark (U+0900–U+0DFF, general
+category Mn or Mc) is drawn in two layers: cairosvg draws everything except that text,
+`rsvg-convert` (librsvg, which shapes through Pango and HarfBuzz) draws only that text,
+with the card's `<defs>`, on a transparent canvas, and the second is composited over the
+first. librsvg is not used for the whole card because it draws the colour emoji most
+motifs are built from wrongly. **A card with no such text goes through cairosvg alone and
+comes out byte-for-byte identical**, measured on six cards across Latin, Arabic, Thai, CJK
+and kaomoji when this landed. A bare Devanagari letter with no mark (a `ॐ` in a motif)
+needs no shaping and stays with cairosvg.
+
+**`rsvg-convert` is required to draw a card with Indic text** (`apt-get install -y
+librsvg2-bin`). Without it, `rasterize_card()` exits with that remedy and writes nothing,
+because the alternative is a card that looks finished and reads wrong.
+
+`npm run test:card-shaping` pins all of this: a conjunct (`क्ष`) must draw as one glyph,
+and a Latin and an Arabic card must stay byte-identical. It needs cairosvg, Pillow and
+`rsvg-convert`, which CI does not install, so it is a build-time check like the generator
+itself and exits 2 (UNKNOWN), never 0, without them. It goes red when the shaping path is
+bypassed (checked when it was added).
+
+**Redrawing a locale card's text is not a `--force` regenerate.** `generate-locale-art.py
+--force` re-derives a card's motif from today's registries, and a card made before a
+registry changed comes back different: on 2026-12-20 it would have swapped the chat-bubble
+motif on four Hindi guide cards for the generic brand mark, and a gamepad onto two that never
+had one. To redraw only the text, rebuild the card from its committed motif (the motif group
+in its committed hero SVG, with the `h` id prefix swapped for the card's `o` prefix), kicker,
+title and subtitle. Then draw it the old way and diff it against the committed PNG before
+writing the new one: an anti-aliasing-level difference (a mean of about 1 in 255) means the
+inputs match. Copy no generator holds any more can be transcribed and confirmed the same way.
+
+Devanagari's top marks also rise above a Latin ascender, so the four-line title cap
+below does not hold for it: the first line of a four-line Hindi title ran into the
+kicker. Such titles reached four lines because textwrap counted their combining marks as
+letters. `_fit_title` re-wraps an Indic title that would need four lines with its budget
+counted in letters, and titles of three lines or fewer keep the wrap they had.
 
 ## Four font rules the motifs depend on
 
@@ -149,4 +220,6 @@ already use. Beyond that:
 `_NATIVE_FONT_FILE` name specific files; a character no installed font covers is
 **dropped, not drawn as tofu**. On a container missing `fonts-noto-core` /
 `fonts-noto-cjk` / `fonts-wqy-zenhei` that silently deletes glyphs from regenerated
-cards. Install them first and confirm every path in those two tables exists.
+cards. Install them first and confirm every path in those two tables exists. A card
+with Indic text also needs `rsvg-convert` (`librsvg2-bin`); see "Indic text is shaped by
+a second renderer".

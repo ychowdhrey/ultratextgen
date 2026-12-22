@@ -104,7 +104,11 @@
           "char": "(´；▽；`)",
           "label": "Overjoyed"
         }
-      ]
+      ],
+      "more_link": {
+        "href": "/library/laughing-kaomoji/",
+        "text": "See every laughing kaomoji"
+      }
     },
     {
       "id": "sad",
@@ -128,7 +132,11 @@
           "char": "(╯︵╰,)",
           "label": "Sad and Crying"
         }
-      ]
+      ],
+      "more_link": {
+        "href": "/library/sad-kaomoji/",
+        "text": "See every sad kaomoji"
+      }
     },
     {
       "id": "gloomy",

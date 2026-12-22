@@ -742,17 +742,19 @@ const decorations = window.UTG_DECORATIONS
   // 'first-line' styles only the first line and leaves the remaining lines as
   // plain text — the recommended pattern for social posts (the hook pops while
   // the body stays searchable and screen-reader friendly). Single-line input
-  // falls back to styling the whole thing.
-  function applyScope(text, style) {
-    if (!text || !Render || typeof Render.renderAny !== "function") return "";
+  // falls back to styling the whole thing. `method` names the renderer
+  // function (default renderAny; the formula card passes "renderFormula").
+  function applyScope(text, style, method) {
+    const fn = method || "renderAny";
+    if (!text || !Render || typeof Render[fn] !== "function") return "";
     if (currentScope === "first-line") {
       const nlIndex = text.indexOf("\n");
-      if (nlIndex === -1) return Render.renderAny(text, style);
+      if (nlIndex === -1) return Render[fn](text, style);
       const firstLine = text.slice(0, nlIndex);
       const rest = text.slice(nlIndex); // original newline(s) + body, untouched
-      return Render.renderAny(firstLine, style) + rest;
+      return Render[fn](firstLine, style) + rest;
     }
-    return Render.renderAny(text, style);
+    return Render[fn](text, style);
   }
 
    function isStyleInFamily(style, familyKey) {
@@ -1228,6 +1230,37 @@ const decorations = window.UTG_DECORATIONS
     `;
 
     UTG.markSharedCard(card, shareId);
+    return card;
+  }
+
+  // The "Chemical formula" card. Opt-in per page via window.UTG_FORMULA_MODE
+  // (the English subscript and superscript pages). It follows the card of a
+  // style that carries formula signs and shows the same text read as a
+  // formula by renderer.js renderFormula: element symbols as typed, counts
+  // lowered, charges raised (NaCl stays NaCl, Ca2+ becomes Ca²⁺). The style's
+  // own card above it is unchanged. Copy only: it is not a registry style, so
+  // it has nothing to save, preview or share by slug. Its copies are counted
+  // under style_name "Chemical formula".
+  const FORMULA_CARD_ID = "Chemical formula";
+  function createFormulaCard(style, text, isDemo) {
+    const converted = applyFormatMarks(applyScope(text, style, "renderFormula"));
+    const decorated = selectedDecoration && converted ? applyDecoration(converted) : "";
+    const fullText = isDemo ? "" : decorated || converted;
+    const card = document.createElement("div");
+    card.className = "style-card formula-card";
+    card.innerHTML = `
+      <div class="style-info">
+        <p class="style-name">${escapeHtml(uiText("formulaCard.name", FORMULA_CARD_ID))}</p>
+        <p class="style-note">${escapeHtml(uiText("formulaCard.note", "Reads your text as a formula: element symbols stay as typed, counts go down, charges go up."))}</p>
+        <p class="style-preview ${!converted ? "placeholder" : ""}">${converted ? escapeHtml(converted) : STR.empty}</p>
+        ${decorated && !isDemo ? `<div class="style-decoration">${escapeHtml(decorated)}</div>` : ""}
+      </div>
+      <div class="style-actions-stack">
+        <div class="style-actions">
+          <button class="copy-btn" data-text="${safeAttr(fullText)}" data-style="${safeAttr(FORMULA_CARD_ID)}" ${!fullText ? "disabled" : ""} title="${STR.copyTitle}">${ICONS.copy}<span class="copy-label">${STR.copy}</span> <kbd class="copy-kbd">↵</kbd></button>
+        </div>
+      </div>
+    `;
     return card;
   }
 
@@ -2096,6 +2129,7 @@ const decorations = window.UTG_DECORATIONS
       const decorated = converted ? applyDecoration(converted) : "";
       cards.push(createStyleCard(name, converted, selectedDecoration ? decorated : null, style, isDemo, converted === asTyped));
       count += 1;
+      if (window.UTG_FORMULA_MODE === true && style.signs) cards.push(createFormulaCard(style, inputText || DEMO_TEXT, isDemo));
     });
     appendAroundAds(grid, keptAds, cards);
 
@@ -2483,20 +2517,55 @@ const decorations = window.UTG_DECORATIONS
       dropInboundQuery(val);
     }
 
+    // A keystroke paints before the cards are rebuilt (2026-12-19). Real-user
+    // speed data named #mainInput as the slowest interaction on the site, and
+    // most of each keystroke's wait was the rebuild below running before the
+    // browser could show the typed letter (on a phone-class CPU, 12x slower
+    // than a desktop, the worst keystroke on /id/usecase/nama-keren/ took
+    // 368 ms to paint, 168 ms with this change). A typed change now updates
+    // the box and its counters at once and rebuilds the cards just after
+    // that frame is painted, once however many keystrokes arrived in
+    // between. A synthetic input (the clear button, a paste trimmed to fit, a
+    // page's own mode tabs) still rebuilds at once, because the code that
+    // sent it may read the grid next.
+    let resultsFrame = 0;
+    let resultsTimer = 0;
+    function renderResultsNow() {
+      if (resultsFrame) cancelAnimationFrame(resultsFrame);
+      clearTimeout(resultsTimer);
+      resultsFrame = 0;
+      resultsTimer = 0;
+      renderSavedStyles();
+      renderResults();
+    }
+    function renderResultsAfterPaint() {
+      if (resultsFrame || resultsTimer) return;
+      resultsFrame = requestAnimationFrame(() => {
+        resultsFrame = 0;
+        resultsTimer = setTimeout(renderResultsNow, 0);
+      });
+    }
+    function resultsPending() {
+      return Boolean(resultsFrame || resultsTimer);
+    }
+
     if (el.mainInput) {
-      el.mainInput.addEventListener("input", () => {
+      el.mainInput.addEventListener("input", (e) => {
         syncInputUI();
         trackGenerateUse();
         clearTimeout(urlSyncTimer);
         urlSyncTimer = setTimeout(persistDraft, 400);
-        renderSavedStyles();
-        renderResults();
+        if (e.isTrusted) renderResultsAfterPaint();
+        else renderResultsNow();
       });
 
       // Ctrl/Cmd+Enter copies the top result (saved styles first) without
       // leaving the input — plain Enter still inserts a newline.
       el.mainInput.addEventListener("keydown", (e) => {
         if (e.key !== "Enter" || (!e.ctrlKey && !e.metaKey)) return;
+        // The last keystroke's cards may not be built yet: build them, so
+        // the copy is of the text in the box.
+        if (resultsPending()) renderResultsNow();
         const topBtn = $("#savedGrid .copy-btn:not([disabled])") ||
           $("#resultsGrid .copy-btn:not([disabled])");
         if (!topBtn) return;
@@ -2632,8 +2701,14 @@ document.addEventListener("click", (e) => {
   openPreview(name);
 });
 
+// The one manual-copy listener on this page. symbol-explorer.js has its own
+// for the library and symbol pages that load it without this file; it stands
+// down when countsManualCopies is set, so a page that loads both records one
+// row per copy. UTG.programmaticCopy is set by symbol-explorer's textarea
+// fallback, whose native copy event is the site's own, not the visitor's.
+UTG.countsManualCopies = true;
 document.addEventListener("copy", () => {
-  if (programmaticCopy) return;
+  if (programmaticCopy || UTG.programmaticCopy) return;
   const selection = window.getSelection()?.toString();
   if (selection && selection.length > 0) {
     if (window.UltraTextGen && window.UltraTextGen.trackCopy) {

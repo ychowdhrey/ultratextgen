@@ -1974,6 +1974,333 @@
         "faqDelta": true,
         "symbolTilesDelta": true
       }
+    },
+    {
+      "enUrl": "https://ultratextgen.com/library/arrow-symbols/",
+      "localeUrl": "https://ultratextgen.com/cs/library/sipky/",
+      "reason": "The Czech arrow page's related cards sent Czech readers to English pages: the EN page's related targets exist only in English and a few other languages, none of them Czech. The cards now go to Czech pages in the same clusters (hearts, special characters). The EN page keeps its own related cards, which suit its readers.",
+      "agreed": "2026-12-18",
+      "canonicalIntentId": "legacy:library/arrow-symbols",
+      "difference": "Related cards only. Removed from the Czech page: /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/. Added: /library/heart-symbols/, /library/special-characters/, each linked as its Czech version.",
+      "userImpact": "A Czech reader who opens a related card lands on a page in Czech instead of an English one.",
+      "alternativesConsidered": "Translating the four English targets into Czech was rejected: they are LinkedIn-specific or broad collections with no Czech cluster, and building four pages to keep a card list identical would put pages ahead of demand. Keeping the English targets was rejected because locale-native linking requires a Czech page to link Czech pages where they exist. Adding the same cards to the EN page was rejected: its LinkedIn-oriented related cards serve its readers.",
+      "evidence": [
+        "hreflang, checked 2026-12-18: none of /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/ declares a cs alternate, so each old card led a Czech reader to an English page.",
+        "Each added target resolves through hreflang to a live Czech page in the same cluster as the EN page it names."
+      ],
+      "decision": {
+        "by": "Site owner, through the session given delegated authority for page and localization decisions on 2026-12-18",
+        "date": "2026-12-18",
+        "ref": "PR #1287, approved 2026-12-18 to merge after the batch's 30-day check of 2026-12-27"
+      },
+      "reviewDate": "2027-02-06",
+      "suppress": {
+        "onlyInEN": [
+          "/guide/linkedin-comment-styling/",
+          "/library/checkmark-symbols/",
+          "/library/geometric-symbols/",
+          "/library/linkedin-symbol-library/"
+        ],
+        "onlyInLocale": [
+          "/library/heart-symbols/",
+          "/library/special-characters/"
+        ]
+      }
+    },
+    {
+      "enUrl": "https://ultratextgen.com/library/arrow-symbols/",
+      "localeUrl": "https://ultratextgen.com/fi/library/nuoli-symboli/",
+      "reason": "The Finnish arrow page's related cards sent Finnish readers to English pages: the EN page's related targets exist only in English and a few other languages, none of them Finnish. The cards now go to Finnish pages in the same clusters (hearts, special characters). The EN page keeps its own related cards, which suit its readers.",
+      "agreed": "2026-12-18",
+      "canonicalIntentId": "legacy:library/arrow-symbols",
+      "difference": "Related cards only. Removed from the Finnish page: /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/. Added: /library/heart-symbols/, /library/special-characters/, each linked as its Finnish version.",
+      "userImpact": "A Finnish reader who opens a related card lands on a page in Finnish instead of an English one.",
+      "alternativesConsidered": "Translating the four English targets into Finnish was rejected: they are LinkedIn-specific or broad collections with no Finnish cluster, and building four pages to keep a card list identical would put pages ahead of demand. Keeping the English targets was rejected because locale-native linking requires a Finnish page to link Finnish pages where they exist. Adding the same cards to the EN page was rejected: its LinkedIn-oriented related cards serve its readers.",
+      "evidence": [
+        "hreflang, checked 2026-12-18: none of /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/ declares a fi alternate, so each old card led a Finnish reader to an English page.",
+        "Each added target resolves through hreflang to a live Finnish page in the same cluster as the EN page it names."
+      ],
+      "decision": {
+        "by": "Site owner, through the session given delegated authority for page and localization decisions on 2026-12-18",
+        "date": "2026-12-18",
+        "ref": "PR #1287, approved 2026-12-18 to merge after the batch's 30-day check of 2026-12-27"
+      },
+      "reviewDate": "2027-02-06",
+      "suppress": {
+        "onlyInEN": [
+          "/guide/linkedin-comment-styling/",
+          "/library/checkmark-symbols/",
+          "/library/geometric-symbols/",
+          "/library/linkedin-symbol-library/"
+        ],
+        "onlyInLocale": [
+          "/library/heart-symbols/",
+          "/library/special-characters/"
+        ]
+      }
+    },
+    {
+      "enUrl": "https://ultratextgen.com/library/arrow-symbols/",
+      "localeUrl": "https://ultratextgen.com/hi/library/arrow-symbols/",
+      "reason": "The Hindi arrow page's related cards sent Hindi readers to English pages: the EN page's related targets exist only in English and a few other languages, none of them Hindi. The cards now go to Hindi pages in the same clusters (hearts, special characters, Free Fire name generator, stylish name tool). The EN page keeps its own related cards, which suit its readers.",
+      "agreed": "2026-12-18",
+      "canonicalIntentId": "legacy:library/arrow-symbols",
+      "difference": "Related cards only. Removed from the Hindi page: /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/. Added: /library/heart-symbols/, /library/special-characters/, /usecase/free-fire-name-generator/, /usecase/stylish-name/, each linked as its Hindi version.",
+      "userImpact": "A Hindi reader who opens a related card lands on a page in Hindi instead of an English one.",
+      "alternativesConsidered": "Translating the four English targets into Hindi was rejected: they are LinkedIn-specific or broad collections with no Hindi cluster, and building four pages to keep a card list identical would put pages ahead of demand. Keeping the English targets was rejected because locale-native linking requires a Hindi page to link Hindi pages where they exist. Adding the same cards to the EN page was rejected: its LinkedIn-oriented related cards serve its readers.",
+      "evidence": [
+        "hreflang, checked 2026-12-18: none of /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/ declares a hi alternate, so each old card led a Hindi reader to an English page.",
+        "Each added target resolves through hreflang to a live Hindi page in the same cluster as the EN page it names."
+      ],
+      "decision": {
+        "by": "Site owner, through the session given delegated authority for page and localization decisions on 2026-12-18",
+        "date": "2026-12-18",
+        "ref": "PR #1287, approved 2026-12-18 to merge after the batch's 30-day check of 2026-12-27"
+      },
+      "reviewDate": "2027-02-06",
+      "suppress": {
+        "onlyInEN": [
+          "/guide/linkedin-comment-styling/",
+          "/library/checkmark-symbols/",
+          "/library/geometric-symbols/",
+          "/library/linkedin-symbol-library/"
+        ],
+        "onlyInLocale": [
+          "/library/heart-symbols/",
+          "/library/special-characters/",
+          "/usecase/free-fire-name-generator/",
+          "/usecase/stylish-name/"
+        ]
+      }
+    },
+    {
+      "enUrl": "https://ultratextgen.com/library/arrow-symbols/",
+      "localeUrl": "https://ultratextgen.com/hr/library/strelice/",
+      "reason": "The Croatian arrow page's related cards sent Croatian readers to English pages: the EN page's related targets exist only in English and a few other languages, none of them Croatian. The cards now go to Croatian pages in the same clusters (special characters, nickname generator). The EN page keeps its own related cards, which suit its readers.",
+      "agreed": "2026-12-18",
+      "canonicalIntentId": "legacy:library/arrow-symbols",
+      "difference": "Related cards only. Removed from the Croatian page: /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/. Added: /library/special-characters/, /usecase/nickname-generator/, each linked as its Croatian version.",
+      "userImpact": "A Croatian reader who opens a related card lands on a page in Croatian instead of an English one.",
+      "alternativesConsidered": "Translating the four English targets into Croatian was rejected: they are LinkedIn-specific or broad collections with no Croatian cluster, and building four pages to keep a card list identical would put pages ahead of demand. Keeping the English targets was rejected because locale-native linking requires a Croatian page to link Croatian pages where they exist. Adding the same cards to the EN page was rejected: its LinkedIn-oriented related cards serve its readers.",
+      "evidence": [
+        "hreflang, checked 2026-12-18: none of /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/ declares a hr alternate, so each old card led a Croatian reader to an English page.",
+        "Each added target resolves through hreflang to a live Croatian page in the same cluster as the EN page it names."
+      ],
+      "decision": {
+        "by": "Site owner, through the session given delegated authority for page and localization decisions on 2026-12-18",
+        "date": "2026-12-18",
+        "ref": "PR #1287, approved 2026-12-18 to merge after the batch's 30-day check of 2026-12-27"
+      },
+      "reviewDate": "2027-02-06",
+      "suppress": {
+        "onlyInEN": [
+          "/guide/linkedin-comment-styling/",
+          "/library/checkmark-symbols/",
+          "/library/geometric-symbols/",
+          "/library/linkedin-symbol-library/"
+        ],
+        "onlyInLocale": [
+          "/library/special-characters/",
+          "/usecase/nickname-generator/"
+        ]
+      }
+    },
+    {
+      "enUrl": "https://ultratextgen.com/library/arrow-symbols/",
+      "localeUrl": "https://ultratextgen.com/hu/library/nyil-szimbolum/",
+      "reason": "The Hungarian arrow page's related cards sent Hungarian readers to English pages: the EN page's related targets exist only in English and a few other languages, none of them Hungarian. The cards now go to Hungarian pages in the same clusters (hearts, special characters, nickname generator). The EN page keeps its own related cards, which suit its readers.",
+      "agreed": "2026-12-18",
+      "canonicalIntentId": "legacy:library/arrow-symbols",
+      "difference": "Related cards only. Removed from the Hungarian page: /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/. Added: /library/heart-symbols/, /library/special-characters/, /usecase/nickname-generator/, each linked as its Hungarian version.",
+      "userImpact": "A Hungarian reader who opens a related card lands on a page in Hungarian instead of an English one.",
+      "alternativesConsidered": "Translating the four English targets into Hungarian was rejected: they are LinkedIn-specific or broad collections with no Hungarian cluster, and building four pages to keep a card list identical would put pages ahead of demand. Keeping the English targets was rejected because locale-native linking requires a Hungarian page to link Hungarian pages where they exist. Adding the same cards to the EN page was rejected: its LinkedIn-oriented related cards serve its readers.",
+      "evidence": [
+        "hreflang, checked 2026-12-18: none of /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/ declares a hu alternate, so each old card led a Hungarian reader to an English page.",
+        "Each added target resolves through hreflang to a live Hungarian page in the same cluster as the EN page it names."
+      ],
+      "decision": {
+        "by": "Site owner, through the session given delegated authority for page and localization decisions on 2026-12-18",
+        "date": "2026-12-18",
+        "ref": "PR #1287, approved 2026-12-18 to merge after the batch's 30-day check of 2026-12-27"
+      },
+      "reviewDate": "2027-02-06",
+      "suppress": {
+        "onlyInEN": [
+          "/guide/linkedin-comment-styling/",
+          "/library/checkmark-symbols/",
+          "/library/geometric-symbols/",
+          "/library/linkedin-symbol-library/"
+        ],
+        "onlyInLocale": [
+          "/library/heart-symbols/",
+          "/library/special-characters/",
+          "/usecase/nickname-generator/"
+        ]
+      }
+    },
+    {
+      "enUrl": "https://ultratextgen.com/library/arrow-symbols/",
+      "localeUrl": "https://ultratextgen.com/ms/library/simbol-panah/",
+      "reason": "The Malay arrow page's related cards sent Malay readers to English pages: the EN page's related targets exist only in English and a few other languages, none of them Malay. The cards now go to Malay pages in the same clusters (the answer on names showing as boxes, the answer on rejected game names, special characters). The EN page keeps its own related cards, which suit its readers.",
+      "agreed": "2026-12-18",
+      "canonicalIntentId": "legacy:library/arrow-symbols",
+      "difference": "Related cards only. Removed from the Malay page: /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/. Added: /answers/why-is-my-name-showing-as-boxes/, /answers/why-was-my-game-name-rejected/, /library/special-characters/, each linked as its Malay version. Also a four-question Malay FAQ (one h2, four questions) on arrows turning into emoji, boxes on the viewer's device, game-name rules and typing an arrow.",
+      "userImpact": "A Malay reader who opens a related card lands on a page in Malay instead of an English one. A Malay reader also gets answers to the four problems people hit when pasting arrows, with links to the name checkers.",
+      "alternativesConsidered": "Translating the four English targets into Malay was rejected: they are LinkedIn-specific or broad collections with no Malay cluster, and building four pages to keep a card list identical would put pages ahead of demand. Keeping the English targets was rejected because locale-native linking requires a Malay page to link Malay pages where they exist. Adding the same cards to the EN page was rejected: its LinkedIn-oriented related cards serve its readers.",
+      "evidence": [
+        "hreflang, checked 2026-12-18: none of /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/ declares a ms alternate, so each old card led a Malay reader to an English page.",
+        "Each added target resolves through hreflang to a live Malay page in the same cluster as the EN page it names.",
+        "Unicode emoji-variation-sequences.txt lists which arrows have an emoji presentation (U+27A1, U+2B05..2B07, U+2194, U+2195, U+21A9, U+21AA, U+2934, U+2935); the Malay FAQ's emoji answer follows it."
+      ],
+      "decision": {
+        "by": "Site owner, through the session given delegated authority for page and localization decisions on 2026-12-18",
+        "date": "2026-12-18",
+        "ref": "PR #1287, approved 2026-12-18 to merge after the batch's 30-day check of 2026-12-27"
+      },
+      "reviewDate": "2027-02-06",
+      "suppress": {
+        "onlyInEN": [
+          "/guide/linkedin-comment-styling/",
+          "/library/checkmark-symbols/",
+          "/library/geometric-symbols/",
+          "/library/linkedin-symbol-library/"
+        ],
+        "onlyInLocale": [
+          "/answers/why-is-my-name-showing-as-boxes/",
+          "/answers/why-was-my-game-name-rejected/",
+          "/library/special-characters/"
+        ],
+        "h2Delta": true,
+        "faqDelta": true
+      }
+    },
+    {
+      "enUrl": "https://ultratextgen.com/library/arrow-symbols/",
+      "localeUrl": "https://ultratextgen.com/ro/library/sageti/",
+      "reason": "The Romanian arrow page's related cards sent Romanian readers to English pages: the EN page's related targets exist only in English and a few other languages, none of them Romanian. The cards now go to Romanian pages in the same clusters (hearts, special characters). The EN page keeps its own related cards, which suit its readers.",
+      "agreed": "2026-12-18",
+      "canonicalIntentId": "legacy:library/arrow-symbols",
+      "difference": "Related cards only. Removed from the Romanian page: /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/. Added: /library/heart-symbols/, /library/special-characters/, each linked as its Romanian version.",
+      "userImpact": "A Romanian reader who opens a related card lands on a page in Romanian instead of an English one.",
+      "alternativesConsidered": "Translating the four English targets into Romanian was rejected: they are LinkedIn-specific or broad collections with no Romanian cluster, and building four pages to keep a card list identical would put pages ahead of demand. Keeping the English targets was rejected because locale-native linking requires a Romanian page to link Romanian pages where they exist. Adding the same cards to the EN page was rejected: its LinkedIn-oriented related cards serve its readers.",
+      "evidence": [
+        "hreflang, checked 2026-12-18: none of /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/ declares a ro alternate, so each old card led a Romanian reader to an English page.",
+        "Each added target resolves through hreflang to a live Romanian page in the same cluster as the EN page it names."
+      ],
+      "decision": {
+        "by": "Site owner, through the session given delegated authority for page and localization decisions on 2026-12-18",
+        "date": "2026-12-18",
+        "ref": "PR #1287, approved 2026-12-18 to merge after the batch's 30-day check of 2026-12-27"
+      },
+      "reviewDate": "2027-02-06",
+      "suppress": {
+        "onlyInEN": [
+          "/guide/linkedin-comment-styling/",
+          "/library/checkmark-symbols/",
+          "/library/geometric-symbols/",
+          "/library/linkedin-symbol-library/"
+        ],
+        "onlyInLocale": [
+          "/library/heart-symbols/",
+          "/library/special-characters/"
+        ]
+      }
+    },
+    {
+      "enUrl": "https://ultratextgen.com/library/arrow-symbols/",
+      "localeUrl": "https://ultratextgen.com/sk/library/sipky/",
+      "reason": "The Slovak arrow page's related cards sent Slovak readers to English pages: the EN page's related targets exist only in English and a few other languages, none of them Slovak. The cards now go to Slovak pages in the same clusters (hearts, special characters). The EN page keeps its own related cards, which suit its readers.",
+      "agreed": "2026-12-18",
+      "canonicalIntentId": "legacy:library/arrow-symbols",
+      "difference": "Related cards only. Removed from the Slovak page: /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/. Added: /library/heart-symbols/, /library/special-characters/, each linked as its Slovak version.",
+      "userImpact": "A Slovak reader who opens a related card lands on a page in Slovak instead of an English one.",
+      "alternativesConsidered": "Translating the four English targets into Slovak was rejected: they are LinkedIn-specific or broad collections with no Slovak cluster, and building four pages to keep a card list identical would put pages ahead of demand. Keeping the English targets was rejected because locale-native linking requires a Slovak page to link Slovak pages where they exist. Adding the same cards to the EN page was rejected: its LinkedIn-oriented related cards serve its readers.",
+      "evidence": [
+        "hreflang, checked 2026-12-18: none of /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/ declares a sk alternate, so each old card led a Slovak reader to an English page.",
+        "Each added target resolves through hreflang to a live Slovak page in the same cluster as the EN page it names."
+      ],
+      "decision": {
+        "by": "Site owner, through the session given delegated authority for page and localization decisions on 2026-12-18",
+        "date": "2026-12-18",
+        "ref": "PR #1287, approved 2026-12-18 to merge after the batch's 30-day check of 2026-12-27"
+      },
+      "reviewDate": "2027-02-06",
+      "suppress": {
+        "onlyInEN": [
+          "/guide/linkedin-comment-styling/",
+          "/library/checkmark-symbols/",
+          "/library/geometric-symbols/",
+          "/library/linkedin-symbol-library/"
+        ],
+        "onlyInLocale": [
+          "/library/heart-symbols/",
+          "/library/special-characters/"
+        ]
+      }
+    },
+    {
+      "enUrl": "https://ultratextgen.com/library/arrow-symbols/",
+      "localeUrl": "https://ultratextgen.com/tl/library/arrow-symbols/",
+      "reason": "The Tagalog arrow page's related cards sent Tagalog readers to English pages: the EN page's related targets exist only in English and a few other languages, none of them Tagalog. The cards now go to Tagalog pages in the same clusters (hearts, special characters). The EN page keeps its own related cards, which suit its readers.",
+      "agreed": "2026-12-18",
+      "canonicalIntentId": "legacy:library/arrow-symbols",
+      "difference": "Related cards only. Removed from the Tagalog page: /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/. Added: /library/heart-symbols/, /library/special-characters/, each linked as its Tagalog version.",
+      "userImpact": "A Tagalog reader who opens a related card lands on a page in Tagalog instead of an English one.",
+      "alternativesConsidered": "Translating the four English targets into Tagalog was rejected: they are LinkedIn-specific or broad collections with no Tagalog cluster, and building four pages to keep a card list identical would put pages ahead of demand. Keeping the English targets was rejected because locale-native linking requires a Tagalog page to link Tagalog pages where they exist. Adding the same cards to the EN page was rejected: its LinkedIn-oriented related cards serve its readers.",
+      "evidence": [
+        "hreflang, checked 2026-12-18: none of /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/ declares a tl alternate, so each old card led a Tagalog reader to an English page.",
+        "Each added target resolves through hreflang to a live Tagalog page in the same cluster as the EN page it names."
+      ],
+      "decision": {
+        "by": "Site owner, through the session given delegated authority for page and localization decisions on 2026-12-18",
+        "date": "2026-12-18",
+        "ref": "PR #1287, approved 2026-12-18 to merge after the batch's 30-day check of 2026-12-27"
+      },
+      "reviewDate": "2027-02-06",
+      "suppress": {
+        "onlyInEN": [
+          "/guide/linkedin-comment-styling/",
+          "/library/checkmark-symbols/",
+          "/library/geometric-symbols/",
+          "/library/linkedin-symbol-library/"
+        ],
+        "onlyInLocale": [
+          "/library/heart-symbols/",
+          "/library/special-characters/"
+        ]
+      }
+    },
+    {
+      "enUrl": "https://ultratextgen.com/library/arrow-symbols/",
+      "localeUrl": "https://ultratextgen.com/uk/library/strilky/",
+      "reason": "The Ukrainian arrow page's related cards sent Ukrainian readers to English pages: the EN page's related targets exist only in English and a few other languages, none of them Ukrainian. The cards now go to Ukrainian pages in the same clusters (hearts, special characters). The EN page keeps its own related cards, which suit its readers.",
+      "agreed": "2026-12-18",
+      "canonicalIntentId": "legacy:library/arrow-symbols",
+      "difference": "Related cards only. Removed from the Ukrainian page: /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/. Added: /library/heart-symbols/, /library/special-characters/, each linked as its Ukrainian version.",
+      "userImpact": "A Ukrainian reader who opens a related card lands on a page in Ukrainian instead of an English one.",
+      "alternativesConsidered": "Translating the four English targets into Ukrainian was rejected: they are LinkedIn-specific or broad collections with no Ukrainian cluster, and building four pages to keep a card list identical would put pages ahead of demand. Keeping the English targets was rejected because locale-native linking requires a Ukrainian page to link Ukrainian pages where they exist. Adding the same cards to the EN page was rejected: its LinkedIn-oriented related cards serve its readers.",
+      "evidence": [
+        "hreflang, checked 2026-12-18: none of /library/linkedin-symbol-library/, /library/geometric-symbols/, /library/checkmark-symbols/ and /guide/linkedin-comment-styling/ declares a uk alternate, so each old card led a Ukrainian reader to an English page.",
+        "Each added target resolves through hreflang to a live Ukrainian page in the same cluster as the EN page it names."
+      ],
+      "decision": {
+        "by": "Site owner, through the session given delegated authority for page and localization decisions on 2026-12-18",
+        "date": "2026-12-18",
+        "ref": "PR #1287, approved 2026-12-18 to merge after the batch's 30-day check of 2026-12-27"
+      },
+      "reviewDate": "2027-02-06",
+      "suppress": {
+        "onlyInEN": [
+          "/guide/linkedin-comment-styling/",
+          "/library/checkmark-symbols/",
+          "/library/geometric-symbols/",
+          "/library/linkedin-symbol-library/"
+        ],
+        "onlyInLocale": [
+          "/library/heart-symbols/",
+          "/library/special-characters/"
+        ]
+      }
     }
   ]
 }

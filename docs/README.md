@@ -36,7 +36,7 @@ workflow that produces it.
 | **Usecase** | `/usecase/` | `WebApplication` | ❌ undocumented | ❌ none | ❌ none | ❌ undocumented |
 | **Guide** (articles) | `/guide/` | `Article` | [`guide-content-workflow.md`](./guide-content-workflow.md) | `the internal opportunity backlog` (`page_type=guide`) | ❌ none (hand-built) | ⚠️ workflow + backlog, no generator |
 | **Learn** (education pillar — handwriting/pre-writing/tracing articles) | `/learn/` | `Article` + `BreadcrumbList` + `FAQPage` | ❌ undocumented | ❌ none | ❌ none (hand-built) | ❌ undocumented — new this review (PRs #625, #650: handwriting hub + 9 articles, `dot-to-dots`, `coloring-and-fine-motor`). Content is *about* handwriting/tracing/coloring rather than a printable itself, but sits close enough to the Printables scope boundary in `CLAUDE.md` (shape-only/pre-writing content is out of scope there) to be worth an explicit look |
-| **Research** (published studies: the public evidence record for an experiment) | `/research/` | `CollectionPage` (index) · `Article` + `BreadcrumbList` (study) | Hand-built; the study page is the canonical record and the PDF beside it (`/research/<study>.pdf`) is rendered from that page by `scripts/build-research-pdf.js` | the study page itself (key findings, method, limitations in HTML); data files under `/research/<study>/data/` | ❌ none (hand-built); PDF via `build-research-pdf.js` (local, `playwright-core --no-save`) | ⚠️ new 2026-09-26, now eight studies (`printable-ink-efficiency-study`, `ink-saving-by-worksheet-type`, `zalgo-generator-benchmark`, `ai-writing-footprint-study`, `unicode-rendering-support-study`, `emoji-name-drift`, `kaomoji-unicode-rendering-study`, `name-tracing-accent-study`); the first is paired with the practical guide `/learn/save-printer-ink-printables/`, the fourth with the tool `/ai-writing-footprint-checker/`; the fifth backs the site's device glyph check and `/guide/why-fonts-show-as-boxes/`; Study 8 (2026-10-24, `name-tracing-accent-study`) reports the cursive name-row clipping and backs its fix (`FIT_CLIP_TOL`/`fitIfClipped` in `printablesEngine.js`, render defect R-023) |
+| **Research** (published studies: the public evidence record for an experiment) | `/research/` | `CollectionPage` (index) · `Article` + `BreadcrumbList` + `Dataset` (study) | Hand-built; the study page is the canonical record and the PDF beside it (`/research/<study>.pdf`) is rendered from that page by `scripts/build-research-pdf.js` | the study page itself (key findings, method, limitations in HTML); data files under `/research/<study>/data/` | ❌ none (hand-built); PDF via `build-research-pdf.js` (local, `playwright-core --no-save`); `check:research-datasets` gates each study's `Dataset` markup | ⚠️ new 2026-09-26, now eight studies (`printable-ink-efficiency-study`, `ink-saving-by-worksheet-type`, `zalgo-generator-benchmark`, `ai-writing-footprint-study`, `unicode-rendering-support-study`, `emoji-name-drift`, `kaomoji-unicode-rendering-study`, `name-tracing-accent-study`); the first is paired with the practical guide `/learn/save-printer-ink-printables/`, the fourth with the tool `/ai-writing-footprint-checker/`; the fifth backs the site's device glyph check and `/guide/why-fonts-show-as-boxes/`; Study 8 (2026-10-24, `name-tracing-accent-study`) reports the cursive name-row clipping and backs its fix (`FIT_CLIP_TOL`/`fitIfClipped` in `printablesEngine.js`, render defect R-023) |
 | **Compare** (tool comparisons: interprets a published study for a reader choosing between tools) | `/compare/` | `WebPage` (with `ItemList`) + `BreadcrumbList` | Hand-built. Each page must rest on a `/research/` study whose data backs every comparative claim, and must link that study and the tool it compares; it does not target the tool's own head terms | the study it interprets | ❌ none (hand-built) | ⚠️ new 2026-09-29: one page (`zalgo-generators`), interpreting `/research/zalgo-generator-benchmark/` |
 | **Events** (seasonal/holiday pages) | `/events/` (+ locale variants, e.g. `/es/events/`) | `WebApplication` + `FAQPage` | ❌ undocumented | `data/event_page_specs/*.json` (no CSV backlog row) | `generate_event_page_from_spec.py` (mirrors `generate_library_page_from_spec.py`; validation is built into the generator, no separate validator script) | ⚠️ generator exists, no backlog/governing doc — new this review (PR #457 + Spanish `es/events/` pages) |
 | **Updates** (dated Unicode/platform/game rule-change log) | `/updates/` | `NewsArticle` + `BreadcrumbList` + `FAQPage` | `.claude/rules/content-architecture.md` (documented there in depth; no dedicated file under `docs/`) | ❌ none (entries register directly in `scripts/generate-site-art.py`'s `PAGES` dict; no CSV backlog row) | ❌ none (hand-built) | ⚠️ actively shipping — 10 PRs this week alone (#607, #608, #610, #615, #616, #619, #620, #628, #634, #646) — but this map and the digest classifier had no row/rule for it until now |
@@ -113,7 +113,7 @@ These run across page types rather than producing a type.
 | Accessibility (this repo's first pass at whether a page can actually be used, not just whether it's structured/translated/schema-correct) | `audit-accessibility.js` (whole-site, informational) + `check-accessibility.js` (diff-scoped, gating **state** check — 11 blocking classes all measured at zero site-wide, so no backlog to be red against; heading-level skips are advisory only, an owner-decided design-system trade-off) + shared `scripts/lib/accessibility-audit.js` | `.claude/rules/accessibility.md` | CI (`validate.yml`, gating) — new this week (PR #873, 2026-09-06); found and fixed a live bug (duplicated `<main>` on `ko/index.html` silently orphaned the Korean homepage's real tab strip and results grid) |
 | Link health / link rot (does a cited external source in a Sources block still load — a separate question from whether the *fact* is still true, which the Updates verification-date row above owns) | `audit-link-rot.js` (whole-site, informational, network-dependent — classifies by cause: `ok`/`redirect`/`blocked`/`gone`/`unreachable`/`server`; only reports rot after 3 consecutive failing runs in `data/source_link_health.json`, so one bot-blocked fetch is never mistaken for a dead link) + `scripts/lib/link-health.test.js` (`npm run test:link-health` — gating unit tests on the pure classification logic only, no network call) | `.claude/rules/source-attribution.md`, "Link rot is a separate instrument" (`docs/source-attribution.md` §10) | `.github/workflows/link-rot.yml` (`workflow_dispatch` only, deliberately never scheduled or gating — see Automated workflows below) + CI (`validate.yml`, gating unit test only) — new this week (PR #869, 2026-09-10) |
 | Redirects config validity (`_redirects` compiles into two Cloudflare Pages buckets — STATIC, cap 2,000, and DYNAMIC, cap 100 — and a rule is dynamic if it OR any rule above it contains a splat, so one `/cdn-cgi/*` mid-file silently pushed 108 rules below it into the small bucket; 8 retired-page redirects 404'd in production for a month past the cap while their correct 301s sat unreachable in the file) | `check-redirects.js` (`npm run check:redirects`, gating, whole-file — not diff-scoped, because the damage a splat does is to rules *elsewhere* in the file that the PR adding it never touches) + `scripts/lib/redirects-parse.js` (models Cloudflare's own compiler; calibrated against `npx wrangler pages dev` directly, not the docs — the model and the real parser agree exactly on both the broken and the repaired file) | `.claude/rules/discovery-and-routing.md` (no dedicated `docs/` file) | CI (`validate.yml`, gating, whole-site) — new this week (PR #887, 2026-09-15) |
-| IndexNow submission (announces only the URLs whose `<lastmod>` genuinely advanced — via `update-sitemap.js`'s own significance hash — to Bing/Naver/Seznam/Yandex/Yep; replaces Cloudflare Crawler Hints, which fired on cache state rather than content and had been announcing ~1,398 URLs/day on a 4,679-URL site, the whole site every 3.3 days, against a real change rate of zero on a typical day) | `scripts/lib/indexnow.js` (a 40% mass-bump ceiling refuses to announce a template/mesh pass — sits between the largest genuine content day on record, 21.4%, and the smallest false mass bump, 55% — and reports the refusal loudly rather than skipping silently; `--indexnow-force` overrides it for a genuine large change) + `scripts/update-sitemap.js --submit-indexnow` (opt-in flag, CI-only — a local `npm run prebuild` never announces) + `npm run test:indexnow` | ❌ none (no dedicated `docs/` file, no `CLAUDE.md` section — the design reasoning currently lives only in the module's own header comment and the PR body) | daily (`update-sitemap.yml`, after the sitemap and its cache are written, so an unreachable engine can never cost the cache) + CI (`validate.yml`, gating unit test) — new this week (PR #885, 2026-09-15). **Silent six-week outage (2026-10-05 → 2026-11-17), closed by PR #1221:** key discovery took any key-shaped root `.txt` as a candidate, so the Seznam verification token made every run refuse while the job stayed green; discovery now accepts only the 32-char hex key, unannounced pages queue in `data/indexnow-pending.json` (drained at most 1,000 per run), and the workflow's last step fails the run when IndexNow could not announce |
+| IndexNow submission (announces only the URLs whose `<lastmod>` genuinely advanced — via `update-sitemap.js`'s own significance hash — to Bing/Naver/Seznam/Yandex/Yep; replaces Cloudflare Crawler Hints, which fired on cache state rather than content and had been announcing ~1,398 URLs/day on a 4,679-URL site, the whole site every 3.3 days, against a real change rate of zero on a typical day) | `scripts/lib/indexnow.js` (a 40% mass-bump ceiling refuses to announce a template/mesh pass — sits between the largest genuine content day on record, 21.4%, and the smallest false mass bump, 55% — and reports the refusal loudly rather than skipping silently; `--indexnow-force` overrides it for a genuine large change) + `scripts/update-sitemap.js --submit-indexnow` (opt-in flag, CI-only — a local `npm run prebuild` never announces) + `npm run test:indexnow` | ❌ none (no dedicated `docs/` file, no `CLAUDE.md` section — the design reasoning currently lives only in the module's own header comment and the PR body) | daily (`update-sitemap.yml`, after the sitemap and its cache are written, so an unreachable engine can never cost the cache) + CI (`validate.yml`, gating unit test) — new this week (PR #885, 2026-09-15). **Silent six-week outage (2026-10-05 → 2026-11-17), closed by PR #1221:** key discovery took any key-shaped root `.txt` as a candidate, so the Seznam verification token made every run refuse while the job stayed green; discovery now accepts only the 32-char hex key, unannounced pages queue in `data/indexnow-pending.json` (drained at most 1,000 per run), and the workflow's last step fails the run when IndexNow could not announce. **Pages merged with their own cache entries were never announced (found 2026-12-19):** a branch that regenerates the sitemap (`npm run build` runs `prebuild`) commits cache entries for its pages, and for other PRs' pages when it merged main first, so the nightly run held their dates and never announced them (one 2026-11-18 merge carried 63 entries, 45 of them new pages; 59 were never announced). Each run now records the git blob of the cache it leaves in `data/indexnow-pending.json`, and the next run also announces every page whose `<lastmod>` advanced, or which is new, since that cache (before any marker exists, since the cache of the last nightly run before the switch-over, 2026-12-19, so the merge date loses nothing); `scripts/update-sitemap.indexnow.test.js` drives the whole run in a throwaway repository |
 | Canonical intents (language-neutral origin: every page maps to an intent that may originate in any qualified locale; English is no longer a mandatory parent, adopted 2026-11-14) | `check-canonical-intents.js` (`check:canonical-intents`, gating) over `data/canonical_intents.json`; `data/english_parent_exceptions.json` retired as an approval mechanism and preserved | [`architecture/language-neutral-intents.md`](./architecture/language-neutral-intents.md) + `.claude/rules/localization.md` | CI (`validate.yml`, gating) — PR #1203; row added by the 2026-11-21 review |
 | Functional parity (does a locale sibling do the same job as its cluster's reference page: same tools, not just same structure) | `scripts/lib/functional-fingerprint.js` + `audit-functional-parity.js` (whole-site, informational) + `check-functional-parity.js` (delta, gating) + `check-parity-exception-policy.js` (gating); deliberate divergence is `suppress.functional` in `data/translation_parity_exceptions.json` | [`architecture/translation-parity.md`](./architecture/translation-parity.md) §12 | CI (`validate.yml`, gating) — PR #1216; row added by the 2026-11-21 review |
 | Spec drift (a `data/library_page_specs/` file must match the page it renders, and a page needs a spec before it is localized) | `scripts/lib/spec_drift.py` + `check-spec-drift.py` (gating) + `audit-spec-drift.py` (dashboard); excused drift in `data/spec_drift_exceptions.json` (ships empty) | [`architecture/spec-drift.md`](./architecture/spec-drift.md) + `.claude/rules/localization.md` §4a | CI (`validate.yml`, gating) — PR #1235 (121 specs written back, 91 backfilled); row added by the 2026-11-21 review |
@@ -153,8 +153,10 @@ Required, blocking checks:
 - `check:canonical-intents`
 - `check:case-policy`
 - `check:collection-grids`
+- `check:copy-fallback`
 - `check:counter-claims`
 - `check:country-flags`
+- `check:double-escape`
 - `check:editorial-footprint`
 - `check:efr`
 - `check:event-capabilities`
@@ -189,10 +191,12 @@ Required, blocking checks:
 - `check:parity-exception-policy`
 - `check:print-export-properties`
 - `check:printables-i18n-parity`
+- `check:printables-previews`
 - `check:printables-surface-wiring`
 - `check:pwa-icons`
 - `check:pwa-manifests`
 - `check:redirects`
+- `check:research-datasets`
 - `check:runtime-smoke`
 - `check:share-save-tags`
 - `check:source-attribution`
@@ -222,9 +226,11 @@ Gating unit-test steps (no backlog to be red against):
 - `test:centreline`
 - `test:ci-gates`
 - `test:content-significance`
+- `test:copy-fallback`
 - `test:counter`
 - `test:coverage-line`
 - `test:cta-routing`
+- `test:double-escape`
 - `test:editorial-footprint`
 - `test:efr`
 - `test:format-marks`
@@ -247,6 +253,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:moon-phase`
 - `test:name-reports`
 - `test:old-roblox`
+- `test:page-infra-targets`
 - `test:parity-exception-policy`
 - `test:poster-tiles`
 - `test:practice-row`
@@ -257,14 +264,18 @@ Gating unit-test steps (no backlog to be red against):
 - `test:redirects-parse`
 - `test:render-invariants`
 - `test:renderer-unicode`
+- `test:research-datasets`
 - `test:return`
 - `test:return-browser`
 - `test:return-strings`
 - `test:romanize`
 - `test:saved-items`
 - `test:share-core`
+- `test:site-search`
 - `test:sitemap-images`
 - `test:skin-tone`
+- `test:source-attribution`
+- `test:spaced-native-punctuation`
 - `test:spaced-native-runs`
 - `test:spec-combos`
 - `test:spec-sentence-reuse`

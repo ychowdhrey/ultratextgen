@@ -1220,24 +1220,19 @@
   ],
   "related": [
     {
-      "href": "/library/linkedin-symbol-library/",
-      "title": "Символи для LinkedIn",
-      "desc": "Професійні символи Unicode, перевірені й дібрані для дописів і коментарів у LinkedIn."
+      "href": "/uk/library/spetssymvoly/",
+      "title": "Спецсимволи",
+      "desc": "Копіюй унікальні спецсимволи: нескінченність, мир, наука, юридичні знаки та змістовні окремі символи Unicode для шапки профілю й тексту."
     },
     {
-      "href": "/library/geometric-symbols/",
-      "title": "Геометричні символи",
-      "desc": "Кола, ромби, квадрати, трикутники й декоративні фігури для оформлення."
+      "href": "/uk/library/serdechka/",
+      "title": "Символи сердечок",
+      "desc": "Емодзі серця всіх кольорів: ❤ 🧡 💛 💚 💙 💜 🖤 🤍, текстові сердечка Unicode ♥ ♡ ❥ і символи кохання."
     },
     {
-      "href": "/library/checkmark-symbols/",
-      "title": "Символи галочки",
-      "desc": "Галочки, хрестики й позначки стану для списків і порівнянь."
-    },
-    {
-      "href": "/guide/linkedin-comment-styling/",
-      "title": "Оформлення коментарів у LinkedIn",
-      "desc": "Прийоми й шаблони для професійних коментарів у LinkedIn."
+      "href": "/uk/henerator-nikiv/",
+      "title": "Генератор ніків",
+      "desc": "Ніки для Standoff 2, PUBG Mobile, Free Fire, Brawl Stars і Roblox: рамки ꧁꧂, символи, готові ніки й перевірка ніка за правилами гри."
     }
   ]
 }

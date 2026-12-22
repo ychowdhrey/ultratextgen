@@ -68,5 +68,7 @@ weight, measured in `docs/printables/render-defect-registry.md`.
 specific files. A character no installed font covers is **dropped, not drawn as
 tofu**, which silently deletes glyphs from regenerated cards. Install
 `fonts-noto-core fonts-noto-cjk fonts-wqy-zenhei` first and confirm every path in
-those two tables exists. Details and the four font-resolution rules the motifs
-depend on: `docs/architecture/page-art.md`.
+those two tables exists. A card with Indic text also needs `librsvg2-bin`: cairosvg
+cannot shape Devanagari, so `rasterize_card()` draws that text with `rsvg-convert`.
+Details and the four font-resolution rules the motifs depend on:
+`docs/architecture/page-art.md`.

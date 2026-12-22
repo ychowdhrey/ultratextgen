@@ -135,7 +135,74 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   "isBasedOn": "https://ultratextgen.com/research/printable-ink-efficiency-study/",
   "datePublished": "2026-09-27T00:00:00+00:00",
   "dateModified": "2026-09-27T00:00:00+00:00",
-  "version": "1.0"
+  "version": "1.0",
+  "isBasedOn": {
+    "@id": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/#dataset"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  "@id": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/#dataset",
+  "name": "Ink Saving by Worksheet Type study data, September 2026",
+  "description": "Data behind the UltraTextGen study “Ink Saving by Worksheet Type: Which Print Treatments Keep a Worksheet Working”. 54 printable test cases, from name tracing to word searches, under ink-saving treatments: what each removed, and where lighter printing broke the sheet. Files: results-by-case.csv: 743 rows, one per case and treatment: weighted darkness before and after, points and percent saved, the four-color saving, Study 1's class, pass under the pre-set checks, pass under the post-hoc 3:1 floor, and every check with its value against Standard's; test-cases.csv: The 54 cases: worksheet type, description, page and settings, output path, paper, language, printed sheets, canvas and user-color flags; tone-by-component.csv: For the 52 exported-button cases: each part's share of the sheet's weighted darkness, measured by removing it, and the broad fade and High contrast changes; component-measures.csv: Per case, treatment and part: darkest-tenth and median luma, and the share visible after one and two simulated copies; coverage-by-render.csv: All 1,113 measured exports, including the part-removed ones, with every Study 1 coverage estimate as a fraction of the page; printer-screen.csv and printer-screen-thresholds.csv: The simulated printer screen on the 25 tracing sheets and two grid puzzles: visible share clean and screened, and median tone steps at three thresholds; copy-robustness.csv: Near-bar verdicts re-run at three visibility thresholds and two copy generations: mean, lowest and highest ratio over five copier seeds; criteria.json: The frozen checks, measures, materiality classes and the two post-hoc changes.",
+  "url": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/#data",
+  "creator": {
+    "@type": "Organization",
+    "name": "UltraTextGen",
+    "url": "https://ultratextgen.com/"
+  },
+  "version": "1.0",
+  "isAccessibleForFree": true,
+  "distribution": [
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/data/results-by-case.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/data/test-cases.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/data/tone-by-component.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/data/component-measures.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/data/coverage-by-render.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/data/printer-screen.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/data/printer-screen-thresholds.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/data/copy-robustness.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "application/json",
+      "contentUrl": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/data/criteria.json"
+    }
+  ]
 }
 </script>
 </head>

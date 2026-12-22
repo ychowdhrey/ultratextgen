@@ -118,6 +118,16 @@ when the hash moves. When it does advance it is the date of the newest commit th
 changed the **hash**, found by walking the file's recent commits — not the mesh or
 template pass that happened to touch the file last.
 
+The walk follows **main's first-parent line**, so a change is dated by the commit that
+put it on `main`. Before the fix written on 2026-12-20 it did not: `git log` follows a merge commit into the
+branch whose file matches, so a PR merged with a merge commit was dated by its branch
+commit. The Xbox, Stumble Guys and Roblox name pages merged on 2026-12-18 (#1288) were
+dated 2026-11-30, and 25 of the 383 dates set between 2026-11-17 and 2026-12-19 trailed
+their arrival by 2 to 20 days. A date older than the change tells a crawler that fetched
+the old page in between that nothing changed. `scripts/update-sitemap.lastmod.test.js`
+(in `npm run test:content-significance`) merges a branch a week after its commit and
+requires the merge's date.
+
 Three classes never move it, **each learned from a real mass-bump**:
 
 | class | the bump it prevents |

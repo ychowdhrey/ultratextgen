@@ -29,6 +29,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { fetchBase } = require('./lib/fetch-base');
 const { jsonLdFailures, isPageFile, scanTree } = require('./lib/jsonld-parse');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -56,10 +57,11 @@ function resolveBase(base) {
     git(['rev-parse', '--verify', base], { stdio: 'ignore' });
     return base;
   } catch {
-    // Shallow CI checkouts often don't have the base branch locally at all.
+    // A missing base is fetched in a full clone. A shallow clone is not
+    // fetched into: the error names the fetch to run, and the gate is UNKNOWN.
     const branch = base.replace(/^origin\//, '');
     try {
-      git(['fetch', '--depth=200', 'origin', branch], { stdio: 'ignore' });
+      fetchBase(ROOT, branch);
       const candidate = `origin/${branch}`;
       git(['rev-parse', '--verify', candidate], { stdio: 'ignore' });
       return candidate;
@@ -158,7 +160,7 @@ if (preExisting.length || elsewhere.length) {
 }
 
 if (!introduced.length) {
-  console.log('This branch adds no JSON-LD block that fails to parse. ✓');
+  console.log('This branch adds no JSON-LD block that fails to parse or names no type. ✓');
   process.exit(0);
 }
 
@@ -168,7 +170,9 @@ console.log('');
 console.log(
   'Fix: make each block valid JSON whose top level is an object or array. The usual\n' +
     '     causes are an unescaped " inside a string (write \\" or use typographic quotes),\n' +
-    '     a trailing comma, or a raw line break inside a string. If a generator wrote\n' +
+    '     a trailing comma, or a raw line break inside a string. Every @type stays the\n' +
+    '     schema.org name (FAQPage, Question, Answer) in every language: translate the\n' +
+    '     values a reader sees (name, text, headline), never a type. If a generator wrote\n' +
     '     the block, fix the generator and regenerate rather than patching the page.'
 );
 process.exit(1);

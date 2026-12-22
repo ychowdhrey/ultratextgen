@@ -18,7 +18,17 @@
  *   - is empty or whitespace only, or
  *   - does not survive JSON.parse, or
  *   - parses to something other than an object or an array (a bare string or
- *     number is valid JSON but not JSON-LD any consumer reads).
+ *     number is valid JSON but not JSON-LD any consumer reads), or
+ *   - gives a node an `@type` no consumer can recognise: a value that is not
+ *     a string, or a string that is not a term (`FAQPage`, `@json`) or an IRI
+ *     (`https://schema.org/FAQPage`, `schema:FAQPage`). A space or a letter
+ *     outside ASCII is the mark of a translated name. On 2026-12-19 six de, it,
+ *     ja and nl library pages carried `"@type": "Häufige FragenPage"` and its
+ *     siblings: the block parsed, so it passed this check, and no consumer, and
+ *     no FAQ check here, which looks for `FAQPage`, could see their FAQs. Term
+ *     definitions inside an inline `@context` are not nodes and are not read.
+ *     This is a shape test, not the schema.org vocabulary: a misspelt but
+ *     well-formed name (`FAQpage`) still passes.
  *
  * The text is taken exactly as an HTML parser would hand it over: a script
  * element's content runs to the first `</script`, entities are not decoded,
@@ -56,6 +66,40 @@ function jsonLdBlocks(html) {
   return blocks;
 }
 
+// A term or keyword (`FAQPage`, `@json`), or an absolute or compact IRI
+// (`https://schema.org/FAQPage`, `schema:FAQPage`, `xsd:date`). ASCII only.
+const TYPE_NAME_RE = /^(?:@?[A-Za-z][A-Za-z0-9_]*|[A-Za-z][A-Za-z0-9+.-]*:[\x21-\x7e]+)$/;
+
+/** The first `@type` value in parsed JSON-LD that names no type, or null. */
+function typeDefect(node) {
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = typeDefect(child);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (!node || typeof node !== 'object') return null;
+  for (const [key, value] of Object.entries(node)) {
+    if (key === '@context') continue; // term definitions, not nodes
+    if (key === '@type') {
+      for (const t of Array.isArray(value) ? value : [value]) {
+        if (typeof t !== 'string') return `@type ${JSON.stringify(t)} is not a string`;
+        if (!TYPE_NAME_RE.test(t)) {
+          return (
+            `@type ${JSON.stringify(t)} names no type: a type is one word in Latin letters ` +
+            '(FAQPage, Question) or an IRI, and is never translated'
+          );
+        }
+      }
+      continue;
+    }
+    const found = typeDefect(value);
+    if (found) return found;
+  }
+  return null;
+}
+
 /** Why a block's text is unreadable as JSON-LD, or null when it is fine. */
 function blockDefect(raw) {
   if (!raw.trim()) return 'empty block';
@@ -68,7 +112,7 @@ function blockDefect(raw) {
   if (data === null || typeof data !== 'object') {
     return `parses to a ${data === null ? 'null' : typeof data}, not an object or array`;
   }
-  return null;
+  return typeDefect(data);
 }
 
 /** Unreadable blocks in a document: [{ line, error, raw }]. */
@@ -124,4 +168,4 @@ function scanTree(root) {
   return { scanned, blocks, failures };
 }
 
-module.exports = { jsonLdBlocks, jsonLdFailures, blockDefect, isPageFile, scanTree };
+module.exports = { jsonLdBlocks, jsonLdFailures, blockDefect, typeDefect, isPageFile, scanTree };

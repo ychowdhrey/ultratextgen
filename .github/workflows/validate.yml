@@ -167,6 +167,18 @@ jobs:
         continue-on-error: true
         run: npm run check:funding-choices | tee funding-choices.log
 
+      # The rule that decides which pages the tag checks cover
+      # (scripts/lib/page-infra-targets.js, shared by check:gtm, check:ads and
+      # check:funding-choices above). Gating, no backlog. A wrong answer there
+      # either turns those checks red on every PR (a verification stub counted
+      # as a page, as when PR #793 landed one) or, worse, makes them skip real
+      # pages, so a page with no ad or analytics tag reads as covered. The test
+      # file shipped on 2026-08-25 and no workflow ran it until 2026-12-19.
+      - name: Run page-infra target tests
+        id: page_infra_targets_tests
+        continue-on-error: true
+        run: npm run test:page-infra-targets | tee page-infra-targets-tests.log
+
       # Gating. Structural validators cannot see a number written in prose or
       # in a <meta>, which is how "LinkedIn cuts at 210" survived the rule
       # changing and how "27 platform limits" stayed in the snippet text long
@@ -288,6 +300,23 @@ jobs:
         continue-on-error: true
         run: npm run check:jsonld-parse -- --base origin/${{ github.event.pull_request.base.ref || 'main' }} | tee jsonld-parse.log
 
+      # State, whole tree, gating: every research study that shows its data
+      # files declares a schema.org Dataset with the two properties Google's
+      # Dataset documentation requires (a name, and a 50-5,000 character
+      # description), and every DataDownload names a tracked file with the
+      # right format. Until this was added none of the eight studies could be
+      # listed by Dataset Search, with every other gate green. The site stood at
+      # zero when it was added. Definition: scripts/lib/research-datasets.js.
+      - name: Run research dataset check
+        id: research_datasets
+        continue-on-error: true
+        run: npm run check:research-datasets | tee research-datasets.log
+
+      - name: Run research dataset check tests
+        id: research_datasets_tests
+        continue-on-error: true
+        run: npm run test:research-datasets | tee research-datasets-tests.log
+
       # Gating, zero backlog: which on-page images the sitemap declares
       # (content images in, decorative heroes out). Breaking that rule is
       # silent in either direction, so its unit tests run here.
@@ -295,6 +324,16 @@ jobs:
         id: sitemap_images_tests
         continue-on-error: true
         run: npm run test:sitemap-images | tee sitemap-images-tests.log
+
+      # Gating, zero backlog since 2026-12-20, whole tree: every printables page
+      # carries its sheet preview (the PNG on disk and the <img> in its preview
+      # box). It is what a crawler that runs no JavaScript sees there, what the
+      # sitemap declares for image search, and what Pin pins. 24 pages had none
+      # until that date and nothing failed. Exits 2 when discovery finds no page.
+      - name: Run printables sheet preview check
+        id: printables_previews
+        continue-on-error: true
+        run: npm run check:printables-previews | tee printables-previews.log
 
       # State check on changed symbol pages (FAQ above the footer, no copy of an unassigned code point without a
       # disclosed data-provisional, no double-escaped entity). The lane stands at zero, so nothing is red by default.
@@ -307,6 +346,23 @@ jobs:
         id: symbol_pages_tests
         continue-on-error: true
         run: npm run test:symbol-pages | tee symbol-pages-tests.log
+
+      # Delta check on EVERY changed page and library page spec: no NEW text escaped twice, which a reader sees as
+      # literal entity text. Two shapes: an ampersand used as "and" (&amp;amp; on a page, &amp; in a JSON-LD
+      # headline, name or description or a spec field), and an apostrophe or quotation mark (&amp;#39; / &amp;#8216;
+      # on a page, &#39; / &#8216; in JSON-LD or a spec). A reference the page is demonstrating is not a finding.
+      # Findings a changed file already had are counted, never failed: main carries some on pages not yet repaired
+      # (`npm run audit:double-escape` lists them). On a library hub, an apostrophe or quotation mark the hub
+      # builder's decode() leaves escaped in a card it generates is reported, never failed.
+      - name: Run double-escape delta check
+        id: double_escape
+        continue-on-error: true
+        run: npm run check:double-escape -- --base origin/${{ github.event.pull_request.base.ref || 'main' }} | tee double-escape.log
+
+      - name: Run double-escape gate tests
+        id: double_escape_tests
+        continue-on-error: true
+        run: npm run test:double-escape | tee double-escape-tests.log
 
       # Delta check on EVERY page type: a changed page must not gain a copy tile with an unassigned code point, a
       # malformed flag, keycap or joiner string, or an NFC-fragile literal. Pre-existing ones are reported by
@@ -443,6 +499,27 @@ jobs:
         id: return_browser
         continue-on-error: true
         run: npm run test:return-browser | tee return-browser.log
+
+      # The static half of the copy contract the smoke check presses in a
+      # browser: `document.execCommand("copy")` returns false when the browser
+      # refuses, and a fallback that throws that answer away confirms a copy
+      # that did not happen. Three discarding calls stood on main when this was
+      # added, so it is a delta: a call fails only when this branch added it,
+      # wrote a line of the statement deciding it, or wired its module into a
+      # page for the first time. Pre-existing ones are printed every run; the
+      # whole-site list is `npm run audit:copy-fallback`. Exits 2 (UNKNOWN),
+      # never 0, on a call it cannot classify, a file it cannot read or a base
+      # it cannot resolve. It never fetches: the checkout's fetch-depth: 0
+      # already holds the base. The tests pin what counts as discarding.
+      - name: Run copy fallback check
+        id: copy_fallback
+        continue-on-error: true
+        run: npm run check:copy-fallback -- --base origin/${{ github.event.pull_request.base.ref || 'main' }} | tee copy-fallback.log
+
+      - name: Run copy fallback tests
+        id: copy_fallback_tests
+        continue-on-error: true
+        run: npm run test:copy-fallback | tee copy-fallback-tests.log
 
       # Locale case policy (renderer.js, LOCALE CASE POLICY). Gating, no
       # backlog. The unit tests prove a page without data-case-policy renders
@@ -658,6 +735,13 @@ jobs:
         continue-on-error: true
         run: npm run test:spaced-native-runs | tee spaced-native-runs.log
 
+      # ...nor the punctuation typed against such a run ("привет, друг!" came
+      # out as "привет , друг !"). Gating, no backlog; Latin text keeps its spacing.
+      - name: Run spaced-style native-punctuation tests
+        id: spaced_native_punctuation
+        continue-on-error: true
+        run: npm run test:spaced-native-punctuation | tee spaced-native-punctuation.log
+
       # The selection behind "Select and share image" on library pages,
       # headless. Gating, no backlog: these rules decide what ends up in the
       # picture (order kept, a repeat is one item, a set past the limit adds
@@ -668,6 +752,19 @@ jobs:
         id: image_selection_tests
         continue-on-error: true
         run: npm run test:image-selection | tee image-selection-tests.log
+
+      # The header search box's ranking and its generated index, headless
+      # (js/search/siteSearch.test.js). Gating, whole-tree, no backlog. The file
+      # shipped with the search on 2026-10-02 and no workflow ran it until
+      # 2026-12-19. It asserts what no visual check can: a query that lists the
+      # wrong page, or none, looks exactly like a working box. That includes the
+      # second pass for queries no page fully matches, the rule that it never
+      # changes a list the every-word pass already fills, and every row of
+      # js/search/index/<locale>.json pointing at a page in this tree.
+      - name: Run site search tests
+        id: site_search_tests
+        continue-on-error: true
+        run: npm run test:site-search | tee site-search-tests.log
 
       # The name checker's in-game outcome reporter (js/gamename/game-rules.js),
       # headless. Gating, no backlog: it asks only where the public board is on,
@@ -958,6 +1055,14 @@ jobs:
         id: source_attribution
         continue-on-error: true
         run: npm run check:source-attribution -- --base origin/${{ github.event.pull_request.base.ref || 'main' }} | tee source-attribution.log
+
+      # How a Sources link becomes a JSON-LD citation: each reference in its anchor text decoded exactly once, as
+      # a browser reads it, one it cannot read named by the fixer, and a `<` that cannot end the ld+json element
+      # early. No backlog, so a failure is a regression.
+      - name: Run source attribution citation tests
+        id: source_attribution_tests
+        continue-on-error: true
+        run: npm run test:source-attribution | tee source-attribution-tests.log
 
       - name: Run locale translation completeness check
         id: locale_translation
@@ -1342,7 +1447,8 @@ jobs:
       # three English specs carried, so every translation built from them shipped
       # without the combo rows (es emojis-graciosos: 35 of 75 copy tiles). Pins the
       # renderer to the live English markup and keeps the English hand-off line
-      # off a non-English page.
+      # off a non-English page. Also pins the OG card subtitle the generator
+      # registers to a whole phrase (26 cards shipped cut at 70 code points).
       - name: Run spec combos tests
         id: spec_combos_tests
         continue-on-error: true
@@ -1617,6 +1723,7 @@ jobs:
             echo "### Print export property check — \`${{ steps.print_export_properties.outcome }}\`"
             echo "### Share/Save module tag check — \`${{ steps.share_save_tags.outcome }}\`"
             echo "### Runtime smoke check (real browser) — \`${{ steps.runtime_smoke.outcome }}\` (Chromium install: \`${{ steps.playwright_install.outcome }}\`)"
+            echo "### Copy fallback check — \`${{ steps.copy_fallback.outcome }}\` (tests: \`${{ steps.copy_fallback_tests.outcome }}\`)"
             echo "### glyphMetrics tag check — \`${{ steps.glyph_metrics_tag.outcome }}\`"
             echo "### symbol-explorer string sync check — \`${{ steps.explorer_strings.outcome }}\`"
             echo "### Saved-items store tests — \`${{ steps.saved_items_tests.outcome }}\`"
@@ -1626,18 +1733,25 @@ jobs:
             echo "### Web app manifest check: \`${{ steps.pwa_manifests.outcome }}\` (icons: \`${{ steps.pwa_icons.outcome }}\`)"
             echo "### Web push tests: \`${{ steps.push_tests.outcome }}\`"
             echo "### image-selection tests — \`${{ steps.image_selection_tests.outcome }}\`"
+            echo "### site search tests — \`${{ steps.site_search_tests.outcome }}\`"
             echo "### Event capability check — \`${{ steps.event_capabilities.outcome }}\`"
             echo "### Spaced-style native-run tests — \`${{ steps.spaced_native_runs.outcome }}\`"
+            echo "### Spaced-style native-punctuation tests — \`${{ steps.spaced_native_punctuation.outcome }}\`"
             echo "### game-rules outcome reporter tests — \`${{ steps.game_rules_tests.outcome }}\`"
             echo "### name-report board tests — \`${{ steps.name_reports_tests.outcome }}\`"
             echo "### IndexNow submission-policy tests — \`${{ steps.indexnow_tests.outcome }}\`"
             echo '```'
-            cat printables-surface-wiring.log printables-i18n-parity.log printables-i18n-parity-tests.log print-export-properties.log fitted-page-fit.log render-invariants-tests.log practice-row-tests.log share-save-tags.log runtime-smoke.log explorer-strings.log saved-items-tests.log indexnow-tests.log share-core-tests.log return-tests.log return-strings-tests.log return-browser.log sw-tests.log pwa-manifests.log pwa-icons.log push-tests.log image-selection-tests.log event-capabilities.log spaced-native-runs.log game-rules-tests.log name-reports-tests.log
+            cat printables-surface-wiring.log printables-i18n-parity.log printables-i18n-parity-tests.log print-export-properties.log fitted-page-fit.log render-invariants-tests.log practice-row-tests.log share-save-tags.log runtime-smoke.log explorer-strings.log saved-items-tests.log indexnow-tests.log share-core-tests.log return-tests.log return-strings-tests.log return-browser.log sw-tests.log pwa-manifests.log pwa-icons.log push-tests.log image-selection-tests.log event-capabilities.log spaced-native-runs.log game-rules-tests.log name-reports-tests.log copy-fallback.log copy-fallback-tests.log
             echo '```'
             echo ""
             echo "### Funding Choices tag check — \`${{ steps.funding_choices.outcome }}\`"
             echo '```'
             cat funding-choices.log
+            echo '```'
+            echo ""
+            echo "### page-infra target tests — \`${{ steps.page_infra_targets_tests.outcome }}\`"
+            echo '```'
+            cat page-infra-targets-tests.log
             echo '```'
             echo ""
             echo "### Counter claim-consistency check — \`${{ steps.counter_claims.outcome }}\`"
@@ -1745,9 +1859,24 @@ jobs:
             cat jsonld-parse.log
             echo '```'
             echo ""
+            echo "### Research dataset check — \`${{ steps.research_datasets.outcome }}\`"
+            echo '```'
+            cat research-datasets.log
+            echo '```'
+            echo ""
+            echo "### Research dataset check tests — \`${{ steps.research_datasets_tests.outcome }}\`"
+            echo '```'
+            cat research-datasets-tests.log
+            echo '```'
+            echo ""
             echo "### Sitemap image tests — \`${{ steps.sitemap_images_tests.outcome }}\`"
             echo '```'
             cat sitemap-images-tests.log
+            echo '```'
+            echo ""
+            echo "### Printables sheet preview check — \`${{ steps.printables_previews.outcome }}\`"
+            echo '```'
+            cat printables-previews.log
             echo '```'
             echo ""
             echo "### Symbol page state check — \`${{ steps.symbol_pages.outcome }}\`"
@@ -1758,6 +1887,16 @@ jobs:
             echo "### Symbol page gate tests — \`${{ steps.symbol_pages_tests.outcome }}\`"
             echo '```'
             cat symbol-pages-tests.log
+            echo '```'
+            echo ""
+            echo "### Double-escape delta check: \`${{ steps.double_escape.outcome }}\`"
+            echo '```'
+            cat double-escape.log
+            echo '```'
+            echo ""
+            echo "### Double-escape gate tests: \`${{ steps.double_escape_tests.outcome }}\`"
+            echo '```'
+            cat double-escape-tests.log
             echo '```'
             echo ""
             echo "### Tile Unicode delta check — \`${{ steps.tile_unicode.outcome }}\`"
@@ -1873,6 +2012,11 @@ jobs:
             echo "### Source attribution check — \`${{ steps.source_attribution.outcome }}\`"
             echo '```'
             cat source-attribution.log
+            echo '```'
+            echo ""
+            echo "### Source attribution citation tests — \`${{ steps.source_attribution_tests.outcome }}\`"
+            echo '```'
+            cat source-attribution-tests.log
             echo '```'
             echo ""
             echo "### Locale translation completeness check — \`${{ steps.locale_translation.outcome }}\`"
@@ -2128,10 +2272,13 @@ jobs:
         # enforce these systems on new/changed pages.
         if: steps.hreflang.outcome == 'failure' ||
           steps.hreflang_completeness.outcome == 'failure' ||
+          steps.research_datasets.outcome == 'failure' ||
+          steps.research_datasets_tests.outcome == 'failure' ||
           steps.canonical_intents.outcome == 'failure' ||
           steps.intent_clusters_tests.outcome == 'failure' ||
           steps.library.outcome == 'failure' ||
           steps.funding_choices.outcome == 'failure' ||
+          steps.page_infra_targets_tests.outcome == 'failure' ||
           steps.printables_surface_wiring.outcome == 'failure' ||
           steps.printables_i18n_parity.outcome == 'failure' ||
           steps.printables_i18n_parity_tests.outcome == 'failure' ||
@@ -2142,6 +2289,8 @@ jobs:
           steps.share_save_tags.outcome == 'failure' ||
           steps.playwright_install.outcome == 'failure' ||
           steps.runtime_smoke.outcome == 'failure' ||
+          steps.copy_fallback.outcome == 'failure' ||
+          steps.copy_fallback_tests.outcome == 'failure' ||
           steps.case_policy_tests.outcome == 'failure' ||
           steps.case_policy.outcome == 'failure' ||
           steps.case_policy_browser.outcome == 'failure' ||
@@ -2157,8 +2306,10 @@ jobs:
           steps.pwa_icons.outcome == 'failure' ||
           steps.push_tests.outcome == 'failure' ||
           steps.image_selection_tests.outcome == 'failure' ||
+          steps.site_search_tests.outcome == 'failure' ||
           steps.event_capabilities.outcome == 'failure' ||
           steps.spaced_native_runs.outcome == 'failure' ||
+          steps.spaced_native_punctuation.outcome == 'failure' ||
           steps.game_rules_tests.outcome == 'failure' ||
           steps.name_reports_tests.outcome == 'failure' ||
           steps.indexnow_tests.outcome == 'failure' ||
@@ -2172,6 +2323,7 @@ jobs:
           steps.locale_mesh.outcome == 'failure' ||
           steps.link_health_tests.outcome == 'failure' ||
           steps.source_attribution.outcome == 'failure' ||
+          steps.source_attribution_tests.outcome == 'failure' ||
           steps.locale_translation.outcome == 'failure' ||
           steps.locale_parent_gap.outcome == 'failure' ||
           steps.locale_spec.outcome == 'failure' ||
@@ -2180,8 +2332,11 @@ jobs:
           steps.faq_schema.outcome == 'failure' ||
           steps.jsonld_parse.outcome == 'failure' ||
           steps.sitemap_images_tests.outcome == 'failure' ||
+          steps.printables_previews.outcome == 'failure' ||
           steps.symbol_pages.outcome == 'failure' ||
           steps.symbol_pages_tests.outcome == 'failure' ||
+          steps.double_escape.outcome == 'failure' ||
+          steps.double_escape_tests.outcome == 'failure' ||
           steps.tile_unicode.outcome == 'failure' ||
           steps.tile_unicode_tests.outcome == 'failure' ||
           steps.stranded_work_tests.outcome == 'failure' ||

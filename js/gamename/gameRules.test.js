@@ -264,19 +264,15 @@ t("couple: the empty name's card has no badge, the typed one has one", badges, [
 // channel name) are not judged here: their limits are the open question.
 const SOURCED = ["stumbleguys", "robloxDisplay", "roblox", "xbox", "psn", "fortnite", "valorant", "vrchat",
   "coc", "clashroyale", "minecraft", "youtubeHandle", "discord", "discordUsername"];
-// Pages in a running search-engine indexing measurement keep their HTML as it
-// is until that measurement is read, so these names wait for that, not for a
-// decision. Each must still fail (a fixed one must leave this list), and no
-// other name may.
+// These names wait for a native writer: the word itself is over 12 characters
+// or under 4, so removing decoration cannot fix it and a replacement has to be
+// written in the page's language. Each must still fail (a fixed one must leave
+// this list), and no other name may.
 const HELD = {
-  "de/usecase/stumble-guys-namensgenerator/index.html": ["ᴡᴀᴄᴋᴇʟᴘᴜᴅᴅɪɴɢ", "✦ᴄʜᴀᴏꜱɢᴏʙʟɪɴ✦", "꧁ꜱᴄʜʟᴀᴘᴘꜱᴏᴄᴋᴇɴ꧂", "ʙᴀɴᴀɴᴇɴꜱᴄʜᴀʟᴇ", "✧˖°𝕂𝕣𝕚𝕥𝕫𝕖𝕝°˖✧", "•ꜱᴇʀɪᴇɴꜱɪᴇɢᴇʀ•"],
-  "fr/usecase/pseudo-stumble-guys/index.html": ["✦ᴄʜᴀᴏꜱɢᴏʙᴇʟɪɴ✦", "⚡ʀᴏɪᴍᴀʟᴀᴅʀᴏɪᴛ⚡", "✧˖°ℂ𝕙𝕠𝕦𝕔𝕙𝕠𝕦°˖✧", "•ᴄʜᴀꜱꜱᴇᴜʀᴅᴇᴄᴏᴜʀᴏɴɴᴇ•", "ᴠɪꜰ", "ʙᴀᴍ"],
+  "de/usecase/stumble-guys-namensgenerator/index.html": ["ᴡᴀᴄᴋᴇʟᴘᴜᴅᴅɪɴɢ", "꧁ꜱᴄʜʟᴀᴘᴘꜱᴏᴄᴋᴇɴ꧂", "ʙᴀɴᴀɴᴇɴꜱᴄʜᴀʟᴇ"],
+  "fr/usecase/pseudo-stumble-guys/index.html": ["ᴠɪꜰ", "ʙᴀᴍ"],
   "id/usecase/nama-stumble-guys-keren/index.html": ["꧁ꜱᴇɴɢɢᴏʟꜱᴜɴɢꜱᴀɴɢ꧂", "•ᴘᴇᴍʙᴜʀᴜᴍᴀʜᴋᴏᴛᴀ•"],
-  "it/usecase/nomi-stumble-guys/index.html": ["✦ꜰᴏʟʟᴇᴛᴛᴏᴄᴀᴏꜱ✦", "⚡ʀᴇɪᴍᴘᴀᴄᴄɪᴀᴛᴏ⚡", "•ᴄᴀᴄᴄɪᴀᴄᴏʀᴏɴᴀ•"],
-  "usecase/stumble-guys-name-generator/index.html": ["✦ᴄʜᴀᴏꜱɢᴏʙʟɪɴ✦", "꧁ꜱʟɪᴘᴘʏꜱᴏᴄᴋꜱ꧂", "ᴋɪɴɢᴏғᴛʜᴇʜɪʟʟ", "•ᴄʀᴏᴡɴᴄʜᴀꜱᴇʀ•"],
-  "tr/usecase/stumble-guys-nick/index.html": ["⋆｡˚𝓕𝓪𝓼𝓾𝓵𝔂𝓮˚｡⋆", "✧˖°𝕂𝕒𝕣𝕒𝕝𝕒𝕞𝕒°˖✧", "ᴘᴀᴛ"],
-  "pl/usecase/nazwy-do-robloxa/index.html": ["ᴼᴳ"],
-  "id/usecase/nama-roblox-keren/index.html": ["ᴼᴳ"]
+  "tr/usecase/stumble-guys-nick/index.html": ["ᴘᴀᴛ"]
 };
 const path = require("path");
 const ROOT = path.resolve(__dirname, "../..");

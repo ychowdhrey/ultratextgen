@@ -24,6 +24,8 @@ pre-rendering), `docs/architecture/page-art.md` (the art pipeline),
    updated to match the content when you edit the page. Every block must parse
    as JSON whose top level is an object or array: the other schema readers skip a
    block that does not, so `npm run check:jsonld-parse` gates any such block a PR adds.
+   It also fails an `@type` that is not one Latin-letter word or an IRI: a type is
+   the schema.org name (`FAQPage`) in every language, never a translation.
 5. **Script load order**, and it is load-bearing.** The contract is not a fixed
    list**: every share/save module tag must precede the **first host script** —
    `script.js`, `symbol-explorer.js`, `printablesEngine.js` and the other entries in
@@ -48,6 +50,12 @@ pre-rendering), `docs/architecture/page-art.md` (the art pipeline),
 
    **Never hand-place these tags.** `npm run inject:share-save-tags` positions them and
    `npm run check:share-save-tags` gates presence **and order**.
+
+   **A deferred `header.js` takes a placeholder**, `<div id="shared-header"></div>`
+   directly before its tag. `header.js` replaces it, and `style.css` reserves the
+   header's height in it, so nothing moves when the header lands; without one the
+   whole page jumps down by the header's height. `npm run check:document-head` gates
+   it. A classic `<script src="/header.js">` in the body needs none.
 6. **Dark mode** via a `dark` class on `<html>`, never a `prefers-color-scheme`
    media query.
 7. No inline `<style>` blocks and no inline styles — add to `style.css`.
@@ -85,6 +93,16 @@ every page a PR touches.
 **Never hand-write a schema.org `citation` array or hand-edit a Sources block's
 JSON-LD** — it is generated from the block so the two cannot drift.
 
+**A research study that shows its data files declares a schema.org `Dataset`**
+with a `name` and a `description` of 50 to 5,000 characters (the two properties
+Google's Dataset documentation requires before it lists a dataset), plus one
+`DataDownload` per data file its data table shows, each naming a tracked file with
+the format of its extension. Write the description from the study's own data
+table, in plain characters. Anything under `data/scripts/` is code, not data. Add
+a `license` only once the owner has chosen one: no study states a data licence
+today. `npm run check:research-datasets` gates the whole tree; reasoning in
+`docs/architecture/validation-system.md`.
+
 ## The payload must exist in static HTML
 
 Several search and AI crawlers execute no JavaScript, so a page whose payload is
@@ -108,6 +126,14 @@ an expression fit: that ratio is what gives every glyph its 43x43 target. A
 component that reuses `.symbol-tile` for text (`.uname-chip`, `.symbol-tile--combo`)
 sets `aspect-ratio: auto` in its own rule.
 Measurements and the decision: `docs/architecture/copy-tiles.md`.
+
+## A copy fallback in a page keeps `execCommand`'s answer
+
+The script-file rule holds in a page too: an inline script, an `on*` attribute or a
+`javascript:` URL that falls back to `document.execCommand("copy")` keeps the answer
+and confirms only when it is true. `check:copy-fallback` reads every script a browser
+would run in a page, at the page's own line and column. Rule:
+`.claude/rules/frontend-javascript.md`; evidence: `docs/architecture/copy-share-save.md`.
 
 ## Art ships in the same change
 
@@ -147,6 +173,39 @@ expected, "confirmed for", "not live yet") belongs in the body, the meta descrip
 or the `updates/` pill, where the next update moves it without a retitle. A retitle
 rewrites the card art and every locale sibling. **A retitle never changes the URL.**
 Owner decision and evidence: `docs/decisions/content-lanes.md`.
+
+## Text is escaped exactly once
+
+A page carries one level of escaping: `&amp;` for an ampersand, `&#39;` for an
+apostrophe. Text escaped twice shows the reader the reference itself
+(`Kaomoji &amp; faces`, `d&#x27;amour`). Three places decide it:
+
+- **A library page spec stores the plain character** in every field except
+  `paragraphs` and `sources`, which the generator emits as HTML; it escapes the
+  rest. A stored `&amp;` reaches the page as `&amp;amp;`.
+- **JSON-LD holds the characters a reader sees, not references**: the block is not
+  HTML-decoded, so `"headline": "A &amp; B"` reaches a structured-data reader as
+  `A &amp; B`. The library generator writes FAQ answers the same way, but
+  schema.org lets an answer carry HTML and some pages write it so. The site has not
+  settled on one convention, so the gate does not read answer text. Keep a
+  reference only where the sentence is about the reference ("escape it as &lt;"),
+  and keep a `<` that would open a tag escaped.
+- **A page that is showing a reference says so**: it sets it in `<code>`, or names
+  HTML (or an entity) before it in the same sentence. A later sentence, a heading
+  or a block card next to it does not count; the links of one chip row or
+  breadcrumb read as one sentence.
+
+`npm run check:double-escape` fails a PR that adds one of the two gated shapes to a
+page or spec it touches. The shapes are an ampersand used as "and" (spaces around
+it, or letters of a script written without spaces) and an apostrophe or quotation
+mark. It reads them in page text and attributes, in a JSON-LD headline, name or
+description, and in a spec field other than `paragraphs`, `sources` and
+`symbols`. Findings a file already had are counted, not failed, and
+`npm run audit:double-escape` lists them all. On a library hub, an apostrophe or
+quotation mark that the hub builder's `decode()` leaves escaped in a card it
+generates is reported, never failed; anything else in the generated block is
+gated. `&amp;lt;`, `&amp;gt;` and symbol references are a review item, not a
+gate. The reasons and the counts are in `docs/architecture/validation-system.md`.
 
 ## Accessibility and copy rules also apply here
 
