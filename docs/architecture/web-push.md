@@ -171,8 +171,8 @@ node scripts/push-campaign.js send <id> --all --batch 10   # batches until done;
 ```
 
 `PUSH_API_BASE` must be https; plain http is accepted for `localhost` only (`http://localhost:8788/api/push`
-for `wrangler pages dev`, under Tests), so the token never travels in clear. The CLI prints the origin it talks
-to on every run.
+for `wrangler pages dev`, under Tests), so the token never travels in clear. The CLI never follows a redirect, so
+the token reaches no address but that one, and it prints the origin it talks to on every run.
 
 Topics: `updates`, `new-symbols`, `new-fonts`, `emoji`, `seasonal`, `platform-changes`, `printables`, and one
 per collection, `c:<path>` (`c:ko/library/byeol-giho`). A device gets a campaign when it follows any of its topics
@@ -264,7 +264,9 @@ lately, the refusals are most likely ours, and `vapid-public` is the first thing
 
 1. `node scripts/push-campaign.js pause`: immediate (a D1 setting); every real send answers 423 until `resume`.
    Test sends still work. `cancel <id>` stops one campaign for good.
-2. `PUSH_SENDING`: anything but `on` refuses real sends, from the next deployment.
+2. `PUSH_SENDING`: anything but `on` refuses real sends, from the next deployment. That includes the next batch of a
+   campaign already sending: no device is reached, and the campaign carries on from where it stopped once the
+   variable is `on` again.
 3. `push.enabled: false` in the client config: the subscribe UI stays hidden, so no new subscriptions arrive.
 
 ## Invocation and D1 budget

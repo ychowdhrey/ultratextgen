@@ -32,13 +32,20 @@ import { onRequestPost, onRequestGet } from "../functions/api/push.js";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
-// PASS/FAIL go straight to the streams: console.log is captured below to
-// check what the handler logs.
+// PASS/FAIL go straight to stdout: console.log is captured below to check
+// what the handler logs. Failures go there too: the CI step keeps only stdout
+// in its log (`| tee`), and the gate runner shows stdout when there is any.
 let pass = 0;
 let fail = 0;
+const failures = [];
 function t(name, cond, detail) {
   if (cond) { pass++; process.stdout.write("PASS " + name + "\n"); }
-  else { fail++; process.stderr.write("FAIL " + name + (detail !== undefined ? "  got=" + show(detail) : "") + "\n"); }
+  else {
+    fail++;
+    const line = "FAIL " + name + (detail !== undefined ? "  got=" + show(detail) : "");
+    failures.push(line);
+    process.stdout.write(line + "\n");
+  }
 }
 function show(v) { try { return JSON.stringify(v); } catch (e) { return String(v); } }
 
@@ -932,11 +939,23 @@ try {
 
   pushLog.length = 0;
   let rounds = 0;
-  let last;
-  do {
+  let last = await admin(envC, { action: "campaign_send", id: cA, limit: 2 });
+  rounds++;
+  // The owner halts a campaign that is already sending by setting
+  // PUSH_SENDING to anything but "on": the next batch reaches no device, and
+  // the campaign carries on from where it stopped once sending is on again.
+  const sentBeforeHalt = pushLog.length;
+  r = await admin(envOff, { action: "campaign_send", id: cA, limit: 2 });
+  const rUnset = await admin(envUnset, { action: "campaign_send", id: cA, limit: 2 });
+  t("halt while sending: PUSH_SENDING off or unset refuses the next batch (423 sending_disabled)",
+    r.status === 423 && r.data.error === "sending_disabled" && rUnset.status === 423 && rUnset.data.error === "sending_disabled", [r, rUnset]);
+  t("halt while sending: no device reached while sending is off", sentBeforeHalt === 2 && pushLog.length === sentBeforeHalt, [sentBeforeHalt, pushLog.length]);
+  r = await admin(envC, { action: "campaign_get", id: cA });
+  t("halt while sending: the campaign stays sending, its other targets untouched", r.data.campaign.status === "sending" && r.data.campaign.sent === 2, r.data);
+  while (last.status === 200 && !last.data.done && rounds < 10) {
     last = await admin(envC, { action: "campaign_send", id: cA, limit: 2 });
     rounds++;
-  } while (last.status === 200 && !last.data.done && rounds < 10);
+  }
   t("send: batches of 2 until done (3 calls for 5 targets)", last.status === 200 && last.data.done === true && rounds === 3, { rounds, last: last.data });
   const targetsA = pop.en.concat(pop.ko);
   const hitsA = countBy(pushLog);
@@ -1662,6 +1681,46 @@ try {
       { code: out.code, calls, summary, stderr: out.stderr.slice(0, 200) });
   }
 
+  // ── the owner's CLI sends the admin token only over https or to this
+  // machine, and never after a redirect ──
+  {
+    let hits = 0;
+    const stub = http.createServer(async (req, res) => {
+      hits++;
+      for await (const chunk of req) void chunk;
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end("{}");
+    });
+    await new Promise((resolve) => stub.listen(0, "127.0.0.2", resolve));
+    const out = await cli(["stats"], "http://127.0.0.2:" + stub.address().port + "/api/push");
+    stub.close();
+    t("CLI: an http address on another host is refused before any request (exit 2), so the token never travels in clear",
+      out.code === 2 && hits === 0 && /must be https/.test(out.stderr), { code: out.code, hits, stderr: out.stderr.slice(0, 200) });
+  }
+  {
+    const seen = [];
+    const elsewhere = http.createServer(async (req, res) => {
+      seen.push(req.headers["x-admin-token"] || "");
+      for await (const chunk of req) void chunk;
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end("{}");
+    });
+    await new Promise((resolve) => elsewhere.listen(0, "127.0.0.1", resolve));
+    let first = "";
+    const redirector = http.createServer(async (req, res) => {
+      first = req.headers["x-admin-token"] || "";
+      for await (const chunk of req) void chunk;
+      res.writeHead(307, { location: "http://127.0.0.1:" + elsewhere.address().port + "/api/push" });
+      res.end();
+    });
+    await new Promise((resolve) => redirector.listen(0, "127.0.0.1", resolve));
+    const out = await cli(["stats"], "http://127.0.0.1:" + redirector.address().port + "/api/push");
+    redirector.close();
+    elsewhere.close();
+    t("CLI: a redirect is not followed, so the token reaches no second address", out.code !== 0 && first === SECRET && seen.length === 0,
+      { code: out.code, sentToFirst: first === SECRET, seen: seen.length, stderr: out.stderr.slice(0, 200) });
+  }
+
   // ── a campaign row changed in D1 by hand is never tested or sent ──
   {
     const fx = freshDb();
@@ -2114,4 +2173,10 @@ t("a send logs its counts", logged.some((l) => { const x = JSON.parse(l); return
 }
 
 process.stdout.write("\n" + pass + " passed, " + fail + " failed\n");
+// The failures again after the count: the CI gate runner shows only the last 25 lines of a suite's output.
+if (failures.length) {
+  process.stdout.write("\nFailed:\n");
+  for (const l of failures.slice(0, 20)) process.stdout.write((l.length > 400 ? l.slice(0, 400) + "..." : l) + "\n");
+  if (failures.length > 20) process.stdout.write("... and " + (failures.length - 20) + " more above\n");
+}
 process.exit(fail ? 1 : 0);
