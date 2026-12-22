@@ -377,7 +377,11 @@ sending stays refused there until the owner turns it on. On this side:
 visitor: the follow adds a topic to notifications already on (the card then says it notifies), or the
 toolbar's list shows it (the toolbar enabled and the visitor in the inline arm). Anything else is not
 offered, and the next mechanism in line is; the card never says it notifies unless notifications are
-on. A follow is a record in the saved store (`utg_saved_items`, `js/saved/saved-items.js`, type
+on. A subscription carries at most 25 topics, all the server takes (the settings' own topics count:
+`updates` leaves room for 24 follows). Once follows fill it, a follow is offered as notifying no
+longer (only where the toolbar lists it, and then the card says it goes into the list), the oldest
+follows keep their topics and the newest go without, and a click on a card that said it notifies is
+refused if another tab filled the list since. A follow is a record in the saved store (`utg_saved_items`, `js/saved/saved-items.js`, type
 `follow`, value the collection's topic id) with a budget of its own: it never counts toward, evicts or
 is evicted by a saved item, and no surface that lists saved items shows it
 ([`copy-share-save.md`](./copy-share-save.md), "The cap evicts by type"). Release follow only together

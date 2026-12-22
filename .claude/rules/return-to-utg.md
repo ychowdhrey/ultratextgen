@@ -72,7 +72,8 @@ what is held: `docs/architecture/return-to-utg.md`. The push server and its data
   stylesheets, `<style>` blocks and `style` attributes, so it cannot see a bar a script adds after
   load: check such a bar against the sheet yourself.
 - A card says only what this browser does for this visitor. The follow card says it notifies only
-  when notifications are on for that follow; the bookmark card names the shortcut this browser has.
+  when notifications are on for that follow and the subscription has room for its topic (at most 25);
+  the bookmark card names the shortcut this browser has.
 - Strings live in the UI's table, every language with every key it offers; a language without them
   gets no card, never English. English buttons are at most four words and every button at most 24
   characters (`js/return/returnStrings.test.js` checks both). Most start with a verb; "Done", "I saved

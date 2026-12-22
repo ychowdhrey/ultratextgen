@@ -621,7 +621,7 @@
         // (inline arm only). Anything else (followBody null) is not offered,
         // so the next mechanism in line is.
         return !!(page.isCollection && page.followAvailable && page.topicId && (push.enabled || toolbar.enabled) && !page.following &&
-          FOLLOW_CARDS.indexOf(followBody(cfg, pushOn, env, c.arm)) !== -1);
+          FOLLOW_CARDS.indexOf(followBody(cfg, pushOn, env, c.arm, page.topicsFull)) !== -1);
       case "bookmark":
         // Desktop browsers whose bookmark key is documented (Ctrl or Cmd + D).
         // Not Safari: Apple documents no such key (Safari 17+ gets
@@ -702,16 +702,18 @@
   }
 
   // What following does on this page, for the card's wording: "push" only
-  // when this visitor's notifications are on (the follow adds a topic),
-  // "list" when this visitor will see the list of follows (the toolbar,
-  // which only the inline arm shows), else null. Null covers a visitor who
-  // could still turn notifications on: no card says "turn them on to
-  // follow", and return-ui.js mounts no follow card without one of the two
-  // bodies, so follow is not offered and the next mechanism in line is
-  // (see available()).
-  function followBody(cfg, pushOn, env, arm) {
+  // when this visitor's notifications are on and the follow's topic fits
+  // (full: the list already holds TOPICS_MAX topics, all the server takes,
+  // so one more follow would get no notifications), "list" when this
+  // visitor will see the list of follows (the toolbar, which only the
+  // inline arm shows), else null. Null covers a visitor who could still
+  // turn notifications on: no card says "turn them on to follow", and
+  // return-ui.js mounts no follow card without one of the two bodies, so
+  // follow is not offered and the next mechanism in line is (see
+  // available()).
+  function followBody(cfg, pushOn, env, arm, full) {
     const c = isObj(cfg) ? cfg : {};
-    if (pushOn) return "push";
+    if (pushOn && full !== true) return "push";
     if (isObj(c.toolbar) && c.toolbar.enabled && arm === "inline") return "list";
     return null;
   }
@@ -921,7 +923,7 @@
   let inExperiment = false; // has an arm: exposure, the manifest, offers
   let arm = null;
   let deferredPrompt = null;
-  let offer = null; // { placement, mech, shown, resolved, handle }
+  let offer = null; // { placement, mech, shown, resolved, handle, body }
   let uiPromise = null;
   let uiFailed = false;
   let pushPromise = null;
@@ -1011,9 +1013,8 @@
 
   // Read, change, write: another tab may have written since this page read
   // it. `fn` gets a copy and returns the new state, or null for no change.
-  // The record is created only on a pilot page in full mode.
-  // A record is created on a pilot page, and in one other case only:
-  // opts.create, the first launch as an installed app (see attribute()).
+  // A record is created on a pilot page in full mode, and in one other case
+  // only: opts.create, the first launch as an installed app (see attribute()).
   function updateState(fn, opts) {
     let s = readState();
     let fresh = false;
@@ -1582,6 +1583,7 @@
         isCollection: page.isCollection,
         followAvailable: !!savedApi() && !!page.topicId,
         following: isFollowed(),
+        topicsFull: topicsFull(),
         topicId: page.topicId,
         cleanUrl: page.cleanUrl,
         stringsCode: page.stringsCode
@@ -1648,7 +1650,7 @@
   function offerFlow(placement) {
     if (!running || offer || PLACEMENTS.indexOf(placement) === -1) return Promise.resolve(false);
     if (!select(optimistic)) return Promise.resolve(false); // nothing to offer: the UI is never loaded
-    offer = { placement: placement, mech: null, shown: false, resolved: false, handle: null };
+    offer = { placement: placement, mech: null, shown: false, resolved: false, handle: null, body: null };
     return loadUI().then(function (ui) {
       return mountWith(ui, placement, 0, false);
     }).catch(function () {
@@ -1680,7 +1682,10 @@
       offer.mech = mech;
       let handle = null;
       try {
-        handle = ui.mount(placement, mech, snapshot(placement, mech));
+        const view = snapshot(placement, mech);
+        // What the card says following does, for follow() to hold it to.
+        offer.body = view.followBody;
+        handle = ui.mount(placement, mech, view);
       } catch (e) {
         handle = null;
       }
@@ -1740,7 +1745,7 @@
       shortcut: shortcutLabel(env),
       pushEnabled: cfg.push.enabled,
       pushOn: pushOn,
-      followBody: followBody(cfg, pushOn, env, arm),
+      followBody: followBody(cfg, pushOn, env, arm, topicsFull()),
       returning: isReturningVisitor(s, cfg.toolbar.minVisitDays),
       recent: s.recent.map(function (r) { return { p: r.p, n: r.n }; }),
       followed: followedList()
@@ -1870,8 +1875,17 @@
     }
   }
 
+  // Follows oldest first, so past the cap (TOPICS_MAX) the newest follow is
+  // the one left without a topic, never one whose card already said it
+  // notifies (a card says so only while there is room: followBody).
   function pushTopicsNow() {
-    return pushTopics(cfg.push.topics, followRecords().map(function (r) { return r.value; }));
+    const follows = followRecords().slice().sort(function (a, b) { return (Number(a.t) || 0) - (Number(b.t) || 0); });
+    return pushTopics(cfg.push.topics, follows.map(function (r) { return r.value; }));
+  }
+
+  // The topic list is at the server's limit: one more follow adds no topic.
+  function topicsFull() {
+    return pushTopicsNow().length >= TOPICS_MAX;
   }
 
   // A topic list the server has not taken yet (busy or out of reach): kept,
@@ -1971,6 +1985,16 @@
     if (!saved) return Promise.resolve(null);
     const want = !!on;
     if (isFollowed() === want) return Promise.resolve(want);
+    // While notifications are on and the topic list is full, a follow is
+    // kept only from a card that said it goes into the list. A card that
+    // said it notifies, clicked after the list filled up (another tab
+    // followed meanwhile), is refused: no card settles on a promise no
+    // notification keeps.
+    const said = offer && offer.mech === "follow" ? offer.body : null;
+    const before = readState();
+    if (want && said !== "list" && before && before.push && before.push.on && topicsFull()) {
+      return Promise.resolve(null);
+    }
     let res = null;
     try {
       res = saved.set({ type: "follow", value: page.topicId, label: page.label, href: page.path }, want);

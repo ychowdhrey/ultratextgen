@@ -49,6 +49,7 @@ const ROW_KEYS = ["event", "return_mechanism", "return_detail", "return_arm", "l
 
 let passed = 0;
 let failed = 0;
+const failures = [];
 
 function check(name, cond, info) {
   if (cond) {
@@ -56,8 +57,18 @@ function check(name, cond, info) {
     console.log("PASS " + name);
   } else {
     failed++;
-    console.log("FAIL " + name + (info !== undefined ? "  [" + info + "]" : ""));
+    const line = "FAIL " + name + (info !== undefined ? "  [" + info + "]" : "");
+    failures.push(line);
+    console.log(line);
   }
+}
+
+// The failures again after the count: the CI gate runner shows only the last 25 lines of a suite's output.
+function recap() {
+  if (!failures.length) return;
+  console.log("\nFailed:");
+  failures.slice(0, 20).forEach(function (l) { console.log(l.length > 400 ? l.slice(0, 400) + "..." : l); });
+  if (failures.length > 20) console.log("... and " + (failures.length - 20) + " more above");
 }
 
 function show(v) {
@@ -513,6 +524,10 @@ function part1() {
   eq("available follow: toolbar on, no arm", av("follow", UA.chromeWin, {}, { cfg: TB, page: COLL }), false);
   eq("available follow: notifications on, post_success arm (the follow adds a topic)",
     av("follow", UA.chromeWin, {}, { cfg: TB, page: COLL, arm: "post_success", state: { push: { on: true } } }), true);
+  eq("available follow: notifications on, the topic list full, post_success arm: not offered",
+    av("follow", UA.chromeWin, {}, { cfg: TB, page: Object.assign({ topicsFull: true }, COLL), arm: "post_success", state: { push: { on: true } } }), false);
+  eq("available follow: notifications on, the topic list full, inline arm with the toolbar: offered for the list",
+    av("follow", UA.chromeWin, {}, { cfg: TB, page: Object.assign({ topicsFull: true }, COLL), arm: "inline", state: { push: { on: true } } }), true);
   eq("available follow: not a collection", av("follow", UA.chromeWin, {}, { page: { followAvailable: true } }), false);
   eq("available follow: already following", av("follow", UA.chromeWin, {}, { page: { isCollection: true, followAvailable: true, following: true } }), false);
   eq("available follow: no topic", av("follow", UA.chromeWin, {}, { page: { isCollection: true, followAvailable: true, topicId: null } }), false);
@@ -739,6 +754,12 @@ function part1() {
     [[CFG, true, {}, "inline"], [CFG, false, { pushApi: true }, "inline"], [L.settings({ toolbar: { enabled: true } }), false, { pushApi: true }, "inline"], [CFG, false, { pushApi: true }, "control"]]
       .every(function (a) { const b = L.followBody(a[0], a[1], a[2], a[3]); return b === null || L.FOLLOW_CARDS.indexOf(b) !== -1; }));
   eq("followBody: nothing", L.followBody(L.settings({}), false, {}), null);
+  // A subscription holds at most 25 topics, all the server takes: past that
+  // a follow would get no notifications, so no card says it does.
+  eq("followBody: notifications on, the topic list full: none", L.followBody(CFG, true, {}, "post_success", true), null);
+  eq("followBody: notifications on, the topic list full, the toolbar lists follows: the list",
+    L.followBody(L.settings({ toolbar: { enabled: true } }), true, {}, "inline", true), "list");
+  eq("followBody: notifications on, room for the topic", L.followBody(CFG, true, {}, "post_success", false), "push");
   eq("canSelfActivate bookmark self_report", L.canSelfActivate("bookmark", "self_report"), true);
   eq("canSelfActivate bookmark shortcut", L.canSelfActivate("bookmark", "shortcut"), true);
   eq("canSelfActivate bookmark confirmed is reserved", L.canSelfActivate("bookmark", "confirmed"), false);
@@ -2286,6 +2307,80 @@ async function part2() {
       [poff.core.select(), poff.core.ctx().followBody], ["bookmark", null]);
     [lib, sym, ps, pon, poff].forEach(function (e, i) { settle("follow variants " + i, e); });
   }
+  // A subscription holds at most 25 topics ("updates" and 24 follows here).
+  // The store lists follows newest first, as UltraTextGen.saved does.
+  {
+    function followsStore(n) {
+      const st = makeStore();
+      for (let i = 0; i < n; i++) st.records.unshift({ type: "follow", value: "c:library/x" + i, label: "X" + i, href: "/library/x" + i + "/", t: 1000 + i });
+      // A new follow is stamped with the time it was saved, as the real store does.
+      const set = st.set;
+      st.set = function (rec, on) { return set(Object.assign({ t: 20000 + st.records.length }, rec), on); };
+      return st;
+    }
+    const stored = stateJSON({ arm: { exp: "rx1", name: "post_success" }, act: { push: "2026-12-01" }, actHow: { push: "confirmed" },
+      push: { on: true, topics: ["updates"], since: "2026-12-01", sid: SID, h: L.fnv1a(EP_OLD) } });
+    const capCfg = cfgWith(Object.assign({}, PUSH_CONFIG, { mechanisms: { order: ["follow", "bookmark"], enabled: { follow: true, bookmark: true } } }));
+    async function bootFull(store) {
+      const e = await boot({ path: PILOT_COLLECTION, collection: true, ua: UAS.chromeWin, push: makePushApi({ permission: "granted", existing: { endpoint: EP_OLD, key: KEY_BYTES } }),
+        ls: { utg_return: stored }, UTG: { saved: store }, test: { config: capCfg, now: TODAY, arm: "post_success" } });
+      await e.flush();
+      return e;
+    }
+    const room = followsStore(23);
+    const r1 = await bootFull(room);
+    eq("follow cap: 24 topics, room for one more: offered, it notifies", [r1.core.select(), r1.core.ctx().followBody], ["follow", "push"]);
+    const r2 = await bootFull(followsStore(24));
+    eq("follow cap: 25 topics: not offered, the next mechanism is", [r2.core.select(), r2.core.ctx().followBody], ["bookmark", null]);
+    // The list filled up after the card said this follow notifies (another
+    // tab followed meanwhile): the click is refused, nothing is saved.
+    room.records.unshift({ type: "follow", value: "c:library/other-tab", label: "Other", href: "/library/other-tab/", t: 5000 });
+    eq("follow cap: full by the time of the click: refused", await r1.core.follow(true), null);
+    eq("follow cap: refused, nothing saved and no activation row", [room.records.length, rowsOf(r1, "return_activate").length], [24, 0]);
+    // Thirty follows: the oldest keep their topics, the newest go without.
+    const many = followsStore(29);
+    many.records.unshift({ type: "follow", value: "c:library/aesthetic-symbols", label: "Aesthetic Symbols", href: PILOT_COLLECTION, t: 9000 });
+    const r3 = await bootFull(many);
+    const before = r3.fetches.length;
+    eq("follow cap: unfollow", await r3.core.follow(false), false);
+    await r3.flush();
+    const oldest = ["updates"];
+    for (let i = 0; i < 24; i++) oldest.push("c:library/x" + i);
+    eq("follow cap: the topics sent keep the oldest follows",
+      r3.fetches.slice(before).filter(function (f) { return f.body.action === "update"; }).map(function (f) { return f.body.topics; }), [oldest.sort()]);
+    // With the toolbar's list (inline arm, where the card sits in the
+    // toolbar): a card that said the follow
+    // notifies is held to it once the list is full; a card that said the
+    // follow goes into the list keeps it there, without a topic.
+    const listCfg = cfgWith(Object.assign({}, PUSH_CONFIG, { toolbar: { enabled: true }, mechanisms: { order: ["follow", "bookmark"], enabled: { follow: true, bookmark: true } } }));
+    const storedInline = stateJSON({ arm: { exp: "rx1", name: "inline" }, act: { push: "2026-12-01" }, actHow: { push: "confirmed" },
+      push: { on: true, topics: ["updates"], since: "2026-12-01", sid: SID, h: L.fnv1a(EP_OLD) } });
+    async function bootInline(store) {
+      const e = await boot({ path: PILOT_COLLECTION, collection: true, ua: UAS.chromeWin, push: makePushApi({ permission: "granted", existing: { endpoint: EP_OLD, key: KEY_BYTES } }),
+        ls: { utg_return: storedInline }, UTG: { saved: store }, test: { config: listCfg, now: TODAY, arm: "inline" } });
+      await e.flush();
+      await e.advance(1100);
+      return e;
+    }
+    const cards = function (e) { return mountsOf(e).map(function (m) { return [m.placement, m.mech, m.ctx.followBody]; }); };
+    const roomInline = followsStore(23);
+    const i1 = await bootInline(roomInline);
+    eq("follow cap, toolbar: room, the card says the follow notifies", cards(i1), [["toolbar", "follow", "push"]]);
+    roomInline.records.unshift({ type: "follow", value: "c:library/other-tab", label: "Other", href: "/library/other-tab/", t: 5000 });
+    eq("follow cap, toolbar: full by the time of the click: refused, though the toolbar lists follows", await i1.core.follow(true), null);
+    eq("follow cap, toolbar: refused, nothing saved and no activation row", [roomInline.records.length, rowsOf(i1, "return_activate").length], [24, 0]);
+    const fullInline = followsStore(24);
+    const i2 = await bootInline(fullInline);
+    eq("follow cap, toolbar: full, the card says the follow goes into the list", cards(i2), [["toolbar", "follow", "list"]]);
+    const sent = i2.fetches.length;
+    eq("follow cap, toolbar: the follow is kept for the list", await i2.core.follow(true), true);
+    await i2.flush();
+    const kept = ["updates"];
+    for (let i = 0; i < 24; i++) kept.push("c:library/x" + i);
+    eq("follow cap, toolbar: the new follow gets no topic, the oldest keep theirs",
+      i2.fetches.slice(sent).filter(function (f) { return f.body.action === "update"; }).map(function (f) { return f.body.topics; }), [kept.sort()]);
+    [r1, r2, r3, i1, i2].forEach(function (e, i) { settle("follow cap " + i, e, { push: true }); });
+  }
 
   // ── push: the once-per-session check ─────────────────────────────────
   async function health(name, pushOpts, extra) {
@@ -2734,10 +2829,13 @@ function storageOutsideTry(code) {
     await part3();
   } catch (e) {
     failed++;
-    console.log("FAIL the test run threw: " + (e && e.stack ? e.stack : e));
+    const line = "FAIL the test run threw: " + (e && e.stack ? e.stack : e);
+    failures.push(line);
+    console.log(line);
   }
   const total = passed + failed;
   console.log("\n" + passed + " passed, " + failed + " failed");
+  recap();
   if (total === 0) {
     console.log("FAIL nothing ran");
     process.exit(1);
