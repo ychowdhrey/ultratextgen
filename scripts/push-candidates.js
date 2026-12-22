@@ -109,7 +109,7 @@ function findBase(sinceUtc) {
       'the history in this clone does not reach ' + sinceUtc + ': it is shallow, and the oldest commit on ' +
       'HEAD\'s first-parent chain is from ' + oldest + ' (root commits: ' +
       boundaries.map((b) => b.sha + ' ' + b.date).join(', ') + '). ' +
-      'Deepen it (git fetch --shallow-since=<a date before ' + sinceUtc.slice(0, 10) + '>) and run again.'
+      'Deepen it (git fetch --deepen=<n>, until the oldest commit is from before ' + sinceUtc.slice(0, 10) + ') and run again.'
     );
   }
   // A complete history that starts after the date: every page is new.
