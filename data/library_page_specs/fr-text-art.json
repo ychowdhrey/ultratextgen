@@ -5,12 +5,44 @@
   "canonical": "https://ultratextgen.com/fr/library/text-art/",
   "breadcrumb": "Text Art",
   "hero_h1": "Text Art",
-  "hero_tagline": "Des pièces d’art ASCII et Unicode prêtes à coller, plus tous les caractères de cadre, de bloc et de braille pour dessiner les vôtres. Cliquez pour copier.",
-  "intro": "Le text art (ou art ASCII) est un dessin composé uniquement de caractères — traits de cadre, blocs ombrés, points braille et symboles du clavier. Il passe partout où le texte passe : conversations Discord, salons de jeu, posts sur X, commentaires YouTube et bios en texte brut. Cette page rassemble de petites pièces prêtes à coller en un clic, ainsi que les caractères de base si vous voulez dessiner quelque chose d’original.",
+  "hero_tagline": "Copiez en un clic une pièce d’art ASCII ou Unicode prête à coller.",
+  "intro": "Sous les pièces se trouvent les caractères de cadre, de bloc et de braille pour dessiner les vôtres.",
   "date_published": "2026-08-15",
   "date_modified": "2026-08-15",
-  "copy_pattern": "collection",
+  "copy_pattern": "mixed",
   "sections": [
+    {
+      "id": "art-pieces",
+      "label": "Pièces d’Art",
+      "h2": "Pièces de Text Art Prêtes à Coller",
+      "intro": "Copiez une pièce complète sur plusieurs lignes en un clic. Les retours à la ligne sont conservés, donc les lignes restent alignées.",
+      "art": [
+        {
+          "label": "Chat ASCII",
+          "art": "  /\\_/\\\n ( o.o )\n (  v  )\n  |   |\n (__|__)"
+        },
+        {
+          "label": "Cœur en Braille",
+          "art": "⠀⣠⣶⣶⣄⠀⣠⣶⣶⣄\n⣸⣿⣿⣿⣿⣶⣿⣿⣿⣿⣇\n⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿\n⠈⢿⣿⣿⣿⣿⣿⣿⣿⡿⠁\n⠀⠀⠙⢿⣿⣿⣿⡿⠋⠀\n⠀⠀⠀⠀⠙⠿⠋⠀⠀"
+        },
+        {
+          "label": "Pile de Losanges",
+          "art": "  ◇\n ◇◆◇\n◇◆◆◆◇\n ◇◆◇\n  ◇"
+        },
+        {
+          "label": "Cadre Étoilé",
+          "art": "✦─────────────✦\n│             │\n│  your text  │\n│             │\n✦─────────────✦"
+        },
+        {
+          "label": "Kaomoji Classiques",
+          "art": "¯\\_(ツ)_/¯\n(╯°□°）╯︵ ┻━┻\n( ͡° ͜ʖ ͡°)\n(ノ◕ヮ◕)ノ*:・゚✧\n(◕‿◕)\nʕ•ᴥ•ʔ"
+        },
+        {
+          "label": "Chaîne de Montagnes",
+          "art": "     ▲\n    ▲▲▲\n  ▲ ▲▲▲▲▲\n ▲▲▲▲▲▲▲▲▲\n▲▲▲▲▲▲▲▲▲▲▲"
+        }
+      ]
+    },
     {
       "id": "box-drawing-basics",
       "label": "Traits",
@@ -264,83 +296,6 @@
       ]
     }
   ],
-  "collection_section": {
-    "id": "art-pieces",
-    "label": "Pièces d’Art",
-    "h2": "Pièces de Text Art Prêtes à Coller",
-    "intro": "Copiez une pièce complète sur plusieurs lignes en un clic — gardez le format vertical pour que les lignes restent alignées."
-  },
-  "collection_container_id": "textArtContainer",
-  "collections": [
-    {
-      "name": "Chat ASCII",
-      "flags": [
-        "⠀⠀/\\_/\\",
-        "⠀( o.o )",
-        "⠀(⠀⠀v⠀⠀)",
-        "⠀⠀|⠀⠀⠀|",
-        "⠀(__|__)"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Cœur en Braille",
-      "flags": [
-        "⠀⣠⣶⣶⣄⠀⣠⣶⣶⣄",
-        "⣸⣿⣿⣿⣿⣶⣿⣿⣿⣿⣇",
-        "⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿",
-        "⠈⢿⣿⣿⣿⣿⣿⣿⣿⡿⠁",
-        "⠀⠀⠙⢿⣿⣿⣿⡿⠋⠀",
-        "⠀⠀⠀⠀⠙⠿⠋⠀⠀"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Pile de Losanges",
-      "flags": [
-        "⠀⠀◇",
-        "⠀◇◆◇",
-        "◇◆◆◆◇",
-        "⠀◇◆◇",
-        "⠀⠀◇"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Cadre Étoilé",
-      "flags": [
-        "✦─────────────✦",
-        "│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│",
-        "│⠀⠀your text⠀⠀│",
-        "│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│",
-        "✦─────────────✦"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Kaomoji Classiques",
-      "flags": [
-        "¯\\_(ツ)_/¯",
-        "(╯°□°）╯︵ ┻━┻",
-        "( ͡° ͜ʖ ͡°)",
-        "(ノ◕ヮ◕)ノ*:・゚✧",
-        "(◕‿◕)",
-        "ʕ•ᴥ•ʔ"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Chaîne de Montagnes",
-      "flags": [
-        "⠀⠀⠀⠀⠀▲",
-        "⠀⠀⠀⠀▲▲▲",
-        "⠀⠀▲⠀▲▲▲▲▲",
-        "⠀▲▲▲▲▲▲▲▲▲",
-        "▲▲▲▲▲▲▲▲▲▲▲"
-      ],
-      "defaultFormat": "vertical"
-    }
-  ],
   "related": [
     {
       "href": "/fr/library/kaomoji/",
@@ -384,6 +339,15 @@
     {
       "lang": "x-default",
       "href": "https://ultratextgen.com/library/text-art/"
+    }
+  ],
+  "editorial_sections": [
+    {
+      "id": "what-is-text-art",
+      "h2": "Qu’est-ce que le text art ?",
+      "paragraphs": [
+        "Le text art (ou art ASCII) est un dessin composé uniquement de caractères — traits de cadre, blocs ombrés, points braille et symboles du clavier. Il passe partout où le texte passe : conversations Discord, salons de jeu, posts sur X, commentaires YouTube et bios en texte brut. Cette page rassemble de petites pièces prêtes à coller en un clic, ainsi que les caractères de base si vous voulez dessiner quelque chose d’original."
+      ]
     }
   ]
 }
