@@ -155,14 +155,20 @@
     // ── Clipboard helper (button feedback) ──────────────────────────
     function copyWithFeedback(text, btn) {
       if (!text) return;
-      navigator.clipboard.writeText(text).then(() => {
-        btn.textContent = 'Copied!';
-        btn.classList.add('copied');
-        setTimeout(() => {
+      const flash = (label, cls) => {
+        clearTimeout(btn._copyTimer);
+        btn.textContent = label;
+        btn.classList.remove('copied', 'copy-error');
+        btn.classList.add(cls);
+        btn._copyTimer = setTimeout(() => {
           btn.textContent = 'Copy';
-          btn.classList.remove('copied');
+          btn.classList.remove('copied', 'copy-error');
         }, 1500);
-      });
+      };
+      const written = navigator.clipboard && navigator.clipboard.writeText
+        ? navigator.clipboard.writeText(text)
+        : Promise.reject(new Error('no clipboard'));
+      written.then(() => flash('Copied!', 'copied'), () => flash('✗ Failed', 'copy-error'));
     }
 
     // ── Char counter (counts input chars typed, not output length) ──

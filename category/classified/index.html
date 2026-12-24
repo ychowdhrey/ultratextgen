@@ -787,8 +787,11 @@ const STYLE_MAP = {
           const chip = e.target.closest(".censor-bar-chip");
           if (!chip) return;
           const bar = chip.dataset.bar || chip.textContent;
+          // The red tile and "Failed" word are script.js's, as for its own tiles.
+          const U = window.UltraTextGen || {};
           try {
             await navigator.clipboard.writeText(bar);
+            if (U.clearCopyFailed) U.clearCopyFailed(chip);
             // Through header.js trackCopy, so the row clears the keys GTM would
             // otherwise carry over from the previous card copy (style_name,
             // copy_item_group). A censor bar is the site's own glyph run.
@@ -802,6 +805,7 @@ const STYLE_MAP = {
             setTimeout(() => chip.classList.remove("copied"), 1200);
           } catch (err) {
             console.error("Copy failed:", err);
+            if (U.showCopyFailed) U.showCopyFailed(chip);
           }
         });
       }

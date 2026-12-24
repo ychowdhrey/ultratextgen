@@ -26,6 +26,71 @@
 
   const $ = (sel, root) => (root || document).querySelector(sel);
 
+  // The word the Copy button shows when nothing reached the clipboard.
+  // English lives here; every other language is copied from
+  // locales/<lang>.json (ui.copyButtons.failed) by
+  // `npm run sync:explorer-strings`, and `check:explorer-strings` fails when
+  // they drift. One entry per language with a page. Never hand-author one.
+  const UI_STRINGS = {
+    en: {
+      failed: "✗ Failed"
+    },
+    ar: {
+      failed: "✗ فشل"
+    },
+    de: {
+      failed: "✗ Fehlgeschlagen"
+    },
+    es: {
+      failed: "✗ Falló"
+    },
+    fi: {
+      failed: "✗ Epäonnistui"
+    },
+    fr: {
+      failed: "✗ Échec"
+    },
+    id: {
+      failed: "✗ Gagal"
+    },
+    it: {
+      failed: "✗ Errore"
+    },
+    ja: {
+      failed: "✗ 失敗しました"
+    },
+    kk: {
+      failed: "✗ Қате"
+    },
+    ko: {
+      failed: "✗ 실패"
+    },
+    nl: {
+      failed: "✗ Mislukt"
+    },
+    pl: {
+      failed: "✗ Błąd"
+    },
+    pt: {
+      failed: "✗ Falhou"
+    },
+    ru: {
+      failed: "✗ Ошибка"
+    },
+    th: {
+      failed: "✗ ล้มเหลว"
+    },
+    tr: {
+      failed: "✗ Başarısız"
+    },
+    vi: {
+      failed: "✗ Thất bại"
+    },
+    zh: {
+      failed: "✗ 失敗"
+    }
+  };
+
   const READING_WPM = 225;
   const SPEAKING_WPM = 130;
 
@@ -145,6 +210,11 @@
        it carries these strings, and the English pages get EN_CUSTOM below. */
     custom: null
   }, window.UTG_COUNTER_I18N || {});
+
+  /* What a Copy button says when the browser refuses the clipboard. */
+  const PAGE_LANG = typeof document === "undefined" ? "en"
+    : (document.documentElement.lang || "en").slice(0, 2).toLowerCase();
+  const FAILED = I18N.failed || (UI_STRINGS[PAGE_LANG] || {}).failed || "✗";
 
   const EN_CUSTOM = {
     name: "Your own limit",
@@ -543,15 +613,25 @@
       cleanBtn.addEventListener("click", () => applyValue(reduce.cleanHidden(input.value), "clean_hidden"));
       const copyClean = el("button", "cc-fix-btn", I18N.hiddenCopyClean);
       copyClean.type = "button";
+      let copyCleanTimer = 0;
+      const flashClean = (label, failed) => {
+        clearTimeout(copyCleanTimer);
+        copyClean.textContent = label;
+        copyClean.classList.toggle("copy-error", failed);
+        copyCleanTimer = setTimeout(() => {
+          copyClean.textContent = I18N.hiddenCopyClean;
+          copyClean.classList.remove("copy-error");
+        }, 1500);
+      };
       copyClean.addEventListener("click", async () => {
         try {
           const cleaned = reduce.cleanHidden(input.value);
           await navigator.clipboard.writeText(cleaned);
           trackCopied(cleaned);
-          copyClean.textContent = I18N.copied;
-          setTimeout(() => { copyClean.textContent = I18N.hiddenCopyClean; }, 1500);
+          flashClean(I18N.copied, false);
         } catch (err) {
           console.error("Copy failed:", err);
+          flashClean(FAILED, true);
         }
       });
       actions.appendChild(cleanBtn);
@@ -737,22 +817,27 @@
     }
 
     if (copyBtn) {
+      // Only the first press of a burst reads the label.
+      const flashCopyBtn = (label, cls) => {
+        if (copyBtn._copyTimer) clearTimeout(copyBtn._copyTimer); else copyBtn._copyPrev = copyBtn.textContent;
+        copyBtn.textContent = label;
+        copyBtn.classList.remove("is-copied", "copy-error");
+        copyBtn.classList.add(cls);
+        copyBtn._copyTimer = setTimeout(() => {
+          copyBtn.textContent = copyBtn._copyPrev;
+          copyBtn.classList.remove("is-copied", "copy-error");
+          copyBtn._copyTimer = 0;
+        }, 1500);
+      };
       copyBtn.addEventListener("click", async () => {
         if (!input.value) return;
         try {
           await navigator.clipboard.writeText(input.value);
           trackCopied(input.value);
-          // Only the first click of a burst reads the label.
-          if (copyBtn._copyTimer) clearTimeout(copyBtn._copyTimer); else copyBtn._copyPrev = copyBtn.textContent;
-          copyBtn.textContent = I18N.copied;
-          copyBtn.classList.add("is-copied");
-          copyBtn._copyTimer = setTimeout(() => {
-            copyBtn.textContent = copyBtn._copyPrev;
-            copyBtn.classList.remove("is-copied");
-            copyBtn._copyTimer = 0;
-          }, 1500);
+          flashCopyBtn(I18N.copied, "is-copied");
         } catch (err) {
           console.error("Copy failed:", err);
+          flashCopyBtn(FAILED, "copy-error");
         }
       });
     }

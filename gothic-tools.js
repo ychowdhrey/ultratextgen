@@ -34,6 +34,7 @@
   function flashCopy(text, el) {
     if (!text) return;
     const done = () => {
+      if (window.UltraTextGen && window.UltraTextGen.clearCopyFailed) window.UltraTextGen.clearCopyFailed(el);
       el.classList.add("is-copied");
       setTimeout(() => el.classList.remove("is-copied"), 1000);
     };
@@ -44,8 +45,12 @@
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
       write = navigator.clipboard.writeText(text);
     }
-    if (!write) return;
-    write.then(() => { trackCopied(text); done(); }).catch(() => {});
+    // Red tile and the page's "Failed" word, both script.js's.
+    const failed = () => {
+      if (U && typeof U.showCopyFailed === "function") U.showCopyFailed(el);
+    };
+    if (!write) { failed(); return; }
+    write.then(() => { trackCopied(text); done(); }, failed);
   }
 
   /* ---- 1. Live hero preview -------------------------------------------- */

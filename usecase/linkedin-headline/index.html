@@ -715,17 +715,26 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
         copyBtn.className = 'copy-btn';
         copyBtn.textContent = 'Copy';
         copyBtn.type = 'button';
+        let copyTimer = 0;
+        const flash = (label, cls) => {
+          clearTimeout(copyTimer);
+          copyBtn.textContent = label;
+          copyBtn.classList.remove('copied', 'copy-error');
+          copyBtn.classList.add(cls);
+          copyTimer = setTimeout(() => {
+            copyBtn.textContent = 'Copy';
+            copyBtn.classList.remove('copied', 'copy-error');
+          }, 1500);
+        };
         copyBtn.addEventListener('click', () => {
-          navigator.clipboard.writeText(result).then(() => {
+          const written = navigator.clipboard && navigator.clipboard.writeText
+            ? navigator.clipboard.writeText(result)
+            : Promise.reject(new Error('no clipboard'));
+          written.then(() => {
             // One copy_text row through header.js trackCopy (not a catalogue method).
             if (window.UltraTextGen && window.UltraTextGen.trackCopy) window.UltraTextGen.trackCopy('linkedin_headline', result);
-            copyBtn.textContent = 'Copied!';
-            copyBtn.classList.add('copied');
-            setTimeout(() => {
-              copyBtn.textContent = 'Copy';
-              copyBtn.classList.remove('copied');
-            }, 1500);
-          });
+            flash('Copied!', 'copied');
+          }, () => flash('✗ Failed', 'copy-error'));
         });
 
         card.appendChild(info);

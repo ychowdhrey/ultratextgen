@@ -509,19 +509,32 @@ fixes: reading `copy-error` before `copied` never names a copy retried within
 1.5 s of a refusal, and ignoring a class added again never names a second copy
 within 1.5 s.
 
-**Still silent on a refusal (audited 2026-12-08).** These 23 copy paths confirm only
-a real copy, but show nothing when both paths refuse (a console line, an unhandled
-rejection, or nothing at all): the gothic tiles; `script.js`'s `.glyph-copy` tiles
-(213 pages; on the 171 with `#copyToast`, `announceCopyResult` returns before
-announcing); `share-core.js`'s Copy link, shown where `navigator.share` is missing;
-the character counter's Copy and "copy clean" buttons and its frequency panel; the
-emoji tool; the game-name reports; the runic and width converters; the Roblox,
-TikTok and YouTube name generators; the before/after emoji captions, in
-`before-after-emoji.js` and in the page's inline caption script; the bio-font chips;
-the classified censor bars; the LinkedIn headline page; four embed sources (bio
-font, LinkedIn headline, nickname generator, zalgo); and
-`ru/schetchik-slov-i-simvolov/counter-ru.js`, which no page loads. Each needs a
-failed state, not another helper.
+**Failed states for the silent paths (2026-12-24).** The audit of 2026-12-08 listed
+23 copy paths that confirmed only a real copy but showed nothing when the clipboard
+refused. 21 now show a failed state, with the wording each surface already had:
+
+* **Tiles**, which have no label to swap (`.glyph-copy`, gothic tiles, bio-font
+  chips, censor bars): `script.js`'s `UltraTextGen.showCopyFailed(tile)` adds
+  `copy-error` and shows the failed word in the copy toast, building one on a page
+  without `#copyToast`.
+* **Modules on pages with no `i18n.js`** (share row Copy link, character counter,
+  emoji tool, width and runic converters): each carries a `UI_STRINGS` table that
+  `sync:explorer-strings` fills from `locales/`.
+  `scripts/copy-failed-words.test.js` (in `test:copy-fallback`) fails when a page
+  runs one, or has a tile, in a language with no word.
+* **English-only surfaces** (frequency panel, the three name generators,
+  before/after emoji cards, LinkedIn headline page, four embed sources): "✗ Failed",
+  or "Copy failed" where the page's captions already said that.
+
+None of them gained an `execCommand` fallback, so what a successful copy does is
+unchanged. `.glyph-copy` and gothic tiles and the before/after cards already had one;
+the others fail where the Clipboard API refuses, even if the old path would have
+worked. Pressing again no longer leaves "Copied" stuck on a YouTube name or an emoji card:
+the button's own label is now read once. `check:runtime-smoke` case 19b presses each
+one with the clipboard refused.
+
+**Still silent on a refusal.** The game-name reports (`js/gamename/name-reports.js`)
+and `ru/schetchik-slov-i-simvolov/counter-ru.js`, which no page loads.
 
 **Three new `copy_method` values, none of them catalogue content.** The kaomoji
 generator's Copy passes `kaomoji_generator`, its Copy Link `kaomoji_link`, and the

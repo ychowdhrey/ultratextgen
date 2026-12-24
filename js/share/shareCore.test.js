@@ -723,8 +723,20 @@ function rowButtons(UTG, opts) {
 
 {
   const { UTG, dataLayer } = load({ writeText: async () => { throw new Error('denied'); } });
-  await rowButtons(UTG)[0].click();
+  const primary = rowButtons(UTG)[0];
+  await primary.click();
   eq(dataLayer.length, 0, 'a copy the clipboard refused pushes NO row');
+  ok(primary.classList.contains('share-error'), 'and the Copy link button shows its failed state');
+}
+
+{
+  let works = false;
+  const { UTG } = load({ writeText: async () => { if (!works) throw new Error('denied'); } });
+  const primary = rowButtons(UTG)[0];
+  await primary.click();
+  works = true;
+  await primary.click();
+  ok(!primary.classList.contains('share-error'), 'a copy that then works clears the failed state');
 }
 
 /* ---- buildShareRow: the Pinterest button ------------------------------- */
