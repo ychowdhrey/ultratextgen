@@ -9,10 +9,10 @@
  * opens real pages in Chromium and asserts what a visitor and the dataLayer
  * see:
  *
- *   1  shipped off: header.js ships its loader switch off, and as a visitor
- *      gets it (no hook) a page, pilot or not, requests nothing under
- *      /js/return/ and gains no element, global, listener, idle callback,
- *      stored key or row; with the loader forced on and `enabled: false`
+ *   1  as shipped: both switches ship on. As a visitor gets it (no hook) a
+ *      pilot page runs the module in full mode and writes its exposure row,
+ *      and another page loads return-config.js only, with no card, row or
+ *      stored key; with the loader forced on and `enabled: false`
  *      (the rollback switch), return-config.js is the only file requested
  *      and the only element added, and nothing past it runs; nothing at all
  *      on the 404 page
@@ -1233,14 +1233,11 @@ function offState(page) {
 }
 
 async function scenarioShippedOff() {
-  section('1. Shipped off: nothing happens');
-  // Two switches ship off, and each is inert alone: RETURN_LOADER_ON in
-  // header.js (off: the loader does nothing at all, not even a buffer) and
-  // `enabled` in return-config.js (off: the config file loads and stops).
-  // Both are pinned off here, as shipped: the owner change that turns the
-  // module on updates these checks with it. The config file read through an
-  // empty hook ({} forces the loader and changes no setting) shows `enabled`
-  // and the pilot list as shipped.
+  section('1. As shipped: pilot pages run, others load only the gate');
+  // Two switches ship on: RETURN_LOADER_ON in header.js and `enabled` in
+  // return-config.js. Both are pinned here, as shipped. The config file read
+  // through an empty hook ({} forces the loader and changes no setting) shows
+  // `enabled` and the pilot list as shipped.
   let declared = null;
   try {
     const m = fs.readFileSync(path.join(ROOT, 'header.js'), 'utf8').match(/^ {2}const RETURN_LOADER_ON = (true|false);$/m);
@@ -1248,7 +1245,7 @@ async function scenarioShippedOff() {
   } catch (e) {
     declared = null;
   }
-  check('S1 header.js ships its loader switch off (  const RETURN_LOADER_ON = false;)', declared === false, { declared });
+  check('S1 header.js ships its loader switch on (  const RETURN_LOADER_ON = true;)', declared === true, { declared });
   const probe = await openPage({ url: NON_PILOT[0], device: 'desktop', hook: {} });
   await waitConfig(probe.page);
   const shipped = await probe.page.evaluate(() => {
@@ -1256,28 +1253,32 @@ async function scenarioShippedOff() {
     return { enabled: c.enabled, paths: (c.pilot && c.pilot.paths) || [] };
   });
   await probe.ctx.close();
-  check('S1 return-config.js ships `enabled: false`', shipped.enabled === false, { enabled: shipped.enabled });
+  check('S1 return-config.js ships `enabled: true`', shipped.enabled === true, { enabled: shipped.enabled });
   const pilots = [PILOT_LIB, PILOT_GEN, PILOT_ES];
   const loaderHeard = (list) => list.filter((l) => l.on === 'document' && (l.type === 'utg:action' || l.type === 'utg:savedchange'));
   for (const url of pilots.concat(NON_PILOT)) {
     const wantPilot = pilots.indexOf(url) !== -1;
     check(`S1 ${url} is ${wantPilot ? '' : 'not '}a pilot page in the shipped list`, (shipped.paths.indexOf(url) !== -1) === wantPilot);
-    // As a visitor gets it: no hook. Nothing of the module exists on the
-    // page, a copy included: no request, element, namespace key, listener
-    // (the loader's two are on document, for utg:action and
-    // utg:savedchange) or idle callback.
+    // As a visitor gets it: no hook. A pilot page runs the module; any other
+    // page stops at the gate, with nothing stored and no row.
     {
-      const { ctx, page, rec } = await openPage({ url, device: 'desktop', idleProbe: true });
+      const { ctx, page, rec } = await openPage({ url, device: 'desktop' });
+      if (wantPilot) await waitCore(page, 'full');
+      else await waitConfig(page);
       await idle(page, 1200);
-      await emitCopy(page);
-      await idle(page, 600);
       const s = await offState(page);
       const files = returnFiles(rec);
-      const heard = loaderHeard(await listenersFrom(page, '/header.js'));
-      check(`S1 ${url} with no hook: no module file, element, global, listener, idle callback, row or stored key, no page error`,
-        files.length === 0 && s.dom.length === 0 && s.globals.length === 0 && heard.length === 0 && s.idle.length === 0 &&
-        !s.card && s.manifest === 0 && s.rows === 0 && s.keys.length === 0 && rec.errors.length === 0,
-        { files, dom: s.dom, globals: s.globals, listeners: heard, idle: s.idle, rows: s.rows, keys: s.keys, errors: rec.errors });
+      if (wantPilot) {
+        check(`S1 ${url} with no hook: full mode, core loaded, exposure row and stored record written, no page error`,
+          s.mode === 'full' && s.core && files.indexOf('/js/return/return-core.js') !== -1 && s.rows >= 1 &&
+          s.keys.indexOf('utg_return') !== -1 && rec.errors.length === 0,
+          { files, mode: s.mode, rows: s.rows, keys: s.keys, errors: rec.errors });
+      } else {
+        check(`S1 ${url} with no hook: return-config.js only, no card, row or stored key, no page error`,
+          files.join() === '/js/return/return-config.js' && s.mode === null && !s.core && !s.card && s.manifest === 0 &&
+          s.rows === 0 && s.keys.length === 0 && rec.errors.length === 0,
+          { files, mode: s.mode, rows: s.rows, keys: s.keys, errors: rec.errors });
+      }
       await ctx.close();
     }
     // The config switch off with the loader forced on through the hook: the

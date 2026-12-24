@@ -21,12 +21,10 @@
                with nothing activated can give no row, so it does not count.
      (none)    everything else. Nothing more is loaded and nothing is stored.
 
-   Everything ships off. With `enabled: false` this file sets
-   UltraTextGen.returnConfig and does nothing else: no storage read, no
-   script injected. The reason is measurement: GTM does not route any
-   return_* event yet, so a run before that change would collect nothing.
-   Turning it on is one owner change, after the GTM change, that also sets
-   RETURN_LOADER_ON = true in header.js; each switch is inert alone.
+   Both switches ship on. With `enabled: false` (the rollback) this file
+   sets UltraTextGen.returnConfig and does nothing else: no storage read,
+   no script injected. GTM must route the return_* events for the rows to
+   be collected; push, follow and the toolbar stay off on their own flags.
 
    Test hook: browser tests set window.__UTG_RETURN_TEST__ =
    { config: {...}, now: "YYYY-MM-DD", arm: "inline" } before this file runs.
@@ -47,7 +45,7 @@
 
   const CONFIG = {
     version: "2026-12-08",
-    enabled: false, // the config switch (RETURN_LOADER_ON in header.js is the other). false: this file does nothing else.
+    enabled: true, // the config switch (RETURN_LOADER_ON in header.js is the other). false: this file does nothing else.
     measureReturns: true, // record returns for visitors who already activated something
     experiment: {
       // 1 to 8 characters of a-z and 0-9 (EXP_ID in return-core.js; the

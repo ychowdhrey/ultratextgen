@@ -819,7 +819,7 @@ t('utg:action: a dispatch that throws never reaches the caller and never costs t
 // document and window, with the load event, the idle callback and the timer
 // fired by hand.
 //
-// The loader ships switched off (RETURN_LOADER_ON), so loaderHarness() forces
+// The loader ships switched on (RETURN_LOADER_ON); loaderHarness() still forces
 // it on through the test hook, window.__UTG_RETURN_TEST__, the way the browser
 // test does. forced:false leaves the hook unset, as on a visitor's page; src
 // runs another copy of the block. loaderSrcWith(on) is that copy with the
@@ -908,21 +908,21 @@ t('return loader: is called last in both boot branches', () => {
   eq(calls(parts[1]).slice(-1)[0], 'initializeReturnLoader();', 'DOMContentLoaded branch, last call:');
   eq(calls(parts[0]).join(' '), calls(parts[1]).join(' '), 'same sequence in both:');
 });
+t('return loader: as shipped, a visitor with no hook gets one config request after load and idle', () => {
+  // The one test in this file that reads the shipped value of the switch.
+  eq((LOADER_SRC.match(LOADER_SWITCH_RE) || []).join(), '  const RETURN_LOADER_ON = true;', 'the shipped switch:');
+  const h = loaderHarness({ forced: false, readyState: 'interactive' });
+  h.init(); h.init();
+  eq(h.appended.length, 0, 'nothing before load:');
+  h.load(); h.runIdle();
+  eq(h.appended.length, 1, 'one script:');
+  eq(h.appended[0].src, '/js/return/return-config.js', 'the config file:');
+});
 t('return loader: switch off and no hook: nothing happens', () => {
-  // As shipped, on a visitor's page: no buffer, no listener, no idle work, no
-  // request, no element and no namespace key, so the loader adds nothing to
-  // the page. This is the one test in this file that reads the shipped
-  // value of the switch. Activation is an owner PR that flips
-  // RETURN_LOADER_ON and `enabled` in js/return/return-config.js together;
-  // in this file it turns exactly this test red. It also turns red
-  // js/return/returnCore.test.js 'shipped: everything is switched off' and
-  // the four 'enabled:false:' checks after it, and in
-  // scripts/return-browser.test.js section 1 the two checks that read the
-  // switches as shipped and the six page checks 'with no hook' (the list is
-  // in the activation runbook of docs/architecture/return-to-utg.md).
-  eq((LOADER_SRC.match(LOADER_SWITCH_RE) || []).join(), '  const RETURN_LOADER_ON = false;', 'the shipped switch:');
+  // The rollback: no buffer, no listener, no idle work, no request, no element
+  // and no namespace key.
   for (const readyState of ['interactive', 'complete']) {
-    const h = loaderHarness({ forced: false, readyState });
+    const h = loaderHarness({ forced: false, readyState, src: loaderSrcWith(false) });
     h.init(); h.init();
     h.fire('utg:action', { action: 'copy', method: 'button' });
     nothingHappened(h, `switch off, no hook, ${readyState}:`);

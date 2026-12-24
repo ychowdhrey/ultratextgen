@@ -17,13 +17,13 @@ The mechanism, every setting, the event vocabulary, the activation runbook, the 
 what is held: `docs/architecture/return-to-utg.md`. The push server and its data:
 `docs/architecture/web-push.md`. The saved store that keeps follows: `docs/architecture/copy-share-save.md`.
 
-## Off until one owner change turns it on
+## On since 2026-12-24 (owner decision)
 
-- Two switches ship off: `RETURN_LOADER_ON` in `header.js` and `enabled` in
-  `js/return/return-config.js`. Each is inert alone. Turning the module on flips both in one owner
-  change, after GTM routes the `return_*` events (the runbook in the doc), never one without the other.
+- Two switches ship on: `RETURN_LOADER_ON` in `header.js` and `enabled` in
+  `js/return/return-config.js`. Each is inert alone: flip them together, never one without the other.
+  Rows are collected only once GTM routes the `return_*` events (the runbook in the doc).
   Rollback is either switch back; the loader switch alone also stops the config request.
-- The declaration stays exactly `  const RETURN_LOADER_ON = false;` on its own line, with no trailing
+- The declaration stays exactly `  const RETURN_LOADER_ON = true;` on its own line, with no trailing
   comment: `header.test.js` anchors on it and `scripts/return-browser.test.js` parses it.
 - With the loader switch off and no test hook, the loader adds nothing to any page: no request,
   element, listener, idle work or namespace key. Its hook test stays identical to `isPlainObject` in
