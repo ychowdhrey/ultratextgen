@@ -34,7 +34,7 @@
 - [Sparkle Symbols & Emoji](https://ultratextgen.com/library/sparkle-symbols/): A reference collection of sparkle symbols, glitter characters, and aesthetic decorators for bios, captions, and text styling.
 - [Star Symbol Collection](https://ultratextgen.com/library/star-symbols/): A reference collection of star symbols, sparkle characters, and asterisk-related Unicode marks.
 - [Steam Name Symbols](https://ultratextgen.com/library/steam-symbols/): Characters chosen to fit Steam's real 32-unit limit and survive its profile-vs-in-game rendering split.
-- [Text Art](https://ultratextgen.com/library/text-art/): Finished ASCII and Unicode art pieces plus every box-drawing, block, and braille character you need to make your own.
+- [Text Art](https://ultratextgen.com/library/text-art/): Copy a finished ASCII or Unicode art piece in one click.
 - [VRChat symbols for display names](https://ultratextgen.com/library/vrchat-symbols/): Frames, stars, dividers and accents that survive a VRChat display name, plus a live checker, because you only get to change that name once…
 - [Witchy & Occult Symbols](https://ultratextgen.com/library/witchy-occult-symbols/): A curated collection of pentagrams, moon phases, planetary symbols, alchemical signs, and other esoteric Unicode characters.
 - [Y2K Symbols](https://ultratextgen.com/library/y2k-symbols/): The Y2K aesthetic is early-2000s cyber nostalgia: sparkle stars, gothic crosses, butterflies, and CD shine.
