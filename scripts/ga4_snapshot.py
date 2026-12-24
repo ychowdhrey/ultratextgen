@@ -79,6 +79,13 @@ DEFAULT_LOCALE = "en"
 #               docs/architecture/copy-share-save.md
 METRIC_BOUNDARIES = [
     {
+        "date": "2026-12-24",
+        "metrics": ["name_check"],
+        "why": "counted only for typed names, after typing pauses; before this, "
+               "half-typed names counted as rejected and many accepted names "
+               "were not counted at all",
+    },
+    {
         "date": "2026-12-20",
         "metrics": ["site_search_no_results", "site_search"],
         "why": "a second search pass lists pages that hold some of the words; "

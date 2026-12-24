@@ -868,7 +868,7 @@
     const games = (cfg.games || ["ff"]).filter(function (g) { return RULES[g]; });
     if (!games.length) return;
 
-    const state = { game: games[0], dirty: false, lastLevel: null, priming: true, touched: false };
+    const state = { game: games[0], dirty: false, lastLevel: null, typed: false, touched: false };
 
     mount.innerHTML = "";
     mount.classList.add("gr-checker");
@@ -886,6 +886,8 @@
       tabsWrap.addEventListener("click", function (e) {
         const tab = e.target.closest(".gr-tab");
         if (!tab) return;
+        // Count the verdict the player is leaving before the game changes.
+        countVerdict();
         state.game = tab.getAttribute("data-game");
         // Same name against a different game's rules is a genuinely new check
         // (a name that fits Discord's 32 may fail Free Fire's weighted 12), so
@@ -952,6 +954,7 @@
     if (mainInput) {
       mainInput.addEventListener("input", function () {
         state.touched = true;
+        state.typed = true;
         if (!state.dirty) { box.value = mirrorSource(); render(); }
       });
       // The selected flair changed in the generator — re-mirror so the badge
@@ -962,7 +965,7 @@
       });
       box.value = mirrorSource();
     }
-    box.addEventListener("input", function () { state.dirty = true; state.touched = true; render(); });
+    box.addEventListener("input", function () { state.dirty = true; state.touched = true; state.typed = true; render(); });
 
     function render() {
       const report = analyze(box.value, state.game);
@@ -1134,41 +1137,57 @@
       });
     }
 
-    /* Completion event. render() runs on every keystroke, so this fires only
-       when the verdict LEVEL actually changes (empty -> ok -> warn -> fail),
-       not per character — a name being typed produces at most a couple of
-       events, not one per key. The empty state is never reported: it is the
-       initial condition, not an outcome the user reached.
+    /* Completion event: one row for the verdict the player stopped on.
+       render() runs on every keystroke, so counting each change counted typing:
+       Mobile Legends and Fortnite read "rejected" at the first letter of a name
+       that ends up fine. And the sample name a generator is pre-filled with is
+       nobody's check: recording its "ok" at load kept a typed name that was
+       also "ok" from being counted at all. So a verdict counts only after the
+       player has typed, once they pause, and only when its level differs from
+       the last one counted. The empty state is never reported.
 
-       What this is for: the checker is the site's main product-completion
-       surface on the game-name pages and it has never emitted a single event,
-       so nothing downstream can tell whether it is used, whether it catches
-       real problems, or whether it is ignored furniture. `verdict` is the
-       answer the user actually got; `over_limit` separates "too long" from
-       "unsupported characters", which are different product failures with
-       different fixes. */
+       What this is for: it says whether the checker is used and what it
+       answers. `verdict` is the answer the user got; `over_limit` separates
+       "too long" from "unsupported characters", which are different product
+       failures with different fixes. */
+    const VERDICT_SETTLE_MS = 1500;
+    let settleTimer = null;
+    let waiting = null;
+
     function reportVerdict(report) {
+      // A newer render replaces whatever was still waiting to be counted.
+      clearTimeout(settleTimer);
+      waiting = null;
       const level = report.level;
-      if (!level || level === "empty") return;
-      // The first render happens at init, against whatever the generator was
-      // pre-filled with — reporting it would count page loads as checks. Record
-      // the level so a later real change still registers as a transition, but
-      // don't emit for it.
-      if (state.priming) { state.lastLevel = level; return; }
-      if (level === state.lastLevel) return;
-      state.lastLevel = level;
+      if (!state.typed || !level || level === "empty" || level === state.lastLevel) return;
+      waiting = {
+        game: state.game,
+        level: level,
+        overLimit: !!(report.limit && report.effective > report.limit)
+      };
+      settleTimer = setTimeout(countVerdict, VERDICT_SETTLE_MS);
+    }
 
+    function countVerdict() {
+      clearTimeout(settleTimer);
+      if (!waiting) return;
+      state.lastLevel = waiting.level;
       window.dataLayer = window.dataLayer || [];
       window.dataLayer.push({
         event: "name_check",
-        check_game: state.game,
-        check_verdict: level,
-        check_over_limit: !!(report.limit && report.effective > report.limit)
+        check_game: waiting.game,
+        check_verdict: waiting.level,
+        check_over_limit: waiting.overLimit
       });
+      waiting = null;
     }
 
+    // A player who types a name and goes straight to the game still counts.
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden") countVerdict();
+    });
+
     render();
-    state.priming = false;
   }
 
   ns.gameRules = {
