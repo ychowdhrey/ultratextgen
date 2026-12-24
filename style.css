@@ -11496,6 +11496,26 @@ body.dark-mode .kana-cell-empty { opacity: 0.35; }
   color: var(--text-primary);
 }
 
+/* Multi-line art is positional: on a right-to-left page it must keep its own
+   direction and left edge, or every line shifts to the right margin. */
+html[dir="rtl"] .art-piece-pre {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+}
+
+/* Pages that lead with copyable pieces (the text-art hubs): on a phone the
+   first Copy button has to arrive inside the first screen, so the space above
+   the cards is tightened. Scoped to a page that carries #art-pieces. */
+@media (max-width: 600px) {
+  .hero:has(~ #art-pieces) { padding-top: 24px; padding-bottom: 8px; }
+  .hero:has(~ #art-pieces) .hero-headline { margin-bottom: 12px; }
+  .hero:has(~ #art-pieces) .hero-tagline { margin-bottom: 0; }
+  .hero ~ .editorial-section:has(+ .section-divider + #art-pieces) { margin-top: 16px; margin-bottom: 16px; }
+  .hero ~ .section-divider + #art-pieces { margin-top: 20px; }
+  .hero ~ #art-pieces h2 { margin-bottom: 12px; }
+}
+
 /* ==========================================================================
    SCROLLING TEXT TOOL  (/usecase/scrolling-text/)
    Two modes under one page: "bio" (a repeated, divider-separated block that

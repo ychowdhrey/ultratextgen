@@ -10,7 +10,7 @@
 
 ## Decorative (Decorativo)
 
-- [Arte de Texto](https://ultratextgen.com/pt/library/arte-de-texto/): Peças prontas de arte ASCII e Unicode, mais todos os caracteres de moldura, bloco e braille para desenhar a sua.
+- [Arte de Texto](https://ultratextgen.com/pt/library/arte-de-texto/): Copie uma peça pronta de arte ASCII ou Unicode com um clique.
 - [Símbolos Coquette](https://ultratextgen.com/pt/library/simbolos-coquette/): Símbolos Unicode suaves e delicados para bios coquette — laços, fitas, corações, flores e poeira de brilho.
 - [Símbolos de Estrela (Copiar e Colar)](https://ultratextgen.com/pt/library/simbolos-de-estrela/): Uma coleção de referência com símbolos de estrela, estrelinhas, brilhos e variações de asterisco em Unicode.
 - [Símbolos para Discord](https://ultratextgen.com/pt/library/simbolos-discord/): Copie e cole símbolos estéticos para nomes de canais, servidores, cargos e perfis do Discord.
