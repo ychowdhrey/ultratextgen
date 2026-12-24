@@ -231,6 +231,20 @@ def scenarios(work, tmp, first):
     expect(not any(a['action'] == 'recover' and a['key'] == 'branch:stranded' for a in plan),
            'no second recovery is planned while one is open')
 
+    print('squash-merged branch that main has since rewritten')
+    state = lambda closed: {r['short']: r for r in sw.classify_all(sw.Repo(work), {}, {}, prs=sw.read_prs(
+        _write(tmp, 'o.json', []), _write(tmp, 'c.json', closed)))[0]}['stranded']
+    head = state([])['tip_full']
+    took = {'number': 77, 'headRefName': 'stranded', 'headRefOid': head, 'baseRefName': 'main',
+            'mergedAt': '2026-08-01T00:00:00Z'}
+    row = state([took])
+    expect(row['state'] == 'LANDED' and row.get('landed_by') == 77,
+           f'a PR merged into main at the branch tip lands it (got {row["state"]})')
+    expect(state([dict(took, headRefOid='0' * 40)])['state'] == 'STRANDED',
+           'commits pushed after the merged head stay stranded')
+    expect(state([dict(took, baseRefName='other')])['state'] == 'STRANDED',
+           'a PR merged into another branch does not land the work on main')
+
     print('failed recovery PR')
     rec_tasks = [dict(t, body=acts[0]['body']) if t['number'] == num['branch:stranded'] else t for t in base_tasks]
     code, _, plan = run(work, tasks=rec_tasks, closed=[{'number': 41, 'headRefName': 'port-stranded', 'mergedAt': None},

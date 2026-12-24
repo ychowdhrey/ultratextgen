@@ -76,7 +76,7 @@ jobs:
             > open-prs.json
           # Closed PRs, all of them (a truncated list would hide an old rejection): one closed unmerged from a
           # branch blocks its automated recovery.
-          gh pr list --state closed --json number,headRefName,mergedAt --limit 5000 \
+          gh pr list --state closed --json number,headRefName,headRefOid,baseRefName,mergedAt --limit 5000 \
             > closed-prs.json
           # Idempotent. Listing by a label that does not exist yet must not be what fails the very first run.
           gh label create stranded-work --force --color B60205 \
