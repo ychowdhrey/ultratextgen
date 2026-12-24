@@ -63,11 +63,13 @@ function walk(node, out) {
 }
 
 const mounts = {};
+const docListeners = {};
 global.window = { dataLayer: [] };
 global.document = {
   createElement: makeEl,
   getElementById(id) { return mounts[id] || null; },
-  addEventListener() {}
+  visibilityState: "visible",
+  addEventListener(type, fn) { (docListeners[type] = docListeners[type] || []).push(fn); }
 };
 new Function(fs.readFileSync(__dirname + "/game-rules.js", "utf8"))();
 const G = window.UltraTextGen.gameRules;
@@ -309,6 +311,87 @@ t("ready-made names: none breaks its game's sourced rule, outside the held list"
 const stale = [];
 Object.keys(HELD).forEach((rel) => HELD[rel].forEach((n) => { if (!(found[rel] || []).includes(n)) stale.push(rel + " " + n); }));
 t("ready-made names: every held name still fails (remove fixed ones from HELD)", stale, []);
+
+// --- name_check: one row for the verdict the player stopped on ---
+{
+  const realSet = global.setTimeout, realClear = global.clearTimeout;
+  let clock = 0, nextId = 0;
+  const timers = new Map();
+  global.setTimeout = (fn, ms) => { timers.set(++nextId, { at: clock + (ms || 0), fn }); return nextId; };
+  global.clearTimeout = (id) => { timers.delete(id); };
+  const wait = (ms) => {
+    clock += ms;
+    Array.from(timers).forEach(([id, timer]) => { if (timer.at <= clock) { timers.delete(id); timer.fn(); } });
+  };
+
+  // A checker mirroring a generator input, pre-filled like the live pages.
+  const setup = (id, games, sample) => {
+    window.dataLayer.length = 0;
+    timers.clear();
+    Object.keys(docListeners).forEach((k) => delete docListeners[k]);
+    mounts[id] = makeEl("div");
+    mounts[id + "-main"] = makeEl("textarea");
+    mounts[id + "-main"].value = sample;
+    G.initChecker({ mount: id, games, inputId: id + "-main", text: {} });
+    const main = mounts[id + "-main"];
+    const tabs = walk(mounts[id]).find((n) => n.className === "gr-tabs");
+    return {
+      type(word, gap) {
+        for (let i = 1; i <= word.length; i++) { main.value = word.slice(0, i); main.fire("input"); wait(gap); }
+      },
+      clear() { main.value = ""; main.fire("input"); },
+      tab(game) {
+        tabs.listeners.click.forEach((fn) => fn({ target: { closest: () => ({ getAttribute: () => game }) } }));
+      }
+    };
+  };
+  const rows = () => window.dataLayer.filter((e) => e.event === "name_check").map((e) => e.check_game + ":" + e.check_verdict);
+
+  let c = setup("nc1", ["ml"], "Kagura");
+  wait(5000);
+  t("name_check: the pre-filled sample is not a check", rows(), []);
+  c.type("DarkKing", 200);
+  t("name_check: nothing is counted while the player is typing", rows(), []);
+  wait(1500);
+  t("name_check: a good name counts once, never as its short first letters", rows(), ["ml:ok"]);
+
+  c = setup("nc2", ["ff"], "Sanz");
+  c.type("DarkKing", 200); wait(1500);
+  t("name_check: counted even when it reads like the sample (ok then ok)", rows(), ["ff:ok"]);
+  c.type("DarkKingTheGreat", 100); wait(1500);
+  t("name_check: a new level after a pause counts again", rows(), ["ff:ok", "ff:fail"]);
+  t("name_check: over_limit comes with the verdict", window.dataLayer[window.dataLayer.length - 1].check_over_limit, true);
+
+  c = setup("nc3", ["ml"], "Kagura");
+  c.type("Da", 200); wait(1500);
+  t("name_check: a name left too short still counts as rejected", rows(), ["ml:fail"]);
+
+  c = setup("nc4", ["ff"], "Sanz");
+  c.type("Dark", 200); c.clear(); wait(1500);
+  t("name_check: cleared before the pause, nothing is counted", rows(), []);
+
+  c = setup("nc5", ["ff"], "Sanz");
+  c.type("Dark", 200);
+  document.visibilityState = "hidden";
+  (docListeners.visibilitychange || []).forEach((fn) => fn());
+  t("name_check: leaving the page counts the waiting verdict", rows(), ["ff:ok"]);
+  wait(5000);
+  t("name_check: and counts it only once", rows(), ["ff:ok"]);
+  document.visibilityState = "visible";
+
+  c = setup("nc6", ["ff", "ml"], "Sanz");
+  c.tab("ml"); wait(1500);
+  t("name_check: switching game on the sample name counts nothing", rows(), []);
+  c.tab("ff");
+  c.type("Abc", 200); c.tab("ml");
+  t("name_check: switching game counts the verdict being left", rows(), ["ff:ok"]);
+  wait(1500);
+  t("name_check: then the same name under the new game", rows(), ["ff:ok", "ml:fail"]);
+
+  global.setTimeout = realSet;
+  global.clearTimeout = realClear;
+  window.dataLayer.length = 0;
+}
 
 // --- the reporter needs a page opt-in AND the board module ---
 mounts.plain = makeEl("div");

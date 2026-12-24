@@ -330,6 +330,7 @@ class ComparabilityTests(unittest.TestCase):
     def test_recent_event_definition_changes_name_their_events(self):
         by_date = {b["date"]: b["metrics"]
                    for b in self.snapshot["comparability_boundaries"]}
+        self.assertIn("name_check", by_date.get("2026-12-24", []))
         self.assertIn("copy_text", by_date.get("2026-12-18", []))
         self.assertIn("site_search_no_results", by_date.get("2026-12-20", []))
 
