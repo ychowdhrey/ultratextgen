@@ -24,6 +24,23 @@
 (function () {
   "use strict";
 
+  // The word the Copy button shows when nothing reached the clipboard.
+  // English lives here; every other language is copied from
+  // locales/<lang>.json (ui.copyButtons.failed) by
+  // `npm run sync:explorer-strings`, and `check:explorer-strings` fails when
+  // they drift. One entry per language with a page. Never hand-author one.
+  const UI_STRINGS = {
+    en: {
+      failed: "✗ Failed"
+    },
+    ja: {
+      failed: "✗ 失敗しました"
+    },
+    ko: {
+      failed: "✗ 실패"
+    }
+  };
+
   var HALF_KANA = {"\uff66":"\u30f2","\uff67":"\u30a1","\uff68":"\u30a3","\uff69":"\u30a5","\uff6a":"\u30a7","\uff6b":"\u30a9","\uff6c":"\u30e3","\uff6d":"\u30e5","\uff6e":"\u30e7","\uff6f":"\u30c3","\uff71":"\u30a2","\uff72":"\u30a4","\uff73":"\u30a6","\uff74":"\u30a8","\uff75":"\u30aa","\uff76":"\u30ab","\uff77":"\u30ad","\uff78":"\u30af","\uff79":"\u30b1","\uff7a":"\u30b3","\uff7b":"\u30b5","\uff7c":"\u30b7","\uff7d":"\u30b9","\uff7e":"\u30bb","\uff7f":"\u30bd","\uff80":"\u30bf","\uff81":"\u30c1","\uff82":"\u30c4","\uff83":"\u30c6","\uff84":"\u30c8","\uff85":"\u30ca","\uff86":"\u30cb","\uff87":"\u30cc","\uff88":"\u30cd","\uff89":"\u30ce","\uff8a":"\u30cf","\uff8b":"\u30d2","\uff8c":"\u30d5","\uff8d":"\u30d8","\uff8e":"\u30db","\uff8f":"\u30de","\uff90":"\u30df","\uff91":"\u30e0","\uff92":"\u30e1","\uff93":"\u30e2","\uff94":"\u30e4","\uff95":"\u30e6","\uff96":"\u30e8","\uff97":"\u30e9","\uff98":"\u30ea","\uff99":"\u30eb","\uff9a":"\u30ec","\uff9b":"\u30ed","\uff9c":"\u30ef","\uff9d":"\u30f3","\uff9e":"\u3099","\uff9f":"\u309a"};
   var KANA_VOICED = {"\uff66\uff9e":"\u30fa","\uff73\uff9e":"\u30f4","\uff76\uff9e":"\u30ac","\uff77\uff9e":"\u30ae","\uff78\uff9e":"\u30b0","\uff79\uff9e":"\u30b2","\uff7a\uff9e":"\u30b4","\uff7b\uff9e":"\u30b6","\uff7c\uff9e":"\u30b8","\uff7d\uff9e":"\u30ba","\uff7e\uff9e":"\u30bc","\uff7f\uff9e":"\u30be","\uff80\uff9e":"\u30c0","\uff81\uff9e":"\u30c2","\uff82\uff9e":"\u30c5","\uff83\uff9e":"\u30c7","\uff84\uff9e":"\u30c9","\uff8a\uff9e":"\u30d0","\uff8a\uff9f":"\u30d1","\uff8b\uff9e":"\u30d3","\uff8b\uff9f":"\u30d4","\uff8c\uff9e":"\u30d6","\uff8c\uff9f":"\u30d7","\uff8d\uff9e":"\u30d9","\uff8d\uff9f":"\u30da","\uff8e\uff9e":"\u30dc","\uff8e\uff9f":"\u30dd","\uff9c\uff9e":"\u30f7"};
   var KANA_PUNCT = {"\uff61":"\u3002","\uff62":"\u300c","\uff63":"\u300d","\uff64":"\u3001","\uff65":"\u30fb","\uff70":"\u30fc"};
@@ -173,18 +190,28 @@
     if (copyBtn) copyBtn.addEventListener("click", function () {
       if (!output.value) return;
       var copied = output.value;
-      navigator.clipboard.writeText(copied).then(function () {
+      // Only the first press of a burst reads the label.
+      function flash(label, cls) {
+        if (copyBtn._copyTimer) clearTimeout(copyBtn._copyTimer); else copyBtn._copyPrev = copyBtn.textContent;
+        copyBtn.textContent = label;
+        copyBtn.classList.remove("wc-copied", "wc-copy-failed");
+        copyBtn.classList.add(cls);
+        copyBtn._copyTimer = setTimeout(function () { copyBtn.textContent = copyBtn._copyPrev; copyBtn.classList.remove("wc-copied", "wc-copy-failed"); copyBtn._copyTimer = 0; }, 1400);
+      }
+      var written = navigator.clipboard && navigator.clipboard.writeText
+        ? navigator.clipboard.writeText(copied)
+        : Promise.reject(new Error("no clipboard"));
+      written.then(function () {
         if (window.UltraTextGen && window.UltraTextGen.trackCopy) {
           window.UltraTextGen.trackCopy("button", copied);
         } else {
           window.dataLayer = window.dataLayer || [];
           window.dataLayer.push({ event: "copy_text", copy_method: "button" });
         }
-        // Only the first click of a burst reads the label.
-        if (copyBtn._copyTimer) clearTimeout(copyBtn._copyTimer); else copyBtn._copyPrev = copyBtn.textContent;
-        copyBtn.textContent = copyBtn.getAttribute("data-copied-label") || "Copied!";
-        copyBtn.classList.add("wc-copied");
-        copyBtn._copyTimer = setTimeout(function () { copyBtn.textContent = copyBtn._copyPrev; copyBtn.classList.remove("wc-copied"); copyBtn._copyTimer = 0; }, 1400);
+        flash(copyBtn.getAttribute("data-copied-label") || "Copied!", "wc-copied");
+      }, function () {
+        var lang = (document.documentElement.lang || "en").slice(0, 2).toLowerCase();
+        flash((UI_STRINGS[lang] || {}).failed || "\u2717", "wc-copy-failed");
       });
     });
     render();

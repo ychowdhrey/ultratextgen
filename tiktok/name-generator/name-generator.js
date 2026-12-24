@@ -125,15 +125,22 @@
   }
 
   async function copy(value, btn) {
+    const label = btn.dataset.label || (btn.dataset.label = btn.textContent);
     try {
       await navigator.clipboard.writeText(value);
       if (window.UltraTextGen && window.UltraTextGen.trackCopy) {
         window.UltraTextGen.trackCopy("button", value);
       }
+      clearTimeout(btn._copyTimer);
+      btn.classList.remove("copy-error");
       btn.textContent = "Copied";
-      setTimeout(() => { btn.textContent = "Copy"; }, 900);
+      btn._copyTimer = setTimeout(() => { btn.textContent = "Copy"; }, 900);
     } catch (err) {
       console.error(err);
+      clearTimeout(btn._copyTimer);
+      btn.classList.add("copy-error");
+      btn.textContent = "✗ Failed";
+      btn._copyTimer = setTimeout(() => { btn.classList.remove("copy-error"); btn.textContent = label; }, 1500);
     }
   }
 

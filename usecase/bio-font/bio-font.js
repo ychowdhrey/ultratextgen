@@ -275,7 +275,13 @@
     if (el.symbolGrid) {
       const handleChip = async (chip) => {
         const ok = await copyText(chip.textContent);
-        if (!ok) return;
+        // The red tile and "Failed" word are script.js's, as for its own tiles.
+        const U = window.UltraTextGen || {};
+        if (!ok) {
+          if (U.showCopyFailed) U.showCopyFailed(chip);
+          return;
+        }
+        if (U.clearCopyFailed) U.clearCopyFailed(chip);
         chip.classList.add("copied");
         setTimeout(() => chip.classList.remove("copied"), 900);
       };

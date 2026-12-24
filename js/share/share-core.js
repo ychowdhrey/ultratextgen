@@ -30,6 +30,45 @@
 
   const $ = (sel, ctx) => (ctx || document).querySelector(sel);
 
+  // The word a share row's Copy link shows when nothing reached the
+  // clipboard, on a page that loads no i18n.js. English lives here; every
+  // other language is copied from locales/<lang>.json
+  // (ui.copyButtons.failed) by `npm run sync:explorer-strings`, and
+  // `check:explorer-strings` fails when they drift. One entry per language
+  // whose pages mount a share row. Never hand-author an entry.
+  const UI_STRINGS = {
+    en: {
+      failed: "✗ Failed"
+    },
+    de: {
+      failed: "✗ Fehlgeschlagen"
+    },
+    es: {
+      failed: "✗ Falló"
+    },
+    fr: {
+      failed: "✗ Échec"
+    },
+    id: {
+      failed: "✗ Gagal"
+    },
+    it: {
+      failed: "✗ Errore"
+    },
+    nl: {
+      failed: "✗ Mislukt"
+    },
+    pl: {
+      failed: "✗ Błąd"
+    },
+    pt: {
+      failed: "✗ Falhou"
+    },
+    tr: {
+      failed: "✗ Başarısız"
+    }
+  };
+
   // The ?style= param name, shared by buildShareUrl and the incoming-link
   // reader below. Kept here because both halves must agree on it.
   const SHARE_STYLE_PARAM = "style";
@@ -1034,7 +1073,8 @@
        one silent toast between them. The button now says which one it is
        before it is pressed. (Audit 2026-09-13, question e.) */
     const canNativeShare = !!navigator.share;
-    row.appendChild(mk(
+    let failTimer = null;
+    const linkButton = mk(
       canNativeShare ? SHARE_ICON_SVG : COPY_ICON_SVG,
       canNativeShare
         ? (L.share || uiText("shareResult.label", "Share"))
@@ -1042,9 +1082,21 @@
       async () => {
         const r = await UTG.shareCreation({ url: urlOf(), title: titleOf(), surface, itemType });
         if (r === "copied" && L.linkCopied) UTG.showToast(L.linkCopied);
+        // A refused copy said nothing here until 2026-12-24.
+        if (r === "copied") {
+          clearTimeout(failTimer);
+          linkButton.classList.remove("share-error");
+        }
+        if (r === "failed") {
+          clearTimeout(failTimer);
+          linkButton.classList.add("share-error");
+          UTG.showToast(L.failed || uiText("copyButtons.failed", (UI_STRINGS[pageLocale()] || {}).failed || "✗"));
+          failTimer = setTimeout(() => linkButton.classList.remove("share-error"), 1500);
+        }
         if (o.onShared) o.onShared(r);
       }
-    ));
+    );
+    row.appendChild(linkButton);
 
     if (o.onShareImage) {
       row.appendChild(mk(

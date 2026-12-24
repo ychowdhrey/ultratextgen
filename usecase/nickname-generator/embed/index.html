@@ -194,15 +194,22 @@
       copyBtn.className = 'copy-btn';
       copyBtn.textContent = 'Copy';
       copyBtn.type = 'button';
+      let copyTimer = 0;
+      const flash = (label, cls) => {
+        clearTimeout(copyTimer);
+        copyBtn.textContent = label;
+        copyBtn.classList.remove('copied', 'copy-error');
+        copyBtn.classList.add(cls);
+        copyTimer = setTimeout(() => {
+          copyBtn.textContent = 'Copy';
+          copyBtn.classList.remove('copied', 'copy-error');
+        }, 1500);
+      };
       copyBtn.addEventListener('click', () => {
-        navigator.clipboard.writeText(result).then(() => {
-          copyBtn.textContent = 'Copied!';
-          copyBtn.classList.add('copied');
-          setTimeout(() => {
-            copyBtn.textContent = 'Copy';
-            copyBtn.classList.remove('copied');
-          }, 1500);
-        });
+        const written = navigator.clipboard && navigator.clipboard.writeText
+          ? navigator.clipboard.writeText(result)
+          : Promise.reject(new Error('no clipboard'));
+        written.then(() => flash('Copied!', 'copied'), () => flash('✗ Failed', 'copy-error'));
       });
 
       card.appendChild(info);

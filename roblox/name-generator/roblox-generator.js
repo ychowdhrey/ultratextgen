@@ -703,6 +703,7 @@
   // ── Copy ────────────────────────────────────────────────────────────────────
 
   async function copyName(value, btn) {
+    const label = btn.dataset.label || (btn.dataset.label = btn.textContent);
     try {
       await navigator.clipboard.writeText(value);
       if (window.UltraTextGen && window.UltraTextGen.trackCopy) {
@@ -711,10 +712,16 @@
         window.dataLayer = window.dataLayer || [];
         window.dataLayer.push({ event: "copy_text", copy_method: "button" });
       }
+      clearTimeout(btn._copyTimer);
+      btn.classList.remove("copy-error");
       btn.textContent = "Copied";
-      setTimeout(function () { btn.textContent = "Copy"; }, 900);
+      btn._copyTimer = setTimeout(function () { btn.textContent = "Copy"; }, 900);
     } catch (err) {
       console.error(err);
+      clearTimeout(btn._copyTimer);
+      btn.classList.add("copy-error");
+      btn.textContent = "✗ Failed";
+      btn._copyTimer = setTimeout(function () { btn.classList.remove("copy-error"); btn.textContent = label; }, 1500);
     }
   }
 

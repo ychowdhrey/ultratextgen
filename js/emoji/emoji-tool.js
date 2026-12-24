@@ -7,6 +7,50 @@
 (function () {
   "use strict";
 
+  // The word the Copy button shows when nothing reached the clipboard.
+  // English lives here; every other language is copied from
+  // locales/<lang>.json (ui.copyButtons.failed) by
+  // `npm run sync:explorer-strings`, and `check:explorer-strings` fails when
+  // they drift. One entry per language with a page. Never hand-author one.
+  const UI_STRINGS = {
+    en: {
+      failed: "✗ Failed"
+    },
+    ar: {
+      failed: "✗ فشل"
+    },
+    de: {
+      failed: "✗ Fehlgeschlagen"
+    },
+    es: {
+      failed: "✗ Falló"
+    },
+    fr: {
+      failed: "✗ Échec"
+    },
+    hi: {
+      failed: "✗ विफल"
+    },
+    id: {
+      failed: "✗ Gagal"
+    },
+    it: {
+      failed: "✗ Errore"
+    },
+    pl: {
+      failed: "✗ Błąd"
+    },
+    pt: {
+      failed: "✗ Falhou"
+    },
+    tr: {
+      failed: "✗ Başarısız"
+    },
+    vi: {
+      failed: "✗ Thất bại"
+    }
+  };
+
     const EMOJI_LEXICON_EN = {
       // --- Emotions & reactions ---
       "love": "❤️", "loves": "❤️", "loved": "❤️", "loving": "❤️", "heart": "❤️",
@@ -1085,19 +1129,32 @@
       mainInput.focus();
     });
 
+    let copyOutputTimer = 0;
+    function flashCopyOutput(label, cls) {
+      clearTimeout(copyOutputTimer);
+      copyOutputBtn.textContent = label;
+      copyOutputBtn.classList.remove('copied', 'copy-error');
+      copyOutputBtn.classList.add(cls);
+      copyOutputTimer = setTimeout(() => {
+        copyOutputBtn.textContent = STRINGS.copy || 'Copy';
+        copyOutputBtn.classList.remove('copied', 'copy-error');
+      }, 1500);
+    }
+
     if (copyOutputBtn) copyOutputBtn.addEventListener('click', () => {
       const text = emojiOutput.textContent;
       if (!text || text === PLACEHOLDER) return;
-      navigator.clipboard.writeText(text).then(() => {
+      const written = navigator.clipboard && navigator.clipboard.writeText
+        ? navigator.clipboard.writeText(text)
+        : Promise.reject(new Error('no clipboard'));
+      written.then(() => {
         // One copy_text row through header.js trackCopy; "emoji_tool" is not
         // a catalogue method, so the typed text never rides along (2026-11-08).
         if (window.UltraTextGen && window.UltraTextGen.trackCopy) window.UltraTextGen.trackCopy('emoji_tool', text);
-        copyOutputBtn.textContent = STRINGS.copied || 'Copied!';
-        copyOutputBtn.classList.add('copied');
-        setTimeout(() => {
-          copyOutputBtn.textContent = STRINGS.copy || 'Copy';
-          copyOutputBtn.classList.remove('copied');
-        }, 1500);
+        flashCopyOutput(STRINGS.copied || 'Copied!', 'copied');
+      }, () => {
+        const lang = (document.documentElement.lang || 'en').slice(0, 2).toLowerCase();
+        flashCopyOutput(STRINGS.failed || (UI_STRINGS[lang] || {}).failed || '✗', 'copy-error');
       });
     });
 

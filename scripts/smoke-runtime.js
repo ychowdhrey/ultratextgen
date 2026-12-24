@@ -1796,8 +1796,11 @@ async function main() {
   // without a write where the Clipboard API is missing (an insecure context,
   // an old webview), so they also run with it absent: "no API" lets the
   // execCommand fallback succeed, "no API, refused" refuses it too. The
-  // gothic tiles had no fallback at all when the API refused. A refused tile
-  // still shows nothing; that is a silent failure, not a false "copied".
+  // gothic tiles had no fallback at all when the API refused.
+  // Every entry from "gothic glyph tile" down that expects a failed word was
+  // silent on a refusal until 2026-12-24: the control showed nothing at all.
+  // "granted" leaves the clipboard working, for the paths that have no
+  // execCommand fallback to prove their success with.
   // The YouTube page's screen-reader status named the copied style 120 ms
   // after every press; it now waits for script.js's answer, read from the
   // class the press adds, since a retry lands while the last press's class
@@ -1806,8 +1809,8 @@ async function main() {
   {
     // Whether a copy happens in each mode. "real fallback" leaves execCommand
     // alone; every other mode answers it.
-    const COPIES = { 'both refused': false, 'API refused': true, 'real fallback': true, 'no API': true, 'no API, refused': false };
-    const stub = (mode) => (mode.startsWith('no API')
+    const COPIES = { 'both refused': false, 'API refused': true, 'real fallback': true, 'no API': true, 'no API, refused': false, granted: true };
+    const stub = (mode) => mode === 'granted' ? '' : (mode.startsWith('no API')
       ? `Object.defineProperty(navigator, 'clipboard', { value: undefined });`
       : `Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('NotAllowed')) } });`) +
       (mode === 'real fallback' ? '' : `
@@ -1819,7 +1822,83 @@ async function main() {
       const on = await p.evaluate((q) => { const b = document.querySelector(q); return !!b && b.classList.contains('copied'); }, sel);
       return `${on ? 'copied' : 'idle'} · ${await toastText(p, '#symbolToast')}`;
     };
+    // A tile is its glyph, so its state is its class plus the visible toast.
+    const tileState = (sel) => (p) => p.evaluate((q) => {
+      const b = document.querySelector(q);
+      const t = document.querySelector('.copy-toast.is-visible');
+      const has = (c) => !!b && b.classList.contains(c);
+      const state = has('copy-error') ? 'failed' : (has('copied') || has('is-copied') ? 'copied' : 'idle');
+      return `${state} · ${t ? t.textContent.trim() : ''}`;
+    }, sel);
+    const text = (sel) => (p) => p.locator(sel).first().textContent();
+    const click = (sel) => (p) => p.locator(sel).first().click();
+    const fill = (sel, value) => async (p) => { await p.fill(sel, value); await p.waitForTimeout(500); };
+    // A button that swaps its label: refused and granted, pressed twice.
+    const button = (name, url, sel, method, ok, fail, extra) => Object.assign({
+      name, url, method, ok, fail, modes: ['both refused', 'granted'], restores: true, restoreWait: 1900,
+      press: click(sel), label: text(sel) }, extra);
+    const tiles = (name, url, sel, method, fail, extra) => Object.assign({
+      name, url, method, ok: /^copied ·/, fail, modes: ['both refused', 'API refused'], restores: true, restoreWait: 2400,
+      press: click(sel), label: tileState(sel) }, extra);
+    // The printables share row where the browser has no share sheet.
+    const noShare = `Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });`;
+    const shareRow = (name, url, fail) => ({
+      name, url, method: null, init: noShare, fail, ok: /^idle · [^·]+ ·/, modes: ['both refused', 'granted'],
+      restores: true, restoreWait: 3000, press: click('.pt-share-row button'),
+      label: (p) => p.evaluate(() => {
+        const b = document.querySelector('.pt-share-row button');
+        const t = document.querySelector('.pt-toast.is-visible');
+        return `${b.classList.contains('share-error') ? 'failed' : 'idle'} · ${b.textContent.trim()} · ${t ? t.textContent.trim() : ''}`;
+      }) });
     const tools = [
+      shareRow('printables Copy link', '/printables/monogram-maker/', /^failed · Copy link · ✗ Failed$/),
+      shareRow('printables Copy link (de)', '/de/zum-ausdrucken/monogramm/', /^failed · [^·]+ · ✗ Fehlgeschlagen$/),
+      button('bio font embed Copy', '/usecase/bio-font/embed/', '#variationsGrid .copy-btn', null, /^Copied!$/, /^✗ Failed$/,
+        { setup: fill('#mainInput', 'Luna') }),
+      button('LinkedIn headline embed Copy', '/usecase/linkedin-headline/embed/', '#variationsGrid .copy-btn', null, /^Copied!$/, /^✗ Failed$/,
+        { setup: fill('#mainInput', 'Product Engineer') }),
+      button('nickname embed Copy', '/usecase/nickname-generator/embed/', '#variationsGrid .copy-btn', null, /^Copied!$/, /^✗ Failed$/,
+        { setup: fill('#mainInput', 'Luna') }),
+      button('zalgo embed Copy', '/usecase/zalgo-text/embed/', '#zalgoCopyBtn', null, /^Copied!$/, /^✗ Failed$/,
+        { setup: fill('#mainInput', 'Luna') }),
+      button('zalgo embed variation Copy', '/usecase/zalgo-text/embed/', '#variationsGrid .copy-btn', null, /^Copied!$/, /^✗ Failed$/,
+        { setup: fill('#mainInput', 'Luna') }),
+      tiles('glyph tile, page with a toast', '/events/christmas/', '.glyph-copy', 'glyph', /^failed · ✗ Failed$/),
+      tiles('glyph tile, page with a toast (de)', '/de/schriftarten-fuer-instagram/', '.glyph-copy', 'glyph', /^failed · ✗ Fehlgeschlagen$/),
+      tiles('glyph tile, page with no toast', '/fancy-letters/', '.glyph-copy', 'glyph', /^failed · ✗ Failed$/),
+      tiles('bio-font chip', '/usecase/bio-font/', '.bf-chip', 'button', /^failed · ✗ Failed$/, { modes: ['both refused', 'granted'] }),
+      tiles('censor bar chip', '/category/classified/', '.censor-bar-chip', 'censor_bar', /^failed · ✗ Failed$/,
+        { modes: ['both refused', 'granted'], ok: /^idle ·|^copied ·/ }),
+      button('character counter Copy', '/character-counter/', '#counterCopyBtn', 'counter', /^Copied!$/, /^✗ Failed$/,
+        { setup: fill('#counterInput', 'Hello') }),
+      button('character counter Copy (de)', '/de/woerter-zeichen-zaehlen/', '#counterCopyBtn', 'counter', /^Kopiert/, /^✗ Fehlgeschlagen$/,
+        { setup: fill('#counterInput', 'Hallo'), device: 'narrow', fits: '#counterCopyBtn' }),
+      button('character counter copy clean', '/character-counter/', '.cc-fix-btn:has-text("Copy cleaned text"), .cc-fix-btn:has-text("Copied!"), .cc-fix-btn:has-text("Failed")', 'counter', /^Copied!$/, /^✗ Failed$/,
+        { setup: fill('#counterInput', 'Hel\u200blo') }),
+      button('frequency table Copy', '/character-counter/frequency/', '#freqCopyBtn', null, /^Copied$/, /^✗ Failed$/,
+        { setup: fill('#freqInput', 'Hello there') }),
+      button('emoji tool Copy', '/usecase/text-to-emoji/', '#copyOutputBtn', 'emoji_tool', /^Copied!$/, /^✗ Failed$/,
+        { setup: fill('#mainInput', 'I love pizza') }),
+      button('emoji tool Copy (ar)', '/ar/usecase/mutarjim-emoji/', '#copyOutputBtn', 'emoji_tool', /^تم النسخ!$/, /^✗ فشل/,
+        { setup: fill('#mainInput', 'حب') }),
+      button('width converter Copy', '/category/fullwidth-fonts/', '.wc-copy', 'button', /^Copied!$/, /^✗ Failed$/,
+        { setup: fill('.wc-input', 'Hello 123') }),
+      button('width converter Copy (ko)', '/ko/jeongak-bangak/', '.wc-copy', 'button', /./, /^✗ 실패$/,
+        { setup: fill('.wc-input', 'Hello 123') }),
+      button('runic Copy', '/library/norse-viking-runes/', '#runicCopy', 'runic_converter', /^Copied$/, /^✗ Failed$/,
+        { setup: fill('#runicInput', 'Hello') }),
+      button('runic Copy (es)', '/es/library/runas-vikingas/', '#runicCopy', 'runic_converter', /./, /^✗ Falló$/,
+        { setup: fill('#runicInput', 'Hola') }),
+      button('TikTok name Copy', '/tiktok/name-generator/', '#tngResults .copy-btn', 'button', /^Copied$/, /^✗ Failed$/,
+        { setup: async (p) => { await p.fill('#tngKeyword', 'luna'); await p.locator('#tngGenerate').click(); await p.waitForTimeout(500); } }),
+      button('YouTube name Copy', '/youtube/name-generator/', '#tngResults button.copy-btn', 'button', /^Copied!$/, /^✗ Failed$/,
+        { setup: async (p) => { await p.fill('#tngKeyword', 'luna'); await p.locator('#tngGenerate').click(); await p.waitForTimeout(500); } }),
+      button('Roblox name Copy', '/roblox/name-generator/', '#rngResults button.copy-btn', 'button', /^Copied$/, /^✗ Failed$/,
+        { setup: async (p) => { await p.fill('#rngKeyword', 'luna'); await p.locator('#rngGenerate').click(); await p.waitForTimeout(500); } }),
+      button('before and after emoji card', '/usecase/before-after-emoji/', '.etg-copy-btn', 'button', /^Copied ✓$/, /^Copy failed$/,
+        { modes: ['both refused', 'API refused', 'no API, refused'] }),
+      button('LinkedIn headline Copy', '/usecase/linkedin-headline/', '#variationsGrid .copy-btn', 'linkedin_headline', /^Copied!$/, /^✗ Failed$/,
+        { setup: fill('#mainInput', 'Product Engineer') }),
       { name: 'huruf variants', url: '/id/huruf-keren-a-sampai-z/', method: 'huruf_variant', ok: /^Tersalin!$/, fail: /^✗ Gagal$/,
         modes: ['both refused', 'API refused', 'real fallback'], restores: true,
         setup: async (p, s) => { s.style = await p.locator('.bubble-variant').first().getAttribute('data-style'); },
@@ -1892,10 +1971,8 @@ async function main() {
         modes: ['both refused', 'no API', 'no API, refused'], restores: true,
         press: (p) => p.locator('.notfound-page .copy-btn').first().click(),
         label: (p) => p.locator('.notfound-page .copy-btn').first().textContent() },
-      { name: 'gothic glyph tile', url: '/category/gothic-fonts/', method: 'gothic_tool', ok: /^copied$/, fail: /^idle$/,
-        modes: ['both refused', 'API refused', 'real fallback', 'no API', 'no API, refused'], restores: true,
-        press: (p) => p.locator('.glyph-tile').first().click(),
-        label: async (p) => (((await p.locator('.glyph-tile').first().getAttribute('class')) || '').split(/\s+/).includes('is-copied') ? 'copied' : 'idle') },
+      tiles('gothic glyph tile', '/category/gothic-fonts/', '.glyph-tile', 'gothic_tool', /^failed · ✗ Failed$/,
+        { modes: ['both refused', 'API refused', 'real fallback', 'no API', 'no API, refused'] }),
       { name: 'YouTube style Copy (screen-reader status)', url: '/youtube/', method: 'button', ok: /^Copied .+ to clipboard\. · /, fail: /^· /,
         modes: ['both refused', 'API refused'],
         setup: async (p) => { await p.fill('#mainInput', 'Hello'); await p.waitForTimeout(400); },
@@ -1906,7 +1983,7 @@ async function main() {
       for (const mode of tool.modes) {
         const copies = COPIES[mode];
         const tag = `${tool.name}, ${mode}`;
-        const { ctx, page, errors } = await open(tool.url, tool.device || 'desktop', stub(mode));
+        const { ctx, page, errors } = await open(tool.url, tool.device || 'desktop', (tool.init || '') + stub(mode));
         const s = {};
         if (tool.setup) await tool.setup(page, s);
         const before = ((await tool.label(page, s)) || '').trim();
@@ -1937,7 +2014,7 @@ async function main() {
           check(`${tag}: the failed label fits its card and the page`, fit.page <= 0 && fit.card !== null && fit.card <= 0, JSON.stringify(fit));
         }
         if (tool.restores) {
-          await page.waitForTimeout(1600);
+          await page.waitForTimeout(tool.restoreWait || 1600);
           const after = ((await tool.label(page, s)) || '').trim();
           check(`${tag}: label returns to "${before}"`, after === before, after);
         }

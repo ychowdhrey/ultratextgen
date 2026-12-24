@@ -136,16 +136,23 @@
   }
 
   async function copy(value, btn) {
-    const original = btn.textContent;
+    // Read once, so a retry never takes "Failed" for the button's own label.
+    const original = btn.dataset.label || (btn.dataset.label = btn.textContent);
     try {
       await navigator.clipboard.writeText(value);
       if (window.UltraTextGen && window.UltraTextGen.trackCopy) {
         window.UltraTextGen.trackCopy("button", value);
       }
+      clearTimeout(btn._copyTimer);
+      btn.classList.remove("copy-error");
       btn.textContent = "Copied!";
-      setTimeout(function () { btn.textContent = original; }, 1000);
+      btn._copyTimer = setTimeout(function () { btn.textContent = original; }, 1000);
     } catch (err) {
       console.error(err);
+      clearTimeout(btn._copyTimer);
+      btn.classList.add("copy-error");
+      btn.textContent = "✗ Failed";
+      btn._copyTimer = setTimeout(function () { btn.classList.remove("copy-error"); btn.textContent = original; }, 1500);
     }
   }
 

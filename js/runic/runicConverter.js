@@ -25,6 +25,20 @@
 
   const $ = (sel, root) => (root || document).querySelector(sel);
 
+  // The word the Copy button shows when nothing reached the clipboard.
+  // English lives here; every other language is copied from
+  // locales/<lang>.json (ui.copyButtons.failed) by
+  // `npm run sync:explorer-strings`, and `check:explorer-strings` fails when
+  // they drift. One entry per language with a page. Never hand-author one.
+  const UI_STRINGS = {
+    en: {
+      failed: "✗ Failed"
+    },
+    es: {
+      failed: "✗ Falló"
+    }
+  };
+
   // Optional per-page localization table, same convention as cursiveI18n.
   // Every string falls back to English, so the EN page needs no table.
   const I18N = window.runicI18n || {};
@@ -113,18 +127,31 @@
     el.note.hidden = notes.length === 0;
   }
 
+  // Only the first press of a burst reads the label.
+  function flash(label, failed) {
+    if (el.copy._copyTimer) clearTimeout(el.copy._copyTimer); else el.copy._copyPrev = el.copy.textContent;
+    el.copy.textContent = label;
+    el.copy.classList.toggle("copy-error", failed);
+    el.copy._copyTimer = setTimeout(() => { el.copy.textContent = el.copy._copyPrev; el.copy.classList.remove("copy-error"); el.copy._copyTimer = 0; }, 1400);
+  }
+
+  function failedWord() {
+    const lang = (document.documentElement.lang || "en").slice(0, 2).toLowerCase();
+    return (UI_STRINGS[lang] || {}).failed || "✗";
+  }
+
   function copyRunes() {
     const text = el.copy && el.copy.dataset.text;
-    if (!text || !navigator.clipboard) return;
-    navigator.clipboard.writeText(text).then(() => {
+    if (!text) return;
+    const written = navigator.clipboard && navigator.clipboard.writeText
+      ? navigator.clipboard.writeText(text)
+      : Promise.reject(new Error("no clipboard"));
+    written.then(() => {
       // One copy_text row through header.js trackCopy ("runic_converter" is not
       // a catalogue method: the runes spell what the visitor typed). 2026-11-08.
       if (window.UltraTextGen && window.UltraTextGen.trackCopy) window.UltraTextGen.trackCopy("runic_converter", text);
-      // Only the first click of a burst reads the label.
-      if (el.copy._copyTimer) clearTimeout(el.copy._copyTimer); else el.copy._copyPrev = el.copy.textContent;
-      el.copy.textContent = t("copied", "Copied");
-      el.copy._copyTimer = setTimeout(() => { el.copy.textContent = el.copy._copyPrev; el.copy._copyTimer = 0; }, 1400);
-    }).catch(() => {});
+      flash(t("copied", "Copied"), false);
+    }, () => flash(t("failed", failedWord()), true));
   }
 
   function init() {

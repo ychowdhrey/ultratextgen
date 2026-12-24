@@ -6513,6 +6513,24 @@ body.theme-gothic .glyph-row { gap: 6px; }
 .copy-series:hover { background: color-mix(in srgb, var(--accent-purple) 10%, transparent); }
 .copy-series.is-copied { background: var(--accent-purple); color: #fff; }
 
+/* A refused copy on a tile (script.js showCopyFailed). The tint keeps the
+   glyph readable in both themes. */
+.glyph-copy.copy-error,
+.glyph-tile.copy-error,
+.gsym-tile.copy-error,
+.copy-series.copy-error,
+.compat-row.copy-error {
+  background: color-mix(in srgb, var(--ts-fail) 16%, var(--bg-white));
+  border-color: var(--ts-fail);
+  box-shadow: inset 0 0 0 1px var(--ts-fail);
+}
+/* A censor bar is black text on the browser's own light button, in both
+   themes, so only its edge changes. */
+.censor-bar-chip.copy-error {
+  border-color: var(--ts-fail);
+  box-shadow: 0 0 0 3px var(--ts-fail);
+}
+
 .gsym-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
 /* ---- Decoration tabs: subtle gothic active state (brand) ------------- */
@@ -10927,6 +10945,7 @@ body.dark-mode .kana-cell-empty { opacity: 0.35; }
   cursor: pointer;
 }
 .cc-fix-btn:hover { border-color: var(--accent-color, #6c4df6); }
+.cc-fix-btn.copy-error { border-color: var(--ts-fail); color: var(--ts-fail); }
 .cc-fix-btn-save {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
@@ -12901,6 +12920,7 @@ body.dark-mode .event-page[data-event-theme="spring"] { --event-accent: #b794f4;
 .wc-copy { padding: 10px 22px; border: none; border-radius: 999px; background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue)); color: #fff; font-family: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: opacity 0.15s; }
 .wc-copy:hover { opacity: 0.88; }
 .wc-copy.wc-copied { background: var(--ts-safe); }
+.wc-copy.wc-copy-failed { background: var(--ts-fail); color: var(--bg-white); }
 html.dark .wc-dir-option, html.dark .wc-input { background: transparent; }
 
 
@@ -13194,6 +13214,7 @@ img.pt-sheet-preview {
 }
 .pt-share-row .bubble-btn:hover { color: var(--text-primary); }
 .pt-share-row .bubble-btn svg { flex: 0 0 auto; }
+.pt-share-row .bubble-btn.share-error { border-color: var(--ts-fail); color: var(--ts-fail); }
 /* The Pinterest mark is a filled path, so it needs its own colour rather than
    the stroke the other three icons use. */
 .pt-share-row .pt-pin-btn svg { color: #bd081c; }

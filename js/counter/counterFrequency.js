@@ -424,11 +424,13 @@
       });
     }
 
-    function flash(btn, text) {
+    function flash(btn, text, failed) {
       if (btn._timer) clearTimeout(btn._timer); else btn._prev = btn.textContent;
       btn.textContent = text;
+      btn.classList.toggle("copy-error", !!failed);
       btn._timer = setTimeout(() => {
         btn.textContent = btn._prev;
+        btn.classList.remove("copy-error");
         btn._timer = 0;
       }, 1500);
     }
@@ -445,6 +447,7 @@
           flash(copyBtn, "Copied");
         } catch (err) {
           console.error("Copy failed:", err);
+          flash(copyBtn, "✗ Failed", true);
         }
       });
     }

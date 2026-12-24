@@ -2664,6 +2664,7 @@ document.addEventListener("click", async (e) => {
 
   try {
     await writeClipboard(text);
+    btn.classList.remove("copy-error");
 
     // header.js owns the copy-identity helper (it loads on every page this
     // does); the guard keeps the copy working if it is ever absent.
@@ -2680,7 +2681,7 @@ document.addEventListener("click", async (e) => {
     setTimeout(() => btn.classList.remove("copied"), 1200);
   } catch (err) {
     console.error("Copy failed:", err);
-    announceCopyResult(false);
+    showCopyFailed(btn);
   }
 });
 
@@ -3004,11 +3005,27 @@ document.addEventListener("copy", () => {
 
   let toastTimer = null;
   let toastClearTimer = null;
-  function showCopyToast() {
-    const toast = el.copyToast;
-    if (!toast) return;
+  // Built on the first refused tile copy on a page with no #copyToast. It is
+  // hidden from screen readers: announceCopyResult already speaks there.
+  let failToastEl = null;
+  function showCopyToast(failed) {
+    let toast = el.copyToast;
+    if (!toast) {
+      if (!failed) {
+        // A later copy that worked takes the "Failed" message down.
+        if (failToastEl) failToastEl.classList.remove("is-visible");
+        return;
+      }
+      if (!failToastEl) {
+        failToastEl = document.createElement("div");
+        failToastEl.className = "copy-toast";
+        failToastEl.setAttribute("aria-hidden", "true");
+        document.body.appendChild(failToastEl);
+      }
+      toast = failToastEl;
+    }
     clearTimeout(toastClearTimer);
-    toast.textContent = copyToastText;
+    toast.textContent = failed ? STR.failed : copyToastText;
     toast.classList.add("is-visible");
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
@@ -3039,6 +3056,30 @@ document.addEventListener("copy", () => {
     copyStatusEl.textContent = "";
     setTimeout(() => { copyStatusEl.textContent = msg; }, 50);
   }
+
+  /* A tile is its glyph, so it has no label to swap for "Failed". A refused
+     tile copy turns the tile red and says the failed word in the toast.
+     Exported for the other tiles of this kind (gothic-tools.js, the bio-font
+     chips, the censor bars). */
+  function showCopyFailed(tile) {
+    if (tile) {
+      clearTimeout(tile._copyFailTimer);
+      tile.classList.remove("copied", "is-copied");
+      tile.classList.add("copy-error");
+      tile._copyFailTimer = setTimeout(() => tile.classList.remove("copy-error"), 1500);
+    }
+    showCopyToast(true);
+    announceCopyResult(false);
+  }
+
+  function clearCopyFailed(tile) {
+    if (tile) tile.classList.remove("copy-error");
+    const toast = el.copyToast || failToastEl;
+    if (toast && toast.textContent === STR.failed) toast.classList.remove("is-visible");
+  }
+
+  UTG.showCopyFailed = showCopyFailed;
+  UTG.clearCopyFailed = clearCopyFailed;
 
 // Update a copy button's visible label. Decorated buttons keep their icon and
 // ↵ hint intact; undecorated ones (other controllers' plain buttons) fall back
