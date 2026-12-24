@@ -1637,7 +1637,7 @@
      does: off the critical path, from this one hook instead of a script tag
      on every page. After the window load event and then an idle moment, it
      injects one small config file, once; that file decides whether anything
-     else loads, and it ships switched off. This loader knows nothing about
+     else loads, and it ships switched on. This loader knows nothing about
      pilots, arms or offers, and it is the same on every page.
 
      Until the module arrives, the success signals (utg:action from the
@@ -1653,7 +1653,7 @@
      page. Exposes ns.returnBuffer and ns.returnConfigRequested, nothing
      else.
 
-     The loader ships switched off as well (RETURN_LOADER_ON). Off, it
+     The loader ships switched on as well (RETURN_LOADER_ON). Off, it
      returns before it does anything: no buffer, no listener, no idle work,
      no request and no element. emitAction still dispatches utg:action after
      each copy, download and print row; nothing listens to it while this
@@ -1667,7 +1667,7 @@
   // flip fails silently, so after deploy check on a pilot page that
   // UltraTextGen.returnConfig.enabled === true and
   // UltraTextGen.returnMode === "full".
-  const RETURN_LOADER_ON = false;
+  const RETURN_LOADER_ON = true;
   // Browser tests force the loader on by setting window.__UTG_RETURN_TEST__
   // before this file runs. The test is the one return-config.js applies to
   // the same hook (a plain object, not an array), so the two always agree.

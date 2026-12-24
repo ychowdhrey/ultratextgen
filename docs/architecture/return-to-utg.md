@@ -1,5 +1,8 @@
 # Return to UTG: one way back to the site
 
+Revised 2026-12-24: both switches are on in this tree (owner decision). Pilot pages run experiment 1;
+push, follow and the toolbar stay off. The paragraph below is the 2026-12-08 state, kept as history.
+
 Status 2026-12-08: built and tested, and it ships off behind two switches. No visitor's page loads a
 file under `js/return/`, the service worker, a manifest or an app icon until one owner change turns
 both on, after the GTM change in the activation runbook below. Until then three things change on the
@@ -419,11 +422,11 @@ Every field of `CONFIG` in `js/return/return-config.js`, as shipped:
 
 ## Switches, rollback and kill switches
 
-- **Two switches ship off**: `RETURN_LOADER_ON` in `header.js` and `enabled` in
+- **Two switches ship on** (since 2026-12-24): `RETURN_LOADER_ON` in `header.js` and `enabled` in
   `js/return/return-config.js`. Each is inert alone: the loader on with the config off loads the config
   file and stops there, and the config on with the loader off is never loaded. One reviewed owner
   change flips both (the activation runbook below). The declaration stays exactly
-  `  const RETURN_LOADER_ON = false;` on its own line, with no trailing comment: `header.test.js`
+  `  const RETURN_LOADER_ON = true;` on its own line, with no trailing comment: `header.test.js`
   anchors on it and `scripts/return-browser.test.js` parses it.
 - **Rollback**: either switch back. `enabled: false` stops everything past the gate, and the loader
   switch alone also stops the config request, so no page loads any file of the module. The UI
@@ -619,6 +622,9 @@ the GA4 custom definitions (the runbook below); until then a row reaches the dat
 more, which is why everything ships off.
 
 ## Activation runbook
+
+Step 5 was executed on 2026-12-24. Steps 1 to 4 and 6 are console and device checks that the tree
+cannot show; until the GTM publish of step 1, rows reach the dataLayer and are not collected.
 
 1. In GTM, add a Custom Event trigger matching the regex
    `^return_(exposure|offer|engage|activate|visit|action|unsubscribe)$`.

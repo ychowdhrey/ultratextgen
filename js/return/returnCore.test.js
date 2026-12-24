@@ -1379,8 +1379,8 @@ async function part2() {
     const env = await boot({ path: PILOT, test: { now: TODAY } });
     const C = env.UTG.returnConfig;
     check("shipped: return-config.js registers its settings", !!C);
-    eq("shipped: everything is switched off", [C.enabled, C.push.enabled, C.mechanisms.enabled.push, C.mechanisms.enabled.follow, C.toolbar.enabled],
-      [false, false, false, false, false]);
+    eq("shipped: experiment on; push, follow and toolbar off", [C.enabled, C.push.enabled, C.mechanisms.enabled.push, C.mechanisms.enabled.follow, C.toolbar.enabled],
+      [true, false, false, false, false]);
     eq("shipped: experiment rx1 at 34/33/33", [C.experiment.id, C.experiment.allocation], ["rx1", [["control", 34], ["post_success", 33], ["inline", 33]]]);
     check("shipped: the allocation is valid", L.validAllocation(C.experiment.allocation));
     // An experiment with no control arm measures nothing; the readout compares
@@ -1393,11 +1393,15 @@ async function part2() {
     eq("shipped: pilot locales", C.locales, ["en", "ko", "id", "es", "ru", "pt"]);
     eq("shipped: no push key", C.push.vapidPublicKey, "");
     eq("shipped: push endpoint", C.push.endpoint, "/api/push");
-    eq("enabled:false: no script injected", env.loads, []);
-    eq("enabled:false: storage never read or written", [env.ls.stats.get, env.ls.stats.set, env.ss.stats.get, env.ss.stats.set], [0, 0, 0, 0]);
-    eq("enabled:false: no mode decided", [env.UTG.returnMode, env.UTG.returnGate, env.UTG.returnCore], [undefined, undefined, undefined]);
-    eq("enabled:false: no rows", env.rows().length, 0);
-    settle("enabled:false", env);
+    settle("shipped", env);
+
+    // The rollback switch.
+    const off = await boot({ path: PILOT, test: { now: TODAY, config: { enabled: false } } });
+    eq("enabled:false: no script injected", off.loads, []);
+    eq("enabled:false: storage never read or written", [off.ls.stats.get, off.ls.stats.set, off.ss.stats.get, off.ss.stats.set], [0, 0, 0, 0]);
+    eq("enabled:false: no mode decided", [off.UTG.returnMode, off.UTG.returnGate, off.UTG.returnCore], [undefined, undefined, undefined]);
+    eq("enabled:false: no rows", off.rows().length, 0);
+    settle("enabled:false", off);
 
     const paths = C.pilot.paths;
     check("pilot: 163 paths", paths.length === 163, String(paths.length));
