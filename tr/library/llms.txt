@@ -22,7 +22,7 @@
 - [Roblox Sembolleri](https://ultratextgen.com/tr/library/roblox-sembolleri/): Roblox görünen adı, bio ve grupları için estetik semboller.
 - [Witchy & Okült Sembolleri](https://ultratextgen.com/tr/library/witchy-occult-sembolleri/): Pentagramlar, ay evreleri, gezegen sembolleri, simya işaretleri ve diğer ezoterik Unicode karakterlerinden özenle seçilmiş bir koleksiyon.
 - [Y2K Sembolleri](https://ultratextgen.com/tr/library/y2k-sembolleri/): Y2K estetiği, 2000'lerin başından gelen cyber nostaljisidir — parıltılı yıldızlar, gotik haçlar, kelebekler ve CD parlaklığı.
-- [Yazı Sanatı](https://ultratextgen.com/tr/library/yazi-sanati/): Hazır ASCII ve Unicode sanat parçaları, ayrıca kendi çizimini yapman için gereken tüm çerçeve, blok ve braille karakterleri.
+- [Yazı Sanatı](https://ultratextgen.com/tr/library/yazi-sanati/): Hazır bir ASCII ya da Unicode sanat parçasını tek tıkla kopyala.
 - [Yıldız Sembolleri Koleksiyonu](https://ultratextgen.com/tr/library/yildiz-sembolleri/): Yıldız sembolleri, parıltı karakterleri ve yıldız işareti çeşitlerinden oluşan bir referans koleksiyonu.
 
 ## Emojis (Emoji)

@@ -9,7 +9,8 @@ data/library_page_specs/. The generated HTML follows the existing
 meta, Article + BreadcrumbList JSON-LD, shared header/footer injectors,
 the symbol-explorer runtime, and a #symbolToast region.
 
-Two copy patterns are supported:
+Three of the copy patterns are described here ("art" is a page of nothing but
+multi-line pieces, see render_art_section):
 
   single      Symbols are rendered as individual `.symbol-tile` buttons
               carrying `data-symbol` + `aria-label`. Clicking copies one
@@ -20,6 +21,11 @@ Two copy patterns are supported:
               `UltraTextGen.buildGrids(containerId, GROUPS)` so visitors can
               copy a whole set in a chosen format. Used for set-oriented
               pages (zodiac signs, chess sides, etc.).
+
+  mixed       Each section is either `art` (finished multi-line pieces, one
+              Copy button each) or `symbols` (single tiles). Used where a page
+              offers ready pieces and the characters to draw your own. A
+              collection page may carry `art` sections in the same way.
 
 Usage
 -----
@@ -154,15 +160,23 @@ def esc_attr(text):
 # --------------------------------------------------------------------------
 # Validation
 # --------------------------------------------------------------------------
+def _section_is_art(pattern, sec):
+    """Whether this section renders as multi-line art cards rather than tiles."""
+    if pattern == "art":
+        return True
+    return pattern in ("mixed", "collection") and "art" in sec
+
+
 def validate_spec(spec):
     missing = [k for k in REQUIRED_TOP if k not in spec or spec[k] in (None, "")]
     if missing:
         raise SpecError(f"missing required field(s): {', '.join(missing)}")
 
     pattern = spec["copy_pattern"]
-    if pattern not in ("single", "collection", "art"):
+    if pattern not in ("single", "collection", "art", "mixed"):
         raise SpecError(
-            f"copy_pattern must be 'single', 'collection' or 'art', got {pattern!r}"
+            "copy_pattern must be 'single', 'collection', 'art' or 'mixed', "
+            f"got {pattern!r}"
         )
 
     sections = spec["sections"]
@@ -212,7 +226,11 @@ def validate_spec(spec):
                     f"sections[{i}] has combos but no 'mix_intro': a non-English page "
                     "must carry its own line introducing the single emojis, or the "
                     "English default would ship on it")
-        items_key = "art" if pattern == "art" else "symbols"
+        is_art = _section_is_art(pattern, sec)
+        if pattern == "mixed" and "art" in sec and "symbols" in sec:
+            raise SpecError(f"sections[{i}] has both 'art' and 'symbols'; "
+                            "a mixed section is one or the other")
+        items_key = "art" if is_art else "symbols"
         # A section may be combos only: a row of ready-made combos and no grid of
         # singles (the emoji-combos aesthetic sections). It renders no hand-off line.
         if items_key == "symbols" and "symbols" not in sec and sec.get("combos"):
@@ -222,7 +240,7 @@ def validate_spec(spec):
                 raise SpecError(f"sections[{i}] missing '{key}'")
         if not isinstance(sec[items_key], list) or not (sec[items_key] or sec.get("combos")):
             raise SpecError(f"sections[{i}].{items_key} must be a non-empty list")
-        if pattern == "art":
+        if is_art:
             for j, piece in enumerate(sec["art"]):
                 for key in ("label", "art"):
                     if key not in piece or piece[key] in (None, ""):
@@ -1022,15 +1040,15 @@ def render_page(spec):
         ld_faq_html = f'\n\n<script type="application/ld+json">\n{ld_faq}\n</script>'
 
     # Section bodies
-    if spec["copy_pattern"] == "art":
-        art_aria = spec.get("copy_aria_template") or ui.get("copyArt")
-        section_blocks = [render_art_section(s, copy_label, art_aria)
-                          for s in spec["sections"]]
-    else:
-        symbol_aria = spec.get("copy_aria_template") or ui.get("copyAria")
-        section_blocks = [render_symbol_section(s, copy_label, symbol_aria,
-                                                str(spec.get("lang", "en")).lower())
-                          for s in spec["sections"]]
+    art_aria = spec.get("copy_aria_template") or ui.get("copyArt")
+    symbol_aria = spec.get("copy_aria_template") or ui.get("copyAria")
+    section_blocks = [
+        render_art_section(s, copy_label, art_aria)
+        if _section_is_art(spec["copy_pattern"], s)
+        else render_symbol_section(s, copy_label, symbol_aria,
+                                   str(spec.get("lang", "en")).lower())
+        for s in spec["sections"]
+    ]
     if spec["copy_pattern"] == "collection":
         section_blocks.append(render_collection_section(spec))
     body_sections = "\n\n<div class=\"section-divider\"></div>\n\n".join(section_blocks)

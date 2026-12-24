@@ -10,7 +10,7 @@
 
 ## Decorative (꾸밈)
 
-- [아스키 아트 재료](https://ultratextgen.com/ko/library/ascii-art/): ─ │ ┌ █ ░ ▓ ⣿ ◆ — 완성된 그림이 아니라, 직접 그릴 때 쓰는 재료입니다.
+- [아스키 아트 재료](https://ultratextgen.com/ko/library/ascii-art/): 완성된 아스키 아트를 한 번 눌러 복사하세요.
 - [배그 특수문자](https://ultratextgen.com/ko/library/baegeu-giho/): ツ ッ 彡 乂 ꧁ ꧂ ⚔ ☠ ★ — 닉네임과 클랜 태그용 기호.
 - [반짝이 특수문자](https://ultratextgen.com/ko/library/banjjagi-giho/): ✦ ✧ ⊹ ❇ ❈ ✺ ★ ❦ ࿐ — 프로필과 다꾸에 쓰는 반짝임.
 - [별 기호 ★ 모음 (복사용)](https://ultratextgen.com/ko/library/byeol-giho/): 별 기호·반짝임 특수문자·별 이모지를 모양과 용도별로 정리했습니다.
