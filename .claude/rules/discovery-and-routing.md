@@ -72,15 +72,18 @@ line where a cap is hit.
 route bills one Workers-quota invocation per request, and with **no**
 `_routes.json` Cloudflare auto-generates one that routes *every* request — CSS, JS,
 images, all pages — through the root middleware just to call `context.next()`. That
-state burned the entire Workers free daily quota. Two routes are included: `/`
-(the middleware) and `/api/name-reports` (the player report board). Static asset
+state burned the entire Workers free daily quota. Three routes are included: `/`
+(the middleware), `/api/name-reports` (the player report board) and `/api/push`
+(the opt-in push registry, `docs/architecture/web-push.md`). Static asset
 requests are free and unlimited **only** when they do not invoke one.
 An `_`-prefixed file under `functions/` stays an unrouted code module.
 
 **An included API route is called by people using the feature, never by page
 views.** `js/gamename/name-reports.js` reads the board only when it scrolls into
 view or a player has typed a name into the checker; a plain page view makes zero
-calls (measured in Chromium, 2026-10-03). Keep it that way: an API fetch on page
+calls (measured in Chromium, 2026-10-03). `/api/push` is called only when a reader
+turns notifications on or off, changes topics, checks their status after a change, or
+opens a notification. Keep it that way: an API fetch on page
 load would bill one invocation per pageview, the failure above in another form.
 
 ## `sitemap.xml` is generated

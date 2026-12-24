@@ -193,6 +193,8 @@ Required, blocking checks:
 - `check:printables-i18n-parity`
 - `check:printables-previews`
 - `check:printables-surface-wiring`
+- `check:pwa-icons`
+- `check:pwa-manifests`
 - `check:redirects`
 - `check:research-datasets`
 - `check:runtime-smoke`
@@ -257,11 +259,15 @@ Gating unit-test steps (no backlog to be red against):
 - `test:practice-row`
 - `test:print-paper`
 - `test:printables-i18n-parity`
+- `test:push`
 - `test:qr`
 - `test:redirects-parse`
 - `test:render-invariants`
 - `test:renderer-unicode`
 - `test:research-datasets`
+- `test:return`
+- `test:return-browser`
+- `test:return-strings`
 - `test:romanize`
 - `test:saved-items`
 - `test:share-core`
@@ -276,6 +282,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:spelling`
 - `test:stencil`
 - `test:stranded-work`
+- `test:sw`
 - `test:symbol-pages`
 - `test:text-object-grids`
 - `test:tile-unicode`

@@ -94,10 +94,19 @@ function makeEl(tag) {
  *   opts.writeText  — a navigator.clipboard.writeText stub
  *   opts.lang       — the <html lang> the page carries
  *   opts.i18n       — a window.UTG_I18N table (a page that loaded i18n.js)
+ * Two more options, for the utg:action signal:
+ *   opts.customEvent gives the sandbox a CustomEvent, so utg:action is
+ *     dispatched (every older scenario runs without one, the way this
+ *     sandbox always has).
+ *   opts.throwOnDispatch makes document.dispatchEvent throw, as a broken
+ *     listener would in the worst case.
+ * Every dispatch is recorded in `events` with the dataLayer length at that
+ * moment, so a test can tell a signal sent after its row from one sent before.
  */
 function load(opts) {
   const o = opts || {};
   const dataLayer = [];
+  const events = [];
   const documentListeners = {};
   const navigator = {
     clipboard: { writeText: o.writeText || (async () => {}) }
@@ -116,7 +125,11 @@ function load(opts) {
     addEventListener(type, fn) {
       (documentListeners[type] = documentListeners[type] || []).push(fn);
     },
-    dispatchEvent() { return true; }
+    dispatchEvent(e) {
+      if (o.throwOnDispatch) throw new Error('a listener threw');
+      events.push({ type: e && e.type, detail: e && e.detail, rowsAtDispatch: dataLayer.length });
+      return true;
+    }
   };
 
   const win = {
@@ -139,6 +152,9 @@ function load(opts) {
     clearTimeout: () => {},
     console: { error() {}, warn() {}, log() {} }
   };
+  if (o.customEvent) {
+    sandbox.CustomEvent = function CustomEvent(type, init) { this.type = type; this.detail = init ? init.detail : undefined; };
+  }
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(SRC, sandbox);
@@ -156,7 +172,7 @@ function load(opts) {
       target.closest = originalClosest;
     }
   }
-  return { UTG: win.UltraTextGen, dataLayer, document, dispatchClick };
+  return { UTG: win.UltraTextGen, dataLayer, document, dispatchClick, events };
 }
 
 /** An AbortError of the shape a browser throws when the sheet is dismissed. */
@@ -842,6 +858,143 @@ function rowButtons(UTG, opts) {
   eq(nativeCalls, 0, 'Pinterest click does not open a native share sheet');
 }
 
+/* ---- utg:action: what every other module hears about a share ----------- */
+/* (2026-12-08) pushShare dispatches one utg:action on document AFTER its
+   row: how the share left, where the row says it went, and whether it only
+   opened another site (pinterest, telegram and vk are recorded on intent).
+   Never the text, the URL or a label. A cancelled or refused share pushes no
+   row, so it sends no signal either. Each detail is asserted whole, so a key
+   cannot be added to it unnoticed. */
+
+const actionsOf = (events) => events.filter((e) => e.type === 'utg:action').map((e) => e.detail);
+const SENTINEL = 'sentinel-typed-42';
+const noTextOrUrl = (events) => JSON.stringify(events).indexOf(SENTINEL) === -1 && JSON.stringify(events).indexOf('http') === -1;
+
+{
+  let shared = null;
+  const { UTG, dataLayer, events } = load({ customEvent: true, share: async (p) => { shared = p; } });
+  const out = await UTG.shareCreation({ input: SENTINEL, output: SENTINEL, styleId: 'bold', surface: 'library', itemType: 'symbol' });
+  eq(out, 'native', 'utg:action: a native share still completes');
+  eq(dataLayer.length, 1, 'utg:action: and still pushes exactly one row');
+  eq(actionsOf(events), [{ action: 'share', method: 'native', destination: 'native_share', intent: false }],
+    'utg:action: a native share is announced once: method, destination, intent false');
+  eq(events.map((e) => e.rowsAtDispatch), [1], 'utg:action: after its row, never before');
+  ok(shared && shared.url.indexOf(SENTINEL) !== -1, 'utg:action: the sentinel was in the shared URL (so its absence below is a finding)');
+  ok(noTextOrUrl(events), 'utg:action: the detail carries no text and no URL');
+}
+
+{
+  const { UTG, dataLayer, events } = load({ customEvent: true, writeText: async () => {} });
+  await UTG.shareCreation({ input: SENTINEL, surface: 'symbol', itemType: 'collection' });
+  eq(actionsOf(events), [{ action: 'share', method: 'link_copy', destination: 'clipboard', intent: false }],
+    'utg:action: a copied link is link_copy to the clipboard');
+  eq(dataLayer.length, 1, 'utg:action: one row with it');
+  ok(noTextOrUrl(events), 'utg:action: a copied link sends no text and no URL');
+}
+
+{
+  const { UTG, dataLayer, events } = load({ customEvent: true, share: async () => { throw new Error('NotAllowedError'); } });
+  await UTG.shareCreation({ input: 'hi' });
+  eq(actionsOf(events), [{ action: 'share', method: 'link_copy', destination: 'clipboard', intent: false }],
+    'utg:action: a native failure that fell through to the clipboard is announced once, as the clipboard');
+  eq(dataLayer.length, 1, 'utg:action: and the row count is unchanged');
+}
+
+{
+  const shareImg = load({ customEvent: true, share: async () => {}, canShare: () => true });
+  stubCanvas(shareImg.UTG);
+  await shareImg.UTG.shareCreationAsImage({ output: SENTINEL, surface: 'generator' });
+  eq(actionsOf(shareImg.events), [{ action: 'share', method: 'image', destination: 'native_share', intent: false }],
+    'utg:action: an image through the sheet is image to native_share');
+  const dlImg = load({ customEvent: true });
+  stubCanvas(dlImg.UTG);
+  await dlImg.UTG.shareCreationAsImage({ output: SENTINEL, surface: 'printables', itemType: 'printable' });
+  eq(actionsOf(dlImg.events), [{ action: 'share', method: 'image_download', destination: 'download', intent: false }],
+    'utg:action: an image saved instead is image_download to download');
+  ok(noTextOrUrl(shareImg.events.concat(dlImg.events)), 'utg:action: an image share sends no text and no URL');
+}
+
+{
+  const blob = load({ customEvent: true, share: async () => {}, canShare: () => true });
+  await blob.UTG.shareImageBlob({ type: 'image/png' }, { filename: 'sheet.png', surface: 'printables', itemType: 'printable' });
+  const dl = load({ customEvent: true, share: async () => {}, canShare: () => true });
+  await dl.UTG.shareImageBlob({ type: 'image/png' }, { filename: 'x.png', mode: 'download' });
+  eq(actionsOf(blob.events).concat(actionsOf(dl.events)), [
+    { action: 'share', method: 'image', destination: 'native_share', intent: false },
+    { action: 'share', method: 'image_download', destination: 'download', intent: false }
+  ], 'utg:action: a blob shared or downloaded is announced as what its row says');
+}
+
+{
+  const { UTG, events } = load({ customEvent: true });
+  const pin = rowButtons(UTG, { pinMedia: () => 'https://media.ultratextgen.com/pin.png' }).find((b) => b._label() === 'Save to Pinterest');
+  await pin.click();
+  eq(actionsOf(events), [{ action: 'share', method: 'pinterest', destination: 'pinterest', intent: true }],
+    'utg:action: a pin only opens Pinterest, so it is an intent');
+}
+
+{
+  const { UTG, dataLayer, events, dispatchClick } = load({ customEvent: true, lang: 'ru' });
+  const [tg, vk] = UTG.buildPlatformShareRow({ url: 'https://ultratextgen.com/ru/x/', platforms: ['telegram', 'vk'] }).children;
+  await tg.click();
+  await dispatchClick(tg);
+  await vk.click();
+  eq(actionsOf(events), [
+    { action: 'share', method: 'telegram', destination: 'telegram', intent: true },
+    { action: 'share', method: 'vk', destination: 'vk', intent: true }
+  ], 'utg:action: Telegram and VK only open another site: intents, one each, even when the click bubbles');
+  eq(dataLayer.length, 2, 'utg:action: one row each, as before');
+}
+
+{
+  const { UTG, events } = load({ customEvent: true });
+  UTG.pushShare('link_copy', UTG.SHARE_DESTINATIONS.WHATSAPP, { surface: 'guide' });
+  UTG.pushShare('native', { surface: 'library' });
+  UTG.pushShare('mystery_method', {});
+  eq(actionsOf(events), [
+    { action: 'share', method: 'link_copy', destination: 'whatsapp', intent: false },
+    { action: 'share', method: 'native', destination: 'native_share', intent: false },
+    { action: 'share', method: 'mystery_method', destination: '', intent: false }
+  ], 'utg:action: a stated destination is used, an omitted one derived as the row derives it, an unknown one empty');
+  ok(actionsOf(events).every((d) => Object.keys(d).sort().join(',') === 'action,destination,intent,method'),
+    'utg:action: every detail has exactly action, method, destination and intent');
+}
+
+{
+  // Every branch that pushes no row sends no signal.
+  const cases = [
+    ['a cancelled native share', { share: async () => { throw abortError(); } }, (U) => U.shareCreation({ input: 'hi' })],
+    ['a refused clipboard', { writeText: async () => { throw new Error('denied'); } }, (U) => U.shareCreation({ input: 'hi' })],
+    ['a cancelled image share', { share: async () => { throw abortError(); }, canShare: () => true }, (U) => { stubCanvas(U); return U.shareCreationAsImage({ output: 'x' }); }],
+    ['a cancelled blob share', { share: async () => { throw abortError(); }, canShare: () => true }, (U) => U.shareImageBlob({ type: 'image/png' }, { filename: 'x.png' })],
+    ['a failed sheet with no download fallback', { share: async () => { const e = new Error('nope'); e.name = 'NotAllowedError'; throw e; }, canShare: () => true },
+      (U) => U.shareImageBlob({ type: 'image/png' }, { filename: 'x.png', downloadOnError: false })],
+    ['a row copy the clipboard refused', { writeText: async () => { throw new Error('denied'); } }, (U) => rowButtons(U)[0].click()]
+  ];
+  for (const [what, opts, run] of cases) {
+    const { UTG, dataLayer, events } = load(Object.assign({ customEvent: true }, opts));
+    await run(UTG);
+    eq([dataLayer.length, events.length], [0, 0], `utg:action: ${what} pushes no row and dispatches nothing`);
+  }
+}
+
+{
+  // No CustomEvent (the sandbox every older scenario uses): the row, and
+  // nothing else, exactly as before.
+  const { UTG, dataLayer, events } = load({ share: async () => {} });
+  const out = await UTG.shareCreation({ input: 'hi' });
+  eq([out, dataLayer.length, events.length], ['native', 1, 0], 'utg:action: without CustomEvent the share and its one row are unchanged');
+}
+
+{
+  // A listener that throws must not turn a completed native share into a
+  // clipboard fallback (shareCreation's catch would run, and push a second row).
+  const { UTG, dataLayer } = load({ customEvent: true, throwOnDispatch: true, share: async () => {} });
+  const out = await UTG.shareCreation({ input: 'hi' });
+  eq(out, 'native', 'utg:action: a throwing listener does not change how the share resolves');
+  eq(dataLayer.map((r) => r.share_method), ['native'], 'utg:action: and costs no row and adds none');
+}
+
 /* ---- the single-writer invariant --------------------------------------- */
 /* share-core.js is the site's one share implementation. The destination
    vocabulary is defeated the moment a page pushes its own share_text literal,
@@ -875,6 +1028,11 @@ function rowButtons(UTG, opts) {
 console.log(`share-core: ${pass} passed, ${failures.length} failed`);
 if (failures.length) {
   failures.forEach((f) => console.error(`  FAIL  ${f}`));
+  process.exit(1);
+}
+// A run that asserted nothing proves nothing: it is a failure, never a pass.
+if (!pass) {
+  console.error('  FAIL  no assertion ran: the harness is broken, not the module');
   process.exit(1);
 }
 
