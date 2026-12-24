@@ -6,7 +6,11 @@
   "crumb_library": "Symbolen",
   "library_url": "https://ultratextgen.com/nl/symbol/",
   "date_published": "2026-07-25",
-  "date_modified": "2026-07-25",
+  "date_modified": "2026-12-24",
+  "sources": "De <a href=\"https://www.unicode.org/charts/PDF/U2E00.pdf\">Unicode-codetabel ‘Supplemental Punctuation’</a> (Engelstalig) vermeldt U+2E2E als punctus percontativus. Keith Houstons <a href=\"https://shadycharacters.co.uk/2011/09/irony-sarcasm-marks-part-1-of-3/\">geschiedenis van ironie- en sarcasmetekens</a> (Engelstalig) behandelt Denhams ‘percontation point’ en de ‘points d'ironie’ van Alcanter de Brahm en Hervé Bazin, en Michael Quinions <a href=\"https://www.worldwidewords.org/ww-per3.html\">notitie over ‘percontation’</a> (Engelstalig) vermeldt het voorstel om het teken online voor ironie en sarcasme te gebruiken.",
+  "faq": [
+    { "q": "Is ⸮ een ironieteken of sarcasmeteken?", "a": "Het is daarvoor voorgesteld, maar het is geen gangbare interpunctie, dus een lezer herkent het misschien niet. Henry Denhams ‘percontation point’ was bedoeld voor retorische vragen. Het Franse ‘point d'ironie’ van Alcanter de Brahm uit 1899 was een zweepvormig teken dat sterk op ⸮ lijkt. Het ‘point d'ironie’ van Hervé Bazin uit 1966 is een ander teken, gebaseerd op de Griekse letter psi (ψ)." }
+  ],
   "copy_pattern": "single",
   "slug": "omgekeerd-vraagteken",
   "title": "Omgekeerd Vraagteken: Kopieer en Plak ⸮ — Niet Hetzelfde als ¿",
@@ -15,7 +19,7 @@
   "breadcrumb": "Omgekeerd Vraagteken",
   "hero_h1": "Omgekeerd Vraagteken",
   "hero_tagline": "⸮ U+2E2E REVERSED QUESTION MARK: horizontaal gespiegeld, niet dezelfde bewerking als ¿, dat 180° gedraaid is. Klik op een teken om het direct te kopiëren.",
-  "intro": "‘Omgekeerd vraagteken’ betekent meestal ⸮ (U+2E2E, REVERSED QUESTION MARK): een gewoon ‘?’ dat horizontaal gespiegeld is, als in een spiegelbeeld. De Engelse drukker Henry Denham stelde het rond 1575 voor als de punctus percontativus, een teken bedoeld om een retorische vraag af te sluiten en te onderscheiden van een echte vraag; het sloeg nooit aan en overleeft vandaag vooral als curiositeit en in taalkundige notatie voor een zin die grammaticaal twijfelachtig is in plaats van een echte vraag. Het wordt makkelijk verward met twee andere tekens die er hetzelfde uitzien maar een andere bewerking zijn: ¿ (U+00BF, INVERTED QUESTION MARK) is 180° gedraaid, niet gespiegeld. Dat is het teken waarmee het Spaans en Catalaans een vraag beginnen, los van Denhams voorstel. En ؟ (U+061F, ARABIC QUESTION MARK) is gespiegeld zoals ⸮, maar is helemaal geen nieuwigheid: het is gewoon het normale vraagteken in het Arabisch, Perzisch en Urdu, gevormd naar de rechts-naar-linksrichting van die schriften.",
+  "intro": "‘Omgekeerd vraagteken’ betekent meestal ⸮ (U+2E2E, REVERSED QUESTION MARK): een gewoon ‘?’ dat horizontaal gespiegeld is, als in een spiegelbeeld. De Engelse drukker Henry Denham stelde het rond 1575 voor als de punctus percontativus, een teken bedoeld om een retorische vraag af te sluiten en te onderscheiden van een echte vraag; het sloeg nooit aan en overleeft vandaag vooral als curiositeit en in taalkundige notatie voor een zin die grammaticaal twijfelachtig is in plaats van een echte vraag. In het Engels heet het ook ‘percontation point’, en later is het voorgesteld als teken voor ironie of sarcasme. Het wordt makkelijk verward met twee andere tekens die er hetzelfde uitzien maar een andere bewerking zijn: ¿ (U+00BF, INVERTED QUESTION MARK) is 180° gedraaid, niet gespiegeld. Dat is het teken waarmee het Spaans en Catalaans een vraag beginnen, los van Denhams voorstel. En ؟ (U+061F, ARABIC QUESTION MARK) is gespiegeld zoals ⸮, maar is helemaal geen nieuwigheid: het is gewoon het normale vraagteken in het Arabisch, Perzisch en Urdu, gevormd naar de rechts-naar-linksrichting van die schriften.",
   "hreflang": [
     {
       "lang": "en",
