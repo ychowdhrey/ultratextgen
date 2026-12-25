@@ -172,6 +172,12 @@ def validate_spec(spec):
     if missing:
         raise SpecError(f"missing required field(s): {', '.join(missing)}")
 
+    hero_symbol = spec.get("hero_symbol")
+    if hero_symbol is not None:
+        for key in ("char", "label", "caption"):
+            if not hero_symbol.get(key):
+                raise SpecError(f"hero_symbol missing '{key}'")
+
     pattern = spec["copy_pattern"]
     if pattern not in ("single", "collection", "art", "mixed"):
         raise SpecError(
@@ -760,6 +766,26 @@ def render_collection_section(spec):
     )
 
 
+def render_hero_symbol(hero_symbol):
+    """The one-glyph copy tile directly under the hero (`.symbol-hero`).
+
+    Optional spec key `hero_symbol`: {"char", "label" (the button's aria-label),
+    "caption"}. For a page whose whole job is one character: the tile sits above
+    the intro, so it is on the first screen of a phone. Absent key, no output.
+    """
+    if not hero_symbol:
+        return ""
+    char = esc_attr(hero_symbol["char"])
+    return (
+        '<!-- SYMBOL SHOWCASE -->\n'
+        '<section class="symbol-hero">\n'
+        f'  <button class="symbol-hero-tile symbol-tile" data-symbol="{char}" '
+        f'aria-label="{esc_attr(hero_symbol["label"])}">{esc(hero_symbol["char"])}</button>\n'
+        f'  <p class="symbol-hero-caption">{esc(hero_symbol["caption"])}</p>\n'
+        '</section>\n\n'
+    )
+
+
 def render_job_path(job_path, canonical):
     """The job path: one link per job, each to the page that owns it, the
     current page marked. Static HTML, so crawlers that run no script see it.
@@ -1119,7 +1145,7 @@ def render_page(spec):
   </div>
 </section>
 
-<!-- INTRO -->
+{render_hero_symbol(spec.get("hero_symbol"))}<!-- INTRO -->
 <section class="editorial-section">
   <div class="editorial-block">
     <p>{esc_prose(spec["intro"])}</p>
@@ -1394,6 +1420,9 @@ def _register_art(spec, key):
         return False
     tiles = [sym.get("char") for sec in spec.get("sections", [])
              for sym in (sec.get("symbols") or []) if sym.get("char")]
+    # A hero tile is the page's own glyph, so it leads the card's motif.
+    if spec.get("hero_symbol"):
+        tiles.insert(0, spec["hero_symbol"]["char"])
     entries[key] = {
         "title": spec.get("hero_h1") or spec["slug"],
         "sub": card_sub(spec.get("hero_tagline", "")),
