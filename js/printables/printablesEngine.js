@@ -2868,9 +2868,8 @@
 
   // Fitted paths for the overlay: the letter's own route, or base plus marks.
   function overlayStrokesFor(ch, fontPx, cx, baselineY) {
-    return strokeDataFor(ch)
-      ? fittedStrokesFor(ch, fontPx, cx, baselineY, "advance")
-      : decomposedStrokesFor(ch, fontPx, cx, baselineY);
+    if (strokeDataFor(ch)) return fittedStrokesFor(ch, fontPx, cx, baselineY, "advance");
+    return hasStrokes(ch) ? decomposedStrokesFor(ch, fontPx, cx, baselineY) : null;
   }
 
   /* Where one character's INK sits, in whatever space the caller is drawing
@@ -8490,7 +8489,7 @@
      route, so "Jürgen Weiß", "Łucja", "Begoña" or "Hélène" printed EVERY letter
      as contour dots: on the German default level a near-solid blob. Now a
      letter that decomposes (NFD) into a routed base plus marks this file can
-     place (canPlaceMarks) is traced on its base route, with the mark drawn as its own short
+     draw is traced on its base route, with the mark drawn as its own short
      centreline strokes, so the row stays one rendering. A character with no
      base route (ß, ł, ø, æ) is the only thing left as a contour; the result's
      `contour` list says which, and the callers draw just those glyphs the old
@@ -8756,11 +8755,11 @@
   };
   const MARKS_BELOW = { "\u0327": 1, "\u0328": 1 };
 
-  /* One mark above and one below at most: each side has one measured box.
-     Two marks on a side (ế, ấ, ǖ) would be drawn on top of each other, and how
-     a face stacks them (beside or above) is not something the two boxes can
-     tell, so those letters get no overlay, and their dotted route comes from
-     their own glyph (glyphCharStrokes). */
+  /* The numbered overlay draws one mark above and one below at most: each side
+     has one measured box. Two marks on a side (ế, ấ, ǖ) would be drawn on top
+     of each other with wrong arrows and numbers, and how a face stacks them
+     (beside or above) is not something the two boxes can tell, so those letters
+     get no overlay. The dotted and dashed trace rows do not use this rule. */
   function canPlaceMarks(marks) {
     const below = marks.filter((m) => MARKS_BELOW[m]).length;
     return marks.every((m) => MARK_STROKES[m]) && below <= 1 && marks.length - below <= 1;
@@ -8771,7 +8770,7 @@
     if (parts.length < 2) return null;
     const base = parts[0];
     const marks = parts.slice(1);
-    if (!canPlaceMarks(marks)) return null;
+    if (!marks.every((m) => MARK_STROKES[m])) return null;
     let d = fittedStrokesFor(base, fontPx, cx, baselineY, "advance");
     if (!d) return null;
     d = d.slice();
