@@ -32,7 +32,7 @@
         { "char": "✧", "label": "White Four-Pointed Star (U+2727)" },
         { "char": "✩", "label": "Stress Outlined White Star (U+2729)" },
         { "char": "✪", "label": "Circled White Star (U+272A)" },
-        { "char": "✭", "label": "Black Centre White Star (U+272D)" },
+        { "char": "✬", "label": "Black Centre White Star (U+272C)" },
         { "char": "✴", "label": "Eight-Pointed Black Star (U+2734)" }
       ]
     },
