@@ -71,6 +71,12 @@ Object.keys(PASTES).forEach((k) => {
 }
 
 // Spelling's own two rules on top of the shared reading.
+// A macOS file name or a PDF copy delivers accents decomposed (NFD).
+const nfd = sp("Zo\u00eb\nJos\u00e9\ncaf[\u00e9]\ncat".normalize("NFD"));
+eq(nfd.skipped.length, 0, "a decomposed accented word is not left out");
+eq(nfd.words.map((w) => w.word).join(" "), "Zo\u00eb Jos\u00e9 caf\u00e9 cat", "and prints composed");
+eq(JSON.stringify(nfd.words[2].tricky), "[3,4]", "its bracketed part still marks the right letter");
+
 const br = sp("fr[ie]nd\nbec[au]se");
 eq(br.words.map((w) => w.word).join(" "), "friend because", "brackets mark the tricky part and are not letters");
 eq(JSON.stringify(br.words[0].tricky), "[2,4]", "fr[ie]nd marks letters 2-4");
