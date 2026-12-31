@@ -140,5 +140,10 @@
       "emoji": "Emoji változat másolása",
       "note": "Egyes alkalmazások így is színesen jelenítik meg."
     }
+  },
+  "notFound": {
+    "playgroundPlaceholder": "Írd ide a szöveged...",
+    "copy": "Másolás",
+    "copied": "Másolva"
   }
 }
