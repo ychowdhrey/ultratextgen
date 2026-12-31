@@ -167,8 +167,11 @@
     let surname, given;
     if (/\s/.test(raw)) { const p = raw.split(/\s+/); surname = p[0]; given = p.slice(1).join(''); }
     else ({ surname, given } = splitName(raw));
-    const sr = cap(romanizeRun([...surname].filter(isHangul), 'name'));
     const givenSyl = [...given].filter(isHangul);
+    // A surname already in Latin letters ("Kim 민수") is kept as typed.
+    const surnameSyl = [...surname].filter(isHangul);
+    const sr = !surnameSyl.length && givenSyl.length && /\p{Script=Latin}/u.test(surname)
+      ? cap(surname) : cap(romanizeRun(surnameSyl, 'name'));
     const gr = cap(romanizeRun(givenSyl, 'name'));
     const grHyphen = cap(givenSyl.map(c => romanizeRun([c], 'name')).join('-'));
     const common = (SURNAME_COMMON[surname] || []).filter(x => x.toLowerCase() !== sr.toLowerCase());

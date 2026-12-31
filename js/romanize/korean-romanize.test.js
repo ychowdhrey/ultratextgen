@@ -85,5 +85,9 @@ eq('닭고기 noun keeps ㄱ', w('닭고기'), 'dakgogi');
 eq('맑다 keeps ㄱ', w('맑다'), 'makda');
 eq('여덟 unchanged', w('여덟'), 'yeodeol');
 
+eq('Latin surname kept', R.romanizeName('Kim 민수').standard, 'Kim Minsu');
+eq('Latin surname passport', R.romanizeName('Kim 민수').passport, 'KIM MINSU');
+eq('all-Latin name is not romanized', R.romanizeName('John Smith').standard, '');
+
 console.log(fail ? `\n${fail} failure(s)` : '\nAll romanizer assertions pass.');
 process.exit(fail ? 1 : 0);
