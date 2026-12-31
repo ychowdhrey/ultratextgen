@@ -1099,6 +1099,7 @@ const textStyles = {
   // Formula signs, so SO4 2- and H2O(l) lower the sign with the digit.
   signs: { '+': '₊', '-': '₋', '\u2212': '₋', '=': '₌', '(': '₍', ')': '₎' },
   type: 'map',
+  keepUnstyledLetters: true,
   category: 'small-text',
   familySlug: ['small-text', 'subscript'],
   groupSlug: 'tiny',
@@ -1499,6 +1500,7 @@ const textStyles = {
     nums: ["0️⃣", "1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣"],
     type: 'map',
     note: 'Keycap digits (0-9)',
+    keepUnstyledLetters: true,
     category: 'novelty',
     familySlug: ['novelty'],
     groupSlug: 'novelty',

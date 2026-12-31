@@ -60,9 +60,24 @@
     return (str || "").replace(/[\u1100-\u11FF]+/g, (run) => run.normalize("NFC"));
   }
 
-  function codePoints(str) {
-    return Array.from(composeHangul(str)).length;
+  /* One render asks for the same count of the same text several times (the
+     live count, the checker, the fit grid, the fold rows), and each pass walks
+     the whole text. Keeps the last answer only. */
+  function remembered(count) {
+    let lastStr;
+    let lastValue;
+    return function (str) {
+      if (str !== lastStr || lastValue === undefined) {
+        lastValue = count(str);
+        lastStr = str;
+      }
+      return lastValue;
+    };
   }
+
+  const codePoints = remembered(function (str) {
+    return Array.from(composeHangul(str)).length;
+  });
 
   function utf16Units(str) {
     return (str || "").length;
@@ -98,13 +113,13 @@
     ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
     : null;
 
-  function graphemes(str) {
+  const graphemes = remembered(function (str) {
     if (!str) return 0;
     if (!graphemeSegmenter) return codePoints(str);
     let n = 0;
     for (const s of graphemeSegmenter.segment(str)) { void s; n++; }
     return n;
-  }
+  });
 
   /** First n graphemes, so a cut never lands inside an emoji or a
       combining sequence — the fold preview must render, not mojibake. */
@@ -293,7 +308,7 @@
      (e + U+0301 is é), and a run of Hangul jamo costs 2 as the syllable it
      composes. Until 2026-11-28 the mark was weighed on its own. Only the
      x-weighted rule calls this, so no other rule counts differently. */
-  function xWeightedLength(str) {
+  const xWeightedLength = remembered(function (str) {
     if (!str) return 0;
     const text = typeof str.normalize === "function" ? str.normalize("NFC") : str;
     let total = 0;
@@ -316,7 +331,7 @@
     }
     for (const ch of withoutUrls) total += xWeight(ch.codePointAt(0));
     return total;
-  }
+  });
 
   /* --- Script counts: Chinese characters apart from everything else ---
      A Chinese 字數 is a count of characters, and the reader usually needs the
@@ -1005,7 +1020,9 @@
       customInput.addEventListener("input", applyCustom);
       customMode.addEventListener("change", applyCustom);
     }
-    if (input) input.addEventListener("input", render);
+    /* A host that calls render() itself on input turns this off, so a long
+       text is not recounted here on every key. */
+    if (input && cfg.renderOnInput !== false) input.addEventListener("input", render);
 
     const startRule = ruleById(state.limitId);
     platformSelect.value = startRule.platform;

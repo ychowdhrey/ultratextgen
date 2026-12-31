@@ -401,7 +401,7 @@ function mapCodePoints(text, mapOne) {
 // plain-passthrough behaviour for marked accents. The base-letter-only
 // fallback (ł→l, đ→d, ø→o...) never carries a mark, so it's always safe and
 // still applies regardless of accentSafe.
-function mapChar(ch, normalUpper, normalLower, normalNums, upperArr, lowerArr, numsArr, accentSafe) {
+function mapChar(ch, normalUpper, normalLower, normalNums, upperArr, lowerArr, numsArr, accentSafe, keepUnstyled) {
   const u = normalUpper.indexOf(ch);
   if (u !== -1) return upperArr[u] || ch;
 
@@ -412,20 +412,32 @@ function mapChar(ch, normalUpper, normalLower, normalNums, upperArr, lowerArr, n
   if (n !== -1) return numsArr[n] || ch;
 
   const { base, marks } = resolveBaseAndMarks(ch);
+  // The BASE_LETTER_FALLBACK fold exists only so the letter picks up the style.
+  // A style that sets `keepUnstyledLetters` (Keycap Numbers, Tiny Subscript)
+  // keeps the letter as typed where the fold would get it no glyph and only
+  // change the word (Đường -> Dường).
+  const folded = keepUnstyled && Object.prototype.hasOwnProperty.call(BASE_LETTER_FALLBACK, ch);
   // Only a fallback that writes a letter out as several letters (ß -> ss) recurses.
   // A lone astral character (an emoji, a styled math letter) has .length 2 but is
   // its own base, and recursing on it never ends.
   if (base !== ch && base.length > 1 && !marks) {
-    return Array.from(base).map(function (letter) {
-      return mapChar(letter, normalUpper, normalLower, normalNums, upperArr, lowerArr, numsArr, accentSafe);
+    const spelled = Array.from(base).map(function (letter) {
+      return mapChar(letter, normalUpper, normalLower, normalNums, upperArr, lowerArr, numsArr, accentSafe, keepUnstyled);
     }).join('');
+    return folded && spelled === base ? ch : spelled;
   }
   if (base !== ch && (accentSafe || !marks)) {
     const bu = normalUpper.indexOf(base);
-    if (bu !== -1) return attachMarks(upperArr[bu] || base, base, marks);
+    if (bu !== -1) {
+      const glyph = upperArr[bu] || base;
+      return folded && glyph === base ? ch : attachMarks(glyph, base, marks);
+    }
 
     const bl = normalLower.indexOf(base);
-    if (bl !== -1) return attachMarks(lowerArr[bl] || base, base, marks);
+    if (bl !== -1) {
+      const glyph = lowerArr[bl] || base;
+      return folded && glyph === base ? ch : attachMarks(glyph, base, marks);
+    }
   }
 
   return ch;
@@ -458,6 +470,7 @@ function renderMap(text, style) {
     (style.slug || '').endsWith('-spaced');
 
   const accentSafe = style.accentSafe !== false;
+  const keepUnstyled = style.keepUnstyledLetters === true;
 
   // Optional per-style sign map (superscript and subscript only): + - = ( )
   // have real raised and lowered forms, and a formula with a bare + in it
@@ -465,8 +478,8 @@ function renderMap(text, style) {
   const signs = style.signs || null;
   const mapOne = signs
     ? (char) => (Object.prototype.hasOwnProperty.call(signs, char) ? signs[char]
-      : mapChar(char, normalUpper, normalLower, normalNums, upperArr, lowerArr, numsArr, accentSafe))
-    : (char) => mapChar(char, normalUpper, normalLower, normalNums, upperArr, lowerArr, numsArr, accentSafe);
+      : mapChar(char, normalUpper, normalLower, normalNums, upperArr, lowerArr, numsArr, accentSafe, keepUnstyled))
+    : (char) => mapChar(char, normalUpper, normalLower, normalNums, upperArr, lowerArr, numsArr, accentSafe, keepUnstyled);
 
   // Map integrity check — only warn when a debug flag is set, never in production
   if (window.UTG_DEBUG &&
