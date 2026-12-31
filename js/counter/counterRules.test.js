@@ -701,5 +701,7 @@ t("emoji removal: a single regional indicator is not a flag", stripE("a\u{1F1FA}
   t("events: counterController.js is the only writer of the three counter events", offenders, []);
 }
 
+t("decomposed Hangul counts as syllables", [C.codePoints("안녕".normalize("NFD")), C.hangul2Bytes("안녕".normalize("NFD"))], [2, 4]);
+t("decomposed accents are left as typed", C.codePoints("e\u0301"), 2);
 console.log(fail ? "\n" + fail + " FAILURES" : "\nall green");
 process.exit(fail ? 1 : 0);
