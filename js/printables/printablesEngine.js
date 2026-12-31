@@ -4661,9 +4661,10 @@
         : ch;
       let letterFs = Math.round(size * (RENDER === "glyph" ? 0.4 : 0.66));
       ctx.font = FONT_WEIGHT + " " + letterFs + "px " + FONT;
-      // A script face's loops can reach past the square: shrink to keep them on it.
+      // A script face's loops and wide pairs can reach past the square: shrink to keep them on it.
       const ink = ctx.measureText(glyph);
-      const reach = Math.max(ink.actualBoundingBoxAscent, ink.actualBoundingBoxDescent);
+      const reach = Math.max(ink.actualBoundingBoxAscent, ink.actualBoundingBoxDescent,
+        ink.actualBoundingBoxLeft, ink.actualBoundingBoxRight);
       if (reach > size * 0.46) {
         letterFs = Math.floor(letterFs * size * 0.46 / reach);
         ctx.font = FONT_WEIGHT + " " + letterFs + "px " + FONT;

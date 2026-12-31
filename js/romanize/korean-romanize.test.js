@@ -87,6 +87,7 @@ eq('여덟 unchanged', w('여덟'), 'yeodeol');
 
 eq('Latin surname kept', R.romanizeName('Kim 민수').standard, 'Kim Minsu');
 eq('Latin surname passport', R.romanizeName('Kim 민수').passport, 'KIM MINSU');
+eq('unspaced Latin letter is not made a surname', R.romanizeName('Kim민수').standard, 'Minsu');
 eq('all-Latin name is not romanized', R.romanizeName('John Smith').standard, '');
 
 console.log(fail ? `\n${fail} failure(s)` : '\nAll romanizer assertions pass.');
