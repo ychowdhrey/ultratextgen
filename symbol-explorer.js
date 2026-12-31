@@ -1562,9 +1562,33 @@
   const SHARE_LANE = /\/symbol\//.test(window.location.pathname) ? "symbol" : "library";
 
   /* A shared symbol link opens the page with that tile marked. Mirrors the
-     generator's ?style= deep link, which share-core.js already owns. */
-  function symbolShareUrl(symbol) {
-    return pageUrl("symbol=" + encodeURIComponent(symbol));
+     generator's ?style= deep link, which share-core.js already owns. The saved
+     list follows the visitor across pages, so when this page has no tile for
+     the item the link names the page it was saved on: otherwise the recipient
+     lands on a page that does not hold it. */
+  function symbolShareUrl(item) {
+    const query = "symbol=" + encodeURIComponent(item.value);
+    if (!pageTile(item.value) && /^\/(?!\/)/.test(item.href || "")) {
+      return window.location.origin + item.href + "?" + query;
+    }
+    return pageUrl(query);
+  }
+
+  /* The page's own tile for a symbol, never the saved strip's copy of it. A
+     toned emoji falls back to its untoned tile: the recipient's page renders
+     with the recipient's tone, not the sharer's. */
+  function pageTile(wanted) {
+    const tiles = Array.prototype.filter.call(
+      document.querySelectorAll(".symbol-tile[data-symbol]"),
+      function (tile) { return !tile.closest(".symbol-saved-strip"); }
+    );
+    const exact = tiles.filter(function (tile) { return symbolOf(tile) === wanted; })[0];
+    if (exact) return exact;
+    const tone = /[\u{1F3FB}-\u{1F3FF}]/gu;
+    if (!tone.test(wanted)) return null;
+    const bare = function (s) { return s.replace(tone, "").replace(/\uFE0F/g, ""); };
+    const target = bare(wanted);
+    return tiles.filter(function (tile) { return bare(symbolOf(tile)) === target; })[0] || null;
   }
 
   /* ---- per-tile Save ----------------------------------------------- */
@@ -1733,7 +1757,7 @@
         // recipient lands with it highlighted; a set shares as the page.
         // This is also what makes ?symbol= a link anything actually produces
         // rather than a reader with no writer.
-        url: items.length === 1 ? symbolShareUrl(items[0].value) : pageUrl(),
+        url: items.length === 1 ? symbolShareUrl(items[0]) : pageUrl(),
         // Without a native share sheet (most desktops) Share copies instead.
         // For one item the deep link carries it. For a set no link does: the
         // page URL handed the recipient a page, not the shortlist. So a set
@@ -1964,15 +1988,12 @@
       return;
     }
     if (!wanted) return;
-    const tiles = document.querySelectorAll(".symbol-tile[data-symbol]");
-    for (let i = 0; i < tiles.length; i++) {
-      if (symbolOf(tiles[i]) !== wanted) continue;
-      const row = tiles[i].closest(".flag-row") || tiles[i];
-      row.classList.add("is-shared-symbol");
-      if (row.scrollIntoView) {
-        setTimeout(function () { row.scrollIntoView({ block: "center", behavior: "smooth" }); }, 150);
-      }
-      return;
+    const tile = pageTile(wanted);
+    if (!tile) return;
+    const row = tile.closest(".flag-row") || tile;
+    row.classList.add("is-shared-symbol");
+    if (row.scrollIntoView) {
+      setTimeout(function () { row.scrollIntoView({ block: "center", behavior: "smooth" }); }, 150);
     }
   }
 
