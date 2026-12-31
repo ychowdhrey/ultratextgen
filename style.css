@@ -1698,6 +1698,19 @@
       }
     }
 
+    /* At 320px two German columns ("Beliebte Kategorien",
+       "Datenschutzerklärung") need more than the default padding leaves. */
+    @media (max-width: 360px) {
+      .footer {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .footer-columns {
+        column-gap: 12px;
+      }
+    }
+
     /* Related Pages Block */
     .related-pages {
       max-width: 800px;
@@ -2187,6 +2200,8 @@
 .mood-explainer,
 .editorial-block {
   margin-bottom: 2.5rem;
+  /* Bare URLs used as link text must wrap on a phone. */
+  overflow-wrap: break-word;
 }
 
 .mood-explainer h3,
@@ -2347,6 +2362,8 @@
   .mood-explainers h2,
   .editorial-section > h2 {
     font-size: 1.5rem;
+    overflow-wrap: break-word;
+    hyphens: auto;
   }
 
   .steps-grid,
@@ -2365,8 +2382,14 @@
     font-size: 1.05rem;
   }
 
+  /* minmax(0, …) so one long compound word cannot widen the column. */
   .editorial-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .editorial-grid .style-card {
+    overflow-wrap: break-word;
+    hyphens: auto;
   }
 
   .editorial-grid .editorial-block {
@@ -5220,6 +5243,7 @@ button.clear-decoration {
 
 .ts-game-select {
   flex: 1 1 220px;
+  min-width: 0;
   padding: 0.55rem 0.75rem;
   font: inherit;
   font-size: 0.95rem;
@@ -5437,6 +5461,7 @@ button.clear-decoration {
   font-weight: 700;
   color: var(--text-primary);
   margin: 0 0 0.5rem;
+  overflow-wrap: break-word;
 }
 .bubble-az-intro {
   color: var(--text-secondary);
@@ -6617,6 +6642,12 @@ body.theme-gothic .category-section { position: static; background: transparent;
 .accent-notice[hidden] {
   display: none;
 }
+/* The text column must be able to shrink: a long translated link or a run of
+   combining marks would otherwise widen the whole page on a phone. */
+.accent-notice-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .accent-notice-icon {
   font-size: 1rem;
   line-height: 1.4;
@@ -6630,7 +6661,6 @@ body.theme-gothic .category-section { position: static; background: transparent;
   color: var(--accent-purple);
   font-weight: 600;
   text-decoration: none;
-  white-space: nowrap;
 }
 .accent-notice-text a:hover {
   text-decoration: underline;
@@ -10744,7 +10774,11 @@ body.dark-mode .kana-cell-empty { opacity: 0.35; }
 }
 .counter-field-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+.counter-field-head.ctw-picks {
+  flex-wrap: wrap;
 }
 /* The unscoped mobile ".copy-btn { width: 100% }" rule is written for
    full-width result cards; in this row it pushed Clear 70px past a 320px

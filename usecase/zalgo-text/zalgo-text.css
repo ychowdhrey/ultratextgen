@@ -462,6 +462,7 @@ body.dark-mode {
 
 .decode-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
@@ -470,6 +471,8 @@ body.dark-mode {
 
 .decode-meta {
   display: flex;
+  flex-wrap: wrap;
+  margin-left: auto;
   align-items: center;
   gap: 10px;
 }
@@ -618,6 +621,29 @@ body.dark-mode {
   .tooltip-trigger:hover .tooltip-text,
   .tooltip-trigger:focus-visible .tooltip-text,
   .tooltip-trigger.open .tooltip-text { display: block; }
+}
+
+/* A bubble centred on its "?" runs past the screen edge when opened, and above
+   600px it still widens the page while hidden. Anchor it to the label row. */
+@media (max-width: 720px) {
+  .control-label {
+    position: relative;
+  }
+
+  .control-label .tooltip-trigger {
+    position: static;
+  }
+
+  .control-label .tooltip-text {
+    left: 0;
+    transform: translateY(4px);
+  }
+
+  .control-label .tooltip-trigger:hover .tooltip-text,
+  .control-label .tooltip-trigger:focus-visible .tooltip-text,
+  .control-label .tooltip-trigger.open .tooltip-text {
+    transform: translateY(0);
+  }
 }
 
 /* ── Presets ────────────────────────────────────────── */
