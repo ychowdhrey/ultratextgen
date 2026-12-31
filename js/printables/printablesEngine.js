@@ -2859,11 +2859,11 @@
   }
 
   /* Whether the overlay can draw `ch`: it has its own route, or it is a
-     routed base letter under marks this engine can draw (é, ñ, ü). */
+     routed base letter under marks this engine can place (é, ñ, ü). */
   function hasStrokes(ch) {
     if (strokeDataFor(ch)) return true;
     const parts = Array.from(ch.normalize("NFD"));
-    return parts.length > 1 && !!strokeDataFor(parts[0]) && parts.slice(1).every((m) => MARK_STROKES[m]);
+    return parts.length > 1 && !!strokeDataFor(parts[0]) && canPlaceMarks(parts.slice(1));
   }
 
   // Fitted paths for the overlay: the letter's own route, or base plus marks.
@@ -8490,7 +8490,7 @@
      route, so "Jürgen Weiß", "Łucja", "Begoña" or "Hélène" printed EVERY letter
      as contour dots: on the German default level a near-solid blob. Now a
      letter that decomposes (NFD) into a routed base plus marks this file can
-     draw is traced on its base route, with the mark drawn as its own short
+     place (canPlaceMarks) is traced on its base route, with the mark drawn as its own short
      centreline strokes, so the row stays one rendering. A character with no
      base route (ß, ł, ø, æ) is the only thing left as a contour; the result's
      `contour` list says which, and the callers draw just those glyphs the old
@@ -8756,12 +8756,22 @@
   };
   const MARKS_BELOW = { "\u0327": 1, "\u0328": 1 };
 
+  /* One mark above and one below at most: each side has one measured box.
+     Two marks on a side (ế, ấ, ǖ) would be drawn on top of each other, and how
+     a face stacks them (beside or above) is not something the two boxes can
+     tell, so those letters get no overlay, and their dotted route comes from
+     their own glyph (glyphCharStrokes). */
+  function canPlaceMarks(marks) {
+    const below = marks.filter((m) => MARKS_BELOW[m]).length;
+    return marks.every((m) => MARK_STROKES[m]) && below <= 1 && marks.length - below <= 1;
+  }
+
   function decomposedStrokesFor(ch, fontPx, cx, baselineY) {
     const parts = Array.from(ch.normalize("NFD"));
     if (parts.length < 2) return null;
     const base = parts[0];
     const marks = parts.slice(1);
-    if (!marks.every((m) => MARK_STROKES[m])) return null;
+    if (!canPlaceMarks(marks)) return null;
     let d = fittedStrokesFor(base, fontPx, cx, baselineY, "advance");
     if (!d) return null;
     d = d.slice();
