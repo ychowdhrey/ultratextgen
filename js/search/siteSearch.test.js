@@ -73,6 +73,32 @@ eq(titles(entries, 'BUBBLE fonts')[0], 'Bubble Fonts Generator', 'matching ignor
 eq(titles(entries, 'symboles'), ['Symboles cœur à copier'], 'a French word matches its own page');
 eq(titles(entries, 'elegants'), ['Symboles cœur à copier'], 'Latin accents fold: "elegants" finds "élégants"');
 
+// A locale homepage stays ahead of its own subpages: it keeps a step over its
+// top-level pages, and uncapped /xx/library/ pages do not push it down.
+{
+  const de = [
+    ['/de/', 'Schrift zum Kopieren', 'Der Umwandler.', 'home'],
+    ['/de/handschrift/', 'Schrift', 'Kurz.', 'fonts'],
+  ];
+  const paths = (r, q) => S.search(S.prepare(r), q, 8).map((e) => e.path);
+  eq(paths(de, 'schrift'), ['/de/', '/de/handschrift/'], 'a locale homepage outranks its top-level page');
+  const many = de.concat(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+    .map((c) => [`/de/library/${c}/`, `Schrift ${c}`, 'Kurz.', 'library']));
+  const got = paths(many, 'schrift');
+  eq([got[0], got.length], ['/de/', 8], 'a locale homepage keeps first place when library pages fill the list');
+  const low = many.map((r) => (r[0] === '/de/' ? ['/de/', 'Umwandler für jede Schrift zum Kopieren', r[2], r[3]] : r));
+  eq(paths(low, 'schrift').indexOf('/de/'), 3,
+    'a homepage ranked low keeps the place it had with two pages per library folder');
+
+  // 글꼴 is aliased to 폰트, which the homepage row does not write.
+  const ko = S.prepare([
+    ['/ko/', '글씨체 변환', '변환기.', 'home'],
+    ['/ko/discord/', '디스코드 폰트 변환', '폰트.', 'fonts'],
+  ]);
+  eq(S.suggest(ko, null, '글꼴 변환', 8).results.map((e) => e.path), ['/ko/', '/ko/discord/'],
+    'an alias match does not drop the homepage the typed words listed');
+}
+
 // Arabic: the article and its clitics are written onto the noun (القلب, والقمر).
 {
   const ar = S.prepare([
@@ -380,6 +406,10 @@ if (files.includes('en.json')) {
       || JSON.stringify(got.results.map((e) => e.path)) !== JSON.stringify(merged.map((e) => e.path))) kept.push(`${l}: ${q}`);
   }
   eq(kept, [], 'live: a query some page fully matches keeps exactly the list it had');
+
+  const buried = [['es', 'letras'], ['de', 'Schrift'], ['ko', '글씨체'], ['ko', '변환'], ['it', 'copiare'], ['ko', '글꼴 변환']]
+    .filter(([l, q]) => !top3(l, q).includes(`/${l}/`)).map(([l, q]) => `${l}: ${q}`);
+  eq(buried, [], 'live: a locale homepage still lists near the top for its own head words');
 }
 
 /* ---- the box's keys ----------------------------------------------------- */
