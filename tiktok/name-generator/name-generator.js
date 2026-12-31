@@ -164,12 +164,14 @@
       clearTimeout(btn._copyTimer);
       btn.classList.remove("copy-error");
       btn.textContent = "Copied";
+      if (window.UltraTextGen && window.UltraTextGen.announce) window.UltraTextGen.announce("Copied");
       btn._copyTimer = setTimeout(() => { btn.textContent = "Copy"; }, 900);
     } catch (err) {
       console.error(err);
       clearTimeout(btn._copyTimer);
       btn.classList.add("copy-error");
       btn.textContent = "✗ Failed";
+      if (window.UltraTextGen && window.UltraTextGen.announce) window.UltraTextGen.announce("Failed");
       btn._copyTimer = setTimeout(() => { btn.classList.remove("copy-error"); btn.textContent = label; }, 1500);
     }
   }

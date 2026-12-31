@@ -319,6 +319,7 @@
       btn.classList.remove("is-copied", "is-copy-failed");
       btn.classList.add(cls);
       btn.textContent = label;
+      if (window.UltraTextGen && window.UltraTextGen.announce) window.UltraTextGen.announce(label);
       if (copyTimer) clearTimeout(copyTimer);
       copyTimer = setTimeout(function () {
         btn.textContent = btn.dataset.origLabel;
