@@ -357,6 +357,13 @@ async function box(query) {
   b.key('ArrowUp');
   eq(b.selected(), b.count() - 1, 'the first ArrowUp selects the last result');
 }
+{
+  const b = await box('heart');
+  b.key('Escape');
+  ok(b.list.hidden, 'Escape closes the list');
+  b.key('Enter');
+  eq(b.win.location.href, '', 'Enter after Escape does not navigate');
+}
 /* BOXTESTS */
 
 /* ---- report ------------------------------------------------------------ */

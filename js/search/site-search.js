@@ -518,7 +518,8 @@
         if (!list.hidden) { setActive(active < 0 ? -1 : active - 1); e.preventDefault(); }
       } else if (e.key === "Enter") {
         e.preventDefault();
-        if (results.length) go(active >= 0 ? active : 0);
+        // A list closed with Escape is gone: Enter opens nothing from it.
+        if (!list.hidden && results.length) go(active >= 0 ? active : 0);
       } else if (e.key === "Escape") {
         if (!list.hidden) { close(); e.preventDefault(); }
       }
