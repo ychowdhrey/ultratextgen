@@ -280,6 +280,16 @@ line under translated prose. With storage working, nothing rendered changes.
 `test:saved-items` asserts the accessor and `check:runtime-smoke` (case 25b) the
 strip and the hint with storage blocked and allowed, plus the Indonesian page.
 
+Revised 2026-12-31: on locale generator pages the hint is now hidden while
+writes are refused, because it promised a next visit that does not happen. No
+new sentence was added. The library strip is unchanged.
+
+Shares from the saved lists (2026-12-31): a `?style=` link shows the named style
+even where the page's family or slug list leaves it out; one saved symbol shared
+from a page that has no tile for it links to the page it was saved on; a
+`?symbol=` link marks the page tile, not the saved strip's copy, and a toned
+emoji marks its untoned tile.
+
 ## Typed text stays out of the URL (2026-11-07)
 
 Until 2026-11-07 `pushUrlState()` in `script.js` wrote the generator input into
