@@ -194,6 +194,8 @@
   function joinsScript(chars, i) {
     const prev = chars[i - 1], next = chars[i + 1];
     if (prev && VIRAMA_RE.test(prev)) return true;
+    // Khmer writes a joiner before the register shifters MUUSIKATOAN and TRIISAP.
+    if ((next === "\u17C9" || next === "\u17CA") && isScriptLetter(prev)) return true;
     if (next && VIRAMA_RE.test(next) && isScriptLetter(prev)) return true;
     let j = i - 1;
     while (j >= 0 && MARK_RE.test(chars[j])) j--;
