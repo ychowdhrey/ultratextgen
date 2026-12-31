@@ -178,12 +178,12 @@
         "description": "Ge första raden mer drag med fet, kursiv eller aesthetic text så att din caption sticker ut utan att bli svårläst."
       },
       {
-        "title": "Discord, Roblox och gaming-namn",
-        "description": "Byt stil på ditt display name, servernamn eller gamertag med gotiska bokstäver, bubbeltext, small caps eller glitch-effekter. Ingen app, inget Nitro."
-      },
-      {
         "title": "Skrivstil och vertikal text",
         "description": "Skapa gammaldags skrivstil, staplad text och dekorativa radbrytningar för profiler, grupper, pins och meddelanden."
+      },
+      {
+        "title": "Discord, Roblox och gaming-namn",
+        "description": "Byt stil på ditt display name, servernamn eller gamertag med gotiska bokstäver, bubbeltext, small caps eller glitch-effekter. Ingen app, inget Nitro."
       }
     ]
   },
