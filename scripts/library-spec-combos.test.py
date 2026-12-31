@@ -232,6 +232,12 @@ def test_no_card_draws_a_sliced_sub():
     assert not bad, f"{len(bad)} card(s) draw a sliced subtitle:\n           " + "\n           ".join(bad)
 
 
+def test_ld_answer_keeps_visible_text():
+    assert gen.ld_answer_text("write &copy; or &#x41;") == "write &copy; or &#x41;"
+    assert gen.ld_answer_text("a <meta> tag, < b, <(^)>") == "a &lt;meta> tag, < b, <(^)>"
+
+
+t("a FAQ answer in JSON-LD keeps quoted references and tag-like text", test_ld_answer_keeps_visible_text)
 t("funny-emoji-combos renders exactly as the live English page", live_sections_match("funny-emoji-combos"))
 t("seasonal-emoji-combos renders exactly as the live English page", live_sections_match("seasonal-emoji-combos"))
 t("color-emoji-combos renders exactly as the live English page", live_sections_match("color-emoji-combos"))
