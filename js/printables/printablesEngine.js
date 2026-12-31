@@ -1289,6 +1289,18 @@
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const SVGNS = "http://www.w3.org/2000/svg";
 
+  /* The letters of typed text, one per piece, flag or trace cell, as a reader
+     counts them. Text pasted from a macOS file name or a PDF can arrive
+     decomposed, and splitting by code point cut "ë" into e and a loose umlaut,
+     민 into three jamo, and a family or flag emoji into its parts. */
+  let graphemeSegmenter;
+  function typedLetters(s) {
+    const text = String(s).normalize("NFC");
+    if (typeof Intl === "undefined" || typeof Intl.Segmenter !== "function") return Array.from(text);
+    graphemeSegmenter = graphemeSegmenter || new Intl.Segmenter(undefined, { granularity: "grapheme" });
+    return Array.from(graphemeSegmenter.segment(text), (x) => x.segment);
+  }
+
   const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
   const DIGITS = "0123456789".split("");
   // CFG.chars lets a page hand the engine an explicit, ordered character set
@@ -2142,7 +2154,7 @@
   function wordOutlineGeom(word, opts) {
     const o = opts || {};
     const font = o.font || FONT;
-    const chars = [...String(word)];
+    const chars = typedLetters(word);
     const spacing = WORD_OUTLINE_FS * ((o.spacing != null ? o.spacing : LETTER_SPACING) + spacingBoost);
     /* Size the box from the text, not from a per-character constant.
 
@@ -3214,7 +3226,7 @@
   function charAdvanceCenters(word, fontPx) {
     const ctx = getStrokeMeasureCtx();
     ctx.font = FONT_WEIGHT + " " + fontPx + "px " + FONT;
-    const chars = [...String(word)];
+    const chars = typedLetters(word);
     const widths = chars.map((c) => ctx.measureText(c).width);
     const rawTotal = widths.reduce((a, b) => a + b, 0) || 1;
     const measuredTotal = ctx.measureText(word).width;
@@ -8979,7 +8991,7 @@
   function traceWordSVG(word, level, opts) {
     const o = opts || {};
     const spec = levelSpec(level);
-    const chars = [...String(word)];
+    const chars = typedLetters(word);
     // The trace rows had no tracking at all, so a spacing choice that moved
     // the name preview would have left the sheet under it unchanged. The
     // viewBox grows with the gap, or a wider word is clipped instead of set.
@@ -11230,7 +11242,7 @@
      `singleMode` is last so dotCeiling()'s existing 4-argument call still
      reads correctly. */
   function dotWordGeometry(text, budget, perLetterMode, singleMode) {
-    const chars = [...String(text)];
+    const chars = typedLetters(text);
     const raw = [];
     let xoff = 0;
     const wantExtra = !!singleMode;
@@ -11431,7 +11443,7 @@
      silently rendering a sheet identical to the level below. */
   function dotBudgetFor(text, level, box) {
     const lvl = dotLevel(level);
-    const chars = [...String(text)].filter((c) => c !== " ");
+    const chars = typedLetters(text).filter((c) => c !== " ");
     const drawn = chars.length;
     if (drawn <= 1) {
       /* The one-character branch hands over the FLOORED count rather than
@@ -11506,11 +11518,11 @@
      where a name breaks. */
   function autoWrapLines(text, lines, minLen) {
     if (lines.length !== 1) return lines;
-    const str = String(text);
-    const chars = [...str];
+    const str = String(text).normalize("NFC");
+    const chars = typedLetters(str);
     if (chars.length < minLen) return lines;
-    const sp = str.lastIndexOf(" ", Math.ceil(str.length / 2) + 2);
-    const cut = sp > 0 && sp < str.length - 1 ? sp : Math.ceil(chars.length / 2);
+    const sp = chars.lastIndexOf(" ", Math.ceil(chars.length / 2) + 2);
+    const cut = sp > 0 && sp < chars.length - 1 ? sp : Math.ceil(chars.length / 2);
     const a = chars.slice(0, cut).join("").trim();
     const b = chars.slice(sp > 0 ? cut + 1 : cut).join("").trim();
     if (!a || !b) return lines;
@@ -12488,7 +12500,7 @@
     const phrase = String(phraseRaw || "").trim().replace(/\s+/g, " ");
     const cards = [];
     let n = 0;
-    [...phrase].forEach((ch) => {
+    typedLetters(phrase).forEach((ch) => {
       if (/\s/.test(ch)) { cards.push({ type: "gap" }); return; }
       n++;
       cards.push({ type: "flag", ch: pieceChar(ch), index: n });
@@ -12816,7 +12828,7 @@
     const row = document.createElement("div");
     row.className = "pt-puzzle-row";
     const cols = [];
-    [...word].forEach((rawCh) => {
+    typedLetters(word).forEach((rawCh) => {
       if (rawCh === " ") {
         const gap = document.createElement("div");
         gap.className = "pt-puzzle-gap";
@@ -12911,7 +12923,7 @@
     const strip = puzzleBorderSym().split(" ").filter(Boolean);
     const footer = puzzleFooterOn();
     withFont(() => {
-      const chars = [...word];
+      const chars = typedLetters(word);
       const W = Math.max(1000, chars.length * 140 + 240);
       const H = 900;
       const pad = 70;
@@ -13114,6 +13126,12 @@
     });
   }
 
+  // A list of only emoji or punctuation places no word: there is no puzzle to
+  // show, print or download, only the note saying what was skipped.
+  function searchHasPuzzle(built) {
+    return !!built && built.words.some((w) => w.placed);
+  }
+
   function searchGridNode(built, showAnswer) {
     const grid = document.createElement("div");
     grid.className = "pt-search-grid" + (showAnswer ? " is-answer" : "");
@@ -13156,7 +13174,7 @@
     const built = searchBuild(seedName, level);
     const sheet = document.createElement("div");
     sheet.className = "pt-search-sheet" + (searchState.large ? " is-large" : "");
-    if (!built) return sheet;
+    if (!searchHasPuzzle(built)) return sheet;
 
     const h = document.createElement("h3");
     h.className = "pt-search-heading-text";
@@ -13196,11 +13214,15 @@
   function renderSearchMeta(built) {
     if (!el.searchMeta) return;
     const bits = [];
+    const puzzle = searchHasPuzzle(built);
+    if (!puzzle) bits.push(T.wordSearch.needWords);
     if (built) {
-      const names = rosterNames(el.searchRoster);
-      bits.push(names.length >= 2
-        ? names.length + " " + T.wordSearch.versions
-        : T.wordSearch.oneGrid);
+      if (puzzle) {
+        const names = rosterNames(el.searchRoster);
+        bits.push(names.length >= 2
+          ? names.length + " " + T.wordSearch.versions
+          : T.wordSearch.oneGrid);
+      }
       /* Past the module's word cap the extra entries never reach the grid.
          The roster box takes 60 names and the word list 40, so a class of 49
          pasted here printed "Find all 40 words" with nine children missing
@@ -13236,10 +13258,10 @@
         const amb = (built.ambiguous || []).filter((w) => info.oneLetter.indexOf(w.display) === -1);
         if (W.ambiguous && amb.length) bits.push(W.ambiguous + " " + amb.map((w) => w.display).join(", "));
       }
-      if (W.layout && searchState.variant) bits.push(W.layout.replace("{n}", String(searchState.variant + 1)));
-      if (W.sizeIs) bits.push(W.sizeIs.replace(/\{n\}/g, String(built.size)));
-    } else {
-      bits.push(T.wordSearch.needWords);
+      if (puzzle) {
+        if (W.layout && searchState.variant) bits.push(W.layout.replace("{n}", String(searchState.variant + 1)));
+        if (W.sizeIs) bits.push(W.sizeIs.replace(/\{n\}/g, String(built.size)));
+      }
     }
     el.searchMeta.textContent = bits.join(" · ");
   }
@@ -13248,12 +13270,15 @@
     if (!el.searchPreview) return;
     const built = searchBuild(null);
     el.searchPreview.innerHTML = "";
-    if (built) el.searchPreview.appendChild(searchSheetNode(null, false));
+    if (searchHasPuzzle(built)) el.searchPreview.appendChild(searchSheetNode(null, false));
     renderSearchMeta(built);
     updateSheetCost();
   }
 
   function printSearch() {
+    // pngMode is set by the PNG button just before this: clear it, or the next
+    // print would be written as a PNG.
+    if (!searchHasPuzzle(searchBuild(null))) { pngMode = false; return; }
     const holder = document.createElement("div");
     holder.className = "pt-search-print-holder";
     const answer = searchAnswerOn();
@@ -13308,6 +13333,7 @@
     if (answer) appendSheetPages(holder, PUZZLE_LEVELS, (key) => levelSheet(key, true));
   }
   function printSearchLadder() {
+    if (!searchHasPuzzle(searchBuild(null))) return;
     const holder = document.createElement("div");
     holder.className = "pt-search-print-holder pt-class-set";
     puzzleLadderPages(holder, el.searchLevelGroup, (key, ans) => searchSheetNode(null, ans, key), searchAnswerOn());

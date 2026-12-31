@@ -35,17 +35,34 @@
   // of them matches anywhere in the text instead.
   const SPACELESS = /[฀-๿぀-ヿ㐀-鿿가-힯ᄀ-ᇿ]/;
 
+  const PLAIN_LETTERS = { "ł": "l", "ø": "o", "đ": "d", "ı": "i", "æ": "ae", "œ": "oe", "ß": "ss" };
+
+  // Full-width romaji and half-width katakana, as some input methods type
+  // them, to the usual width. Only that block: a whole-string NFKD would also
+  // turn ½ into "1 2" and lone Hangul letters into other code points.
+  function foldWidth(s) {
+    return String(s || "").replace(/[\uff01-\uffee]+/g, function (run) { return run.normalize("NFKC"); });
+  }
+
   function normalize(s) {
     // Strip Latin combining accents only ("é" finds "e"). Thai vowel signs and
     // other scripts' marks are letters there, so they are left alone.
-    return String(s || "")
+    // Arabic harakat and Hebrew points are optional in writing, so they are
+    // stripped too, and so are emoji variation selectors and the keycap.
+    return foldWidth(s)
       .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "")
-      .toLowerCase();
+      .replace(/[\u0300-\u036f\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7\u064b-\u065f\u0670\u20e3\ufe00-\ufe0f]/g, "")
+      .toLowerCase()
+      // Letters NFD does not decompose, so "yapistir" finds "yapıştır" and
+      // "weiss" finds "weiß". Applied to the index and the query alike.
+      .replace(/[łøđıæœß]/g, function (c) { return PLAIN_LETTERS[c]; });
   }
 
+  // A combining mark is part of its word (Japanese dakuten, Devanagari and
+  // Thai vowel signs): splitting on it cut バブル into ハ, フ, ル, which match
+  // almost any page.
   function tokenize(s) {
-    return normalize(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    return normalize(s).split(/[^\p{L}\p{N}\p{M}]+/u).filter(function (t) { return /[\p{L}\p{N}]/u.test(t); });
   }
 
   // A visitor's spelling of a word the index spells another way. "kamoji" is
@@ -218,13 +235,12 @@
     return longer.length ? longer : (words.length ? words : [chunk]);
   }
 
-  // tokenize() splits at combining marks, which cuts Thai and Japanese words
-  // (หัวใจ, ブロック) into pieces. Here a spaceless run is segmented before it
-  // is normalized, so its words arrive whole; every other word is the
-  // tokenize() word the first pass uses, aliases included.
+  // A spaceless run is segmented before it is normalized, so the segmenter
+  // sees the word as written; every other word is the tokenize() word the
+  // first pass uses, aliases included.
   function relaxedTokens(query) {
     const out = [];
-    String(query || "").normalize("NFC").split(/[^\p{L}\p{N}\p{M}]+/u).forEach(function (chunk) {
+    foldWidth(query).normalize("NFC").split(/[^\p{L}\p{N}\p{M}]+/u).forEach(function (chunk) {
       if (!chunk) return;
       if (SPACELESS.test(chunk)) {
         spacelessWords(chunk).forEach(function (w) {
@@ -506,15 +522,20 @@
     input.addEventListener("input", update);
     input.addEventListener("focus", function () { if (input.value.trim()) update(); });
     input.addEventListener("keydown", function (e) {
+      // Enter and the arrows belong to the input method while it is composing
+      // (Japanese, Chinese, Korean): the Enter that confirms a conversion
+      // must not open a page.
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === "ArrowDown") {
         if (list.hidden) update();
         else setActive(active + 1);
         e.preventDefault();
       } else if (e.key === "ArrowUp") {
-        if (!list.hidden) { setActive(active - 1); e.preventDefault(); }
+        if (!list.hidden) { setActive(active < 0 ? -1 : active - 1); e.preventDefault(); }
       } else if (e.key === "Enter") {
         e.preventDefault();
-        if (results.length) go(active >= 0 ? active : 0);
+        // A list closed with Escape is gone: Enter opens nothing from it.
+        if (!list.hidden && results.length) go(active >= 0 ? active : 0);
       } else if (e.key === "Escape") {
         if (!list.hidden) { close(); e.preventDefault(); }
       }

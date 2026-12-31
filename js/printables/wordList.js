@@ -178,7 +178,8 @@
     const over = [];
     const seen = new Set();
     parse(input, false).forEach((e) => {
-      const entry = e.display;
+      // Composed first: a decomposed é is e plus a mark, which is not a letter.
+      const entry = e.display.normalize("NFC");
       const m = entry.match(SPELLING_BRACKET_RE);
       const word = m ? m[1] + m[2] + m[3] : entry;
       if (!wordRe.test(word)) { skipped.push(entry); return; }

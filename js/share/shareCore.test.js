@@ -172,7 +172,7 @@ function load(opts) {
       target.closest = originalClosest;
     }
   }
-  return { UTG: win.UltraTextGen, dataLayer, document, dispatchClick, events };
+  return { UTG: win.UltraTextGen, dataLayer, document, dispatchClick, events, navigator };
 }
 
 /** An AbortError of the shape a browser throws when the sheet is dismissed. */
@@ -283,6 +283,30 @@ function assertShape(row, label) {
   const out = await UTG.shareCreation({ input: 'hi' });
   eq(out, 'failed', 'a denied clipboard resolves "failed"');
   eq(dataLayer.length, 0, 'and pushes NO share_text row');
+}
+
+/* ---- clipboard fallback: the API refuses, execCommand still copies ---- */
+
+// Some in-app browsers refuse writeText while the older copy command works, and
+// an old webview has no Clipboard API at all. The style card's Copy succeeds
+// there, so Copy link must too.
+for (const [name, navPatch] of [
+  ['a refused API', (nav) => { nav.clipboard = { writeText: async () => { throw new Error('denied'); } }; }],
+  ['no API', (nav) => { nav.clipboard = undefined; }]
+]) {
+  for (const works of [true, false]) {
+    const { UTG, dataLayer, document, navigator } = load();
+    navPatch(navigator);
+    let written = null;
+    const made = document.createElement;
+    document.createElement = (tag) => Object.assign(made(tag), { select() { written = this.value; } });
+    document.body.removeChild = () => {};
+    document.execCommand = () => works;
+    const out = await UTG.shareCreation({ input: 'hi' });
+    eq(out, works ? 'copied' : 'failed', `${name}, execCommand ${works}: the answer is execCommand's`);
+    eq(dataLayer.length, works ? 1 : 0, `${name}, execCommand ${works}: a row only for a real copy`);
+    if (works) ok(written && written.indexOf('q=hi') !== -1, `${name}: the fallback writes the link`);
+  }
 }
 
 /* ---- native share errors into the clipboard fallback ------------------ */

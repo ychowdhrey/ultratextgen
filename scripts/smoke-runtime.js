@@ -1843,7 +1843,7 @@ async function main() {
     // The printables share row where the browser has no share sheet.
     const noShare = `Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });`;
     const shareRow = (name, url, fail) => ({
-      name, url, method: null, init: noShare, fail, ok: /^idle · [^·]+ ·/, modes: ['both refused', 'granted'],
+      name, url, method: null, init: noShare, fail, ok: /^idle · [^·]+ ·/, modes: ['both refused', 'API refused', 'granted'],
       restores: true, restoreWait: 3000, press: click('.pt-share-row button'),
       label: (p) => p.evaluate(() => {
         const b = document.querySelector('.pt-share-row button');
@@ -1866,7 +1866,7 @@ async function main() {
       tiles('glyph tile, page with a toast', '/events/christmas/', '.glyph-copy', 'glyph', /^failed · ✗ Failed$/),
       tiles('glyph tile, page with a toast (de)', '/de/schriftarten-fuer-instagram/', '.glyph-copy', 'glyph', /^failed · ✗ Fehlgeschlagen$/),
       tiles('glyph tile, page with no toast', '/fancy-letters/', '.glyph-copy', 'glyph', /^failed · ✗ Failed$/),
-      tiles('bio-font chip', '/usecase/bio-font/', '.bf-chip', 'button', /^failed · ✗ Failed$/, { modes: ['both refused', 'granted'] }),
+      tiles('bio-font chip', '/usecase/bio-font/', '.bf-chip', 'button', /^failed · ✗ Failed$/, { modes: ['both refused', 'API refused', 'granted'] }),
       tiles('censor bar chip', '/category/classified/', '.censor-bar-chip', 'censor_bar', /^failed · ✗ Failed$/,
         { modes: ['both refused', 'granted'], ok: /^idle ·|^copied ·/ }),
       button('character counter Copy', '/character-counter/', '#counterCopyBtn', 'counter', /^Copied!$/, /^✗ Failed$/,
@@ -1878,23 +1878,26 @@ async function main() {
       button('frequency table Copy', '/character-counter/frequency/', '#freqCopyBtn', null, /^Copied$/, /^✗ Failed$/,
         { setup: fill('#freqInput', 'Hello there') }),
       button('emoji tool Copy', '/usecase/text-to-emoji/', '#copyOutputBtn', 'emoji_tool', /^Copied!$/, /^✗ Failed$/,
-        { setup: fill('#mainInput', 'I love pizza') }),
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: fill('#mainInput', 'I love pizza') }),
       button('emoji tool Copy (ar)', '/ar/usecase/mutarjim-emoji/', '#copyOutputBtn', 'emoji_tool', /^تم النسخ!$/, /^✗ فشل/,
-        { setup: fill('#mainInput', 'حب') }),
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: fill('#mainInput', 'حب') }),
       button('width converter Copy', '/category/fullwidth-fonts/', '.wc-copy', 'button', /^Copied!$/, /^✗ Failed$/,
-        { setup: fill('.wc-input', 'Hello 123') }),
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: fill('.wc-input', 'Hello 123') }),
       button('width converter Copy (ko)', '/ko/jeongak-bangak/', '.wc-copy', 'button', /./, /^✗ 실패$/,
-        { setup: fill('.wc-input', 'Hello 123') }),
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: fill('.wc-input', 'Hello 123') }),
       button('runic Copy', '/library/norse-viking-runes/', '#runicCopy', 'runic_converter', /^Copied$/, /^✗ Failed$/,
-        { setup: fill('#runicInput', 'Hello') }),
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: fill('#runicInput', 'Hello') }),
       button('runic Copy (es)', '/es/library/runas-vikingas/', '#runicCopy', 'runic_converter', /./, /^✗ Falló$/,
-        { setup: fill('#runicInput', 'Hola') }),
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: fill('#runicInput', 'Hola') }),
       button('TikTok name Copy', '/tiktok/name-generator/', '#tngResults .copy-btn', 'button', /^Copied$/, /^✗ Failed$/,
-        { setup: async (p) => { await p.fill('#tngKeyword', 'luna'); await p.locator('#tngGenerate').click(); await p.waitForTimeout(500); } }),
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: async (p) => { await p.fill('#tngKeyword', 'luna'); await p.locator('#tngGenerate').click(); await p.waitForTimeout(500); } }),
       button('YouTube name Copy', '/youtube/name-generator/', '#tngResults button.copy-btn', 'button', /^Copied!$/, /^✗ Failed$/,
-        { setup: async (p) => { await p.fill('#tngKeyword', 'luna'); await p.locator('#tngGenerate').click(); await p.waitForTimeout(500); } }),
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: async (p) => { await p.fill('#tngKeyword', 'luna'); await p.locator('#tngGenerate').click(); await p.waitForTimeout(500); } }),
       button('Roblox name Copy', '/roblox/name-generator/', '#rngResults button.copy-btn', 'button', /^Copied$/, /^✗ Failed$/,
         { setup: async (p) => { await p.fill('#rngKeyword', 'luna'); await p.locator('#rngGenerate').click(); await p.waitForTimeout(500); } }),
+      button('comment bar Copy', '/usecase/comment-font/', '#copyMainBtn', 'main_bar', /^Copied!$/, /^Copy failed$/,
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused'], restores: false,
+          setup: fill('#mainInput', 'Hello'), label: (p) => p.locator('#copyToast').textContent() }),
       button('before and after emoji card', '/usecase/before-after-emoji/', '.etg-copy-btn', 'button', /^Copied ✓$/, /^Copy failed$/,
         { modes: ['both refused', 'API refused', 'no API, refused'] }),
       button('LinkedIn headline Copy', '/usecase/linkedin-headline/', '#variationsGrid .copy-btn', 'linkedin_headline', /^Copied!$/, /^✗ Failed$/,
@@ -3637,6 +3640,67 @@ async function main() {
   // Reversible interactions are only tested once they have come back: every
   // case runs A->B->A->B and reads the state after each press.
   await require('./lib/interaction-round-trips').runInteractionRoundTrips({ open, check, dl });
+
+  // Typed letters are pieces. A decomposed name (a macOS file name, some PDF
+  // copies) has to print like the composed one, not as loose accents and jamo.
+  console.log('\nPrintables split typed text by letter');
+  {
+    const NAME = 'Zo\u00eb \ubbfc\uc900 Jos\u00e9';
+    const typed = async (url, input, value, read) => {
+      const { ctx, page, errors } = await open(url);
+      // Set, not typed: maxlength would cut the decomposed spelling short.
+      await page.locator(input).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, value);
+      await page.waitForTimeout(900);
+      const got = await page.evaluate(read);
+      check(`${url}: no page errors (${value === NAME ? 'composed' : 'other'} input)`, !errors.length, errors.join(' | '));
+      await ctx.close();
+      return got;
+    };
+    const flags = () => [...document.querySelectorAll('.pt-banner-flag')].map((f) => f.getAttribute('aria-label').replace(/^\S+ /, ''));
+    const pieces = () => [...document.querySelectorAll('.pt-puzzle-piece')].map((p) => p.textContent);
+    const dots = () => document.querySelectorAll('svg circle').length;
+    const trace = () => [...document.querySelectorAll('.pt-trace-svg')].map((s) => s.innerHTML.normalize('NFC')).join('');
+    for (const [label, url, input, read] of [
+      ['banner flags', '/printables/banner-maker/', '#pt-banner-input', flags],
+      ['name puzzle pieces', '/printables/name-puzzle-maker/', '#pt-puzzle-input', pieces],
+      ['dot-to-dot dots', '/printables/dot-to-dot-name/', '#pt-design-input', dots],
+      ['handwriting trace rows', '/printables/handwriting-worksheet-generator/', '#pt-gen-input', trace]
+    ]) {
+      const composed = JSON.stringify(await typed(url, input, NAME, read));
+      const decomposed = JSON.stringify(await typed(url, input, NAME.normalize('NFD'), read));
+      check(`${label}: decomposed input prints like composed`, composed === decomposed,
+        `${composed.slice(0, 120)} vs ${decomposed.slice(0, 120)}`);
+    }
+    // One emoji is one piece: a family, a flag and a skin tone stay whole.
+    const EMOJI = ['\u{1F468}\u200d\u{1F469}\u200d\u{1F467}', '\u{1F1F0}\u{1F1F7}', '\u{1F44D}\u{1F3FD}'];
+    const emojiFlags = await typed('/printables/banner-maker/', '#pt-banner-input', EMOJI.join(' '), flags);
+    check('banner flags: one flag per emoji', JSON.stringify(emojiFlags.map((f) => f.replace(/^\S+ /, ''))) === JSON.stringify(EMOJI), JSON.stringify(emojiFlags));
+    const emojiPieces = await typed('/printables/name-puzzle-maker/', '#pt-puzzle-input', EMOJI.join(' '), pieces);
+    check('name puzzle: one piece per emoji', JSON.stringify(emojiPieces) === JSON.stringify(EMOJI), JSON.stringify(emojiPieces));
+  }
+
+  // A list with no letters places no word. It used to print a grid of random
+  // letters headed "Find all 0 words".
+  console.log('\nWord search with no usable words');
+  {
+    const { ctx, page, errors } = await open('/printables/word-search-maker/');
+    const downloads = [];
+    page.on('download', (d) => downloads.push(d.suggestedFilename()));
+    await page.fill('#pt-search-input', '\u{1F600}\n\u2764\ufe0f\n!!!');
+    await page.waitForTimeout(900);
+    const got = await page.evaluate(() => ({
+      cells: document.querySelectorAll('.pt-search-cell').length,
+      text: document.body.innerText
+    }));
+    check('no grid is drawn', got.cells === 0, `${got.cells} cells`);
+    check('the page asks for words and names what it skipped',
+      /Type a few words/.test(got.text) && /Skipped \(no letters\)/.test(got.text) && !/Find all 0/.test(got.text), '');
+    for (const id of ['#pt-search-print', '#pt-search-ladder', '#pt-search-png']) await page.click(id);
+    await page.waitForTimeout(2500);
+    check('nothing is downloaded', !downloads.length, downloads.join(', '));
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
 
   await browser.close();
   server.close();

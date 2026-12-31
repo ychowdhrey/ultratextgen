@@ -153,6 +153,47 @@ eq(S.tokenize('Love & Heart, kaomoji!'), ['love', 'heart', 'kaomoji'], 'tokenize
     'suggest: the locale page leads the second pass as it leads the first');
 }
 
+/* ---- combining marks stay inside their word ----------------------------- */
+
+eq(S.tokenize('バブル'), ['バブル'.normalize('NFD')], 'dakuten do not split a Japanese word');
+eq(S.tokenize('फूल दिल'), ['फूल', 'दिल'], 'vowel signs do not split a Hindi word');
+eq(S.tokenize('❤️ 1️⃣'), ['1'], 'an emoji variation selector is not a word');
+{
+  const marks = S.prepare([
+    ['/ja/category/bubble/', 'バブル文字', '丸い文字。', 'fonts'],
+    ['/ja/library/alt/', 'ハ行フランス語ルーン', 'ハ、フ、ル。', 'library'],
+    ['/hi/library/flowers/', 'फूल के प्रतीक', 'फूल कॉपी करें।', 'library'],
+    ['/hi/library/arrows/', 'फल और लकड़ी', 'तीर।', 'library'],
+    ['/ar/library/heart/', 'رمز القلب', 'قلب.', 'library'],
+  ]);
+  const paths = (q) => S.search(marks, q, 8).map((e) => e.path);
+  eq(paths('バブル'), ['/ja/category/bubble/'], 'バブル finds the bubble page, not every page holding ハ, フ and ル');
+  eq(paths('फूल'), ['/hi/library/flowers/'], 'फूल finds the flower page, not every page holding फ and ल');
+  eq(paths('قَلْب'), ['/ar/library/heart/'], 'Arabic typed with harakat matches the unvowelled word');
+}
+
+/* ---- letters typed without their stroke, dot or ligature ---------------- */
+
+{
+  const plain = S.prepare([
+    ['/tr/a/', 'Yapıştır', 'x', 'fonts'], ['/vi/b/', 'Điều', 'x', 'fonts'], ['/pl/c/', 'Ładne', 'x', 'fonts'],
+    ['/da/d/', 'Indsæt', 'x', 'fonts'], ['/de/e/', 'Süße Weiß', 'x', 'fonts'], ['/no/f/', 'Kjøp', 'x', 'fonts'],
+  ]);
+  for (const [q, p] of [['yapistir', '/tr/a/'], ['yapıştır', '/tr/a/'], ['dieu', '/vi/b/'], ['ladne', '/pl/c/'],
+    ['indsaet', '/da/d/'], ['süsse', '/de/e/'], ['weiss', '/de/e/'], ['weiß', '/de/e/'], ['kjop', '/no/f/']]) {
+    eq(S.search(plain, q, 8).map((e) => e.path), [p], `"${q}" finds its page`);
+  }
+}
+
+/* ---- width variants ------------------------------------------------------ */
+
+{
+  const wide = S.prepare([['/ja/library/discord/', 'Discordのハート記号', 'x', 'library']]);
+  for (const q of ['ｄｉｓｃｏｒｄ', 'ﾊｰﾄ']) {
+    eq(S.search(wide, q, 8).map((e) => e.path), ['/ja/library/discord/'], `"${q}" matches its normal-width spelling`);
+  }
+}
+
 /* ---- site_search_no_results: one row per settled zero-result query ----- */
 
 eq(S.noResultsPayload('  zzzq  ', 'fr'),
@@ -301,6 +342,71 @@ if (files.includes('en.json')) {
   eq(kept, [], 'live: a query some page fully matches keeps exactly the list it had');
 }
 
+/* ---- the box's keys ----------------------------------------------------- */
+
+// attach() on a minimal fake DOM, typed into and keyed like the real box.
+async function box(query) {
+  const listeners = {};
+  let items = [];
+  const list = {
+    hidden: true,
+    set innerHTML(html) {
+      items = (html.match(/class="site-search-item"/g) || []).map((_, i) => ({
+        id: 'siteSearchOpt' + i, selected: false, scrollIntoView() {},
+        setAttribute(n, v) { if (n === 'aria-selected') this.selected = v === 'true'; }
+      }));
+    },
+    setAttribute() {}, addEventListener() {},
+    querySelectorAll: () => items
+  };
+  const input = {
+    value: '', dataset: {},
+    parentNode: { appendChild() {}, contains: () => true },
+    setAttribute() {}, removeAttribute() {},
+    addEventListener: (type, fn) => { listeners[type] = fn; }
+  };
+  const win = { location: { href: '' } };
+  const doc = { createElement: () => list, addEventListener() {}, activeElement: null };
+  const fetchRows = async () => ({ ok: true, json: async () => ({ pages: rows }) });
+  new Function('window', 'document', 'fetch', fs.readFileSync(path.join(__dirname, 'site-search.js'), 'utf8'))(win, doc, fetchRows);
+  win.UTGSiteSearch.attach(input, { locale: 'en' });
+  input.value = query;
+  listeners.input();
+  await new Promise((r) => setTimeout(r, 0));
+  return {
+    win, list, input,
+    key: (key, extra) => listeners.keydown(Object.assign({ key, preventDefault() {} }, extra)),
+    selected: () => items.findIndex((i) => i.selected),
+    count: () => items.length
+  };
+}
+
+(async function () {
+{
+  const b = await box('heart');
+  b.key('ArrowDown', { isComposing: true, keyCode: 229 });
+  eq(b.selected(), -1, 'IME: an arrow used by the input method does not move the selection');
+  b.key('Enter', { isComposing: true, keyCode: 229 });
+  b.key('Enter', { keyCode: 229 });
+  eq(b.win.location.href, '', 'IME: the Enter that confirms a conversion does not navigate');
+  b.key('Enter', {});
+  ok(b.win.location.href, 'a plain Enter still opens the first result');
+}
+{
+  const b = await box('bubble');
+  ok(b.count() > 2, 'the fixture query lists several pages');
+  b.key('ArrowUp');
+  eq(b.selected(), b.count() - 1, 'the first ArrowUp selects the last result');
+}
+{
+  const b = await box('heart');
+  b.key('Escape');
+  ok(b.list.hidden, 'Escape closes the list');
+  b.key('Enter');
+  eq(b.win.location.href, '', 'Enter after Escape does not navigate');
+}
+/* BOXTESTS */
+
 /* ---- report ------------------------------------------------------------ */
 
 if (failures.length) {
@@ -309,3 +415,4 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(`siteSearch.test.js: all ${pass} assertions passed (${checked} index rows checked)`);
+})();
