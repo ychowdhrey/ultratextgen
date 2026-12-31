@@ -35,6 +35,8 @@
   // of them matches anywhere in the text instead.
   const SPACELESS = /[฀-๿぀-ヿ㐀-鿿가-힯ᄀ-ᇿ]/;
 
+  const PLAIN_LETTERS = { "ł": "l", "ø": "o", "đ": "d", "ı": "i", "æ": "ae", "œ": "oe", "ß": "ss" };
+
   function normalize(s) {
     // Strip Latin combining accents only ("é" finds "e"). Thai vowel signs and
     // other scripts' marks are letters there, so they are left alone.
@@ -43,7 +45,10 @@
     return String(s || "")
       .normalize("NFD")
       .replace(/[\u0300-\u036f\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7\u064b-\u065f\u0670\u20e3\ufe00-\ufe0f]/g, "")
-      .toLowerCase();
+      .toLowerCase()
+      // Letters NFD does not decompose, so "yapistir" finds "yapıştır" and
+      // "weiss" finds "weiß". Applied to the index and the query alike.
+      .replace(/[łøđıæœß]/g, function (c) { return PLAIN_LETTERS[c]; });
   }
 
   // A combining mark is part of its word (Japanese dakuten, Devanagari and

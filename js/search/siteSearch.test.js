@@ -172,6 +172,19 @@ eq(S.tokenize('❤️ 1️⃣'), ['1'], 'an emoji variation selector is not a wo
   eq(paths('قَلْب'), ['/ar/library/heart/'], 'Arabic typed with harakat matches the unvowelled word');
 }
 
+/* ---- letters typed without their stroke, dot or ligature ---------------- */
+
+{
+  const plain = S.prepare([
+    ['/tr/a/', 'Yapıştır', 'x', 'fonts'], ['/vi/b/', 'Điều', 'x', 'fonts'], ['/pl/c/', 'Ładne', 'x', 'fonts'],
+    ['/da/d/', 'Indsæt', 'x', 'fonts'], ['/de/e/', 'Süße Weiß', 'x', 'fonts'], ['/no/f/', 'Kjøp', 'x', 'fonts'],
+  ]);
+  for (const [q, p] of [['yapistir', '/tr/a/'], ['yapıştır', '/tr/a/'], ['dieu', '/vi/b/'], ['ladne', '/pl/c/'],
+    ['indsaet', '/da/d/'], ['süsse', '/de/e/'], ['weiss', '/de/e/'], ['weiß', '/de/e/'], ['kjop', '/no/f/']]) {
+    eq(S.search(plain, q, 8).map((e) => e.path), [p], `"${q}" finds its page`);
+  }
+}
+
 /* ---- site_search_no_results: one row per settled zero-result query ----- */
 
 eq(S.noResultsPayload('  zzzq  ', 'fr'),
