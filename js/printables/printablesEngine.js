@@ -4909,7 +4909,7 @@
     // Spelling names the file from the words it prints, not the entries it
     // reported as left out.
     const words = rosterWords && entries.length ? entries
-      : (listBox === el.spInput && spListNs() ? spParse().words.map((w) => w.word)
+      : (listBox && listBox === el.spInput && spListNs() ? spParse().words.map((w) => w.word)
         : (listBox ? carriedWordList() : []));
     const listStem = words.length ? listFileStem(words) : "";
     if (listStem && !(LETTER_SHEETS[sheet])) return join([PNG_PREFIX, listStem]);
