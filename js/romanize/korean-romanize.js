@@ -109,7 +109,8 @@
   function romanizeText(text, mode) {
     let out = '', run = [];
     const flush = () => { if (run.length) { out += romanizeRun(run, mode); run = []; } };
-    for (const ch of String(text || '')) {
+    // NFC: text copied from macOS file names arrives as conjoining jamo.
+    for (const ch of String(text || '').normalize('NFC')) {
       if (isHangul(ch)) run.push(ch); else { flush(); out += ch; }
     }
     flush();
@@ -154,7 +155,7 @@
 
   // Everything the page shows for one name.
   function romanizeName(name) {
-    const raw = String(name || '').trim();
+    const raw = String(name || '').normalize('NFC').trim();
     let surname, given;
     if (/\s/.test(raw)) { const p = raw.split(/\s+/); surname = p[0]; given = p.slice(1).join(''); }
     else ({ surname, given } = splitName(raw));

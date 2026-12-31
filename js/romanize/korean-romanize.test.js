@@ -75,5 +75,8 @@ eq('김 common spelling', R.romanizeName('김민준').surnameCommon, ['Kim']);
 eq('older given spelling', R.romanizeName('박영선').givenOlder, 'Youngsun');
 eq('non-Hangul passes through', R.romanizeText('ABC 123', 'word'), 'ABC 123');
 
+eq('NFD name', R.romanizeName('홍길동'.normalize('NFD')).standard, 'Hong Gildong');
+eq('NFD word', w('서울'.normalize('NFD')), 'seoul');
+
 console.log(fail ? `\n${fail} failure(s)` : '\nAll romanizer assertions pass.');
 process.exit(fail ? 1 : 0);
