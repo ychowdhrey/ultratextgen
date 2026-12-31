@@ -515,7 +515,7 @@
         else setActive(active + 1);
         e.preventDefault();
       } else if (e.key === "ArrowUp") {
-        if (!list.hidden) { setActive(active - 1); e.preventDefault(); }
+        if (!list.hidden) { setActive(active < 0 ? -1 : active - 1); e.preventDefault(); }
       } else if (e.key === "Enter") {
         e.preventDefault();
         if (results.length) go(active >= 0 ? active : 0);

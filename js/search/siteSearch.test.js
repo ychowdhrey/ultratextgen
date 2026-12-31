@@ -351,6 +351,12 @@ async function box(query) {
   b.key('Enter', {});
   ok(b.win.location.href, 'a plain Enter still opens the first result');
 }
+{
+  const b = await box('bubble');
+  ok(b.count() > 2, 'the fixture query lists several pages');
+  b.key('ArrowUp');
+  eq(b.selected(), b.count() - 1, 'the first ArrowUp selects the last result');
+}
 /* BOXTESTS */
 
 /* ---- report ------------------------------------------------------------ */
