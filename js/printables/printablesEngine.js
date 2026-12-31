@@ -4566,8 +4566,9 @@
        joined school hand on the cursive pages and a blackletter on the
        calligraphy ones, and a URL set in blackletter cannot be retyped off
        paper -- which is the whole job this line has when the QR is out of
-       reach. Every other family keeps the face it always had. */
-    ctx.font = (light ? "18px " : "22px ") + (RENDER === "glyph" ? CREDIT_FONT : FONT);
+       reach. The same holds where the letterform picker swaps FONT for a
+       display face (graffiti). Every other family keeps the face it had. */
+    ctx.font = (light ? "18px " : "22px ") + (RENDER === "glyph" || CHAR_STYLES ? CREDIT_FONT : FONT);
     ctx.fillStyle = light ? "#c9ced8" : "#aeb4c0";
     // The page path, not just the domain: a sheet that gets forwarded should
     // open the same tool (2026-09-10 share pass). It stays centred on the
