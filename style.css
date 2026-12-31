@@ -3310,6 +3310,20 @@ button.cta-btn { border: 0; cursor: pointer; }
   color: var(--text-muted);
   line-height: 1.6;
 }
+/* Sites embed a widget at a fixed height that its results can outgrow, and
+   already-installed snippets never change: the backlink stays at the bottom of
+   the frame instead of below its fold. The scroll padding keeps a focused
+   control from hiding behind it. */
+.embed-widget-body .embed-attribution {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  padding-bottom: 0.5rem;
+  background: var(--bg-base);
+}
+html:has(> .embed-widget-body) {
+  scroll-padding-bottom: 4rem;
+}
 .embed-attribution a {
   color: var(--accent-purple);
   text-decoration: none;

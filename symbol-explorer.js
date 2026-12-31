@@ -1069,6 +1069,14 @@
     });
   }
 
+  /* A collection or saved item copies the look its tile would. Tiles draw in
+     an emoji-first font that the collection's preview line does not, so measure
+     on a tile where the page has one. Multi-character items pass unchanged. */
+  function shownValue(el, value) {
+    const look = el ? twoLook(el, value) : null;
+    return look ? look.base + (look.shown === "emoji" ? VS_EMOJI : VS_TEXT) : value;
+  }
+
   function copySymbol(tile) {
     var raw = tile.getAttribute("data-symbol");
     if (raw == null) return;
@@ -1346,7 +1354,11 @@
       var btn = e.target.closest(".copy-collection-btn");
       if (btn) {
         var gi2 = parseInt(btn.getAttribute("data-group"), 10);
-        var text = formatItems(groups[gi2].flags, activeFormats[gi2]);
+        var preview2 = document.getElementById("preview-" + gi2);
+        var lookEl = document.querySelector(".symbol-tile") || preview2;
+        var text = formatItems(groups[gi2].flags.map(function (f) {
+          return shownValue(lookEl, f);
+        }), activeFormats[gi2]);
         var group = groups[gi2];
 
         // Same contract as copyText(): the button, the toast and the
@@ -1677,7 +1689,6 @@
       return;
     }
 
-    const joined = items.map(function (r) { return r.value; }).join(" ");
     strip.hidden = false;
     strip.innerHTML = "";
 
@@ -1733,6 +1744,11 @@
     });
     strip.appendChild(grid);
 
+    // After the grid is in the page, so each look is measured in a tile's font.
+    const saved = items.map(function (r) { return r.value; }).join(" ");
+    const tiles = grid.querySelectorAll(".symbol-tile");
+    const joined = items.map(function (r, i) { return shownValue(tiles[i], r.value); }).join(" ");
+
     /* Copy / Share / Share-as-image for the saved set as a whole. The set is
        the shareable unit here: a shortlist someone assembled is worth more to
        a recipient than any one glyph out of it. */
@@ -1744,7 +1760,8 @@
     copyAll.className = "copy-collection-btn";
     copyAll.textContent = (STR.copyCollection || " Copy Collection").trim();
     copyAll.addEventListener("click", function () {
-      copyText(joined, copyAll, joined, "saved_collection");
+      // copy_item stays the bare characters, as for a single tile.
+      copyText(joined, copyAll, joined, "saved_collection", { item: saved });
     });
     actions.appendChild(copyAll);
 
