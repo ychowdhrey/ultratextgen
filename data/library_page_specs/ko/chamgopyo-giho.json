@@ -1,0 +1,85 @@
+{
+  "lang": "ko",
+  "page_type": "symbol",
+  "slug": "chamgopyo-giho",
+  "title": "당구장 표시 ※ 복사 · 당구장 기호, 참고표 | UltraTextGen",
+  "meta_description": "당구장 표시 ※(참고표)를 눌러서 바로 복사하세요. 당구장 기호의 뜻, 윈도우에서 ㅁ + 한자 키로 입력하는 방법, 유니코드 U+203B 코드를 정리했습니다.",
+  "breadcrumb": "당구장 표시 ※",
+  "hero_h1": "당구장 표시 ※ (당구장 기호 · 참고표)",
+  "hero_tagline": "참고표 ※의 복사, 뜻, 키보드 입력법.",
+  "hero_symbol": {
+    "char": "※",
+    "label": "당구장 표시 ※ 복사",
+    "caption": "클릭해서 복사 · U+203B"
+  },
+  "intro": "※는 뒤에 이어지는 내용을 참고하라는 뜻의 참고표입니다. 당구장 표시, 당구장 기호라고도 부릅니다.",
+  "date_published": "2026-12-24",
+  "date_modified": "2026-12-24",
+  "copy_pattern": "single",
+  "canonical": "https://ultratextgen.com/ko/symbol/chamgopyo-giho/",
+  "hreflang": [
+    {
+      "lang": "ko",
+      "href": "https://ultratextgen.com/ko/symbol/chamgopyo-giho/"
+    }
+  ],
+  "sections": [
+    {
+      "id": "footnote-marks",
+      "h2": "함께 쓰는 각주 기호",
+      "intro": "주석을 여러 개 달 때 ※와 번갈아 쓸 수 있는 기호입니다.",
+      "symbols": [
+        {
+          "char": "*",
+          "label": "별표 (U+002A)"
+        },
+        {
+          "char": "†",
+          "label": "단검표 (U+2020)"
+        },
+        {
+          "char": "‡",
+          "label": "겹단검표 (U+2021)"
+        }
+      ]
+    }
+  ],
+  "editorial_sections": [
+    {
+      "id": "name",
+      "label": "이름",
+      "h2": "왜 당구장 표시라고 부를까",
+      "paragraphs": [
+        "모양이 당구장 간판에 흔히 그려진 큐와 당구공 그림과 비슷해서 붙은 별명입니다. 기호의 이름은 참고표이고, 유니코드 이름은 REFERENCE MARK입니다.",
+        "안내문이나 공지에서는 덧붙이는 말 앞에 ※를 적어 본문과 구분합니다."
+      ]
+    },
+    {
+      "id": "how-to-type",
+      "label": "한글 입력기",
+      "h2": "당구장 표시 입력하는 법",
+      "paragraphs": [
+        "윈도우 한글 입력기에서는 자음 <strong>ㅁ</strong>을 입력하고 <strong>한자</strong> 키를 누른 뒤 목록에서 ※를 고릅니다. 키보드에 한자 키가 없으면 오른쪽 Ctrl 키를 눌러 보세요.",
+        "목록이 뜨지 않거나 휴대폰에서 쓸 때는 위의 ※를 눌러 복사해 붙여넣으세요."
+      ]
+    }
+  ],
+  "sources": "자음별 특수문자 배열은 공개 한글 입력 라이브러리 libhangul의 <a href=\"https://github.com/libhangul/libhangul/blob/main/data/hanja/mssymbol.txt\">MS 입력기 방식 기호 표</a>에서, 한자 키 대신 쓰는 오른쪽 Ctrl 키는 <a href=\"https://learn.microsoft.com/en-us/archive/blogs/mirapark/using-korean-ime\">Microsoft의 한글 입력기 안내 글</a>에서 확인했습니다. 참고표라는 이름과 당구장 표시라는 별칭은 <a href=\"https://ko.wikipedia.org/wiki/%EC%B0%B8%EA%B3%A0%ED%91%9C\">한국어 위키백과 참고표 문서</a>를, U+203B의 유니코드 이름 REFERENCE MARK는 <a href=\"https://www.unicode.org/charts/PDF/U2000.pdf\">유니코드 코드 차트</a>를 따랐습니다.",
+  "related": [
+    {
+      "href": "/ko/library/munjangbuho-giho/",
+      "title": "문장부호 & 따옴표",
+      "desc": "단검표, 별표, 따옴표처럼 글에 붙이는 문장부호를 골라 복사합니다."
+    },
+    {
+      "href": "/ko/symbol/byeolpyo-giho/",
+      "title": "별표 기호 (*)",
+      "desc": "각주에 ※와 함께 붙이는 별표(*)의 쓰임을 정리했습니다."
+    },
+    {
+      "href": "/ko/library/teuksu-munja/",
+      "title": "특수문자 모음",
+      "desc": "별, 화살표, 괄호 등 다른 특수문자가 필요할 때 보는 모음."
+    }
+  ]
+}

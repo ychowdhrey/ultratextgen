@@ -651,6 +651,21 @@
         "agreed": null,
         "note": "Published with no English member and never recorded in data/english_parent_exceptions.json (it shipped before the English-Parent gate covered it, or under a placeholder shape). Registered 2026-11-14 so every published page maps to a canonical intent. Scope classified from the page's own job (title, H1, tool); no earlier decision about it is on record."
       }
+    },
+    {
+      "id": "find-and-copy-a-symbol/reference-mark",
+      "originLocale": "ko",
+      "pages": [
+        "https://ultratextgen.com/ko/symbol/chamgopyo-giho/"
+      ],
+      "scope": "cross-language",
+      "scopeBasis": "Finding, naming and typing the reference mark (U+203B) is a job that can exist in other languages; only the Korean folk name and the Korean typing method belong to this page. Published Korean-first; no other language has been assessed, which is not evidence that the job differs.",
+      "registered": "2026-12-24",
+      "provenance": {
+        "source": "owner release of the page",
+        "agreed": "2026-12-24",
+        "note": "Korean-origin intent with no English member. Merge waits for a native Korean review."
+      }
     }
   ]
 }
