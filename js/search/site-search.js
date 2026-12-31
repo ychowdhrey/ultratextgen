@@ -38,14 +38,19 @@
   function normalize(s) {
     // Strip Latin combining accents only ("é" finds "e"). Thai vowel signs and
     // other scripts' marks are letters there, so they are left alone.
+    // Arabic harakat and Hebrew points are optional in writing, so they are
+    // stripped too, and so are emoji variation selectors and the keycap.
     return String(s || "")
       .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "")
+      .replace(/[\u0300-\u036f\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7\u064b-\u065f\u0670\u20e3\ufe00-\ufe0f]/g, "")
       .toLowerCase();
   }
 
+  // A combining mark is part of its word (Japanese dakuten, Devanagari and
+  // Thai vowel signs): splitting on it cut バブル into ハ, フ, ル, which match
+  // almost any page.
   function tokenize(s) {
-    return normalize(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    return normalize(s).split(/[^\p{L}\p{N}\p{M}]+/u).filter(function (t) { return /[\p{L}\p{N}]/u.test(t); });
   }
 
   // A visitor's spelling of a word the index spells another way. "kamoji" is
@@ -218,10 +223,9 @@
     return longer.length ? longer : (words.length ? words : [chunk]);
   }
 
-  // tokenize() splits at combining marks, which cuts Thai and Japanese words
-  // (หัวใจ, ブロック) into pieces. Here a spaceless run is segmented before it
-  // is normalized, so its words arrive whole; every other word is the
-  // tokenize() word the first pass uses, aliases included.
+  // A spaceless run is segmented before it is normalized, so the segmenter
+  // sees the word as written; every other word is the tokenize() word the
+  // first pass uses, aliases included.
   function relaxedTokens(query) {
     const out = [];
     String(query || "").normalize("NFC").split(/[^\p{L}\p{N}\p{M}]+/u).forEach(function (chunk) {

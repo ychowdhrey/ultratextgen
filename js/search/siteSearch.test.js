@@ -153,6 +153,25 @@ eq(S.tokenize('Love & Heart, kaomoji!'), ['love', 'heart', 'kaomoji'], 'tokenize
     'suggest: the locale page leads the second pass as it leads the first');
 }
 
+/* ---- combining marks stay inside their word ----------------------------- */
+
+eq(S.tokenize('バブル'), ['バブル'.normalize('NFD')], 'dakuten do not split a Japanese word');
+eq(S.tokenize('फूल दिल'), ['फूल', 'दिल'], 'vowel signs do not split a Hindi word');
+eq(S.tokenize('❤️ 1️⃣'), ['1'], 'an emoji variation selector is not a word');
+{
+  const marks = S.prepare([
+    ['/ja/category/bubble/', 'バブル文字', '丸い文字。', 'fonts'],
+    ['/ja/library/alt/', 'ハ行フランス語ルーン', 'ハ、フ、ル。', 'library'],
+    ['/hi/library/flowers/', 'फूल के प्रतीक', 'फूल कॉपी करें।', 'library'],
+    ['/hi/library/arrows/', 'फल और लकड़ी', 'तीर।', 'library'],
+    ['/ar/library/heart/', 'رمز القلب', 'قلب.', 'library'],
+  ]);
+  const paths = (q) => S.search(marks, q, 8).map((e) => e.path);
+  eq(paths('バブル'), ['/ja/category/bubble/'], 'バブル finds the bubble page, not every page holding ハ, フ and ル');
+  eq(paths('फूल'), ['/hi/library/flowers/'], 'फूल finds the flower page, not every page holding फ and ल');
+  eq(paths('قَلْب'), ['/ar/library/heart/'], 'Arabic typed with harakat matches the unvowelled word');
+}
+
 /* ---- site_search_no_results: one row per settled zero-result query ----- */
 
 eq(S.noResultsPayload('  zzzq  ', 'fr'),
