@@ -734,7 +734,11 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
             // One copy_text row through header.js trackCopy (not a catalogue method).
             if (window.UltraTextGen && window.UltraTextGen.trackCopy) window.UltraTextGen.trackCopy('linkedin_headline', result);
             flash('Copied!', 'copied');
-          }, () => flash('✗ Failed', 'copy-error'));
+            if (window.UltraTextGen && window.UltraTextGen.announce) window.UltraTextGen.announce('Copied!');
+          }, () => {
+            flash('✗ Failed', 'copy-error');
+            if (window.UltraTextGen && window.UltraTextGen.announce) window.UltraTextGen.announce('Failed');
+          });
         });
 
         card.appendChild(info);

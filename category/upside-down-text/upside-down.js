@@ -389,6 +389,7 @@
           window.UltraTextGen.trackCopy('upside_down', state.output);
         }
         copyBtn.textContent = copied ? i18n.btnCopied : i18n.btnCopyFailed;
+        if (window.UltraTextGen && window.UltraTextGen.announce) window.UltraTextGen.announce(copyBtn.textContent);
         copyBtn.classList.add(copied ? 'copied' : 'copy-error');
         setTimeout(() => {
           copyBtn.textContent = i18n.btnCopy;
