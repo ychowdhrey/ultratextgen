@@ -127,6 +127,7 @@ t("0 is out of range in A1Z26", dec("0"), "0");
 t("26 is out of range in A0Z25", dec("26", { zeroBased: true }), "26");
 t("25 is in range in A0Z25", dec("25", { zeroBased: true }), "Z");
 t("out of range is shown as typed between letters", dec("8 27 9"), "H27I");
+t("neighbouring out-of-range numbers stay apart", [dec("27 0 99"), dec("27-99")], ["27 0 99", "27 99"]);
 t("out of range count", L.decode("1 27 0 3 100 26").outOfRange, 3);
 t("out of range tokens, in order", L.decode("1 27 0 3 100 26").outOfRangeTokens, ["27", "0", "100"]);
 t("only the in-range numbers are letters", L.decode("1 27 0 3 100 26").letterCount, 3);
