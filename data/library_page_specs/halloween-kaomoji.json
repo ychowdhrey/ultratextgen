@@ -203,6 +203,11 @@
       "href": "/kaomoji-generator/",
       "title": "Kaomoji Generator",
       "desc": "Build your own face by picking the eyes, mouth, arms and extras."
+    },
+    {
+      "href": "/events/halloween/",
+      "title": "Halloween Text Generator",
+      "desc": "Style a name or a spooky wish, then copy pumpkin, ghost and bat emoji and ASCII art."
     }
   ]
 }
