@@ -7473,7 +7473,7 @@
     });
   }
   function nameValue() {
-    const raw = el.nameInput ? el.nameInput.value : "";
+    const raw = el.nameInput ? el.nameInput.value.normalize("NFC") : "";
     return applyNameCase((raw && raw.trim()) ? raw.trim().slice(0, 40) : (nameForm || NAME_DEMO));
   }
 
@@ -9239,7 +9239,10 @@
     return word;
   }
   function genValue() {
-    const raw = el.genInput ? el.genInput.value : "";
+    /* NFC, as typedLetters() does: a face with no jamo composition draws a
+       decomposed 민 as stacked, lowered pieces at a different width, and
+       the name and word rows hand their string straight to <text>. */
+    const raw = el.genInput ? el.genInput.value.normalize("NFC") : "";
     /* An empty box with a list in use (a carried ?roster= list, a remembered
        word list, or a class) shows the list's first entry, not the demo: the
        preview is the first page of the file. It showed "The cat sat" above a
@@ -9422,7 +9425,7 @@
     // stay typed for next time, and nothing prints them until "Whole class".
     if (!mount || rosterIsOff(mount)) return [];
     const top = rungs || TRACE_LEVELS.length;
-    return mount.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).slice(0, ROSTER_CAP)
+    return mount.value.normalize("NFC").split(/\r?\n/).map((s) => s.trim()).filter(Boolean).slice(0, ROSTER_CAP)
       .map((line) => {
         const m = line.match(/^(.*\S)\s+(\d{1,2})$/);
         if (m) {

@@ -3757,12 +3757,15 @@ async function main() {
     const flags = () => [...document.querySelectorAll('.pt-banner-flag')].map((f) => f.getAttribute('aria-label').replace(/^\S+ /, ''));
     const pieces = () => [...document.querySelectorAll('.pt-puzzle-piece')].map((p) => p.textContent);
     const dots = () => document.querySelectorAll('svg circle').length;
-    const trace = () => [...document.querySelectorAll('.pt-trace-svg')].map((s) => s.innerHTML.normalize('NFC')).join('');
+    const trace = () => [...document.querySelectorAll('.pt-trace-svg')].map((s) => s.innerHTML).join('');
+    // Raw, not normalised: what <text> is handed is what the face has to shape.
+    const drawn = () => [...document.querySelectorAll('svg text')].map((t) => t.textContent).join('|');
     for (const [label, url, input, read] of [
       ['banner flags', '/printables/banner-maker/', '#pt-banner-input', flags],
       ['name puzzle pieces', '/printables/name-puzzle-maker/', '#pt-puzzle-input', pieces],
       ['dot-to-dot dots', '/printables/dot-to-dot-name/', '#pt-design-input', dots],
-      ['handwriting trace rows', '/printables/handwriting-worksheet-generator/', '#pt-gen-input', trace]
+      ['handwriting trace rows', '/printables/handwriting-worksheet-generator/', '#pt-gen-input', trace],
+      ['name tracing text', '/printables/name-tracing/', '#pt-name-input', drawn]
     ]) {
       const composed = JSON.stringify(await typed(url, input, NAME, read));
       const decomposed = JSON.stringify(await typed(url, input, NAME.normalize('NFD'), read));
