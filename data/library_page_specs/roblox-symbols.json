@@ -79,7 +79,7 @@
       "symbols": [
         { "char": "♱", "label": "East Syriac Cross" },
         { "char": "✟", "label": "Outlined Latin Cross" },
-        { "char": "✮", "label": "Circled White Star" },
+        { "char": "✪", "label": "Circled White Star" },
         { "char": "𓆩", "label": "Egyptian Invertebrate Sign (Left)" },
         { "char": "𓆪", "label": "Egyptian Invertebrate Sign (Right)" },
         { "char": "𖥔", "label": "Circled Saltire" },
