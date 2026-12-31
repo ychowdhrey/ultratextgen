@@ -106,9 +106,32 @@
   const ARABIC = /[؀-ۿ]/;
   const AR_ARTICLE = /^(?:[وفبك]?ال|لل)(?=[؀-ۿ]{2})/;
 
+  // Korean puts spaces between words, but visitors leave them out of a search:
+  // 당구장표시 for the page titled 당구장 표시. All ranges below are NFD jamo,
+  // which is what normalize() returns for Hangul.
+  const HANGUL = /[\u1100-\u11ff]/;
+  const HANGUL_ONLY = /^[\u1100-\u11ff]+$/;
+  const HANGUL_LEAD = /[\u1100-\u115f]/; // one per syllable
+  const HANGUL_REST = /^[\u1160-\u11ff]/; // a vowel or final consonant
+  const SPACED_MATCH = 0.8; // below a match on the spelling as typed
+
+  // Three syllables or more: two are too often the tail of one word and the
+  // head of the next (하이 inside "축하 이모티콘").
+  function mayJoin(token) {
+    return HANGUL.test(token) && token.split("").filter(function (c) { return HANGUL_LEAD.test(c); }).length >= 3;
+  }
+
+  function joined(field) {
+    if (field.joined === undefined) field.joined = field.text.replace(/\s+/g, "");
+    return field.joined;
+  }
+
   // Best score one token earns in one field, 0 when it does not match there.
   function tokenScore(token, field) {
-    if (SPACELESS.test(token)) return field.text.indexOf(token) !== -1 ? field.weight : 0;
+    if (SPACELESS.test(token)) {
+      if (field.text.indexOf(token) !== -1) return field.weight;
+      return HANGUL.test(token) && joined(field).indexOf(token) !== -1 && mayJoin(token) ? field.weight * SPACED_MATCH : 0;
+    }
     const arabic = ARABIC.test(token);
     let best = 0;
     for (let i = 0; i < field.words.length; i++) {
@@ -134,20 +157,92 @@
     return best;
   }
 
-  function scoreEntry(entry, tokens, phrase) {
-    let score = 0;
-    for (let t = 0; t < tokens.length; t++) {
-      let best = 0;
-      for (let f = 0; f < entry.fields.length; f++) {
-        const s = tokenScore(tokens[t], entry.fields[f]);
-        if (s > best) best = s;
+  function entryScore(token, entry) {
+    let best = 0;
+    for (let f = 0; f < entry.fields.length; f++) {
+      const s = tokenScore(token, entry.fields[f]);
+      if (s > best) best = s;
+    }
+    return best;
+  }
+
+  /* A Korean compound no page holds, even with spaces removed, is tried as two
+     words: 하트특수문자 as 하트 + 특수문자, both on the same page. Three
+     syllables or more, so one half always has two. */
+  const SPLIT_MATCH = 0.6;
+
+  // One half of a split in one field. It has to end on a whole syllable (하 is
+  // not 한), and a lone syllable also has to begin a word, since it is inside
+  // far too many of them.
+  function partScore(part, lone, field) {
+    if (lone) {
+      const begins = field.words.some(function (w) {
+        return w.indexOf(part) === 0 && !HANGUL_REST.test(w.slice(part.length));
+      });
+      return begins ? field.weight : 0;
+    }
+    const text = joined(field);
+    for (let at = text.indexOf(part); at !== -1; at = text.indexOf(part, at + 1)) {
+      if (!HANGUL_REST.test(text.slice(at + part.length))) return field.weight;
+    }
+    return 0;
+  }
+
+  function splitScore(splits, entry) {
+    let best = 0;
+    // An English page has no Hangul to find.
+    if (!entry.fields.some(function (f) { return HANGUL.test(f.text); })) return best;
+    for (let i = 0; i < splits.length; i++) {
+      let sum = 0;
+      for (let p = 0; p < 2; p++) {
+        let part = 0;
+        for (let f = 0; f < entry.fields.length; f++) {
+          part = Math.max(part, partScore(splits[i].halves[p], splits[i].lone[p], entry.fields[f]));
+        }
+        if (!part) { sum = 0; break; }
+        // The first word is the subject (별 in 별특수문자), so it counts double.
+        sum += p ? part : part * 2;
       }
+      best = Math.max(best, sum / 3 * SPLIT_MATCH);
+    }
+    return best;
+  }
+
+  // The token's score on each entry, in order. Only a Korean token that scores
+  // on none of them is split, so a query that already finds pages is untouched.
+  function tokenScores(token, entries) {
+    const whole = entries.map(function (e) { return entryScore(token, e); });
+    if (!HANGUL_ONLY.test(token) || whole.some(Boolean)) return whole;
+    const starts = [];
+    for (let i = 1; i < token.length; i++) if (HANGUL_LEAD.test(token.charAt(i))) starts.push(i);
+    if (starts.length < 2) return whole; // fewer than three syllables
+    // Halves of two syllables or more first; a lone syllable only if none fit.
+    const tiers = [starts.slice(1, -1), [starts[0], starts[starts.length - 1]]];
+    for (let t = 0; t < tiers.length; t++) {
+      const splits = tiers[t].map(function (i) {
+        // starts lists where the second and later syllables begin.
+        return {
+          halves: [token.slice(0, i), token.slice(i)],
+          lone: [i === starts[0], i === starts[starts.length - 1]]
+        };
+      });
+      const scores = entries.map(function (e) { return splitScore(splits, e); });
+      if (scores.some(Boolean)) return scores;
+    }
+    return whole;
+  }
+
+  function scoreEntry(entry, tokenBest, phrase) {
+    let score = 0;
+    for (let t = 0; t < tokenBest.length; t++) {
+      const best = tokenBest[t];
       // Every word the visitor typed has to appear somewhere.
       if (!best) return null;
       score += best;
     }
     if (entry.titleNorm.indexOf(phrase) === 0) score += 3;
-    else if (tokens.length > 1 && entry.titleNorm.indexOf(phrase) !== -1) score += 2;
+    else if (tokenBest.length > 1 && entry.titleNorm.indexOf(phrase) !== -1) score += 2;
+    else if (HANGUL.test(phrase) && joined(entry.fields[0]).indexOf(phrase.replace(/ /g, "")) === 0) score += 2;
     // Prefer a hub over the 26 per-letter pages under it, and a short, exact
     // title over a long one that merely mentions the word.
     score -= 0.4 * Math.max(0, entry.depth - 1);
@@ -162,9 +257,10 @@
     });
     if (!tokens.length) return [];
     const phrase = tokens.join(" ");
+    const scores = tokens.map(function (t) { return tokenScores(t, entries); });
     const hits = [];
     for (let i = 0; i < entries.length; i++) {
-      const s = scoreEntry(entries[i], tokens, phrase);
+      const s = scoreEntry(entries[i], scores.map(function (column) { return column[i]; }), phrase);
       if (s !== null) hits.push({ entry: entries[i], score: s });
     }
     return capped(hits, limit);
@@ -261,16 +357,13 @@
     if (!tokens.length || !entries.length) return [];
     const n = entries.length;
     const df = tokens.map(function () { return 0; });
+    const columns = tokens.map(function (t) { return tokenScores(t, entries); });
     const rows = [];
     for (let i = 0; i < n; i++) {
       const scores = [];
       let any = false;
       for (let t = 0; t < tokens.length; t++) {
-        let best = 0;
-        for (let f = 0; f < entries[i].fields.length; f++) {
-          const s = tokenScore(tokens[t], entries[i].fields[f]);
-          if (s > best) best = s;
-        }
+        const best = columns[t][i];
         scores.push(best);
         if (best) { df[t]++; any = true; }
       }

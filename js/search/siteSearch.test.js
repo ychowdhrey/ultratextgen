@@ -342,6 +342,80 @@ if (files.includes('en.json')) {
   eq(kept, [], 'live: a query some page fully matches keeps exactly the list it had');
 }
 
+/* ---- Korean typed without spaces --------------------------------------- */
+
+{
+  const ko = S.prepare([
+    ['/ko/library/a/', '하트 특수문자 모음', '복사해서 쓰는 모음.', 'library'],
+    ['/ko/symbol/b/', '당구장 표시 ※', '참고표.', 'library'],
+    ['/ko/library/c/', '화살표 기호', '특수문자 화살표.', 'library'],
+    ['/ko/library/d/', '공백 문자', '투명 글자.', 'library'],
+    ['/ko/library/e/', '하트 이모티콘', '얼굴 모음.', 'library'],
+    ['/ko/library/f/', '별 기호', '별 모양.', 'library'],
+    ['/ko/library/g/', '음악 음표', '악보 기호.', 'library'],
+    ['/ko/library/h/', '한글 자모', '표시한 글.', 'library'],
+  ]);
+  const paths = (q) => S.search(ko, q, 8).map((e) => e.path);
+  eq(paths('당구장표시'), ['/ko/symbol/b/'], 'Korean: a title written with a space is found without it');
+  eq(paths('공백문자'), ['/ko/library/d/'], 'Korean: "공백문자" finds "공백 문자"');
+  eq(paths('화살표특수문자'), ['/ko/library/c/'],
+    'Korean: a compound no page writes is split into two words one page holds');
+  eq(paths('음표기호'), ['/ko/library/g/'], 'Korean: both halves of a split may sit in different fields');
+  eq(paths('별기호'), ['/ko/library/f/'], 'Korean: a one-syllable half is allowed beside a longer one');
+  eq(paths('별표'), [], 'Korean: two syllables are never split');
+  eq(paths('하표기호'), [], 'Korean: a split half must end on a syllable ("하" is not "한")');
+  eq(paths('음표자동차'), [], 'Korean: a split needs both halves on the same page');
+
+  const topic = S.prepare([
+    ['/ko/library/z/', '별 기호', '특수문자 모음.', 'library'],
+    ['/ko/library/n/', '특수문자', '별 모음.', 'library'],
+  ]);
+  eq(S.search(topic, '별특수문자', 8).map((e) => e.path), ['/ko/library/z/', '/ko/library/n/'],
+    'Korean: the first half of a split is the subject, so its page leads');
+
+  const across = S.prepare([['/ko/library/o/', '생일 축하 이모티콘', 'x', 'library']]);
+  eq(S.search(across, '하이', 8), [], 'Korean: two syllables do not match across a space ("축하 이모티콘" is not "하이")');
+  eq(S.search(across, '축하이모', 8).length, 1, 'Korean: three or more do');
+
+  // A query some page holds as typed never reaches the split.
+  const literal = S.prepare([
+    ['/ko/library/x/', '하트문자', 'x', 'library'],
+    ['/ko/library/y/', '하트 모양의 문자', 'x', 'library'],
+  ]);
+  eq(S.search(literal, '하트문자', 8).map((e) => e.path), ['/ko/library/x/'],
+    'Korean: no split while some page holds the whole word');
+  const spaced = S.prepare([
+    ['/ko/library/p/', '아스키 아트', 'x', 'library'],
+    ['/ko/library/q/', '아스키아트', 'x', 'library'],
+  ]);
+  eq(S.search(spaced, '아스키아트', 8).map((e) => e.path), ['/ko/library/q/', '/ko/library/p/'],
+    'Korean: the spelling as typed outranks the spaced one');
+
+  // Other scripts do not get either rule.
+  const other = S.prepare([['/a/', 'heart symbols', 'x', 'library'], ['/ja/b/', 'ハート 記号', 'x', 'library']]);
+  eq(S.search(other, 'heartsymbols', 8), [], 'Latin words are not joined or split');
+  eq(S.search(other, 'ハート記号', 8), [], 'Japanese text is not joined or split');
+}
+
+if (files.includes('ko.json')) {
+  const ko = S.prepare(JSON.parse(fs.readFileSync(path.join(INDEX_DIR, 'ko.json'), 'utf8')).pages);
+  for (const [q, p] of [
+    ['별특수문자', '/ko/library/byeol-giho/'],
+    ['당구장표시', '/ko/symbol/chamgopyo-giho/'],
+    ['아스키아트', '/ko/library/ascii-art/'],
+    ['공백문자', '/ko/bin-kan-munja/'],
+    ['화살표기호', '/ko/library/hwasalpyo-giho/'],
+  ]) {
+    const got = S.search(ko, q, 8).slice(0, 3).map((e) => e.path);
+    ok(got.includes(p), `live ko: "${q}" lists ${p} (got ${JSON.stringify(got)})`);
+  }
+  const spaced = S.search(ko, '하트 특수문자', 8).map((e) => e.path);
+  const unspaced = S.search(ko, '하트특수문자', 8).map((e) => e.path);
+  ok(spaced.length > 0, 'live ko: "하트 특수문자" finds pages (the unspaced check below needs it)');
+  ok(spaced.every((p) => unspaced.includes(p)),
+    `live ko: "하트특수문자" lists what "하트 특수문자" lists (got ${JSON.stringify(unspaced)})`);
+}
+
 /* ---- the box's keys ----------------------------------------------------- */
 
 // attach() on a minimal fake DOM, typed into and keyed like the real box.
