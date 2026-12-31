@@ -79,11 +79,20 @@
     return n;
   }
 
+  /* The characters of a string as a reader counts them: cutting by UTF-16
+     unit halved an emoji, and by code point dropped a decomposed accent. */
+  function graphemes(s) {
+    const text = String(s).normalize("NFC");
+    if (typeof Intl === "undefined" || typeof Intl.Segmenter !== "function") return Array.from(text);
+    return Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text), (x) => x.segment);
+  }
+  const firstChar = (s) => graphemes(s)[0] || "";
+
   // Current initials, uppercased, one char each, in [left, center, right] order.
   function vals() {
     const read = (id) => {
       const el = byId(id);
-      return el ? el.value.trim().slice(0, 1).toUpperCase() : "";
+      return el ? firstChar(el.value.trim()).toUpperCase() : "";
     };
     return { l: read("mono-left"), c: read("mono-center"), r: read("mono-right") };
   }
@@ -470,8 +479,8 @@
   function initialsFromName(name) {
     const lang = (document.documentElement.getAttribute("lang") || "en").slice(0, 2);
     const firsts = String(name || "").trim().split(/\s+/).map(function (w) {
-      const ch = Array.from(w).find(function (c) { return /\p{L}/u.test(c); });
-      return ch ? ch.toLocaleUpperCase(lang).slice(0, 1) : "";
+      const ch = graphemes(w).find(function (c) { return /\p{L}/u.test(c); });
+      return ch ? firstChar(ch.toLocaleUpperCase(lang)) : "";
     }).filter(Boolean);
     if (!firsts.length) return null;
     if (firsts.length === 1) return { l: "", c: firsts[0], r: "" };
@@ -503,7 +512,7 @@
     [["l", "mono-left"], ["c", "mono-center"], ["r", "mono-right"]].forEach(function (pair) {
       const val = q.get(pair[0]);
       const input = byId(pair[1]);
-      if (val != null && input) input.value = val.slice(0, 1).toUpperCase();
+      if (val != null && input) input.value = firstChar(val).toUpperCase();
     });
     [["layout", "mono-layout-group"], ["style", "mono-style-group"]].forEach(function (pair) {
       const val = q.get(pair[0]);
@@ -705,7 +714,7 @@
     });
     el.addEventListener("paste", function (e) {
       const text = e.clipboardData ? e.clipboardData.getData("text") : "";
-      const chars = Array.from(String(text)).filter(function (c) { return /[\p{L}\p{N}]/u.test(c); });
+      const chars = graphemes(text).filter(function (c) { return /[\p{L}\p{N}]/u.test(c); });
       if (!chars.length) return;
       e.preventDefault();
       const next = fillFrom(index, chars.slice(0, BOX_IDS.length - index));
@@ -713,8 +722,8 @@
       boxChanged();
     });
     el.addEventListener("input", function (e) {
-      const typed = e.data ? Array.from(e.data) : [];
-      const all = Array.from(el.value);
+      const typed = e.data ? graphemes(e.data) : [];
+      const all = graphemes(el.value);
       if (typed.length > 1) {
         // A keyboard that inserts a run at once (autocomplete, IME): spread it.
         const next = fillFrom(index, typed.slice(0, BOX_IDS.length - index));

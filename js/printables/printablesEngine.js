@@ -2038,7 +2038,7 @@
          tile is no longer at `place` and falls back to the unfitted paths
          rather than to a fit of where the letter used to be. */
       const fitted = (!stencilled && place && place.ink)
-        ? fittedStrokesFor(ch, OUTLINE_SVG_FONT, 100 + place.dx, place.baselineY, "advance")
+        ? overlayStrokesFor(ch, OUTLINE_SVG_FONT, 100 + place.dx, place.baselineY)
         : null;
       addStrokeOverlay(svg, ch, fitted);
     }
@@ -2858,6 +2858,21 @@
     return (table && table[ch]) ? table[ch] : null;
   }
 
+  /* Whether the overlay can draw `ch`: it has its own route, or it is a
+     routed base letter under marks this engine can draw (é, ñ, ü). */
+  function hasStrokes(ch) {
+    if (strokeDataFor(ch)) return true;
+    const parts = Array.from(ch.normalize("NFD"));
+    return parts.length > 1 && !!strokeDataFor(parts[0]) && parts.slice(1).every((m) => MARK_STROKES[m]);
+  }
+
+  // Fitted paths for the overlay: the letter's own route, or base plus marks.
+  function overlayStrokesFor(ch, fontPx, cx, baselineY) {
+    return strokeDataFor(ch)
+      ? fittedStrokesFor(ch, fontPx, cx, baselineY, "advance")
+      : decomposedStrokesFor(ch, fontPx, cx, baselineY);
+  }
+
   /* Where one character's INK sits, in whatever space the caller is drawing
      in. `anchor` says what `cx` means, and the two callers mean different
      things by it: a single tile centres the letter's own ink on cx, while a
@@ -3130,11 +3145,14 @@
   function addStrokeOverlay(parent, ch, fitted, opts) {
     const o = opts || {};
     const data = strokeDataFor(ch);
-    if (!data || !data.strokes || !data.strokes.length) return;
     /* Fitted paths when the caller could measure the glyph, the authored ones
        otherwise — a page serving a cached script, or a browser with no ink
-       metrics, keeps exactly the rendering it had. */
-    const paths = (fitted && fitted.length === data.strokes.length) ? fitted : data.strokes;
+       metrics, keeps exactly the rendering it had. An accented letter has no
+       authored route, so it is drawn only from a fit. */
+    const paths = data
+      ? ((fitted && fitted.length === data.strokes.length) ? fitted : data.strokes)
+      : fitted;
+    if (!paths || !paths.length) return;
     const g = svgMake("g", { class: "pt-stroke-overlay", "aria-hidden": "true" }, parent);
     const m = overlayMetrics();
     const GM = window.UltraTextGen && window.UltraTextGen.glyphMetrics;
@@ -3253,7 +3271,7 @@
   // dominant-baseline:central text) or "alphabetic" (the type baseline,
   // matching traceWordSVG's default alphabetic-baseline text).
   function letterOverlayCell(parent, ch, cx, anchorY, emPx, mode, opts) {
-    if (!strokeDataFor(ch)) return;
+    if (!hasStrokes(ch)) return;
     const scale = emPx / 210;
     const anchorUnitY = mode === "alphabetic" ? STROKE_BASELINE_UNIT_Y : 128;
     const tx = cx - 100 * scale;
@@ -3267,7 +3285,7 @@
       : centralBaselineY(anchorUnitY, OUTLINE_SVG_FONT);
     const fitted = unitBaseline == null
       ? null
-      : fittedStrokesFor(ch, OUTLINE_SVG_FONT, 100, unitBaseline, "advance");
+      : overlayStrokesFor(ch, OUTLINE_SVG_FONT, 100, unitBaseline);
     addStrokeOverlay(g, ch, fitted, opts);
   }
 
@@ -3292,9 +3310,8 @@
 
   function addWordStrokeOverlay(svg, word, fontPx, spacingPx, anchorY, mode, totalW, opts) {
     wordCellCentres(word, fontPx, spacingPx, totalW).forEach((c) => {
-      // Digits joined A-Z/a-z in strokeDirectionData.js on 2026-09-23. A
-      // character with no entry is still a no-op inside letterOverlayCell.
-      if (!/[A-Za-z0-9]/.test(c.ch)) return;
+      // A character with no route (and no base letter with one) is a no-op
+      // inside letterOverlayCell.
       letterOverlayCell(svg, c.ch, c.cx, anchorY, fontPx, mode, opts);
     });
   }
@@ -4707,7 +4724,7 @@
          download carries it like the sheet does. The canvas drew this glyph on
          textBaseline "middle"; the overlay is placed on the alphabetic baseline
          that put it on, read back from the canvas itself. */
-      if (RENDER === "outline" && strokeOverlayOn() && strokeDataFor(ch)) {
+      if (RENDER === "outline" && strokeOverlayOn() && hasStrokes(ch)) {
         // H has a flat foot, so its ink descent below "middle" IS the distance to the baseline.
         const baseY = size * 0.5 + ctx.measureText("H").actualBoundingBoxDescent;
         if (isFinite(baseY)) {
@@ -9254,6 +9271,9 @@
      numeral set. Nothing else is kept. */
   function lettersOnly(v) {
     let parts;
+    // NFC first: \p{L} skips combining marks, so a decomposed "Zoë" lost its
+    // diaeresis and a decomposed 민 split into three jamo.
+    v = String(v).normalize("NFC");
     try { parts = String(v).match(/\p{L}|[0-9]+/gu); } catch (err) { parts = String(v).match(/[A-Za-z]|[0-9]+/g); }
     if (!parts || !parts.length) return GEN_DEMO;
     // Stop at a whole item rather than cutting a number in half at the cap.
