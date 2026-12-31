@@ -55,7 +55,10 @@
       .toLowerCase()
       // Letters NFD does not decompose, so "yapistir" finds "yapıştır" and
       // "weiss" finds "weiß". Applied to the index and the query alike.
-      .replace(/[łøđıæœß]/g, function (c) { return PLAIN_LETTERS[c]; });
+      .replace(/[łøđıæœß]/g, function (c) { return PLAIN_LETTERS[c]; })
+      // Katakana to hiragana, so はーと finds a page that writes ハート. After
+      // NFD a dakuten is a separate mark, so バ and ば fold together too.
+      .replace(/[\u30a1-\u30f6]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
   }
 
   // A combining mark is part of its word (Japanese dakuten, Devanagari and
@@ -67,11 +70,29 @@
 
   // A visitor's spelling of a word the index spells another way. "kamoji" is
   // the common spelling of kaomoji (the kaomoji hub says so in its own text),
-  // and the index has no page that contains it.
-  const QUERY_ALIASES = { kamoji: "kaomoji" };
+  // and the index has no page that contains it. 글꼴 is the standard Korean word
+  // for "font", which the ko index writes as 폰트. The Japanese entries are the
+  // kana readings of words the ja index writes in kanji. Both sides go through
+  // normalize(), as query tokens do: NFD splits Hangul and dakuten, so a
+  // literal key would never match.
+  const QUERY_ALIASES = Object.create(null);
+  [
+    ["kamoji", "kaomoji"],
+    ["글꼴", "폰트"],
+    ["ほし", "星"],
+    ["やじるし", "矢印"],
+    ["きごう", "記号"],
+    ["おんぷ", "音符"]
+  ].forEach(function (pair) { QUERY_ALIASES[normalize(pair[0])] = normalize(pair[1]); });
+
+  function unalias(token) {
+    return QUERY_ALIASES[token] || QUERY_ALIASES[token.replace(/s$/, "")] || token;
+  }
+
+  const LOCALE_PREFIX = /^\/[a-z]{2}(?:-[a-z]{2})?\//;
 
   function slugWords(path) {
-    return path.replace(/^\/[a-z]{2}(?:-[a-z]{2})?\//, "/").split(/[\/-]+/).filter(Boolean).join(" ");
+    return path.replace(LOCALE_PREFIX, "/").split(/[\/-]+/).filter(Boolean).join(" ");
   }
 
   // rows: [path, title, description, section]
@@ -84,7 +105,9 @@
         desc: r[2],
         section: r[3],
         extra: !!extra,
-        depth: r[0].split("/").filter(Boolean).length,
+        // Counted without the locale folder, so /ko/library/x/ ranks and is
+        // capped like /library/x/.
+        depth: r[0].replace(LOCALE_PREFIX, "/").split("/").filter(Boolean).length,
         fields: [
           { text: title, words: tokenize(r[1]), weight: 3 },
           { text: normalize(slugWords(r[0])), words: tokenize(slugWords(r[0])), weight: 2 },
@@ -157,9 +180,7 @@
   }
 
   function search(entries, query, limit) {
-    const tokens = tokenize(query).map(function (t) {
-      return QUERY_ALIASES[t] || QUERY_ALIASES[t.replace(/s$/, "")] || t;
-    });
+    const tokens = tokenize(query).map(unalias);
     if (!tokens.length) return [];
     const phrase = tokens.join(" ");
     const hits = [];
@@ -244,14 +265,12 @@
       if (!chunk) return;
       if (SPACELESS.test(chunk)) {
         spacelessWords(chunk).forEach(function (w) {
-          const t = normalize(w);
+          const t = unalias(normalize(w));
           if (tokenize(t).length) out.push(t);
         });
         return;
       }
-      tokenize(chunk).forEach(function (t) {
-        out.push(QUERY_ALIASES[t] || QUERY_ALIASES[t.replace(/s$/, "")] || t);
-      });
+      tokenize(chunk).forEach(function (t) { out.push(unalias(t)); });
     });
     return out.filter(function (t, i) { return out.indexOf(t) === i; });
   }
