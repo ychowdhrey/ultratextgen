@@ -167,11 +167,11 @@
      phrases ("how are you") are tried before the single words they contain
      ("you", "are"). Within the same word count, authored order is preserved.
 
-     One big case-insensitive regex alternation is built, wrapped in a leading
-     \b and a trailing (?![A-Za-z']) lookahead. That trailing lookahead does
-     two jobs at once:
-       1. Contractions: it stops "you" firing inside "you're" (the ' would
-          otherwise be a word boundary), so the dedicated "you're" entry wins.
+     One big case-insensitive regex alternation is built. A match counts only
+     if no letter (of any script, accented included) touches it, directly or
+     through an apostrophe (' or ’). That does two jobs at once:
+       1. Contractions: it stops "you" firing inside "you're" and "am" inside
+          "ma'am", so the dedicated "you're" entry wins.
        2. Prefix words: it stops "friend" firing inside "friends" and "do"
           inside "does", so the longer/base entry wins regardless of order.
      A single global text.replace() pass applies every substitution.
@@ -187,10 +187,16 @@
   }
 
   // Normalize a matched slice to the dictionary key form (lowercase, single
-  // spaces) so the replacement lookup is robust to case and extra whitespace.
+  // spaces, straight apostrophe) so the replacement lookup is robust to case,
+  // extra whitespace and typographic apostrophes.
   function normalizePhrase(match) {
-    return String(match).toLowerCase().replace(/\s+/g, " ").trim();
+    return String(match).toLowerCase().replace(/’/g, "'").replace(/\s+/g, " ").trim();
   }
+
+  // Ends in a word character, optionally followed by an apostrophe. Tested
+  // against the text before a match (not a lookbehind, which older Safari
+  // cannot parse).
+  const WORD_BEFORE = /[\p{L}\p{M}\p{N}_]['’]?$/u;
 
   function buildMatcher(dict) {
     // Stable sort by word count DESC (index tiebreaker keeps authored order).
@@ -213,11 +219,12 @@
         .trim()
         .split(/\s+/)
         .map(escapeRegex)
-        .join("\\s+");
+        .join("\\s+")
+        .replace(/'/g, "['’]");
       patterns.push(body);
     });
 
-    const regex = new RegExp("\\b(?:" + patterns.join("|") + ")(?![A-Za-z'])", "gi");
+    const regex = new RegExp("(?:" + patterns.join("|") + ")(?!['’]?[\\p{L}\\p{M}])", "giu");
     return { regex: regex, map: map };
   }
 
@@ -266,10 +273,12 @@
     const str = String(text == null ? "" : text);
     const built = MATCHERS[personaKey];
     if (!built || !str.trim()) return str;
-    let out = str.replace(built.regex, function (match) {
+    let out = str.replace(built.regex, function (match, offset) {
+      if (WORD_BEFORE.test(str.slice(Math.max(0, offset - 3), offset))) return match;
       const repl = built.map[normalizePhrase(match)];
       if (repl == null) return match; // safety: shouldn't happen
-      return applyCase(match, repl);
+      const cased = applyCase(match, repl);
+      return match.indexOf("’") === -1 ? cased : cased.replace(/'/g, "’");
     });
     if (personaKey === "pirate") out = pirateFlourish(out);
     return out;
