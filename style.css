@@ -10909,6 +10909,15 @@ body.dark-mode .kana-cell-empty { opacity: 0.35; }
 .counter-textarea.is-over-limit { border-color: var(--ts-fail); }
 
 .counter-field { display: block; }
+
+/* The target picker is built by the counter script, above the text box. Hold
+   its height so the box does not move under a reader's thumb as it arrives. */
+@media (scripting: enabled) {
+  #platformChecker:empty { min-height: 164px; }
+}
+@media (scripting: enabled) and (max-width: 640px) {
+  #platformChecker:empty { min-height: 214px; }
+}
 .counter-inspect {
   margin: 0.5rem 0 0;
   font-size: 0.82rem;
