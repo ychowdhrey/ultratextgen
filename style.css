@@ -10914,6 +10914,15 @@ body.dark-mode .kana-cell-empty { opacity: 0.35; }
 .counter-textarea.is-over-limit { border-color: var(--ts-fail); }
 
 .counter-field { display: block; }
+
+/* The target picker is built by the counter script, above the text box. Hold
+   its height so the box does not move under a reader's thumb as it arrives. */
+@media (scripting: enabled) {
+  #platformChecker:empty { min-height: 164px; }
+}
+@media (scripting: enabled) and (max-width: 640px) {
+  #platformChecker:empty { min-height: 214px; }
+}
 .counter-inspect {
   margin: 0.5rem 0 0;
   font-size: 0.82rem;
@@ -13130,6 +13139,17 @@ img.pt-sheet-preview {
 }
 @media (scripting: enabled) {
   img.pt-sheet-preview { display: none; }
+
+  /* The box is empty until the engine draws, so without a reserved size every
+     control under it jumps as the sheet lands. `:has` stops matching once the
+     engine has replaced the placeholder. Sizes are the drawn preview's. */
+  .pt-design-preview:has(> img.pt-sheet-preview) { aspect-ratio: 3 / 4; max-height: 66vh; }
+  .pt-paper:has(> img.pt-sheet-preview) { min-height: 66vh; }
+  .pt-paper.lb-paper:has(> img.pt-sheet-preview) { min-height: 376px; }
+  .bubble-letter-panel:has(> img.pt-sheet-preview) { min-height: 496px; }
+}
+@media (scripting: enabled) and (min-width: 901px) {
+  .pt-paper.lb-paper:has(> img.pt-sheet-preview) { min-height: 445px; }
 }
 
 .pt-print-tools { margin: 0.9rem 0 0.4rem; }
