@@ -200,6 +200,11 @@
       "href": "/library/alt-codes/",
       "title": "Alt Codes",
       "desc": "Keyboard alt key codes for typing symbols on Windows."
+    },
+    {
+      "href": "/character-counter/",
+      "title": "Character Counter",
+      "desc": "Invisible characters still count. Paste your text to see its real length, field by field."
     }
   ]
 }
