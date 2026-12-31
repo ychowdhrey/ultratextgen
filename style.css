@@ -15125,6 +15125,7 @@ body.pt-pdf-rendering.pt-high-contrast #pt-print-root .pt-name-glyph {
 .nr-btn:disabled { opacity: 0.6; cursor: default; }
 .nr-btn:focus-visible { outline: 2px solid var(--accent-purple); outline-offset: 1px; }
 .nr-copy { flex: none; }
+.nr-copy.copy-error { border-color: var(--ts-fail); color: var(--ts-fail); }
 .nr-state { font-size: 0.75rem; color: var(--text-muted); }
 .gr-outcome-note { flex-basis: 100%; font-size: 0.78rem; color: var(--text-secondary); }
 .gr-outcome-error { margin: 0; font-size: 0.85rem; color: var(--ts-fail); }

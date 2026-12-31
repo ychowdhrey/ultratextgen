@@ -533,8 +533,10 @@ worked. Pressing again no longer leaves "Copied" stuck on a YouTube name or an e
 the button's own label is now read once. `check:runtime-smoke` case 19b presses each
 one with the clipboard refused.
 
-**Still silent on a refusal.** The game-name reports (`js/gamename/name-reports.js`)
-and `ru/schetchik-slov-i-simvolov/counter-ru.js`, which no page loads.
+**Still silent on a refusal.** `ru/schetchik-slov-i-simvolov/counter-ru.js`, which no
+page loads. (Revised 2026-12-31: the game-name reports
+(`js/gamename/name-reports.js`) now show a failed state,
+`js/gamename/nameReports.test.js`.)
 
 **Three new `copy_method` values, none of them catalogue content.** The kaomoji
 generator's Copy passes `kaomoji_generator`, its Copy Link `kaomoji_link`, and the
