@@ -13100,29 +13100,44 @@
      js/printables/wordList.js, which each builder calls at run time. It is
      inserted ahead of the builder with async off: dynamically inserted
      scripts with async = false run in insertion order, so the parser is
-     always there before the first build, without a second round trip. */
-  function loadWordListParser(onload) {
+     always there before the first build, without a second round trip.
+
+     A tag that failed is taken out of <head> again, so the next preview or
+     print asks for the file afresh; left in place it stopped every later
+     attempt until a reload. Waiting prints are dropped with it, so a retry
+     that succeeds does not open one dialog per earlier click. */
+  function dropFailedModule(sc, src) {
+    sc.remove();
+    spPuzzleWaiters.length = 0;
+    console.warn("[printables] " + src + " failed to load.");
+  }
+  function loadWordListParser() {
     if (window.UltraTextGen && window.UltraTextGen.wordList) return;
     if (document.querySelector("script[data-pt-wordlist]")) return;
     const sc = document.createElement("script");
     sc.src = "/js/printables/wordList.js";
     sc.async = false;
     sc.setAttribute("data-pt-wordlist", "");
-    if (onload) sc.onload = onload;
-    sc.onerror = () => console.warn("[printables] js/printables/wordList.js failed to load.");
+    sc.onload = () => {
+      const U = window.UltraTextGen || {};
+      if (U.wordSearch) renderSearchPreview();
+      if (U.crossword) { renderCwPreview(); renderScPreview(); }
+      renderSpPreview();
+    };
+    sc.onerror = () => dropFailedModule(sc, "js/printables/wordList.js");
     document.head.appendChild(sc);
   }
   function loadWordSearchModule() {
     if (!el.searchInput || !el.searchPreview) return;
+    loadWordListParser();
     if (window.UltraTextGen && window.UltraTextGen.wordSearch) return;
     if (document.querySelector("script[data-pt-wordsearch]")) return;
-    loadWordListParser();
     const sc = document.createElement("script");
     sc.src = "/js/printables/wordSearch.js";
     sc.async = false;
     sc.setAttribute("data-pt-wordsearch", "");
     sc.onload = () => { renderSearchPreview(); };
-    sc.onerror = () => console.warn("[printables] js/printables/wordSearch.js failed to load.");
+    sc.onerror = () => dropFailedModule(sc, "js/printables/wordSearch.js");
     document.head.appendChild(sc);
   }
 
@@ -13296,6 +13311,7 @@
 
   function renderSearchPreview() {
     if (!el.searchPreview) return;
+    loadWordSearchModule();
     const built = searchBuild(null);
     el.searchPreview.innerHTML = "";
     if (searchHasPuzzle(built)) el.searchPreview.appendChild(searchSheetNode(null, false));
@@ -13306,7 +13322,7 @@
   function printSearch() {
     // pngMode is set by the PNG button just before this: clear it, or the next
     // print would be written as a PNG.
-    if (!searchHasPuzzle(searchBuild(null))) { pngMode = false; return; }
+    if (!searchHasPuzzle(searchBuild(null))) { pngMode = false; loadWordSearchModule(); return; }
     const holder = document.createElement("div");
     holder.className = "pt-search-print-holder";
     const answer = searchAnswerOn();
@@ -13361,7 +13377,7 @@
     if (answer) appendSheetPages(holder, PUZZLE_LEVELS, (key) => levelSheet(key, true));
   }
   function printSearchLadder() {
-    if (!searchHasPuzzle(searchBuild(null))) return;
+    if (!searchHasPuzzle(searchBuild(null))) { loadWordSearchModule(); return; }
     const holder = document.createElement("div");
     holder.className = "pt-search-print-holder pt-class-set";
     puzzleLadderPages(holder, el.searchLevelGroup, (key, ans) => searchSheetNode(null, ans, key), searchAnswerOn());
@@ -13476,15 +13492,15 @@
   }
   function loadWordPuzzlesModule() {
     if (!(el.cwInput && el.cwPreview) && !(el.scInput && el.scPreview)) return;
+    loadWordListParser();
     if (window.UltraTextGen && window.UltraTextGen.crossword) return;
     if (document.querySelector("script[data-pt-wordpuzzles]")) return;
-    loadWordListParser();
     const sc = document.createElement("script");
     sc.src = "/js/printables/wordPuzzles.js";
     sc.async = false;
     sc.setAttribute("data-pt-wordpuzzles", "");
     sc.onload = () => { renderCwPreview(); renderScPreview(); };
-    sc.onerror = () => console.warn("[printables] js/printables/wordPuzzles.js failed to load.");
+    sc.onerror = () => dropFailedModule(sc, "js/printables/wordPuzzles.js");
     document.head.appendChild(sc);
   }
 
@@ -13710,6 +13726,7 @@
 
   function renderCwPreview() {
     if (!el.cwPreview) return;
+    loadWordPuzzlesModule();
     const built = cwBuild(null);
     el.cwPreview.innerHTML = "";
     if (built && built.entries.length) el.cwPreview.appendChild(cwSheetNode(null, false));
@@ -13849,6 +13866,7 @@
 
   function renderScPreview() {
     if (!el.scPreview) return;
+    loadWordPuzzlesModule();
     const built = scBuild(null);
     el.scPreview.innerHTML = "";
     if (built && built.words.length) el.scPreview.appendChild(scSheetNode(null, false));
@@ -13857,6 +13875,7 @@
   }
 
   function printScramble() {
+    if (!scBuild(null)) { pngMode = false; renderScPreview(); return; }
     const holder = document.createElement("div");
     holder.className = "pt-search-print-holder";
     const answer = scAnswerOn();
@@ -13877,6 +13896,7 @@
   }
 
   function printScrambleLadder() {
+    if (!scBuild(null)) { renderScPreview(); return; }
     const holder = document.createElement("div");
     holder.className = "pt-search-print-holder pt-class-set";
     puzzleLadderPages(holder, el.scLevelGroup, (key, ans) => scSheetNode(null, ans, key), scAnswerOn());
@@ -14429,7 +14449,8 @@
     el.spMeta.textContent = bits.join(" · ");
   }
   function renderSpPreview() {
-    if (!el.spPreview || !spListNs()) return;
+    if (!el.spPreview) return;
+    if (!spListNs()) { loadWordListParser(); return; }
     const parsed = spParse();
     const plan = parsed.words.length ? spPlan(parsed.words) : [];
     renderSpTabs(plan);
@@ -14441,6 +14462,7 @@
   }
 
   function printSpelling() {
+    if (!spListNs()) { loadWordListParser(); return; }
     const parsed = spParse();
     const plan = parsed.words.length ? spPlan(parsed.words) : [];
     if (!plan.length) return;
@@ -14468,7 +14490,7 @@
      async off so they run in insertion order. `then` runs once both are in. */
   const spPuzzleWaiters = [];
   function loadSpPuzzles(then) {
-    if (then) spPuzzleWaiters.push(then);
+    if (then && spPuzzleWaiters.indexOf(then) === -1) spPuzzleWaiters.push(then);
     const U = window.UltraTextGen || {};
     const done = () => {
       const V = window.UltraTextGen || {};
@@ -14486,7 +14508,8 @@
         sc.src = m[1];
         sc.async = false;
         sc.setAttribute(m[2], "");
-        sc.onerror = () => console.warn("[printables] " + m[1] + " failed to load.");
+        const tag = sc;
+        sc.onerror = () => dropFailedModule(tag, m[1].slice(1));
         document.head.appendChild(sc);
       }
       sc.addEventListener("load", done);
@@ -14648,7 +14671,7 @@
     loadQrModule();
     loadWordSearchModule();
     loadWordPuzzlesModule();
-    if (el.spInput && el.spPreview) loadWordListParser(() => renderSpPreview());
+    if (el.spInput && el.spPreview) loadWordListParser();
     /* OUT-06 -- publish the page's own face to the glyph surfaces.
 
        CFG.font reached the SVG paths and the canvas export, and NEVER reached
