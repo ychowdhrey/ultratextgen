@@ -892,17 +892,33 @@
       return { output: out.join('').trim(), breakdown };
     }
 
+    // Pictographs, flags and lone skin tones. © ® ™ and friends are
+    // pictographic in Unicode but are punctuation in ordinary text.
+    const EMOJI_RE = /\p{Extended_Pictographic}|\p{Emoji_Presentation}/u;
+    const TEXT_SYMBOL_RE = /^[©®‼⁉™ℹ]$/;
+
     function convertDecode(text) {
       const out = [];
       const breakdown = [];
       const seg = (typeof Intl !== 'undefined' && Intl.Segmenter)
         ? Array.from(new Intl.Segmenter(LANG, { granularity: 'grapheme' }).segment(text), s => s.segment)
         : Array.from(text);
+      let afterWord = false; // last push was a decoded word and its space
       for (const g of seg) {
-        if (/^\s+$/.test(g)) { out.push(' '); continue; }
-        const word = EMOJI_TO_WORD[g] || EMOJI_TO_WORD[g.replace(/️/g, '')];
-        if (word) { out.push(word + ' '); breakdown.push({ word, emoji: g }); }
-        else if (/[A-Za-z0-9]/.test(g)) { out.push(g); }
+        if (/^\s+$/.test(g)) { out.push(' '); afterWord = false; continue; }
+        let word = EMOJI_TO_WORD[g] || EMOJI_TO_WORD[g.replace(/\uFE0F/g, '')];
+        if (!word) {
+          // Skin-toned emoji read as their untoned form.
+          const base = g.replace(/[\u{1F3FB}-\u{1F3FF}\uFE0F]/gu, '');
+          word = EMOJI_TO_WORD[base] || EMOJI_TO_WORD[base + '\uFE0F'];
+        }
+        if (word) { out.push(word + ' '); breakdown.push({ word, emoji: g }); afterWord = true; }
+        else if (!EMOJI_RE.test(g) || TEXT_SYMBOL_RE.test(g)) {
+          // Ordinary text stays. Closing punctuation sits against the word.
+          if (afterWord && /^[,.;:!?)\]}…、。]/.test(g)) out[out.length - 1] = out[out.length - 1].trimEnd();
+          out.push(g);
+          afterWord = false;
+        }
         // unknown emoji: skip silently
       }
       return { output: out.join('').replace(/\s{2,}/g, ' ').trim(), breakdown };

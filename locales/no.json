@@ -187,12 +187,12 @@
         "description": "Gi første linje mer trykk med fet, kursiv eller aesthetic tekst, slik at captionen skiller seg ut uten å bli vanskelig å lese."
       },
       {
-        "title": "Discord, Roblox og gaming-navn",
-        "description": "Bytt stil på visningsnavn, servernavn eller gamertag med gotiske bokstaver, bobletekst, small caps eller glitch-effekter. Ingen app, ingen Nitro."
-      },
-      {
         "title": "Håndskrift og vertikal tekst",
         "description": "Lag gammeldags håndskrift, stablet tekst og dekorative linjeskift for profiler, grupper, pins og meldinger."
+      },
+      {
+        "title": "Discord, Roblox og gaming-navn",
+        "description": "Bytt stil på visningsnavn, servernavn eller gamertag med gotiske bokstaver, bobletekst, small caps eller glitch-effekter. Ingen app, ingen Nitro."
       }
     ]
   },

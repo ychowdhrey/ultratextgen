@@ -1,11 +1,11 @@
 {
   "meta": {
-    "title": "Snygg Text Generator - 88 Unicode-typsnitt (kopiera och klistra in)",
-    "description": "Gör vanlig text till snygg text med 88 Unicode-typsnitt: fet, kursiv, skrivstil, gotisk, bubblor, små versaler, aesthetic, upp och ner och Zalgo."
+    "title": "Snygg Text Generator - 90+ Unicode-typsnitt (kopiera och klistra in)",
+    "description": "Gör vanlig text till snygg text med 90+ Unicode-typsnitt: fet, kursiv, skrivstil, gotisk, bubblor, små versaler, aesthetic, upp och ner och Zalgo."
   },
   "hero": {
     "title": "Snygg text generator",
-    "subtitle": "Skriv en gång och få 88 snygga typsnitt du kan kopiera och klistra in direkt: skrivstil, fet text, kursiv, fina bokstäver, Instagram-typsnitt, TikTok-caption, Discord-namn och WhatsApp-status."
+    "subtitle": "Skriv en gång och få 90+ snygga typsnitt du kan kopiera och klistra in direkt: skrivstil, fet text, kursiv, fina bokstäver, Instagram-typsnitt, TikTok-caption, Discord-namn och WhatsApp-status."
   },
   "decorations": {
     "label": "Lägg till symboler, ramar och dekorationer",
@@ -178,12 +178,12 @@
         "description": "Ge första raden mer drag med fet, kursiv eller aesthetic text så att din caption sticker ut utan att bli svårläst."
       },
       {
-        "title": "Discord, Roblox och gaming-namn",
-        "description": "Byt stil på ditt display name, servernamn eller gamertag med gotiska bokstäver, bubbeltext, small caps eller glitch-effekter. Ingen app, inget Nitro."
-      },
-      {
         "title": "Skrivstil och vertikal text",
         "description": "Skapa gammaldags skrivstil, staplad text och dekorativa radbrytningar för profiler, grupper, pins och meddelanden."
+      },
+      {
+        "title": "Discord, Roblox och gaming-namn",
+        "description": "Byt stil på ditt display name, servernamn eller gamertag med gotiska bokstäver, bubbeltext, small caps eller glitch-effekter. Ingen app, inget Nitro."
       }
     ]
   },
@@ -250,7 +250,7 @@
         "items": [
           {
             "question": "Vilka stilar finns i generatorn?",
-            "answer": "Det finns runt 88 stilar organiserade i familjer: fet text, kursiv, skrivstil, gotisk/fraktur, bubbelbokstäver, small caps, fullwidth, inringade bokstäver, understreck, genomstruken text, upp och ner, spegelvänd text, baklänges text, Zalgo/glitch och flera dekorativa ord-ramar.<br><br>Det betyder att du kan göra allt från diskret snygg text för en bio till mer tydliga gaming- och aesthetic-stilar."
+            "answer": "Det finns över 90 stilar organiserade i familjer: fet text, kursiv, skrivstil, gotisk/fraktur, bubbelbokstäver, small caps, fullwidth, inringade bokstäver, understreck, genomstruken text, upp och ner, spegelvänd text, baklänges text, Zalgo/glitch och flera dekorativa ord-ramar.<br><br>Det betyder att du kan göra allt från diskret snygg text för en bio till mer tydliga gaming- och aesthetic-stilar."
           },
           {
             "question": "Kan jag blanda flera stilar med symboler?",

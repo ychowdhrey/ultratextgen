@@ -714,8 +714,9 @@
     /* ---------- 1. MEASURE ---------- */
     function renderStats() {
       const val = input.value;
-      const chars = Array.from(val).length;
-      const charsNoSpaces = Array.from(val.replace(/\s/g, "")).length;
+      const composed = counts && counts.composeHangul ? counts.composeHangul(val) : val;
+      const chars = Array.from(composed).length;
+      const charsNoSpaces = Array.from(composed.replace(/\s/g, "")).length;
       const words = countWords(val);
 
       if (stat.chars) stat.chars.textContent = chars.toLocaleString();

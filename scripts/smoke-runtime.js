@@ -2549,6 +2549,73 @@ async function main() {
     }
   }
 
+  // 25c. A share made from the saved list reaches the thing that was shared,
+  // even when the page it was shared from does not list it.
+  console.log('\nshare-back from the saved list');
+  {
+    const seedStyle = () => { localStorage.setItem('utg_saved_styles', '["Ultra Gothic"]'); };
+    const { ctx, page, errors } = await open('/ko/pilgichae-byeonhwan/?q=Luna&style=ultra-gothic', 'mobile', seedStyle);
+    await page.waitForTimeout(900);
+    const shared = await page.evaluate(() => [...document.querySelectorAll('#resultsGrid .style-card.is-shared .save-btn')].map((b) => b.dataset.style));
+    check('a ?style= link outside the page family still shows that style', shared.join() === 'Ultra Gothic', shared.join());
+    check('share-back (generator): no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    const { ctx, page, errors } = await open('/facebook/?q=Luna&style=ultra-gothic', 'mobile');
+    await page.waitForTimeout(900);
+    const listed = () => page.evaluate(() => !!document.querySelector('#resultsGrid .save-btn[data-style="Ultra Gothic"]'));
+    const pick = async (context) => {
+      await page.locator(`.facebook-context-tab[data-context="${context}"]`).click();
+      await page.waitForTimeout(300);
+    };
+    check('/facebook/ ?style= link shows the named style on the opening view', await listed());
+    await pick('profile-name');
+    check('/facebook/ profile name mode keeps the linked style out', !(await listed()) && (await page.locator('#resultsGrid .save-btn').count()) > 0);
+    await pick('post');
+    check('/facebook/ back on Post the linked style is listed again', await listed());
+    check('share-back (facebook): no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    const record = () => {
+      localStorage.setItem('utg_saved_items', JSON.stringify([{ type: 'symbol', value: '\u2764\uFE0F', label: 'Red Heart', href: '/library/heart-symbols/', t: 1 }]));
+      window.__copied = [];
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (v) => { window.__copied.push(v); return Promise.resolve(); } } });
+      Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+    };
+    const { ctx, page, errors } = await open('/library/music-symbols/', 'desktop', record);
+    await page.locator('#symbolSavedStrip .share-result-btn').click();
+    await page.waitForTimeout(300);
+    const link = await page.evaluate(() => window.__copied[window.__copied.length - 1] || '');
+    check('one saved symbol shared from another page links to its own page', new URL(link, 'http://x').pathname === '/library/heart-symbols/', link);
+    check('share-back (saved strip): no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    const { ctx, page, errors } = await open('/library/thumbs-up-emoji/?symbol=' + encodeURIComponent('\u261D\u{1F3FD}'), 'mobile');
+    await page.waitForTimeout(400);
+    const marked = await page.evaluate(() => { const t = document.querySelector('.is-shared-symbol .symbol-tile'); return t ? t.getAttribute('data-symbol') : ''; });
+    check('a shared toned emoji marks its untoned tile', marked.replace(/\uFE0F/g, '') === '\u261D', marked);
+    check('share-back (toned): no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
+  {
+    const blockStorage = () => {
+      Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
+    };
+    const { ctx, page, errors } = await open('/ko/', 'desktop', blockStorage);
+    await page.fill('#mainInput', 'Luna');
+    await page.waitForTimeout(300);
+    await page.locator('#resultsGrid .save-btn').first().click();
+    await page.waitForTimeout(300);
+    const state = await page.evaluate(() => { const h = document.querySelector('#savedSection .saved-hint'); return h ? [h.hidden, h.offsetParent === null] : null; });
+    check('/ko/ storage blocked: the hint that promises a next visit is not shown', !!state && state[0] && state[1], JSON.stringify(state));
+    check('/ko/ storage blocked: no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
   // 25b. The saved strip sits in the page's column. savedHost() inserts it as
   // a sibling of the first tile section, straight into <body>, so it inherited
   // no width: on every library, symbol and kaomoji page, and on the locale
@@ -3415,6 +3482,28 @@ async function main() {
     check('and can change it: the share buttons are live', (await r.page.locator('#udShareRow button:disabled').count()) === 0);
     check('recipient: no page errors', !r.errors.length, r.errors.join(' | '));
     await r.ctx.close();
+  }
+
+  // 36b. Share as image on a sheet with no canvas builder (the PNG comes from
+  // the printed DOM) hands the file to the share sheet. It saved a download
+  // and recorded download_png until 2026-12-31.
+  console.log('\n/printables/word-search-maker/ (Share as image shares, Download PNG still downloads)');
+  {
+    const { ctx, page, errors } = await open('/printables/word-search-maker/', 'desktop', () => {
+      window.__shared = [];
+      navigator.canShare = () => true;
+      navigator.share = (d) => { window.__shared.push(!!(d.files && d.files.length)); return Promise.resolve(); };
+    });
+    const rows = async () => (await dl(page)).filter((e) => e.share_method || e.printable_action === 'download_png');
+    await page.locator('.pt-share-row button', { hasText: 'Share as image' }).click();
+    await page.waitForFunction(() => window.__shared.length || (window.dataLayer || []).some((e) => e.printable_action === 'download_png'), null, { timeout: 15000 });
+    const shared = await rows();
+    check('Share as image hands a file to the share sheet', (await page.evaluate(() => window.__shared.join())) === 'true');
+    check('and records one image share, no download', shared.length === 1 && shared[0].share_method === 'image' && shared[0].share_surface === 'printables', JSON.stringify(shared));
+    const [file] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('#pt-search-png')]);
+    check('Download PNG afterwards still downloads', /\.png$/.test(file.suggestedFilename()), file.suggestedFilename());
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
   }
 
   // 36. The YouTube hub's destination tabs. The results grid's MutationObserver

@@ -140,5 +140,10 @@
       "emoji": "Kopioi emojiversio",
       "note": "Jotkin sovellukset näyttävät symbolin silti värillisenä."
     }
+  },
+  "notFound": {
+    "playgroundPlaceholder": "Kirjoita tekstisi tähän...",
+    "copy": "Kopioi",
+    "copied": "Kopioitu"
   }
 }

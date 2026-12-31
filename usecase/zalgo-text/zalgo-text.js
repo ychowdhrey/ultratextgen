@@ -1480,9 +1480,11 @@
         // (it never was). A refused copy now says so instead of doing nothing.
         writeClipboard(text).then(() => {
           gifAltCopy.textContent = i18n.btnCopied;
+          if (window.UltraTextGen && window.UltraTextGen.announce) window.UltraTextGen.announce(i18n.btnCopied);
           setTimeout(() => { gifAltCopy.textContent = i18n.btnCopyAlt; }, 1500);
         }, () => {
           gifAltCopy.textContent = COPY_STR.failed;
+          if (window.UltraTextGen && window.UltraTextGen.announce) window.UltraTextGen.announce(COPY_STR.failed);
           setTimeout(() => { gifAltCopy.textContent = i18n.btnCopyAlt; }, 1500);
         });
       });
@@ -1954,6 +1956,7 @@
     const show = (label, ok) => {
       if (!btn) return;
       btn.textContent = label;
+      if (window.UltraTextGen && window.UltraTextGen.announce) window.UltraTextGen.announce(label);
       btn.classList.toggle('copied', ok);
       btn.classList.toggle('copy-failed', !ok);
       clearTimeout(btn._copyTimer);

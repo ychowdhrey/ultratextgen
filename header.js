@@ -1379,6 +1379,28 @@
   var ns = (window.UltraTextGen = window.UltraTextGen || {});
   ns.hideForPrint = hideForPrint;
 
+  /* A tool that confirms a copy only by swapping its button's label tells a
+     screen reader nothing. It passes the same localized label here, once the
+     clipboard has answered. One hidden polite region, created on first use;
+     emptied first so a second "Copied" is announced again. */
+  var announceEl = null;
+  var announceTimer = null;
+  ns.announce = function (message) {
+    var text = String(message || "").replace(/^[\u2713\u2717]\s*/, "");
+    if (!text) return;
+    if (!announceEl) {
+      announceEl = document.createElement("div");
+      announceEl.className = "sr-only";
+      announceEl.setAttribute("role", "status");
+      announceEl.setAttribute("aria-live", "polite");
+      announceEl.setAttribute("aria-atomic", "true");
+      document.body.appendChild(announceEl);
+    }
+    announceEl.textContent = "";
+    clearTimeout(announceTimer);
+    announceTimer = setTimeout(function () { announceEl.textContent = text; }, 50);
+  };
+
   /* Rebuild a results grid without destroying the Auto Ads units placed in it.
      Lives here, not in script.js, because several generators that rebuild a
      grid on every keystroke (tattoo, scroll, repeat, decorator, events,

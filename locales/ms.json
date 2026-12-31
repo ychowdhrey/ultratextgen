@@ -140,5 +140,10 @@
       "emoji": "Salin versi emoji",
       "note": "Sesetengah aplikasi tetap memaparkannya berwarna."
     }
+  },
+  "notFound": {
+    "playgroundPlaceholder": "Taip tulisan anda di sini...",
+    "copy": "Salin",
+    "copied": "Disalin"
   }
 }

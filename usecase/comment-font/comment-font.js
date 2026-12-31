@@ -577,6 +577,7 @@
   function showCopyToast(message) {
     if (!elements.copyToast) return;
     elements.copyToast.textContent = message;
+    if (window.UltraTextGen && window.UltraTextGen.announce) window.UltraTextGen.announce(message);
     elements.copyToast.classList.add("is-visible");
     window.clearTimeout(showCopyToast.timer);
     showCopyToast.timer = window.setTimeout(() => {

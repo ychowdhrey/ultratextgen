@@ -55,6 +55,11 @@
     return { l: LJ[Math.floor(c / 588)], v: Math.floor((c % 588) / 28), t: T[c % 28] };
   }
 
+  // ㄺ is read ㄹ before ㄱ in verb and adjective stems (Standard Pronunciation
+  // Article 11: 맑게 [말께]) but ㄱ in nouns (닭고기 [닥꼬기]); the text does not
+  // mark which, so the common stems are listed.
+  const RIEUL_GIYEOK_STEMS = '맑밝읽늙붉긁낡묽얽옭굵갉';
+
   // Romanize one run of Hangul syllables (a "word": no spaces inside).
   function romanizeRun(chars, mode) {
     const s = chars.map(decompose);
@@ -78,6 +83,9 @@
         // ㄷ + 히 -> 치 (굳히다 guchida).
         if (a.t === 'ㄷ' && b.l === 'ㅎ' && b.v === 20) { b.l = 'ㅊ'; a.t = ''; continue; }
         let c = CODA[a.t];
+        if (a.t === 'ㄺ' && b.l === 'ㄱ' && RIEUL_GIYEOK_STEMS.includes(chars[i])) c = 'ㄹ';
+        // 밟- reads its ㄼ as ㅂ before a consonant (Article 10: 밟다 [밥따]).
+        if (a.t === 'ㄼ' && chars[i] === '밟' && b.l !== 'ㅎ') c = 'ㅂ';
         // ㄹ after a coda other than ㄹ/ㄴ is read ㄴ (종로 Jongno, 백리 baengni).
         if (b.l === 'ㄹ' && c !== 'ㄹ' && c !== 'ㄴ') b.l = 'ㄴ';
         // Obstruent before a nasal becomes nasal (백마 Baengma, 합니다 hamnida).
@@ -109,7 +117,8 @@
   function romanizeText(text, mode) {
     let out = '', run = [];
     const flush = () => { if (run.length) { out += romanizeRun(run, mode); run = []; } };
-    for (const ch of String(text || '')) {
+    // NFC: text copied from macOS file names arrives as conjoining jamo.
+    for (const ch of String(text || '').normalize('NFC')) {
       if (isHangul(ch)) run.push(ch); else { flush(); out += ch; }
     }
     flush();
@@ -154,12 +163,15 @@
 
   // Everything the page shows for one name.
   function romanizeName(name) {
-    const raw = String(name || '').trim();
+    const raw = String(name || '').normalize('NFC').trim();
     let surname, given;
     if (/\s/.test(raw)) { const p = raw.split(/\s+/); surname = p[0]; given = p.slice(1).join(''); }
     else ({ surname, given } = splitName(raw));
-    const sr = cap(romanizeRun([...surname].filter(isHangul), 'name'));
     const givenSyl = [...given].filter(isHangul);
+    // A spaced-off surname already in Latin letters ("Kim 민수") is kept as typed.
+    const surnameSyl = [...surname].filter(isHangul);
+    const sr = !surnameSyl.length && givenSyl.length && /\s/.test(raw) && /\p{Script=Latin}/u.test(surname)
+      ? cap(surname) : cap(romanizeRun(surnameSyl, 'name'));
     const gr = cap(romanizeRun(givenSyl, 'name'));
     const grHyphen = cap(givenSyl.map(c => romanizeRun([c], 'name')).join('-'));
     const common = (SURNAME_COMMON[surname] || []).filter(x => x.toLowerCase() !== sr.toLowerCase());

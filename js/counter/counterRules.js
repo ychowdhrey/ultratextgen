@@ -53,8 +53,15 @@
      Counting helpers
      ============================================================ */
 
+  /* Decomposed Hangul (macOS file names) is three jamo per syllable where a
+     Korean form counts one. Only jamo runs are composed; accented Latin and
+     other combining marks are counted as they arrive. */
+  function composeHangul(str) {
+    return (str || "").replace(/[\u1100-\u11FF]+/g, (run) => run.normalize("NFC"));
+  }
+
   function codePoints(str) {
-    return Array.from(str || "").length;
+    return Array.from(composeHangul(str)).length;
   }
 
   function utf16Units(str) {
@@ -83,7 +90,7 @@
   function hangul2Bytes(str) {
     if (!str) return 0;
     let bytes = 0;
-    for (const ch of str) bytes += ch.codePointAt(0) <= 0x7f ? 1 : 2;
+    for (const ch of composeHangul(str)) bytes += ch.codePointAt(0) <= 0x7f ? 1 : 2;
     return bytes;
   }
 
@@ -1022,7 +1029,7 @@
   }
 
   ns.counterCounts = {
-    codePoints, utf16Units, utf8Bytes, hangul2Bytes, graphemes, takeGraphemes, xWeightedLength, xUrlRanges, gsmInfo,
+    composeHangul, codePoints, utf16Units, utf8Bytes, hangul2Bytes, graphemes, takeGraphemes, xWeightedLength, xUrlRanges, gsmInfo,
     scriptCounts, segmentedWords
   };
   ns.counterRules = {
