@@ -3641,6 +3641,39 @@ async function main() {
   // case runs A->B->A->B and reads the state after each press.
   await require('./lib/interaction-round-trips').runInteractionRoundTrips({ open, check, dl });
 
+  // Typed letters are pieces. A decomposed name (a macOS file name, some PDF
+  // copies) has to print like the composed one, not as loose accents and jamo.
+  console.log('\nPrintables split typed text by letter');
+  {
+    const NAME = 'Zo\u00eb \ubbfc\uc900 Jos\u00e9';
+    const typed = async (url, input, value, read) => {
+      const { ctx, page, errors } = await open(url);
+      // Set, not typed: maxlength would cut the decomposed spelling short.
+      await page.locator(input).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, value);
+      await page.waitForTimeout(900);
+      const got = await page.evaluate(read);
+      check(`${url}: no page errors (${value === NAME ? 'composed' : 'other'} input)`, !errors.length, errors.join(' | '));
+      await ctx.close();
+      return got;
+    };
+    const flags = () => [...document.querySelectorAll('.pt-banner-flag')].map((f) => f.getAttribute('aria-label').replace(/^\S+ /, ''));
+    const pieces = () => [...document.querySelectorAll('.pt-puzzle-piece')].map((p) => p.textContent);
+    const dots = () => document.querySelectorAll('svg circle').length;
+    const trace = () => [...document.querySelectorAll('.pt-trace-svg')].map((s) => s.innerHTML.normalize('NFC')).join('');
+    for (const [label, url, input, read] of [
+      ['banner flags', '/printables/banner-maker/', '#pt-banner-input', flags],
+      ['name puzzle pieces', '/printables/name-puzzle-maker/', '#pt-puzzle-input', pieces],
+      ['dot-to-dot dots', '/printables/dot-to-dot-name/', '#pt-design-input', dots],
+      ['handwriting trace rows', '/printables/handwriting-worksheet-generator/', '#pt-gen-input', trace]
+    ]) {
+      const composed = JSON.stringify(await typed(url, input, NAME, read));
+      const decomposed = JSON.stringify(await typed(url, input, NAME.normalize('NFD'), read));
+      check(`${label}: decomposed input prints like composed`, composed === decomposed,
+        `${composed.slice(0, 120)} vs ${decomposed.slice(0, 120)}`);
+    }
+    /* EMOJI-CASES */
+  }
+
   await browser.close();
   server.close();
 
