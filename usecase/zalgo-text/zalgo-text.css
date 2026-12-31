@@ -392,6 +392,15 @@ body.dark-mode {
   font-style: italic;
 }
 
+/* On a phone the three actions wrap. Copy takes its own full row under the
+   other two, at a thumb-sized height. */
+@media (max-width: 600px) {
+  .output-header { flex-wrap: wrap; gap: 10px; }
+  .output-actions { flex-wrap: wrap; width: 100%; }
+  .output-actions .btn { flex: 1 1 auto; justify-content: center; min-height: 44px; padding-left: 8px; padding-right: 8px; }
+  .output-actions .btn-copy { flex-basis: 100%; }
+}
+
 /* ── Decode Section ─────────────────────────────────── */
 .decode-section {
   margin-top: 32px;
@@ -611,13 +620,23 @@ body.dark-mode {
   box-shadow: var(--shadow-soft);
 }
 
-/* A hidden tooltip still has a box, and one centred on a "?" near the right
-   edge of a phone widened the whole page. Give it a box only when shown. */
+/* Centred on its "?" trigger, a tooltip near the right edge of a phone
+   widened the whole page even while hidden. There it sits along the bottom
+   of the screen instead. */
 @media (max-width: 600px) {
-  .tooltip-trigger .tooltip-text { display: none; }
+  .tooltip-trigger .tooltip-text,
   .tooltip-trigger:hover .tooltip-text,
   .tooltip-trigger:focus-visible .tooltip-text,
-  .tooltip-trigger.open .tooltip-text { display: block; }
+  .tooltip-trigger.open .tooltip-text {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    width: auto;
+    max-width: none;
+    transform: none;
+    z-index: 1000;
+  }
 }
 
 /* ── Presets ────────────────────────────────────────── */
