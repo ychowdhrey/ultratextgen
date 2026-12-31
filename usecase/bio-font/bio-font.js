@@ -199,7 +199,8 @@
      ---------------------------------------------------------------------- */
   async function copyText(text) {
     try {
-      await navigator.clipboard.writeText(text);
+      // Every page that runs this file loads script.js first.
+      await window.UltraTextGen.writeClipboard(text);
       if (window.UltraTextGen && window.UltraTextGen.trackCopy) {
         window.UltraTextGen.trackCopy("button", text);
       } else {

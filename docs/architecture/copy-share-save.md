@@ -761,6 +761,9 @@ card's Copy worked and Copy link beside it said Failed. It now copies on the sam
 terms as `UltraTextGen.writeClipboard`. **Definition change on the merge date:** a
 `link_copy` share made through the fallback now happens and records its
 `share_text` row.
+The bio-font symbol chips, comment-font bar, TikTok and YouTube name generators,
+emoji tool, runic and width converters gained the same fallback that day, so their
+copies through it now record their `copy_text` (and `comment_copy`) rows too.
 
 ## Verification
 

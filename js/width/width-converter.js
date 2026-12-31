@@ -154,6 +154,36 @@
   }
 
   // ------------------------------------------------------------- UI binding
+  // Resolves only when the text reached the clipboard, rejects when nothing
+  // did: script.js's UltraTextGen.writeClipboard where the page loads it,
+  // otherwise the same contract here (writeText, then a textarea fallback that
+  // reads execCommand's own answer).
+  function writeClipboard(text) {
+    var ns = (window.UltraTextGen = window.UltraTextGen || {});
+    if (typeof ns.writeClipboard === "function") return ns.writeClipboard(text);
+    var legacy = function () {
+      var focused = document.activeElement;
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "absolute";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      // The fallback fires a native "copy" event; the flag keeps a manual-copy
+      // listener from recording it as a second row.
+      ns.programmaticCopy = true;
+      try { ok = !!document.execCommand("copy"); } catch (e) { ok = false; }
+      ns.programmaticCopy = false;
+      document.body.removeChild(ta);
+      if (focused && typeof focused.focus === "function") focused.focus();
+      return ok ? Promise.resolve() : Promise.reject(new Error("copy refused"));
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(legacy);
+    return legacy();
+  }
+
   function bind(root) {
     var input = root.querySelector(".wc-input");
     var output = root.querySelector(".wc-output");
@@ -198,10 +228,7 @@
         copyBtn.classList.add(cls);
         copyBtn._copyTimer = setTimeout(function () { copyBtn.textContent = copyBtn._copyPrev; copyBtn.classList.remove("wc-copied", "wc-copy-failed"); copyBtn._copyTimer = 0; }, 1400);
       }
-      var written = navigator.clipboard && navigator.clipboard.writeText
-        ? navigator.clipboard.writeText(copied)
-        : Promise.reject(new Error("no clipboard"));
-      written.then(function () {
+      writeClipboard(copied).then(function () {
         if (window.UltraTextGen && window.UltraTextGen.trackCopy) {
           window.UltraTextGen.trackCopy("button", copied);
         } else {
