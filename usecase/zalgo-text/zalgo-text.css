@@ -630,18 +630,18 @@ body.dark-mode {
     position: relative;
   }
 
-  .tooltip-trigger {
+  .control-label .tooltip-trigger {
     position: static;
   }
 
-  .tooltip-text {
+  .control-label .tooltip-text {
     left: 0;
     transform: translateY(4px);
   }
 
-  .tooltip-trigger:hover .tooltip-text,
-  .tooltip-trigger:focus-visible .tooltip-text,
-  .tooltip-trigger.open .tooltip-text {
+  .control-label .tooltip-trigger:hover .tooltip-text,
+  .control-label .tooltip-trigger:focus-visible .tooltip-text,
+  .control-label .tooltip-trigger.open .tooltip-text {
     transform: translateY(0);
   }
 }
