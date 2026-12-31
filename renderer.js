@@ -412,20 +412,32 @@ function mapChar(ch, normalUpper, normalLower, normalNums, upperArr, lowerArr, n
   if (n !== -1) return numsArr[n] || ch;
 
   const { base, marks } = resolveBaseAndMarks(ch);
+  // The BASE_LETTER_FALLBACK fold exists only so the letter picks up the style.
+  // Where the style leaves the plain letter as it is (Keycap Numbers, the D of
+  // Tiny Subscript), folding would only change the word (Đường -> Dường), so
+  // the letter stays as typed.
+  const folded = Object.prototype.hasOwnProperty.call(BASE_LETTER_FALLBACK, ch);
   // Only a fallback that writes a letter out as several letters (ß -> ss) recurses.
   // A lone astral character (an emoji, a styled math letter) has .length 2 but is
   // its own base, and recursing on it never ends.
   if (base !== ch && base.length > 1 && !marks) {
-    return Array.from(base).map(function (letter) {
+    const spelled = Array.from(base).map(function (letter) {
       return mapChar(letter, normalUpper, normalLower, normalNums, upperArr, lowerArr, numsArr, accentSafe);
     }).join('');
+    return folded && spelled === base ? ch : spelled;
   }
   if (base !== ch && (accentSafe || !marks)) {
     const bu = normalUpper.indexOf(base);
-    if (bu !== -1) return attachMarks(upperArr[bu] || base, base, marks);
+    if (bu !== -1) {
+      const glyph = upperArr[bu] || base;
+      return folded && glyph === base ? ch : attachMarks(glyph, base, marks);
+    }
 
     const bl = normalLower.indexOf(base);
-    if (bl !== -1) return attachMarks(lowerArr[bl] || base, base, marks);
+    if (bl !== -1) {
+      const glyph = lowerArr[bl] || base;
+      return folded && glyph === base ? ch : attachMarks(glyph, base, marks);
+    }
   }
 
   return ch;
