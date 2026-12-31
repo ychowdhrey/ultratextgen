@@ -938,7 +938,8 @@ def render_page(spec):
     cta_button_href = _cta_field("cta_button_href", "href", home_url)
     hreflang_html = "".join(
         f'\n<link rel="alternate" hreflang="{esc_attr(h["lang"])}" href="{esc_attr(h["href"])}">'
-        for h in spec.get("hreflang", [])
+        # A spec may list one pair twice; check:hreflang fails on the repeat.
+        for h in {(e["lang"], e["href"]): e for e in spec.get("hreflang", [])}.values()
     )
     def _iso_datetime(d):
         # Google's structured-data validator flags a bare "YYYY-MM-DD" as an

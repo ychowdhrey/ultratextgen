@@ -88,16 +88,21 @@ COMMENT_RE = re.compile(r'<!--.*?-->', re.S)
 # A raw '"' inside content="..." ends the value there; what follows parses as
 # extra attributes. <meta> has no boolean attributes, so anything left after the
 # name="value" pairs are removed is that garbage.
-META_TAG_RE = re.compile(r'<meta\b(?:"[^"]*"|\'[^\']*\'|[^\'">])*>', re.I)
-META_PAIR_RE = re.compile(r'\s+[a-zA-Z_:][a-zA-Z0-9_:.-]*\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'=<>`]+)(?=[\s/>])')
+META_OK_RE = re.compile(
+    r'<meta(?:\s+[a-zA-Z_:][\w:.-]*\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'=<>`]+?(?=\s|/?>)))*\s*/?>', re.I)
+META_START_RE = re.compile(r'<meta\b', re.I)
 SCRIPT_RE = re.compile(r'<(script|style)\b[^>]*>.*?</\1\s*>', re.I | re.S)
 
 
 def broken_meta_tags(src):
-    """Return the <meta> tags holding something other than name=value pairs."""
+    """Return the start of each <meta> tag that is not name="value" pairs only.
+
+    Tested from every "<meta" rather than on extracted tags: with one stray quote
+    the quotes no longer pair, so no tag can be cut out to inspect.
+    """
     visible = SCRIPT_RE.sub('', COMMENT_RE.sub('', src))
-    return [t for t in META_TAG_RE.findall(visible)
-            if META_PAIR_RE.sub('', t[len('<meta'):]).strip(' \t\r\n/>')]
+    return [visible[m.start():m.start() + 200] for m in META_START_RE.finditer(visible)
+            if not META_OK_RE.match(visible, m.start())]
 
 
 def runs_late(tag):
