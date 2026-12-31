@@ -174,7 +174,9 @@
           "ma'am", so the dedicated "you're" entry wins.
        2. Prefix words: it stops "friend" firing inside "friends" and "do"
           inside "does", so the longer/base entry wins regardless of order.
-     A single global text.replace() pass applies every substitution.
+     A single left-to-right exec() pass applies every substitution; a rejected
+     match is rescanned from its next character, so it cannot swallow a phrase
+     that starts inside it ("somehow are you" still finds "are you").
      ================================================================= */
 
   function escapeRegex(s) {
@@ -273,13 +275,26 @@
     const str = String(text == null ? "" : text);
     const built = MATCHERS[personaKey];
     if (!built || !str.trim()) return str;
-    let out = str.replace(built.regex, function (match, offset) {
-      if (WORD_BEFORE.test(str.slice(Math.max(0, offset - 3), offset))) return match;
+    const regex = built.regex;
+    let out = "";
+    let copied = 0; // end of the source text already written to out
+    let found;
+    regex.lastIndex = 0;
+    while ((found = regex.exec(str)) !== null) {
+      const match = found[0];
+      const offset = found.index;
+      if (WORD_BEFORE.test(str.slice(Math.max(0, offset - 3), offset))) {
+        regex.lastIndex = offset + 1;
+        continue;
+      }
       const repl = built.map[normalizePhrase(match)];
-      if (repl == null) return match; // safety: shouldn't happen
+      if (repl == null) continue; // safety: shouldn't happen
       const cased = applyCase(match, repl);
-      return match.indexOf("’") === -1 ? cased : cased.replace(/'/g, "’");
-    });
+      out += str.slice(copied, offset) +
+        (match.indexOf("’") === -1 ? cased : cased.replace(/'/g, "’"));
+      copied = offset + match.length;
+    }
+    out += str.slice(copied);
     if (personaKey === "pirate") out = pirateFlourish(out);
     return out;
   }
