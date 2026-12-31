@@ -2396,7 +2396,8 @@ async function main() {
       if (!localStorage.getItem('utg_saved_items')) {
         localStorage.setItem('utg_saved_items', JSON.stringify([
           { type: 'symbol', value: '★', label: '★', href: '', t: 2 },
-          { type: 'symbol', value: '♥', label: '♥', href: '', t: 1 }
+          { type: 'symbol', value: '♥', label: '♥', href: '', t: 1 },
+          { type: 'symbol', value: '©', label: '©', href: '', t: 0 }
         ]));
       }
     });
@@ -2410,7 +2411,10 @@ async function main() {
       await btn.click();
       await page.waitForTimeout(300);
       const copied = await clip(page);
-      check('strip Share with two saved items copies the items, not a URL', copied === '★ ♥', JSON.stringify(copied));
+      // Which selector the heart takes depends on the fonts of the machine, so
+      // the expectation is read from its own tile. © has no colour form.
+      check('strip Share with saved items copies the items, not a URL',
+        copied.replace(/[\uFE0E\uFE0F]/g, '') === '★ ♥ ©', JSON.stringify(copied));
       const label = (await btn.locator('.share-result-label').textContent()) || '';
       check('strip Share confirms in the page language', /[가-힣]/.test(label) && !/Link copied|Copied|Failed/.test(label), label);
       // Share rows are read by their share_method key: the event name is a
@@ -2419,6 +2423,11 @@ async function main() {
       check('the strip copy records one clipboard share row, format text',
         rows.length === 1 && rows[0].share_method === 'link_copy' && rows[0].share_destination === 'clipboard'
           && rows[0].share_surface === 'library_saved' && rows[0].share_format === 'text', JSON.stringify(rows));
+      await page.locator('.symbol-saved-strip .symbol-tile[data-symbol="♥"]').click();
+      await page.waitForTimeout(300);
+      const heart = await clip(page);
+      check('strip Share copies the heart as its tile does, and © as text',
+        copied === `★ ${heart} ©`, JSON.stringify({ copied, heart }));
     } catch (e) {
       check('saved strip Share: every step ran', false, e.message.split('\n')[0]);
     }

@@ -154,7 +154,7 @@
     let selStart = 0, selEnd = 0;
 
     function updateCharCount() {
-      const len = mainInput.value.length;
+      const len = Array.from(mainInput.value).length; // code points: a styled letter is one
       charCount.textContent = len;
       if (len > BIO_LIMIT) {
         charCount.parentElement.classList.add('char-warning');
@@ -297,7 +297,7 @@
 
       FRAMES.forEach(frame => {
         const result = frame.left + ' ' + text + ' ' + frame.right;
-        const len = result.length;
+        const len = Array.from(result).length;
         const isOver = len > BIO_LIMIT;
 
         const card = document.createElement('div');
