@@ -156,12 +156,13 @@
      Built from the HIDDEN table further down, so the remove button, the inspect
      chip and the hidden-character list agree on what is invisible (before this
      the button knew 13 code points and the list knew 39). Left alone on purpose:
-     the zero-width joiner, which holds emoji and Indic and Arabic-script clusters
-     together; and U+2800, which is the word space inside braille text, so it goes
+     the zero-width joiner inside an emoji sequence (joinsEmoji) or where it
+     shapes Indic and Arabic-script writing (keepsMeaning); and U+2800, which is the word space inside braille text, so it goes
      only from text that holds no other braille cell. Spaces (NBSP, thin space)
      are not removed here: cleanHidden() turns them into normal spaces.
      Also kept, by keepsMeaning() below: a zero-width non-joiner between two
-     letters of a script that spells with it (Persian, Hindi, Bengali), and the
+     letters of a script that spells with it (Persian, Hindi, Bengali) or after a
+     virama, and the
      left-to-right, right-to-left and Arabic letter marks in text that holds
      Arabic or Hebrew letters, where they fix the order of numbers and
      punctuation. In Latin text all of these are noise and still go. */
@@ -175,11 +176,42 @@
     return !!ch && JOINING_LETTER_RE.test(ch) && !LATIN_RE.test(ch);
   }
 
+  // Viramas (combining class 9) of the Indic and related scripts. A joiner
+  // beside one chooses the written form: Sinhala rakar, Bengali ya-phalaa,
+  // Devanagari half form and eyelash ra, the legacy Malayalam chillu.
+  const VIRAMA_RE = /[\u094D\u09CD\u0A4D\u0ACD\u0B4D\u0BCD\u0C4D\u0CCD\u0D4D\u0DCA\u1039\u103A\u17D2\u1A60\u1B44\u1BAA\u1BAB\uA8C4\uA953\uA9C0\uAAF6\uABED\u{11046}\u{110B9}\u{11133}\u{111C0}\u{11235}\u{1134D}\u{11442}\u{114C2}\u{115BF}\u{1163F}\u{116B6}]/u;
+  // Cursive scripts, where a joiner asks for a joining shape even at a word edge.
+  const CURSIVE_RE = /[\p{Script_Extensions=Arabic}\p{Script_Extensions=Syriac}\p{Script_Extensions=Nko}\p{Script_Extensions=Mongolian}\p{Script_Extensions=Adlam}]/u;
+  const LETTER_RE = /\p{L}/u;
+  const MARK_RE = /\p{M}/u;
+
+  function isCursiveLetter(ch) {
+    return !!ch && LETTER_RE.test(ch) && CURSIVE_RE.test(ch);
+  }
+
+  /** A joiner that changes how the writing next to it is shaped. Only the direct
+      neighbours count, so a run of joiners keeps at most the meaningful one. */
+  function joinsScript(chars, i) {
+    const prev = chars[i - 1], next = chars[i + 1];
+    if (prev && VIRAMA_RE.test(prev)) return true;
+    // Khmer writes a joiner before the register shifters MUUSIKATOAN and TRIISAP.
+    if ((next === "\u17C9" || next === "\u17CA") && isScriptLetter(prev)) return true;
+    if (next && VIRAMA_RE.test(next) && isScriptLetter(prev)) return true;
+    let j = i - 1;
+    while (j >= 0 && MARK_RE.test(chars[j])) j--;
+    return isCursiveLetter(chars[j]) || isCursiveLetter(next);
+  }
+
   /** True when the hidden character at chars[i] is part of the writing, not
-      noise: ZWNJ inside a non-Latin word, or a bidi mark in right-to-left text. */
+      noise: ZWJ or ZWNJ that shapes a non-Latin word, or a bidi mark in
+      right-to-left text. */
   function keepsMeaning(chars, i, hasRtl) {
     const cp = chars[i].codePointAt(0);
-    if (cp === 0x200C) return isScriptLetter(chars[i - 1]) && isScriptLetter(chars[i + 1]);
+    if (cp === 0x200D) return joinsScript(chars, i);
+    if (cp === 0x200C) {
+      return VIRAMA_RE.test(chars[i - 1] || "") ||
+        (isScriptLetter(chars[i - 1]) && isScriptLetter(chars[i + 1]));
+    }
     if (cp === 0x200E || cp === 0x200F || cp === 0x061C) return hasRtl;
     return false;
   }
@@ -187,7 +219,7 @@
   function invisibleRegex() {
     if (!invisibleRe) {
       const cps = Object.keys(HIDDEN).map(Number).filter((cp) =>
-        cp !== 0x200D && HIDDEN[cp][1] !== "space");
+        HIDDEN[cp][1] !== "space");
       invisibleRe = new RegExp("[" + cps.map((cp) => "\\u{" + cp.toString(16) + "}").join("") + "]", "gu");
     }
     return invisibleRe;
@@ -205,7 +237,8 @@
     for (let i = 0; i < chars.length; i++) {
       const ch = chars[i];
       re.lastIndex = 0;
-      if (!re.test(ch) || (keepBlank && ch === "\u2800") || keepsMeaning(chars, i, hasRtl)) out += ch;
+      if (!re.test(ch) || (keepBlank && ch === "\u2800") ||
+          (ch === "\u200D" && joinsEmoji(chars, i)) || keepsMeaning(chars, i, hasRtl)) out += ch;
     }
     return out;
   }
@@ -585,7 +618,7 @@
   }
 
   /** The same text with every listed character fixed: odd spaces become a
-      normal space, everything else is removed. Emoji joiners are kept. */
+      normal space, everything else is removed. Meaningful joiners are kept. */
   function cleanHidden(text) {
     const chars = Array.from(text || "");
     const hits = {};
