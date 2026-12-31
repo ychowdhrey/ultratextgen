@@ -711,9 +711,13 @@
         toggle.textContent = collapsed
           ? fmt(I18N.showAllFits, { n: rows.length })
           : I18N.showFewerFits;
-        toggle.addEventListener("click", () => {
+        toggle.setAttribute("aria-expanded", String(fitGridExpanded));
+        toggle.addEventListener("click", (e) => {
           fitGridExpanded = !fitGridExpanded;
           renderFitGrid();
+          // The grid was rebuilt, toggle included. A pointer press does not scroll.
+          const next = fitGrid.querySelector(".cc-fit-toggle");
+          if (next) next.focus({ preventScroll: e.detail > 0 });
         });
         fitGrid.appendChild(toggle);
       }

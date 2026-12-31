@@ -273,7 +273,9 @@
     var svgNode = el.preview.querySelector("svg");
     var w = svgNode ? num(svgNode.getAttribute("width"), 600) : 600;
     var h = svgNode ? num(svgNode.getAttribute("height"), 300) : 300;
-    var scale = 2; // retina-crisp export
+    // Retina-crisp export, scaled down only where a long phrase would push the
+    // canvas past the ~16M pixels some mobile browsers can allocate.
+    var scale = Math.min(2, Math.sqrt(16000000 / (w * h)));
     var img = new Image();
     var blob = new Blob([lastSvg], { type: "image/svg+xml;charset=utf-8" });
     var url = URL.createObjectURL(blob);

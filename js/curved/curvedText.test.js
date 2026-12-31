@@ -18,4 +18,14 @@ for (const [shape, text] of [['wave', '안녕하세요'], ['ripple', 'お誕生�
   if (!ok) fail++;
   console.log((ok ? 'PASS ' : 'FAIL ') + shape + ' ' + text + ' span=' + span + ' need>=' + need);
 }
+// Arch and circle paths must grow with the text at the tightest curve.
+const long = 'x'.repeat(100);
+for (const [shape, halfTurns] of [['arch', 1], ['valley', 1], ['circle', 2], ['circle-in', 2]]) {
+  const svg = C.build({ text: 'a\n' + long, shape: shape, fontSize: 36, intensity: 1 }).svg;
+  const r = Number([...svg.matchAll(/ A ([\d.]+) /g)].pop()[1]); // last (innermost) line
+  const need = long.length * 36 * 0.62;
+  const ok = halfTurns * Math.PI * r >= need;
+  if (!ok) fail++;
+  console.log((ok ? 'PASS ' : 'FAIL ') + shape + ' inner length=' + Math.round(halfTurns * Math.PI * r) + ' need>=' + need);
+}
 process.exit(fail ? 1 : 0);

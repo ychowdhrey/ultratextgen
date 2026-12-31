@@ -73,6 +73,32 @@ eq(titles(entries, 'BUBBLE fonts')[0], 'Bubble Fonts Generator', 'matching ignor
 eq(titles(entries, 'symboles'), ['Symboles cœur à copier'], 'a French word matches its own page');
 eq(titles(entries, 'elegants'), ['Symboles cœur à copier'], 'Latin accents fold: "elegants" finds "élégants"');
 
+// A locale homepage stays ahead of its own subpages: it keeps a step over its
+// top-level pages, and uncapped /xx/library/ pages do not push it down.
+{
+  const de = [
+    ['/de/', 'Schrift zum Kopieren', 'Der Umwandler.', 'home'],
+    ['/de/handschrift/', 'Schrift', 'Kurz.', 'fonts'],
+  ];
+  const paths = (r, q) => S.search(S.prepare(r), q, 8).map((e) => e.path);
+  eq(paths(de, 'schrift'), ['/de/', '/de/handschrift/'], 'a locale homepage outranks its top-level page');
+  const many = de.concat(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+    .map((c) => [`/de/library/${c}/`, `Schrift ${c}`, 'Kurz.', 'library']));
+  const got = paths(many, 'schrift');
+  eq([got[0], got.length], ['/de/', 8], 'a locale homepage keeps first place when library pages fill the list');
+  const low = many.map((r) => (r[0] === '/de/' ? ['/de/', 'Umwandler für jede Schrift zum Kopieren', r[2], r[3]] : r));
+  eq(paths(low, 'schrift').indexOf('/de/'), 3,
+    'a homepage ranked low keeps the place it had with two pages per library folder');
+
+  // 글꼴 is aliased to 폰트, which the homepage row does not write.
+  const ko = S.prepare([
+    ['/ko/', '글씨체 변환', '변환기.', 'home'],
+    ['/ko/discord/', '디스코드 폰트 변환', '폰트.', 'fonts'],
+  ]);
+  eq(S.suggest(ko, null, '글꼴 변환', 8).results.map((e) => e.path), ['/ko/', '/ko/discord/'],
+    'an alias match does not drop the homepage the typed words listed');
+}
+
 // Arabic: the article and its clitics are written onto the noun (القلب, والقمر).
 {
   const ar = S.prepare([
@@ -153,9 +179,49 @@ eq(S.tokenize('Love & Heart, kaomoji!'), ['love', 'heart', 'kaomoji'], 'tokenize
     'suggest: the locale page leads the second pass as it leads the first');
 }
 
+/* ---- locale folders, kana and query aliases ------------------------------ */
+
+{
+  // /ko/library/x/ is as deep as /library/x/: the per-folder cap is for
+  // per-letter families, not for a locale's library.
+  const loc = S.prepare([
+    ['/ko/library/a/', '하트 모음 1', '', 'library'],
+    ['/ko/library/b/', '하트 모음 2', '', 'library'],
+    ['/ko/library/c/', '하트 모음 3', '', 'library'],
+    ['/zh-tw/library/a/', '愛心 1', '', 'library'],
+    ['/zh-tw/library/b/', '愛心 2', '', 'library'],
+    ['/zh-tw/library/c/', '愛心 3', '', 'library'],
+    ['/ko/printables/bubble-letters/letter-a/', 'Letter A', '', 'printables'],
+    ['/ko/printables/bubble-letters/letter-b/', 'Letter B', '', 'printables'],
+    ['/ko/printables/bubble-letters/letter-c/', 'Letter C', '', 'printables'],
+  ]);
+  eq(S.search(loc, '하트', 8).length, 3, 'a locale library is not capped at two pages');
+  eq(S.search(loc, '愛心', 8).length, 3, 'nor under a locale folder with a region');
+  eq(S.search(loc, 'letter', 8).length, 2, 'a locale per-letter family still is');
+
+  const ja = S.prepare([
+    ['/ja/library/heart-kaomoji/', 'ハート顔文字', '', 'library'],
+    ['/ja/symbol/hoshi-kigou/', '星の記号', '', 'symbol'],
+    ['/ja/library/arrow-symbols/', '矢印', '', 'library'],
+    ['/ja/library/music-symbols/', '音符', '', 'library'],
+  ]);
+  eq(titles(ja, 'はーと'), ['ハート顔文字'], 'hiragana finds a katakana title');
+  eq(titles(ja, 'ほし'), ['星の記号'], 'the reading ほし finds 星');
+  eq(titles(ja, 'ホシ'), ['星の記号'], 'and so does its katakana spelling');
+  eq(titles(ja, 'やじるし'), ['矢印'], 'an alias key with dakuten matches (矢印)');
+  eq(titles(ja, 'きごう'), ['星の記号'], 'an alias key with dakuten matches (記号)');
+  eq(titles(ja, 'おんぷ'), ['音符'], 'an alias key with handakuten matches (音符)');
+
+  const ko = S.prepare([['/ko/font-byeonhwan/', '폰트 변환', '', '']]);
+  eq(titles(ko, '글꼴'), ['폰트 변환'], '글꼴 is read as 폰트');
+  eq(titles(ko, '글꼴 변환'), ['폰트 변환'], 'also beside another word');
+  eq(titles(S.prepare([['/x/', 'Constructor', '', '']]), 'constructor'), ['Constructor'],
+    'an Object.prototype name is not read as an alias');
+}
+
 /* ---- combining marks stay inside their word ----------------------------- */
 
-eq(S.tokenize('バブル'), ['バブル'.normalize('NFD')], 'dakuten do not split a Japanese word');
+eq(S.tokenize('バブル'), ['ばぶる'.normalize('NFD')], 'dakuten do not split a Japanese word');
 eq(S.tokenize('फूल दिल'), ['फूल', 'दिल'], 'vowel signs do not split a Hindi word');
 eq(S.tokenize('❤️ 1️⃣'), ['1'], 'an emoji variation selector is not a word');
 {
@@ -340,6 +406,10 @@ if (files.includes('en.json')) {
       || JSON.stringify(got.results.map((e) => e.path)) !== JSON.stringify(merged.map((e) => e.path))) kept.push(`${l}: ${q}`);
   }
   eq(kept, [], 'live: a query some page fully matches keeps exactly the list it had');
+
+  const buried = [['es', 'letras'], ['de', 'Schrift'], ['ko', '글씨체'], ['ko', '변환'], ['it', 'copiare'], ['ko', '글꼴 변환']]
+    .filter(([l, q]) => !top3(l, q).includes(`/${l}/`)).map(([l, q]) => `${l}: ${q}`);
+  eq(buried, [], 'live: a locale homepage still lists near the top for its own head words');
 }
 
 /* ---- the box's keys ----------------------------------------------------- */

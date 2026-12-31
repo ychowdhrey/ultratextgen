@@ -2,7 +2,7 @@
 
 > 찾는 기호가 딱 하나 정해져 있나요? 아래 각 페이지는 유니코드 기호 하나를 다룹니다 — 의미, 유래, 입력 방법, 사용 가능한 곳까지. 카테고리별로 둘러보고 싶다면 기호 라이브러리를 확인하세요.
 
-109 pages under https://ultratextgen.com/ko/symbol/, in ko. Site index: https://ultratextgen.com/llms.txt — ko index: https://ultratextgen.com/ko/llms.txt. Complete canonical URL list: https://ultratextgen.com/sitemap.xml
+111 pages under https://ultratextgen.com/ko/symbol/, in ko. Site index: https://ultratextgen.com/llms.txt — ko index: https://ultratextgen.com/ko/llms.txt. Complete canonical URL list: https://ultratextgen.com/sitemap.xml
 
 ## Individual symbols
 
@@ -43,6 +43,7 @@
 - [게자리 기호](https://ultratextgen.com/ko/symbol/gejari-giho/): 게자리 기호(♋)는 구부러진 게 집게발 한 쌍입니다 — 그리고 게자리는 12궁 중 유일하게 달이 지배하는 별자리로, 태양이 지배하는 사자자리와 함께 행성이 아닌 발광체가 지배하는 단 두 별자리 중 하나입니다.
 - [거꾸로 물음표](https://ultratextgen.com/ko/symbol/geokkuro-mureumpyo-giho/): ⸮ U+2E2E REVERSED QUESTION MARK — 좌우로 거울 반전된 모양으로, 180도 회전한 ¿와는 다른 변형입니다.
 - [균열 얼굴 이모지](https://ultratextgen.com/ko/symbol/geumgan-eolgul-imoji/): 표정이 갈라지며 부서지는 얼굴 — 2026년 9월 16일 유니코드 18.0과 함께 이모지 18.0에서 승인되었습니다.
+- [근사값 기호 ≒ ≈ (약 기호 · 근사치 기호)](https://ultratextgen.com/ko/symbol/geunsagap-giho/): ≒와 ≈의 복사, 차이, 입력법.
 - [곱하기 기호 (×)](https://ultratextgen.com/ko/symbol/gophagi-giho/): ×가 알파벳 x와 어떻게 다르고, 어디서 왔으며, 어떻게 입력하는지 — 클릭하면 복사됩니다.
 - [궁수자리 기호](https://ultratextgen.com/ko/symbol/gungsujari-giho/): 궁수자리의 기호(♐)는 활을 가로지르는 화살입니다 — 흔히 켄타우로스 케이론과 연결되며, 그 별자리의 '찻주전자' 별자리 모양은 우리 은하 중심에 있는 블랙홀을 거의 정확히 가리킵니다.
 - [해골과 뼈 기호 (☠)](https://ultratextgen.com/ko/symbol/haegol-ppyeo-giho/): 독극물을 표시하고 졸리 로저 깃발에 등장하는 해골과 뼈(☠) — 사람들이 끊임없이 💀 해골 이모지와 헷갈리는 U+2620 위험 기호입니다.
@@ -60,6 +61,7 @@
 - [제곱·세제곱 기호 (² ³)](https://ultratextgen.com/ko/symbol/jegop-sejegop-giho/): m²·cm³ 같은 넓이·부피 단위와 거듭제곱에 쓰는 위첨자 숫자 — 클릭하면 복사됩니다.
 - [옴(전기 저항) 기호](https://ultratextgen.com/ko/symbol/jeohang-om-giho/): 전기 저항을 나타내는 Ω 기호 — 옴의 법칙(V = IR)을 만든 독일 물리학자 게오르크 지몬 옴의 이름을 땄습니다.
 - [저작권 기호 (©)](https://ultratextgen.com/ko/symbol/jeojakgwon-giho/): ©가 무슨 뜻이고, 지금도 필요한지, 어떻게 입력하는지 — 클릭하면 바로 복사됩니다.
+- [적분 기호 ∫ (인테그랄)](https://ultratextgen.com/ko/symbol/jeokbun-giho/): ∫의 복사, 정적분 표기, 입력법.
 - [절 기호 (§)](https://ultratextgen.com/ko/symbol/jeol-giho/): §가 의미하는 것, 어디서 왔는지, 입력 방법까지 — 클릭하면 복사됩니다.
 - [정교회 십자가](https://ultratextgen.com/ko/symbol/jeonggyohoe-sipjiga-giho/): 러시아 정교회와 가장 밀접하게 연관된 세 개의 가로선 십자가(☦) — 윗선은 빌라도의 명패를, 기울어진 아랫선은 예수와 함께 십자가에 못 박힌 두 강도와 연결된 수 세기 된 특정한 의미를 담고 있습니다.
 - [정지 표지 기호](https://ultratextgen.com/ko/symbol/jeongji-pyoji-giho/): 🛑 U+1F6D1 — 팔각형 정지 표지 이모지로, 의도적으로 그 모양을 갖게 된 유일한 교통 표지이며, 계속 헷갈리는 ⛔ 진입금지 원형까지.

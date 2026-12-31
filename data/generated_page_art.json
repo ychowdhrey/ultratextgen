@@ -1676,6 +1676,32 @@
       ],
       "kicker": "SYM",
       "added": "2026-12-24"
+    },
+    "ko-symbol-geunsagap-giho": {
+      "title": "근사값 기호 ≒ ≈",
+      "sub": "≒와 ≈의 복사, 차이, 입력법",
+      "glyphs": [
+        "≒",
+        "≒",
+        "≈",
+        "≃",
+        "≅"
+      ],
+      "kicker": "SYM",
+      "added": "2026-12-31"
+    },
+    "ko-symbol-jeokbun-giho": {
+      "title": "적분 기호 ∫ (인테그랄)",
+      "sub": "∫의 복사, 정적분 표기, 입력법",
+      "glyphs": [
+        "∫",
+        "∬",
+        "∭",
+        "∮",
+        "∫₀¹"
+      ],
+      "kicker": "SYM",
+      "added": "2026-12-31"
     }
   }
 }
