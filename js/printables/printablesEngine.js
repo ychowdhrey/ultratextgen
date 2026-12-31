@@ -1289,6 +1289,15 @@
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const SVGNS = "http://www.w3.org/2000/svg";
 
+  /* Typed text as it is drawn. A decomposed spelling handed to <text> or the
+     canvas is shaped piece by piece by a face that cannot compose it, so every
+     box whose text reaches a sheet is read through here. Compatibility
+     ideographs stay as typed: NFC would swap the glyph in a name. */
+  const COMPAT_IDEOGRAPH_RE = /([\uF900-\uFAFF\u{2F800}-\u{2FA1F}])/u;
+  function composed(s) {
+    return String(s).split(COMPAT_IDEOGRAPH_RE).map((run, i) => (i % 2 ? run : run.normalize("NFC"))).join("");
+  }
+
   /* The letters of typed text, one per piece, flag or trace cell, as a reader
      counts them. Text pasted from a macOS file name or a PDF can arrive
      decomposed, and splitting by code point cut "ë" into e and a loose umlaut,
@@ -7473,7 +7482,7 @@
     });
   }
   function nameValue() {
-    const raw = el.nameInput ? el.nameInput.value.normalize("NFC") : "";
+    const raw = el.nameInput ? composed(el.nameInput.value) : "";
     return applyNameCase((raw && raw.trim()) ? raw.trim().slice(0, 40) : (nameForm || NAME_DEMO));
   }
 
@@ -9239,10 +9248,7 @@
     return word;
   }
   function genValue() {
-    /* NFC, as typedLetters() does: a face with no jamo composition draws a
-       decomposed 민 as stacked, lowered pieces at a different width, and
-       the name and word rows hand their string straight to <text>. */
-    const raw = el.genInput ? el.genInput.value.normalize("NFC") : "";
+    const raw = el.genInput ? composed(el.genInput.value) : "";
     /* An empty box with a list in use (a carried ?roster= list, a remembered
        word list, or a class) shows the list's first entry, not the demo: the
        preview is the first page of the file. It showed "The cat sat" above a
@@ -9425,7 +9431,7 @@
     // stay typed for next time, and nothing prints them until "Whole class".
     if (!mount || rosterIsOff(mount)) return [];
     const top = rungs || TRACE_LEVELS.length;
-    return mount.value.normalize("NFC").split(/\r?\n/).map((s) => s.trim()).filter(Boolean).slice(0, ROSTER_CAP)
+    return composed(mount.value).split(/\r?\n/).map((s) => s.trim()).filter(Boolean).slice(0, ROSTER_CAP)
       .map((line) => {
         const m = line.match(/^(.*\S)\s+(\d{1,2})$/);
         if (m) {
@@ -9722,7 +9728,7 @@
 
   function moreTitle(scope) {
     const r = moreRefs[scope];
-    return r && r.title ? r.title.value.trim().slice(0, 60) : "";
+    return r && r.title ? composed(r.title.value).trim().slice(0, 60) : "";
   }
   // No section on the page means the sheet's own default, never "off".
   function moreFooterOn(scope, dflt) {
@@ -10600,10 +10606,10 @@
      compression. Audit 2026-09-17, R-003. */
   const DESIGN_HARD_MAX = DESIGN_MAX * 4;
   function designLines() {
-    const raw = el.designInput ? el.designInput.value : "";
+    const raw = el.designInput ? composed(el.designInput.value) : "";
     const parts = (el.designInput && el.designInput.tagName === "TEXTAREA")
       ? String(raw).split(/\r?\n/)
-      : [raw, el.designInput2 ? el.designInput2.value : ""];
+      : [raw, el.designInput2 ? composed(el.designInput2.value) : ""];
     return parts.map((x) => String(x || "").trim().slice(0, DESIGN_HARD_MAX)).filter(Boolean).slice(0, 2);
   }
   function designText() {
@@ -10617,7 +10623,7 @@
     return lines.length > 1 ? lines[1] : "";
   }
   function designHeadingText() {
-    return el.designHeading ? el.designHeading.value.trim().slice(0, DESIGN_HEADING_MAX) : "";
+    return el.designHeading ? composed(el.designHeading.value).trim().slice(0, DESIGN_HEADING_MAX) : "";
   }
   // The heading a given sheet carries. On a class set the heading is a
   // per-child string, not a constant: typing "Emma's Coloring Page" (which is
@@ -12538,7 +12544,7 @@
   const FLAG_TEXT_Y = 100, FLAG_TEXT_SIZE = 104;
 
   function bannerValue() {
-    const raw = el.bannerInput ? el.bannerInput.value : "";
+    const raw = el.bannerInput ? composed(el.bannerInput.value) : "";
     return (raw && raw.trim()) ? raw.trim().slice(0, 40) : BANNER_DEMO;
   }
 
@@ -12825,11 +12831,11 @@
   const puzzleState = { border: "none" };
 
   function puzzleValue() {
-    const raw = el.puzzleInput ? el.puzzleInput.value : "";
+    const raw = el.puzzleInput ? composed(el.puzzleInput.value) : "";
     return (raw && raw.trim()) ? raw.trim().slice(0, 20) : PUZZLE_DEMO;
   }
   function puzzleHeadingText() {
-    return el.puzzleHeading ? el.puzzleHeading.value.trim().slice(0, 48) : "";
+    return el.puzzleHeading ? composed(el.puzzleHeading.value).trim().slice(0, 48) : "";
   }
   function puzzleBorderKey() {
     return el.puzzleBorderGroup ? puzzleState.border : "none";
@@ -13154,7 +13160,7 @@
     return (raw && raw.trim()) ? raw : SEARCH_DEMO;
   }
   function searchHeadingText() {
-    return el.searchHeading ? el.searchHeading.value.trim().slice(0, 48) : "";
+    return el.searchHeading ? composed(el.searchHeading.value).trim().slice(0, 48) : "";
   }
   function searchAnswerOn() {
     return !!(el.searchAnswer && el.searchAnswer.checked);
@@ -13512,7 +13518,7 @@
   }
 
   function headingOf(input, fallback) {
-    const typed = input ? input.value.trim().slice(0, 48) : "";
+    const typed = input ? composed(input.value).trim().slice(0, 48) : "";
     return typed || fallback;
   }
   function sheetTitle(text, seedName, forWhom, showAnswer, answerKey) {
@@ -14071,7 +14077,7 @@
 
   function spHead(sheet, key, seedName, note) {
     const L = T.spelling;
-    const typed = el.spHeading ? el.spHeading.value.trim().slice(0, 48) : "";
+    const typed = el.spHeading ? composed(el.spHeading.value).trim().slice(0, 48) : "";
     const title = key === "answers" ? L.answers.title : L[key].title;
     const h = document.createElement("h3");
     h.className = "pt-search-heading-text";

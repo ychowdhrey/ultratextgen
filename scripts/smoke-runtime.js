@@ -3772,6 +3772,36 @@ async function main() {
       check(`${label}: decomposed input prints like composed`, composed === decomposed,
         `${composed.slice(0, 120)} vs ${decomposed.slice(0, 120)}`);
     }
+    // Headings, lists and clues are drawn as typed too: each has to reach the
+    // sheet composed. Raw text and labels, never normalised.
+    const shown = () => [document.body.textContent,
+      ...[...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label'))].join('|');
+    const HEAD = 'Zo\u00eb \ubbfc\uc900';
+    const WORD = 'Jos\u00e9';
+    for (const [label, url, fields] of [
+      ['coloring page design and heading', '/printables/coloring-page-maker/', { '#pt-design-input': WORD, '#pt-design-heading': HEAD }],
+      ['dot-to-dot heading', '/printables/dot-to-dot-name/', { '#pt-design-heading': HEAD }],
+      ['word search heading and list', '/printables/word-search-maker/', { '#pt-search-input': `${WORD}\nmam\u00e1`, '#pt-search-heading': HEAD }],
+      ['crossword heading and clues', '/printables/crossword-maker/', { '#pt-cw-input': `mam\u00e1 = ${WORD}\nni\u00f1o = ${HEAD}`, '#pt-cw-heading': 'Pi\u00f1ata' }],
+      ['word scramble heading', '/printables/word-scramble-maker/', { '#pt-sc-input': `${WORD}\nmam\u00e1`, '#pt-sc-heading': HEAD }],
+      ['spelling heading and list', '/printables/spelling-worksheet-generator/', { '#pt-sp-input': `${WORD}\nmam\u00e1`, '#pt-sp-heading': HEAD }],
+      ['name puzzle heading', '/printables/name-puzzle-maker/', { '#pt-puzzle-heading': HEAD }],
+      ['name labels', '/printables/name-labels/', { '#lb-name': HEAD }]
+    ]) {
+      const { ctx, page, errors } = await open(url);
+      for (const [input, value] of Object.entries(fields)) {
+        await page.locator(input).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, value.normalize('NFD'));
+      }
+      await page.waitForTimeout(1500);
+      const got = await page.evaluate(shown);
+      // Each typed line, split at a clue's "=": the pieces a sheet prints.
+      const bits = Object.values(fields).flatMap((v) => v.split(/\n| = /));
+      const loose = bits.filter((b) => b !== b.normalize('NFD') && got.includes(b.normalize('NFD')));
+      const missing = Object.entries(fields).filter(([id]) => /-heading$|design-input|^#lb-/.test(id)).map(([, v]) => v).filter((v) => !got.includes(v));
+      check(`${label}: decomposed input prints composed`, !errors.length && !loose.length && !missing.length,
+        `decomposed: ${loose.join(', ')}; missing: ${missing.join(', ')}; ${errors.join(' | ')}`);
+      await ctx.close();
+    }
     // One emoji is one piece: a family, a flag and a skin tone stay whole.
     const EMOJI = ['\u{1F468}\u200d\u{1F469}\u200d\u{1F467}', '\u{1F1F0}\u{1F1F7}', '\u{1F44D}\u{1F3FD}'];
     const emojiFlags = await typed('/printables/banner-maker/', '#pt-banner-input', EMOJI.join(' '), flags);
