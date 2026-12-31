@@ -1289,11 +1289,16 @@
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const SVGNS = "http://www.w3.org/2000/svg";
 
-  /* The letters of typed text, one per piece, flag or trace cell. Text pasted
-     from a macOS file name or a PDF can arrive decomposed, and splitting that
-     by code point cut "ë" into e and a loose umlaut, and 민 into three jamo. */
+  /* The letters of typed text, one per piece, flag or trace cell, as a reader
+     counts them. Text pasted from a macOS file name or a PDF can arrive
+     decomposed, and splitting by code point cut "ë" into e and a loose umlaut,
+     민 into three jamo, and a family or flag emoji into its parts. */
+  let graphemeSegmenter;
   function typedLetters(s) {
-    return Array.from(String(s).normalize("NFC"));
+    const text = String(s).normalize("NFC");
+    if (typeof Intl === "undefined" || typeof Intl.Segmenter !== "function") return Array.from(text);
+    graphemeSegmenter = graphemeSegmenter || new Intl.Segmenter(undefined, { granularity: "grapheme" });
+    return Array.from(graphemeSegmenter.segment(text), (x) => x.segment);
   }
 
   const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -11516,8 +11521,8 @@
     const str = String(text).normalize("NFC");
     const chars = typedLetters(str);
     if (chars.length < minLen) return lines;
-    const sp = str.lastIndexOf(" ", Math.ceil(str.length / 2) + 2);
-    const cut = sp > 0 && sp < str.length - 1 ? sp : Math.ceil(chars.length / 2);
+    const sp = chars.lastIndexOf(" ", Math.ceil(chars.length / 2) + 2);
+    const cut = sp > 0 && sp < chars.length - 1 ? sp : Math.ceil(chars.length / 2);
     const a = chars.slice(0, cut).join("").trim();
     const b = chars.slice(sp > 0 ? cut + 1 : cut).join("").trim();
     if (!a || !b) return lines;

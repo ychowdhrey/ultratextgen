@@ -3671,7 +3671,12 @@ async function main() {
       check(`${label}: decomposed input prints like composed`, composed === decomposed,
         `${composed.slice(0, 120)} vs ${decomposed.slice(0, 120)}`);
     }
-    /* EMOJI-CASES */
+    // One emoji is one piece: a family, a flag and a skin tone stay whole.
+    const EMOJI = ['\u{1F468}\u200d\u{1F469}\u200d\u{1F467}', '\u{1F1F0}\u{1F1F7}', '\u{1F44D}\u{1F3FD}'];
+    const emojiFlags = await typed('/printables/banner-maker/', '#pt-banner-input', EMOJI.join(' '), flags);
+    check('banner flags: one flag per emoji', JSON.stringify(emojiFlags.map((f) => f.replace(/^\S+ /, ''))) === JSON.stringify(EMOJI), JSON.stringify(emojiFlags));
+    const emojiPieces = await typed('/printables/name-puzzle-maker/', '#pt-puzzle-input', EMOJI.join(' '), pieces);
+    check('name puzzle: one piece per emoji', JSON.stringify(emojiPieces) === JSON.stringify(EMOJI), JSON.stringify(emojiPieces));
   }
 
   await browser.close();
