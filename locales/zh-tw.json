@@ -140,5 +140,10 @@
       "emoji": "複製表情符號版",
       "note": "部分 App 仍會以彩色顯示。"
     }
+  },
+  "notFound": {
+    "playgroundPlaceholder": "輸入文字、單字、名字…",
+    "copy": "複製",
+    "copied": "已複製"
   }
 }
