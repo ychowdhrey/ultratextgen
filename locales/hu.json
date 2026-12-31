@@ -142,7 +142,17 @@
     }
   },
   "notFound": {
+    "eyebrow": "ERR · 404 · HIÁNYZÓ PÉLDÁNY",
+    "title": "Ez az oldal kicsúszott a stílusgyűjteményből.",
+    "subtitle": "A megnyitott URL nincs benne a gyűjteményünkben. A hibakód viszont szövegként így is működik. Próbáld ki a 404-et Ultra Bold, Bubble, Gothic, Zalgo és más stílusokban.",
+    "backCta": "← Vissza a generátorhoz",
+    "browseCta": "Stílusok böngészése",
+    "wallTitle": "404, minden általunk ismert módon átalakítva.",
+    "wallSubtitle": "Az alábbi stílusokat ugyanaz a motor készíti, amely az UltraTextGent működteti.",
+    "playgroundTitle": "Próbáld ki a saját elveszett szövegedet.",
+    "playgroundSubtitle": "Írj be bármit, és nézd meg néhány Ultra stílusban, mielőtt visszatérsz a teljes generátorhoz.",
     "playgroundPlaceholder": "Írd ide a szöveged...",
+    "fullGeneratorCta": "Teljes generátor megnyitása",
     "copy": "Másolás",
     "copied": "Másolva"
   }

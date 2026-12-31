@@ -142,7 +142,17 @@
     }
   },
   "notFound": {
+    "eyebrow": "ERR · 404 · SPESIMEN HILANG",
+    "title": "Halaman ini terlepas daripada set gaya.",
+    "subtitle": "URL yang anda buka tiada dalam koleksi kami. Namun ralat ini masih boleh digunakan sebagai teks. Cuba 404 dalam Ultra Bold, Bubble, Gothic, Zalgo dan banyak lagi.",
+    "backCta": "← Kembali ke penjana",
+    "browseCta": "Lihat gaya",
+    "wallTitle": "404, diubah dengan setiap cara yang kami tahu.",
+    "wallSubtitle": "Setiap gaya di bawah dijana oleh enjin yang sama yang menggerakkan UltraTextGen.",
+    "playgroundTitle": "Cuba teks hilang anda sendiri.",
+    "playgroundSubtitle": "Taip apa sahaja dan pratonton dalam beberapa gaya Ultra sebelum kembali ke penjana penuh.",
     "playgroundPlaceholder": "Taip tulisan anda di sini...",
+    "fullGeneratorCta": "Buka penjana penuh",
     "copy": "Salin",
     "copied": "Disalin"
   }

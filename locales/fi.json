@@ -142,7 +142,17 @@
     }
   },
   "notFound": {
+    "eyebrow": "ERR · 404 · PUUTTUVA NÄYTE",
+    "title": "Tämä sivu lipsahti tyylikokoelmasta.",
+    "subtitle": "Avaamaasi osoitetta ei ole kokoelmassamme. Virhe toimii silti tekstinä. Kokeile lukua 404 tyyleillä Ultra Bold, Bubble, Gothic, Zalgo ja muilla.",
+    "backCta": "← Takaisin generaattoriin",
+    "browseCta": "Selaa tyylejä",
+    "wallTitle": "404 kaikilla tuntemillamme tavoilla.",
+    "wallSubtitle": "Kaikki alla olevat tyylit luo sama moottori, jolla UltraTextGen toimii.",
+    "playgroundTitle": "Kokeile omaa kadonnutta tekstiäsi.",
+    "playgroundSubtitle": "Kirjoita mitä tahansa ja katso, miltä se näyttää muutamalla Ultra-tyylillä, ennen kuin palaat varsinaiseen generaattoriin.",
     "playgroundPlaceholder": "Kirjoita tekstisi tähän...",
+    "fullGeneratorCta": "Avaa koko generaattori",
     "copy": "Kopioi",
     "copied": "Kopioitu"
   }

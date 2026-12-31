@@ -142,7 +142,17 @@
     }
   },
   "notFound": {
+    "eyebrow": "ERR · 404 · 樣本遺失",
+    "title": "這個頁面從字體收藏中溜走了。",
+    "subtitle": "你開啟的網址不在我們的收藏裡。不過這個錯誤代碼照樣可以當文字玩：試試用 Ultra Bold、Bubble、Gothic、Zalgo 等字體呈現 404。",
+    "backCta": "← 返回產生器",
+    "browseCta": "瀏覽字體",
+    "wallTitle": "404 的各種變身。",
+    "wallSubtitle": "下方每一種字體，都由驅動 UltraTextGen 的同一套引擎產生。",
+    "playgroundTitle": "試試你自己的文字。",
+    "playgroundSubtitle": "輸入任何內容，先用幾種 Ultra 字體預覽，再回到完整產生器。",
     "playgroundPlaceholder": "輸入文字、單字、名字…",
+    "fullGeneratorCta": "開啟完整產生器",
     "copy": "複製",
     "copied": "已複製"
   }
