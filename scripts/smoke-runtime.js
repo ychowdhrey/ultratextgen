@@ -2562,6 +2562,22 @@ async function main() {
     await ctx.close();
   }
   {
+    const { ctx, page, errors } = await open('/facebook/?q=Luna&style=ultra-gothic', 'mobile');
+    await page.waitForTimeout(900);
+    const listed = () => page.evaluate(() => !!document.querySelector('#resultsGrid .save-btn[data-style="Ultra Gothic"]'));
+    const pick = async (context) => {
+      await page.locator(`.facebook-context-tab[data-context="${context}"]`).click();
+      await page.waitForTimeout(300);
+    };
+    check('/facebook/ ?style= link shows the named style on the opening view', await listed());
+    await pick('profile-name');
+    check('/facebook/ profile name mode keeps the linked style out', !(await listed()) && (await page.locator('#resultsGrid .save-btn').count()) > 0);
+    await pick('post');
+    check('/facebook/ back on Post the linked style is listed again', await listed());
+    check('share-back (facebook): no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
     const record = () => {
       localStorage.setItem('utg_saved_items', JSON.stringify([{ type: 'symbol', value: '\u2764\uFE0F', label: 'Red Heart', href: '/library/heart-symbols/', t: 1 }]));
       window.__copied = [];

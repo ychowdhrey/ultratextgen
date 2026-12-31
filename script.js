@@ -365,6 +365,9 @@ const decorations = window.UTG_DECORATIONS
   // The tab the page opened on, set at init (after a ?style= link may have
   // cleared "popular").
   let initialCategory = currentCategory;
+  // The page's curated slug list at the first render. A page filter (context
+  // tab, mood tab, preset) puts another list in window.UTG_FONT_SLUGS.
+  let initialSlugs;
 
   let currentDecoTab = window.UTG_DEFAULT_DECO_TAB || "symbols";
   let selectedDecoration = null;
@@ -2078,6 +2081,7 @@ const decorations = window.UTG_DECORATIONS
 
    // Slug-based filtering (for usecase pages that curate specific fonts)
     const allowedSlugs = window.UTG_FONT_SLUGS || null;
+    if (initialSlugs === undefined) initialSlugs = allowedSlugs;
     if (allowedSlugs) {
       familyGroupFiltered = familyGroupFiltered.filter(([name, style]) => {
         return style && style.slug && allowedSlugs.includes(style.slug);
@@ -2131,8 +2135,10 @@ const decorations = window.UTG_DECORATIONS
     // A ?style= link must show the style it names. A saved card can be shared
     // from a page whose family or slug list leaves that style out, and the
     // recipient then opened the link to a grid without it. Only on the view
-    // the page opened with: a tab or a search is the visitor's own choice.
+    // the page opened with: a tab, a search or a page filter is the visitor's
+    // own choice, and Facebook's name mode must keep the style out.
     if (sharedStyleName && currentCategory === initialCategory && !searchQuery &&
+        allowedSlugs === initialSlugs &&
         !ordered.some(([name]) => name === sharedStyleName)) {
       ordered = [[sharedStyleName, stylesRegistry[sharedStyleName]]].concat(ordered);
     }
