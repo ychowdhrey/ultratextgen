@@ -3106,6 +3106,9 @@ document.addEventListener("copy", () => {
   }
 
   UTG.showCopyFailed = showCopyFailed;
+  // The page's own "Copied", for a tile that confirms by colour alone. The
+  // toast's markup is the localized word where a page has one.
+  UTG.copiedWord = copyToastText || STR.copied;
   UTG.clearCopyFailed = clearCopyFailed;
 
 // Update a copy button's visible label. Decorated buttons keep their icon and

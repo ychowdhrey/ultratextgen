@@ -452,6 +452,9 @@
       chip.addEventListener("click", () => {
         letterCase = c.id;
         selectLetter(ch, { silent: true });
+        // The panel was rebuilt, pressed chip included.
+        const next = el.letterPanel.querySelector(".cursive-case-row .active");
+        if (next) next.focus({ preventScroll: true });
       });
       caseRow.appendChild(chip);
     });
