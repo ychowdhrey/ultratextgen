@@ -301,7 +301,7 @@
   "faq": [
     {
       "q": "Braucht man Entities heute überhaupt noch?",
-      "a": "Wirklich nötig sind fünf: & < > sowie &quot; und &#x27; innerhalb von Attributwerten. Diese Zeichen kollidieren mit der HTML-Syntax selbst und würden sonst als Ende eines Tags oder Attributs gelesen. Alle übrigen Zeichen darf man direkt schreiben, sofern die Datei als UTF-8 gespeichert ist."
+      "a": "Wirklich nötig sind fünf: &amp; &lt; &gt; sowie &quot; und &#x27; innerhalb von Attributwerten. Diese Zeichen kollidieren mit der HTML-Syntax selbst und würden sonst als Ende eines Tags oder Attributs gelesen. Alle übrigen Zeichen darf man direkt schreiben, sofern die Datei als UTF-8 gespeichert ist."
     },
     {
       "q": "Wann setzt man ein geschütztes Leerzeichen ein?",
