@@ -2151,6 +2151,11 @@
   }
 
   const FIT_CLIP_TOL = 6;   // units of overflow below which fitIfClipped leaves the box alone
+  /* One name drawn on its own (the preview above the buttons and the PNG) grows
+     its box to the ink when a script face overflows the fixed 200 units. */
+  function fitToOwnInk(opts, word) {
+    return Object.assign({ fitInk: word, fitTop: true, fitIfClipped: true }, opts);
+  }
   function wordOutlineGeom(word, opts) {
     const o = opts || {};
     const font = o.font || FONT;
@@ -2894,9 +2899,9 @@
   /* A <text dominant-baseline="central"> is aligned on the FONT's em box, so
      its baseline sits below the anchor by half the box's imbalance. Needed to
      place anything against wordOutlineSVG's word, which still draws that way. */
-  function centralBaselineY(anchorY, fontPx) {
+  function centralBaselineY(anchorY, fontPx, font) {
     const GM = window.UltraTextGen && window.UltraTextGen.glyphMetrics;
-    const i = GM && GM.ink("H", FONT, fontPx, 700);
+    const i = GM && GM.ink("H", font || FONT, fontPx, 700);
     if (!i || i.emAscent == null || i.emDescent == null) return null;
     return anchorY + (i.emAscent - i.emDescent) / 2;
   }
@@ -4561,8 +4566,9 @@
        joined school hand on the cursive pages and a blackletter on the
        calligraphy ones, and a URL set in blackletter cannot be retyped off
        paper -- which is the whole job this line has when the QR is out of
-       reach. Every other family keeps the face it always had. */
-    ctx.font = (light ? "18px " : "22px ") + (RENDER === "glyph" ? CREDIT_FONT : FONT);
+       reach. The same holds where the letterform picker swaps FONT for a
+       display face (graffiti). Every other family keeps the face it had. */
+    ctx.font = (light ? "18px " : "22px ") + (RENDER === "glyph" || CHAR_STYLES ? CREDIT_FONT : FONT);
     ctx.fillStyle = light ? "#c9ced8" : "#aeb4c0";
     // The page path, not just the domain: a sheet that gets forwarded should
     // open the same tool (2026-09-10 share pass). It stays centred on the
@@ -4653,8 +4659,16 @@
       const glyph = RENDER === "glyph"
         ? (/[0-9]/.test(ch) ? renderGlyph(ch.toLocaleUpperCase(CASE_LOCALE)) : (renderGlyph(ch.toLocaleUpperCase(CASE_LOCALE)) + renderGlyph(ch.toLocaleLowerCase(CASE_LOCALE))))
         : ch;
-      const letterFs = Math.round(size * (RENDER === "glyph" ? 0.4 : 0.66));
+      let letterFs = Math.round(size * (RENDER === "glyph" ? 0.4 : 0.66));
       ctx.font = FONT_WEIGHT + " " + letterFs + "px " + FONT;
+      // A script face's loops and wide pairs can reach past the square: shrink to keep them on it.
+      const ink = ctx.measureText(glyph);
+      const reach = Math.max(ink.actualBoundingBoxAscent, ink.actualBoundingBoxDescent,
+        ink.actualBoundingBoxLeft, ink.actualBoundingBoxRight);
+      if (reach > size * 0.46) {
+        letterFs = Math.floor(letterFs * size * 0.46 / reach);
+        ctx.font = FONT_WEIGHT + " " + letterFs + "px " + FONT;
+      }
       if (RENDER === "outline" || TRACEABLE) {
         paintOutlineText(ctx, glyph, size / 2, size * 0.5, letterFs);
         /* The PNG is the one artifact that leaves the site, so a stencil
@@ -4759,10 +4773,10 @@
          Scaling by HEIGHT rather than width is what makes the letters one
          size across a set: the type is WORD_OUTLINE_FS * PNG_SCALE in every
          export, and only the canvas gets wider for a longer name. */
-      const g = wordOutlineGeom(out, o);
+      const g = wordOutlineGeom(out, fitToOwnInk(o, out));
       const PNG_SCALE = 2.6;                       // 150 -> 390px type
       const width = Math.round(g.w * PNG_SCALE);
-      const height = Math.round(g.h * PNG_SCALE);
+      const height = Math.round(g.vh * PNG_SCALE);
       const canvasH = o.transparent ? height : height + PNG_CREDIT_BAND;
       const canvas = document.createElement("canvas");
       canvas.width = width; canvas.height = canvasH;
@@ -4781,9 +4795,11 @@
          FONT's em box rather than the alphabetic baseline, so the canvas has
          to be told where that put the baseline instead of guessing with
          textBaseline="middle". */
-      const central = centralBaselineY(g.anchorY * PNG_SCALE, fontSize);
+      // g.vy is below 0 when the box grew upward for tall ink.
+      const anchorY = (g.anchorY - g.vy) * PNG_SCALE;
+      const central = centralBaselineY(anchorY, fontSize, fam);
       ctx.textBaseline = central == null ? "middle" : "alphabetic";
-      const baseY = central == null ? g.anchorY * PNG_SCALE : central;
+      const baseY = central == null ? anchorY : central;
       if (o.solid) {
         ctx.fillStyle = g.fill;
         ctx.fillText(out, width / 2, baseY);
@@ -4895,7 +4911,7 @@
     // Spelling names the file from the words it prints, not the entries it
     // reported as left out.
     const words = rosterWords && entries.length ? entries
-      : (listBox === el.spInput && spListNs() ? spParse().words.map((w) => w.word)
+      : (listBox && listBox === el.spInput && spListNs() ? spParse().words.map((w) => w.word)
         : (listBox ? carriedWordList() : []));
     const listStem = words.length ? listFileStem(words) : "";
     if (listStem && !(LETTER_SHEETS[sheet])) return join([PNG_PREFIX, listStem]);
@@ -7460,11 +7476,11 @@
       const o = nameRenderOpts("preview");
       o.overlay = strokeOverlayOn();
       o.guides = RULED_ROWS;
-      el.namePreview.appendChild(wordOutlineSVG(name, o));
+      el.namePreview.appendChild(wordOutlineSVG(name, fitToOwnInk(o, name)));
     } else {
-      el.namePreview.appendChild(wordOutlineSVG(name, {
+      el.namePreview.appendChild(wordOutlineSVG(name, fitToOwnInk({
         solid: false, guides: RULED_ROWS, overlay: strokeOverlayOn()
-      }));
+      }, name)));
     }
     renderSheetThumb();
   }
@@ -11926,7 +11942,7 @@
     const G = sheetGeom();
     const W = G.W, H = G.H, M = G.M;
 
-    const svg = svgMake("svg", { viewBox: "0 0 " + W + " " + H, class: "pt-design-sheet-svg", role: "img", "aria-label": (heading || lines.join(" ")) + " coloring sheet" });
+    const svg = svgMake("svg", { viewBox: "0 0 " + W + " " + H, class: "pt-design-sheet-svg", role: "img", "aria-label": (heading || lines.join(" ")) + (LANG === "en" ? " coloring sheet" : "") });
     const defs = svgMake("defs", null, svg);
 
     svgMake("rect", { x: 18, y: 18, width: W - 36, height: H - 36, rx: 26, fill: "#ffffff", stroke: "#e2e6ee", "stroke-width": 3 }, svg);

@@ -317,7 +317,7 @@
     },
     {
       "q": "Sind Entities schuld an kaputten Sonderzeichen?",
-      "a": "Meist nicht. Zerschossene Umlaute kommen fast immer von einer falsch deklarierten Zeichenkodierung: Es fehlt &lt;meta charset=\"utf-8\"&gt;, oder die Datei ist nicht als UTF-8 gespeichert. Entities können das Symptom überdecken, die Lösung ist eine einheitliche Kodierung."
+      "a": "Meist nicht. Zerschossene Umlaute kommen fast immer von einer falsch deklarierten Zeichenkodierung: Es fehlt <meta charset=\"utf-8\">, oder die Datei ist nicht als UTF-8 gespeichert. Entities können das Symptom überdecken, die Lösung ist eine einheitliche Kodierung."
     }
   ],
   "editorial_sections": [

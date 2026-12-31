@@ -9,6 +9,7 @@ paths:
   - "assets/{og,hero,specimen,printables-previews}/**"
   - "js/printables/cursiveRouteData.js"
   - "js/search/index/**"
+  - "**/rss.xml"
   - "js/style-coverage.js"
   - "manifests/**"
   - "assets/pwa/**"
@@ -26,6 +27,7 @@ is a second source of truth. When you find one of these, find its generator.
 | `data/unicode_assigned_ranges.json` | `python3 scripts/build-unicode-assigned.py` (from `DerivedAge`; re-run when a new Unicode version publishes) | `check:symbol-pages` (reads it; exits 2 when missing) |
 | `llms.txt` (whole tree, 85 files) | `npm run build:llms -- --write` | `check:llms` (whole-tree) |
 | `js/search/index/<locale>.json` (header search) | `npm run build:search-index -- --write`, from the same page reading as `llms.txt`; the daily sitemap workflow also regenerates it | `check:search-index`; `test:site-search` gates, and fails while the index lists a page that no longer exists, so a change that removes or moves a page regenerates the index in the same change |
+| `ko/rss.xml` (RSS feed for Naver Search Advisor) | `node scripts/build-rss-feed.js --write`, from the lastmod cache and each page's title and meta description; the daily sitemap workflow regenerates it | `scripts/build-rss-feed.test.js` (runs in that workflow, not a PR gate) |
 | `library/index.html` directory block | `npm run build:library-directory` | `check:library-directory` |
 | `kaomoji-generator/index.html` mood, preset and part picker (between `kaomoji-static:*` markers) | `npm run build:kaomoji-generator-static` — slices the `@kaomoji-markup` block of `js/kaomoji/kaomojiPageController.js` over `kaomojiData.js` | `check:kaomoji-generator-static` |
 | `<lang>/library/index.html` | `node scripts/build-library-hub.js` — derives entries from **each page's own markup**, so it needs no hand-help | `check:library-hub`, `check:library-hub-parity` |

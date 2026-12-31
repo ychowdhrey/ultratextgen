@@ -71,8 +71,7 @@
         { "char": "ׂ", "label": "Hebrew Combining Mark" },
         { "char": "ᣟ", "label": "Unified Canadian Syllabic" },
         { "char": "⋆", "label": "Star Operator" },
-        { "char": "⊹", "label": "Hermitian Conjugate Matrix" },
-        { "char": "✿", "label": "Black Florette" }
+        { "char": "⊹", "label": "Hermitian Conjugate Matrix" }
       ]
     },
     {

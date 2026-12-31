@@ -2639,6 +2639,11 @@ button.compare-card.is-toggle {
 button.compare-card.is-toggle:hover:not(:disabled) {
   border-color: var(--accent-purple);
 }
+/* all: unset above strips the native focus ring. */
+button.compare-card.is-toggle:focus-visible {
+  outline: 2px solid var(--accent-purple);
+  outline-offset: 2px;
+}
 button.compare-card.is-toggle.active {
   border-color: var(--accent-purple);
   background: rgba(139, 92, 246, 0.07);
