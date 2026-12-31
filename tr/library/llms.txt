@@ -84,7 +84,7 @@
 - [Nazar boncuğu ve nazar sembolleri — kopyala yapıştır](https://ultratextgen.com/tr/library/nazar-sembolleri/): Nazar emojisi 🧿, hamsa eli 🪬, göz karakterleri ve klasik mavi-beyaz palet.
 - [Ok İşaretleri Koleksiyonu](https://ultratextgen.com/tr/library/ok-isaretleri/): Düz, kalın, çift, kıvrımlı, üçgen ve emoji oklardan oluşan referans koleksiyonu.
 - [Tik işareti ve onay işaretleri koleksiyonu](https://ultratextgen.com/tr/library/onay-isaretleri/): Tik işareti, çarpı işareti, durum daireleri ve kontrol listesi sembolleri — listeler, karşılaştırmalar ve to-do notları için.
-- [Para Birimi Sembolleri Koleksiyonu](https://ultratextgen.com/tr/library/para-birimi-sembolleri/): Türk Lirası ₺, euro €, dolar $, sterlin £ ve dünyadan onlarca para birimi işareti — hiçbiri standart klavyede yok.
+- [Para Birimi Sembolleri Koleksiyonu](https://ultratextgen.com/tr/library/para-birimi-sembolleri/): Türk Lirası ₺, euro €, dolar $, sterlin £ ve dünyadan onlarca para birimi işareti.
 - [Satranç Sembolleri](https://ultratextgen.com/tr/library/satranc-sembolleri/): Satranç taşlarının, tahta karelerinin ve notasyonun Unicode sembollerinden oluşan bir başvuru koleksiyonu.
 - [Şekilli semboller — kopyala yapıştır](https://ultratextgen.com/tr/library/semboller/): Nick, Instagram bio'su, WhatsApp durumu ve açıklamalar için sembol koleksiyonu — yıldızlar, kalpler, kelebek, ꧁꧂ çerçeveleri ve oklar.
 - [Telegram Sembolleri](https://ultratextgen.com/tr/library/telegram-sembolleri/): Telegram ismin, biyografin ve kanal gönderilerin için kâğıt uçak okları, isim çerçeveleri, trend harfler ve ayraçlar.
