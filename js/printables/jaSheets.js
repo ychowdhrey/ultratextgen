@@ -354,9 +354,14 @@
   const dataCache = new Map();
   function dataUrl(url) {
     if (!dataCache.has(url)) {
-      dataCache.set(url, fetch(url).then((r) => r.blob()).then((b) => new Promise((res, rej) => {
+      // Only a font that arrived is kept: a dropped fetch or an error page is
+      // forgotten, so the next download asks again.
+      dataCache.set(url, fetch(url).then((r) => {
+        if (!r.ok) throw new Error("font fetch failed: " + r.status);
+        return r.blob();
+      }).then((b) => new Promise((res, rej) => {
         const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(b);
-      })));
+      })).catch((err) => { dataCache.delete(url); throw err; }));
     }
     return dataCache.get(url);
   }
