@@ -13126,6 +13126,12 @@
     });
   }
 
+  // A list of only emoji or punctuation places no word: there is no puzzle to
+  // show, print or download, only the note saying what was skipped.
+  function searchHasPuzzle(built) {
+    return !!built && built.words.some((w) => w.placed);
+  }
+
   function searchGridNode(built, showAnswer) {
     const grid = document.createElement("div");
     grid.className = "pt-search-grid" + (showAnswer ? " is-answer" : "");
@@ -13168,7 +13174,7 @@
     const built = searchBuild(seedName, level);
     const sheet = document.createElement("div");
     sheet.className = "pt-search-sheet" + (searchState.large ? " is-large" : "");
-    if (!built) return sheet;
+    if (!searchHasPuzzle(built)) return sheet;
 
     const h = document.createElement("h3");
     h.className = "pt-search-heading-text";
@@ -13208,11 +13214,15 @@
   function renderSearchMeta(built) {
     if (!el.searchMeta) return;
     const bits = [];
+    const puzzle = searchHasPuzzle(built);
+    if (!puzzle) bits.push(T.wordSearch.needWords);
     if (built) {
-      const names = rosterNames(el.searchRoster);
-      bits.push(names.length >= 2
-        ? names.length + " " + T.wordSearch.versions
-        : T.wordSearch.oneGrid);
+      if (puzzle) {
+        const names = rosterNames(el.searchRoster);
+        bits.push(names.length >= 2
+          ? names.length + " " + T.wordSearch.versions
+          : T.wordSearch.oneGrid);
+      }
       /* Past the module's word cap the extra entries never reach the grid.
          The roster box takes 60 names and the word list 40, so a class of 49
          pasted here printed "Find all 40 words" with nine children missing
@@ -13248,10 +13258,10 @@
         const amb = (built.ambiguous || []).filter((w) => info.oneLetter.indexOf(w.display) === -1);
         if (W.ambiguous && amb.length) bits.push(W.ambiguous + " " + amb.map((w) => w.display).join(", "));
       }
-      if (W.layout && searchState.variant) bits.push(W.layout.replace("{n}", String(searchState.variant + 1)));
-      if (W.sizeIs) bits.push(W.sizeIs.replace(/\{n\}/g, String(built.size)));
-    } else {
-      bits.push(T.wordSearch.needWords);
+      if (puzzle) {
+        if (W.layout && searchState.variant) bits.push(W.layout.replace("{n}", String(searchState.variant + 1)));
+        if (W.sizeIs) bits.push(W.sizeIs.replace(/\{n\}/g, String(built.size)));
+      }
     }
     el.searchMeta.textContent = bits.join(" · ");
   }
@@ -13260,12 +13270,15 @@
     if (!el.searchPreview) return;
     const built = searchBuild(null);
     el.searchPreview.innerHTML = "";
-    if (built) el.searchPreview.appendChild(searchSheetNode(null, false));
+    if (searchHasPuzzle(built)) el.searchPreview.appendChild(searchSheetNode(null, false));
     renderSearchMeta(built);
     updateSheetCost();
   }
 
   function printSearch() {
+    // pngMode is set by the PNG button just before this: clear it, or the next
+    // print would be written as a PNG.
+    if (!searchHasPuzzle(searchBuild(null))) { pngMode = false; return; }
     const holder = document.createElement("div");
     holder.className = "pt-search-print-holder";
     const answer = searchAnswerOn();
@@ -13320,6 +13333,7 @@
     if (answer) appendSheetPages(holder, PUZZLE_LEVELS, (key) => levelSheet(key, true));
   }
   function printSearchLadder() {
+    if (!searchHasPuzzle(searchBuild(null))) return;
     const holder = document.createElement("div");
     holder.className = "pt-search-print-holder pt-class-set";
     puzzleLadderPages(holder, el.searchLevelGroup, (key, ans) => searchSheetNode(null, ans, key), searchAnswerOn());

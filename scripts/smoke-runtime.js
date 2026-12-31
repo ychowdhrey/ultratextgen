@@ -3679,6 +3679,29 @@ async function main() {
     check('name puzzle: one piece per emoji', JSON.stringify(emojiPieces) === JSON.stringify(EMOJI), JSON.stringify(emojiPieces));
   }
 
+  // A list with no letters places no word. It used to print a grid of random
+  // letters headed "Find all 0 words".
+  console.log('\nWord search with no usable words');
+  {
+    const { ctx, page, errors } = await open('/printables/word-search-maker/');
+    const downloads = [];
+    page.on('download', (d) => downloads.push(d.suggestedFilename()));
+    await page.fill('#pt-search-input', '\u{1F600}\n\u2764\ufe0f\n!!!');
+    await page.waitForTimeout(900);
+    const got = await page.evaluate(() => ({
+      cells: document.querySelectorAll('.pt-search-cell').length,
+      text: document.body.innerText
+    }));
+    check('no grid is drawn', got.cells === 0, `${got.cells} cells`);
+    check('the page asks for words and names what it skipped',
+      /Type a few words/.test(got.text) && /Skipped \(no letters\)/.test(got.text) && !/Find all 0/.test(got.text), '');
+    for (const id of ['#pt-search-print', '#pt-search-ladder', '#pt-search-png']) await page.click(id);
+    await page.waitForTimeout(2500);
+    check('nothing is downloaded', !downloads.length, downloads.join(', '));
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
   await browser.close();
   server.close();
 
