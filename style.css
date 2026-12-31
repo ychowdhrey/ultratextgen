@@ -2362,6 +2362,8 @@
   .mood-explainers h2,
   .editorial-section > h2 {
     font-size: 1.5rem;
+    overflow-wrap: break-word;
+    hyphens: auto;
   }
 
   .steps-grid,
