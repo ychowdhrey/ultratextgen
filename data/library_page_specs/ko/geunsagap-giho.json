@@ -3,7 +3,7 @@
   "page_type": "symbol",
   "slug": "geunsagap-giho",
   "title": "근사값 기호 ≒ ≈ 복사 · 약 기호, 근사치 기호 | UltraTextGen",
-  "meta_description": "근사값 기호 ≒와 ≈를 눌러서 바로 복사하세요. 약 기호로 쓰는 법, 한글 입력기에서 ㄷ + 한자 키로 ≒ 넣는 법, 두 기호의 유니코드 코드와 LaTeX 명령을 정리했습니다.",
+  "meta_description": "근사값 기호 ≒와 ≈를 눌러서 바로 복사하세요. 두 기호의 차이, 한글 입력기에서 ㄷ + 한자 키로 ≒ 넣는 법, 유니코드 코드와 LaTeX 명령을 정리했습니다.",
   "breadcrumb": "근사값 기호 ≒ ≈",
   "hero_h1": "근사값 기호 ≒ ≈ (약 기호 · 근사치 기호)",
   "hero_tagline": "≒와 ≈의 복사, 차이, 입력법.",
@@ -54,7 +54,7 @@
         },
         {
           "char": "∼",
-          "label": "닮음·비례 물결 (U+223C)"
+          "label": "'비슷함'을 뜻하는 물결 (U+223C)"
         },
         {
           "char": "≡",
@@ -99,7 +99,7 @@
       ]
     }
   ],
-  "sources": "자음별 특수문자 배열은 공개 한글 입력 라이브러리 libhangul의 <a href=\"https://github.com/libhangul/libhangul/blob/main/data/hanja/mssymbol.txt\">MS 입력기 방식 기호 표</a>에서, 한자 키 대신 쓰는 오른쪽 Ctrl 키는 <a href=\"https://learn.microsoft.com/en-us/archive/blogs/mirapark/using-korean-ime\">Microsoft의 한글 입력기 안내 글</a>에서 확인했습니다. 코드 번호와 유니코드 이름은 <a href=\"https://www.unicode.org/charts/PDF/U2200.pdf\">유니코드 수학 연산자 코드 차트</a>를 따랐습니다.",
+  "sources": "자음별 특수문자 배열은 공개 한글 입력 라이브러리 libhangul의 <a href=\"https://github.com/libhangul/libhangul/blob/main/data/hanja/mssymbol.txt\">MS 입력기 방식 기호 표</a>에서, 한자 키 대신 쓰는 오른쪽 Ctrl 키는 <a href=\"https://learn.microsoft.com/en-us/globalization/input/korean-ime\">Microsoft의 한글 입력기 문서</a>에서 확인했습니다. 코드 번호와 유니코드 이름은 <a href=\"https://www.unicode.org/charts/PDF/U2200.pdf\">유니코드 수학 연산자 코드 차트</a>를 따랐습니다.",
   "related": [
     {
       "href": "/ko/library/suhak-giho/",
