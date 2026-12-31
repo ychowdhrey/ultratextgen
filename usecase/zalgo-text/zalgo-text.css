@@ -623,6 +623,29 @@ body.dark-mode {
   .tooltip-trigger.open .tooltip-text { display: block; }
 }
 
+/* A bubble centred on its "?" runs past the screen edge when opened, and above
+   600px it still widens the page while hidden. Anchor it to the label row. */
+@media (max-width: 720px) {
+  .control-label {
+    position: relative;
+  }
+
+  .tooltip-trigger {
+    position: static;
+  }
+
+  .tooltip-text {
+    left: 0;
+    transform: translateY(4px);
+  }
+
+  .tooltip-trigger:hover .tooltip-text,
+  .tooltip-trigger:focus-visible .tooltip-text,
+  .tooltip-trigger.open .tooltip-text {
+    transform: translateY(0);
+  }
+}
+
 /* ── Presets ────────────────────────────────────────── */
 .preset-group {
   margin-bottom: 20px;
