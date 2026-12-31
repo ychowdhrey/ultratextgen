@@ -4442,6 +4442,10 @@
     const btn = t && t.closest ? t.closest("[data-pt-pdf]") : null;
     if (btn) pdfMode = true;
   }, true);
+  // A new press starts in download mode: a Share as image press that built no
+  // sheet (an empty word list) must not turn the next Download PNG into a
+  // share. The engine's own re-clicks are untrusted events and keep the mode.
+  document.addEventListener("click", (e) => { if (e.isTrusted) exportMode = "download"; }, true);
   // printable_generate: the visitor typed something (count only, never the
   // text). Debounced per input, throttled so a long session is one event
   // per half minute at most.
@@ -4931,7 +4935,7 @@
     return out;
   }
 
-  async function pngFromWrap(wrap, sheet) {
+  async function pngFromWrap(wrap, sheet, share) {
     let P = null;
     try { P = await loadPdfModule(); } catch (err) { return false; }
     if (!P || !P.supported()) return false;
@@ -4985,10 +4989,13 @@
     await new Promise((resolve) => {
       canvas.toBlob((blob) => {
         if (!blob) { resolve(); return; }
+        const filename = PNG_PREFIX + "-" + sheet.replace(/_/g, "-") + ".png";
+        // share-core records the share (share_text), so no download_png row.
+        if (share) { shareBlob(blob, filename, sheet); resolve(); return; }
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = PNG_PREFIX + "-" + sheet.replace(/_/g, "-") + ".png";
+        a.download = filename;
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         trackPrintable("download_png", sheet);
@@ -5125,6 +5132,11 @@
     const wantPdf = pdfMode && !wantPng;
     pdfMode = false;
     pngMode = false;
+    /* "Share as image" reaches a DOM-rendered sheet through this PNG path, not
+       through downloadCanvas(), so the export mode is read and reset here
+       too. Read now: rasterising below is asynchronous. */
+    const shareAsImage = wantPng && exportMode === "share";
+    if (wantPng) exportMode = "download";
     /* Only a real print attempt counts as "print". Until 2026-09-15 this line
        sat above the pdfMode read and fired for PDF clicks too -- the PDF
        button works by invoking this same path -- so `print` counted prints
@@ -5189,7 +5201,7 @@
        a canvas, so the PNG comes from it rather than from a second drawing
        path that could drift from the printed sheet. */
     if (wantPng) {
-      pngFromWrap(wrap, sheet).then((ok) => {
+      pngFromWrap(wrap, sheet, shareAsImage).then((ok) => {
         el.printRoot.innerHTML = "";
         if (!ok) { markPdfFallback(); showToast(PO.pdfToast); }
       });

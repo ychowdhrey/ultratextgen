@@ -3417,6 +3417,28 @@ async function main() {
     await r.ctx.close();
   }
 
+  // 36b. Share as image on a sheet with no canvas builder (the PNG comes from
+  // the printed DOM) hands the file to the share sheet. It saved a download
+  // and recorded download_png until 2026-12-31.
+  console.log('\n/printables/word-search-maker/ (Share as image shares, Download PNG still downloads)');
+  {
+    const { ctx, page, errors } = await open('/printables/word-search-maker/', 'desktop', () => {
+      window.__shared = [];
+      navigator.canShare = () => true;
+      navigator.share = (d) => { window.__shared.push(!!(d.files && d.files.length)); return Promise.resolve(); };
+    });
+    const rows = async () => (await dl(page)).filter((e) => e.event === 'share_text' || e.printable_action === 'download_png');
+    await page.locator('.pt-share-row button', { hasText: 'Share as image' }).click();
+    await page.waitForFunction(() => window.__shared.length || (window.dataLayer || []).some((e) => e.printable_action === 'download_png'), null, { timeout: 15000 });
+    const shared = await rows();
+    check('Share as image hands a file to the share sheet', (await page.evaluate(() => window.__shared.join())) === 'true');
+    check('and records one image share, no download', shared.length === 1 && shared[0].share_method === 'image' && shared[0].share_surface === 'printables', JSON.stringify(shared));
+    const [file] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('#pt-search-png')]);
+    check('Download PNG afterwards still downloads', /\.png$/.test(file.suggestedFilename()), file.suggestedFilename());
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
   // 36. The YouTube hub's destination tabs. The results grid's MutationObserver
   // re-ran on its own writes, so after typing, Video title and @Handle froze the
   // tab in a microtask loop: no long task, no error, the page just stops
