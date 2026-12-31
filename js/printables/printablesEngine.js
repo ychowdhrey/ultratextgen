@@ -2868,18 +2868,17 @@
   }
 
   /* Whether the overlay can draw `ch`: it has its own route, or it is a
-     routed base letter under marks this engine can draw (é, ñ, ü). */
+     routed base letter under marks this engine can place (é, ñ, ü). */
   function hasStrokes(ch) {
     if (strokeDataFor(ch)) return true;
     const parts = Array.from(ch.normalize("NFD"));
-    return parts.length > 1 && !!strokeDataFor(parts[0]) && parts.slice(1).every((m) => MARK_STROKES[m]);
+    return parts.length > 1 && !!strokeDataFor(parts[0]) && canPlaceMarks(parts.slice(1));
   }
 
   // Fitted paths for the overlay: the letter's own route, or base plus marks.
   function overlayStrokesFor(ch, fontPx, cx, baselineY) {
-    return strokeDataFor(ch)
-      ? fittedStrokesFor(ch, fontPx, cx, baselineY, "advance")
-      : decomposedStrokesFor(ch, fontPx, cx, baselineY);
+    if (strokeDataFor(ch)) return fittedStrokesFor(ch, fontPx, cx, baselineY, "advance");
+    return hasStrokes(ch) ? decomposedStrokesFor(ch, fontPx, cx, baselineY) : null;
   }
 
   /* Where one character's INK sits, in whatever space the caller is drawing
@@ -8764,6 +8763,16 @@
     "\u0328": ["M0.60,0.05 C0.20,0.30 0.25,0.95 0.75,0.85"]                // ogonek (below)
   };
   const MARKS_BELOW = { "\u0327": 1, "\u0328": 1 };
+
+  /* The numbered overlay draws one mark above and one below at most: each side
+     has one measured box. Two marks on a side (ế, ấ, ǖ) would be drawn on top
+     of each other with wrong arrows and numbers, and how a face stacks them
+     (beside or above) is not something the two boxes can tell, so those letters
+     get no overlay. The dotted and dashed trace rows do not use this rule. */
+  function canPlaceMarks(marks) {
+    const below = marks.filter((m) => MARKS_BELOW[m]).length;
+    return marks.every((m) => MARK_STROKES[m]) && below <= 1 && marks.length - below <= 1;
+  }
 
   function decomposedStrokesFor(ch, fontPx, cx, baselineY) {
     const parts = Array.from(ch.normalize("NFD"));
