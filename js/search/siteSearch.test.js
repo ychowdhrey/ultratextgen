@@ -185,6 +185,15 @@ eq(S.tokenize('❤️ 1️⃣'), ['1'], 'an emoji variation selector is not a wo
   }
 }
 
+/* ---- width variants ------------------------------------------------------ */
+
+{
+  const wide = S.prepare([['/ja/library/discord/', 'Discordのハート記号', 'x', 'library']]);
+  for (const q of ['ｄｉｓｃｏｒｄ', 'ﾊｰﾄ']) {
+    eq(S.search(wide, q, 8).map((e) => e.path), ['/ja/library/discord/'], `"${q}" matches its normal-width spelling`);
+  }
+}
+
 /* ---- site_search_no_results: one row per settled zero-result query ----- */
 
 eq(S.noResultsPayload('  zzzq  ', 'fr'),

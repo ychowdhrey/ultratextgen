@@ -37,12 +37,19 @@
 
   const PLAIN_LETTERS = { "ł": "l", "ø": "o", "đ": "d", "ı": "i", "æ": "ae", "œ": "oe", "ß": "ss" };
 
+  // Full-width romaji and half-width katakana, as some input methods type
+  // them, to the usual width. Only that block: a whole-string NFKD would also
+  // turn ½ into "1 2" and lone Hangul letters into other code points.
+  function foldWidth(s) {
+    return String(s || "").replace(/[\uff01-\uffee]+/g, function (run) { return run.normalize("NFKC"); });
+  }
+
   function normalize(s) {
     // Strip Latin combining accents only ("é" finds "e"). Thai vowel signs and
     // other scripts' marks are letters there, so they are left alone.
     // Arabic harakat and Hebrew points are optional in writing, so they are
     // stripped too, and so are emoji variation selectors and the keycap.
-    return String(s || "")
+    return foldWidth(s)
       .normalize("NFD")
       .replace(/[\u0300-\u036f\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7\u064b-\u065f\u0670\u20e3\ufe00-\ufe0f]/g, "")
       .toLowerCase()
@@ -233,7 +240,7 @@
   // first pass uses, aliases included.
   function relaxedTokens(query) {
     const out = [];
-    String(query || "").normalize("NFC").split(/[^\p{L}\p{N}\p{M}]+/u).forEach(function (chunk) {
+    foldWidth(query).normalize("NFC").split(/[^\p{L}\p{N}\p{M}]+/u).forEach(function (chunk) {
       if (!chunk) return;
       if (SPACELESS.test(chunk)) {
         spacelessWords(chunk).forEach(function (w) {
