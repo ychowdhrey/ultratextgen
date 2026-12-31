@@ -78,5 +78,12 @@ eq('non-Hangul passes through', R.romanizeText('ABC 123', 'word'), 'ABC 123');
 eq('NFD name', R.romanizeName('홍길동'.normalize('NFD')).standard, 'Hong Gildong');
 eq('NFD word', w('서울'.normalize('NFD')), 'seoul');
 
+eq('밟다', w('밟다'), 'bapda');
+eq('맑게', w('맑게'), 'malge');
+eq('읽고', w('읽고'), 'ilgo');
+eq('닭고기 noun keeps ㄱ', w('닭고기'), 'dakgogi');
+eq('맑다 keeps ㄱ', w('맑다'), 'makda');
+eq('여덟 unchanged', w('여덟'), 'yeodeol');
+
 console.log(fail ? `\n${fail} failure(s)` : '\nAll romanizer assertions pass.');
 process.exit(fail ? 1 : 0);

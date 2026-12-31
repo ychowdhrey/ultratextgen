@@ -55,6 +55,11 @@
     return { l: LJ[Math.floor(c / 588)], v: Math.floor((c % 588) / 28), t: T[c % 28] };
   }
 
+  // ㄺ is read ㄹ before ㄱ in verb and adjective stems (Standard Pronunciation
+  // Article 11: 맑게 [말께]) but ㄱ in nouns (닭고기 [닥꼬기]); the text does not
+  // mark which, so the common stems are listed.
+  const RIEUL_GIYEOK_STEMS = '맑밝읽늙붉긁낡묽얽옭굵갉';
+
   // Romanize one run of Hangul syllables (a "word": no spaces inside).
   function romanizeRun(chars, mode) {
     const s = chars.map(decompose);
@@ -78,6 +83,9 @@
         // ㄷ + 히 -> 치 (굳히다 guchida).
         if (a.t === 'ㄷ' && b.l === 'ㅎ' && b.v === 20) { b.l = 'ㅊ'; a.t = ''; continue; }
         let c = CODA[a.t];
+        if (a.t === 'ㄺ' && b.l === 'ㄱ' && RIEUL_GIYEOK_STEMS.includes(chars[i])) c = 'ㄹ';
+        // 밟- reads its ㄼ as ㅂ before a consonant (Article 10: 밟다 [밥따]).
+        if (a.t === 'ㄼ' && chars[i] === '밟' && b.l !== 'ㅎ') c = 'ㅂ';
         // ㄹ after a coda other than ㄹ/ㄴ is read ㄴ (종로 Jongno, 백리 baengni).
         if (b.l === 'ㄹ' && c !== 'ㄹ' && c !== 'ㄴ') b.l = 'ㄴ';
         // Obstruent before a nasal becomes nasal (백마 Baengma, 합니다 hamnida).
