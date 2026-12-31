@@ -33,6 +33,8 @@ Checks (all currently at zero site-wide, which is why this gates):
   * a <meta name=viewport> inside <head> (added 2026-10-03, see below)
   * a page that defers header.js has a #shared-header placeholder
     (added 2026-12-19, see below)
+  * every <meta> attribute is name="value": an unescaped " inside a value ends
+    it early and truncates the description, social title or image alt text
 
 Usage:  python3 scripts/check-document-head.py [paths...]
 Exit 0 when clean, 1 otherwise.
@@ -83,6 +85,20 @@ ATTR_NAME_RE = re.compile(r'\s([^\s"\'>/=]+)(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s
 PLACEHOLDER_RE = re.compile(r'<[a-z][a-z0-9-]*\b[^>]*\sid=[\'"]shared-header[\'"]', re.I)
 COMMENT_RE = re.compile(r'<!--.*?-->', re.S)
 
+# A raw '"' inside content="..." ends the value there; what follows parses as
+# extra attributes. <meta> has no boolean attributes, so anything left after the
+# name="value" pairs are removed is that garbage.
+META_TAG_RE = re.compile(r'<meta\b(?:"[^"]*"|\'[^\']*\'|[^\'">])*>', re.I)
+META_PAIR_RE = re.compile(r'\s+[a-zA-Z_:][a-zA-Z0-9_:.-]*\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'=<>`]+)(?=[\s/>])')
+SCRIPT_RE = re.compile(r'<(script|style)\b[^>]*>.*?</\1\s*>', re.I | re.S)
+
+
+def broken_meta_tags(src):
+    """Return the <meta> tags holding something other than name=value pairs."""
+    visible = SCRIPT_RE.sub('', COMMENT_RE.sub('', src))
+    return [t for t in META_TAG_RE.findall(visible)
+            if META_PAIR_RE.sub('', t[len('<meta'):]).strip(' \t\r\n/>')]
+
 
 def runs_late(tag):
     """True when a script tag carries a defer or async attribute (by name, not text)."""
@@ -122,6 +138,11 @@ def check(path):
     canons = CANON_RE.findall(head)
     if len(canons) > 1:
         problems.append(f'{len(canons)} canonical tags in <head>')
+
+    for tag in broken_meta_tags(src):
+        problems.append(
+            'meta attribute contains an unescaped double quote, which truncates it '
+            f'(write &quot;): {tag[:110]}')
 
     for m in TILE_ARIA_RE.finditer(src):
         problems.append(
@@ -163,13 +184,15 @@ def main():
     if any('aria-label' in p for _, p in bad):
         print('  Fix (aria-label): HTML-escape the value — a literal " must be &quot;.')
         print('  Anything that copies a visible label into an attribute has to escape it.')
+    if any('meta attribute' in p for _, p in bad):
+        print('  Fix (meta): write a literal " inside a content attribute as &quot;.')
     if any('viewport' in p for _, p in bad):
         print('  Fix (viewport): add <meta name="viewport" content="width=device-width, initial-scale=1.0">')
         print('  inside <head>, after <meta charset>.')
     if any('shared-header' in p for _, p in bad):
         print('  Fix (header): put <div id="shared-header"></div> directly before the header.js')
         print('  tag; header.js replaces it, and style.css reserves the header\'s height in it.')
-    if any('aria-label' not in p and 'viewport' not in p and 'shared-header' not in p for _, p in bad):
+    if any('</head>' in p or 'DOCTYPE' in p or 'canonical tags' in p for _, p in bad):
         print('  Fix (placement): move the tag inside <head>, after the canonical.')
         print('  If a generator put it there, fix the generator too — see this file\'s')
         print('  header for the audit-hreflang.js insertion bug that caused the first two.')
