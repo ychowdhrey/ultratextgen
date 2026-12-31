@@ -755,6 +755,13 @@ its 10 assertions fail: no row for either selection copy on the first page, and
 without the stand-down the second page records `manual,manual` per selection copy, and without the
 flag both pages record `manual,symbol_tile` per fallback press.
 
+**Share "Copy link" falls back like Copy does (2026-12-31).** `shareCreation()`
+called `writeText` alone, so where a browser refuses the API or has none, the
+card's Copy worked and Copy link beside it said Failed. It now copies on the same
+terms as `UltraTextGen.writeClipboard`. **Definition change on the merge date:** a
+`link_copy` share made through the fallback now happens and records its
+`share_text` row.
+
 ## Verification
 
 Verified against seven differently-shaped broken inputs — the push moved back before

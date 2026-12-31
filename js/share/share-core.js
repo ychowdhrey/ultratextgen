@@ -396,6 +396,36 @@
     btn.setAttribute("aria-label", tx.aria);
   }
 
+  // Resolves only when the text reached the clipboard, rejects when nothing
+  // did: script.js's UltraTextGen.writeClipboard where the page loads it,
+  // otherwise the same contract here (writeText, then a textarea fallback that
+  // reads execCommand's own answer).
+  function writeClipboard(text) {
+    const ns = (window.UltraTextGen = window.UltraTextGen || {});
+    if (typeof ns.writeClipboard === "function") return ns.writeClipboard(text);
+    const legacy = function () {
+      const focused = document.activeElement;
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "absolute";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      // The fallback fires a native "copy" event; the flag keeps a manual-copy
+      // listener from recording it as a second row.
+      ns.programmaticCopy = true;
+      try { ok = !!document.execCommand("copy"); } catch (e) { ok = false; }
+      ns.programmaticCopy = false;
+      document.body.removeChild(ta);
+      if (focused && typeof focused.focus === "function") focused.focus();
+      return ok ? Promise.resolve() : Promise.reject(new Error("copy refused"));
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(legacy);
+    return legacy();
+  }
+
   // creation: { input, output, styleId, title, url?, fallback? } — url wins
   // when given. Resolves to "native" | "aborted" | "copied" | "failed" so the
   // caller owns its own button feedback.
@@ -426,7 +456,7 @@
     }
     const copyText = c.fallback === "text" && c.output;
     try {
-      await navigator.clipboard.writeText(copyText ? c.output : url);
+      await writeClipboard(copyText ? c.output : url);
       pushShare("link_copy", SHARE_DESTINATIONS.CLIPBOARD, copyText ? Object.assign({}, c, { format: "text" }) : c);
       return "copied";
     } catch (err) {

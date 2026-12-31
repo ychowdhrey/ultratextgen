@@ -1843,7 +1843,7 @@ async function main() {
     // The printables share row where the browser has no share sheet.
     const noShare = `Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });`;
     const shareRow = (name, url, fail) => ({
-      name, url, method: null, init: noShare, fail, ok: /^idle · [^·]+ ·/, modes: ['both refused', 'granted'],
+      name, url, method: null, init: noShare, fail, ok: /^idle · [^·]+ ·/, modes: ['both refused', 'API refused', 'granted'],
       restores: true, restoreWait: 3000, press: click('.pt-share-row button'),
       label: (p) => p.evaluate(() => {
         const b = document.querySelector('.pt-share-row button');
