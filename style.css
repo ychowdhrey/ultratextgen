@@ -13125,6 +13125,17 @@ img.pt-sheet-preview {
 }
 @media (scripting: enabled) {
   img.pt-sheet-preview { display: none; }
+
+  /* The box is empty until the engine draws, so without a reserved size every
+     control under it jumps as the sheet lands. `:has` stops matching once the
+     engine has replaced the placeholder. Sizes are the drawn preview's. */
+  .pt-design-preview:has(> img.pt-sheet-preview) { aspect-ratio: 3 / 4; max-height: 66vh; }
+  .pt-paper:has(> img.pt-sheet-preview) { min-height: 66vh; }
+  .pt-paper.lb-paper:has(> img.pt-sheet-preview) { min-height: 376px; }
+  .bubble-letter-panel:has(> img.pt-sheet-preview) { min-height: 496px; }
+}
+@media (scripting: enabled) and (min-width: 901px) {
+  .pt-paper.lb-paper:has(> img.pt-sheet-preview) { min-height: 445px; }
 }
 
 .pt-print-tools { margin: 0.9rem 0 0.4rem; }
