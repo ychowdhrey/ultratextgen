@@ -1069,12 +1069,28 @@
     });
   }
 
-  /* A collection or saved item copies the look its tile would. Tiles draw in
-     an emoji-first font that the collection's preview line does not, so measure
-     on a tile where the page has one. Multi-character items pass unchanged. */
-  function shownValue(el, value) {
-    const look = el ? twoLook(el, value) : null;
-    return look ? look.base + (look.shown === "emoji" ? VS_EMOJI : VS_TEXT) : value;
+  /* A collection or saved item copies the look its own tile shows. It gains
+     the emoji selector only where that tile draws the emoji form in colour:
+     the emoji font also has a grey ©, ® and ™, which must paste as text.
+     With no tile for it, or for a multi-character item, the value is unchanged. */
+  function shownValue(tile, value) {
+    const look = tile ? twoLook(tile, value) : null;
+    if (!look) return value;
+    if (look.shown === "plain") return look.base + VS_TEXT;
+    lookSignature(look.base + VS_EMOJI, getComputedStyle(tile).fontFamily || "sans-serif");
+    const d = lookCanvas.getContext("2d").getImageData(0, 0, 40, 40).data;
+    for (let i = 0; i < d.length; i += 4) {
+      const spread = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]);
+      if (d[i + 3] > 128 && spread > 48) return look.base + VS_EMOJI;
+    }
+    return value;
+  }
+
+  function tileFor(value) {
+    const bare = function (s) { return (s || "").replace(/[\uFE0E\uFE0F]/g, ""); };
+    return Array.prototype.find.call(document.querySelectorAll(".symbol-tile"), function (tile) {
+      return bare(tile.getAttribute("data-symbol")) === bare(value);
+    });
   }
 
   function copySymbol(tile) {
@@ -1354,10 +1370,8 @@
       var btn = e.target.closest(".copy-collection-btn");
       if (btn) {
         var gi2 = parseInt(btn.getAttribute("data-group"), 10);
-        var preview2 = document.getElementById("preview-" + gi2);
-        var lookEl = document.querySelector(".symbol-tile") || preview2;
         var text = formatItems(groups[gi2].flags.map(function (f) {
-          return shownValue(lookEl, f);
+          return shownValue(tileFor(f), f);
         }), activeFormats[gi2]);
         var group = groups[gi2];
 
