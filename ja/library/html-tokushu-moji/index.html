@@ -136,7 +136,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       "name": "実体参照は今でも必要ですか？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "必要なのは実質5つだけです。& < > と、属性値の中で使う &quot; &#x27; です。これらはHTMLの構文そのものと衝突するため、そのまま書くとタグや属性の終わりと解釈されてしまいます。それ以外の記号は、ファイルがUTF-8で保存されていれば直接書いて構いません。"
+        "text": "必要なのは実質5つだけです。&amp; &lt; &gt; と、属性値の中で使う &quot; &#x27; です。これらはHTMLの構文そのものと衝突するため、そのまま書くとタグや属性の終わりと解釈されてしまいます。それ以外の記号は、ファイルがUTF-8で保存されていれば直接書いて構いません。"
       }
     },
     {
@@ -168,7 +168,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       "name": "文字化けが起きるのは実体参照のせいですか？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "多くの場合は違います。文字化けの原因は文書の文字コード指定の食い違いで、&lt;meta charset=\"utf-8\"&gt; が抜けているか、ファイルの保存形式がUTF-8になっていないことがほとんどです。実体参照はその応急処置になりますが、根本の解決は文字コードをそろえることです。"
+        "text": "多くの場合は違います。文字化けの原因は文書の文字コード指定の食い違いで、&lt;meta charset=\"utf-8\"> が抜けているか、ファイルの保存形式がUTF-8になっていないことがほとんどです。実体参照はその応急処置になりますが、根本の解決は文字コードをそろえることです。"
       }
     }
   ]
@@ -193,7 +193,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
 <!-- INTRO -->
 <section class="editorial-section">
   <div class="editorial-block">
-    <p>HTMLの実体参照は、ブラウザにとって意味を持ってしまう文字を、そのままの見た目で表示させるための書き方です。最初の5つ（&amp; &lt; &gt; &amp;quot; &amp;#x27;）は必須で、残りは便利のためのものです。以下は用途ごとに6つに分けた一覧です。タップするとコードがコピーされます。</p>
+    <p>HTMLの実体参照は、ブラウザにとって意味を持ってしまう文字を、そのままの見た目で表示させるための書き方です。最初の5つ（&amp;amp; &amp;lt; &amp;gt; &amp;quot; &amp;#x27;）は必須で、残りは便利のためのものです。以下は用途ごとに6つに分けた一覧です。タップするとコードがコピーされます。</p>
   </div>
 </section>
 
@@ -514,7 +514,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   <h2>HTML実体参照のよくある質問</h2>
   <details class="faq-item">
     <summary class="faq-question">実体参照は今でも必要ですか？</summary>
-    <div class="faq-answer"><p>必要なのは実質5つだけです。&amp; &lt; &gt; と、属性値の中で使う &amp;quot; &amp;#x27; です。これらはHTMLの構文そのものと衝突するため、そのまま書くとタグや属性の終わりと解釈されてしまいます。それ以外の記号は、ファイルがUTF-8で保存されていれば直接書いて構いません。</p></div>
+    <div class="faq-answer"><p>必要なのは実質5つだけです。&amp;amp; &amp;lt; &amp;gt; と、属性値の中で使う &amp;quot; &amp;#x27; です。これらはHTMLの構文そのものと衝突するため、そのまま書くとタグや属性の終わりと解釈されてしまいます。それ以外の記号は、ファイルがUTF-8で保存されていれば直接書いて構いません。</p></div>
   </details>
   <details class="faq-item">
     <summary class="faq-question">改行しない空白はどんなときに使いますか？</summary>
@@ -530,7 +530,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   </details>
   <details class="faq-item">
     <summary class="faq-question">文字化けが起きるのは実体参照のせいですか？</summary>
-    <div class="faq-answer"><p>多くの場合は違います。文字化けの原因は文書の文字コード指定の食い違いで、&amp;lt;meta charset="utf-8"&amp;gt; が抜けているか、ファイルの保存形式がUTF-8になっていないことがほとんどです。実体参照はその応急処置になりますが、根本の解決は文字コードをそろえることです。</p></div>
+    <div class="faq-answer"><p>多くの場合は違います。文字化けの原因は文書の文字コード指定の食い違いで、&lt;meta charset="utf-8"&gt; が抜けているか、ファイルの保存形式がUTF-8になっていないことがほとんどです。実体参照はその応急処置になりますが、根本の解決は文字コードをそろえることです。</p></div>
   </details>
 </section>
 
