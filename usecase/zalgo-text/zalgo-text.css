@@ -462,6 +462,7 @@ body.dark-mode {
 
 .decode-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
@@ -470,6 +471,8 @@ body.dark-mode {
 
 .decode-meta {
   display: flex;
+  flex-wrap: wrap;
+  margin-left: auto;
   align-items: center;
   gap: 10px;
 }

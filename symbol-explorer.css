@@ -19,7 +19,8 @@
 }
 
 @media (max-width: 600px) {
-  .flag-rows { grid-template-columns: repeat(2, 1fr); }
+  .flag-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .flag-emoji { max-width: 100%; overflow-wrap: anywhere; }
 }
 
 .flag-row {
@@ -259,6 +260,7 @@
   letter-spacing: 3px;
   padding: 12px 0;
   word-break: break-all;
+  overflow-x: auto;
 }
 
 /* ---- Format selector (segmented control) ---- */
