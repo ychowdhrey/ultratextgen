@@ -106,7 +106,9 @@ async function main() {
       ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
       : device === 'narrow'
         ? { viewport: { width: 390, height: 844 } }
-        : { viewport: { width: 1280, height: 900 } };
+        : device === 'small'
+          ? { viewport: { width: 320, height: 700 } }
+          : { viewport: { width: 1280, height: 900 } };
     const ctx = await browser.newContext({ ...opts, acceptDownloads: true });
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
@@ -1260,6 +1262,32 @@ async function main() {
     if (typed) { await page.locator('#mainInput, input[type=text]:visible').first().fill(typed); await page.waitForTimeout(500); }
     const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     check(`${url} fits 390px${typed ? ' after typing' : ''}`, w[0] <= w[1], `scrollWidth ${w[0]} > ${w[1]}`);
+    await ctx.close();
+  }
+
+  // 12a. Nothing pushes a 320px page sideways either. One page per shared
+  // thing that did (2026-12-31): each names the element that was too wide, and
+  // that element has to be on screen, so a missing page or an empty render
+  // cannot pass as "fits".
+  console.log('\n320px layouts (overflow)');
+  for (const [url, part, typed] of [
+    ['/', '#resultsGrid .copy-btn', 'Luna'],
+    ['/pl/', '#accentNotice a', 'Jos\u00e9 M\u00fcller'],
+    ['/de/', '.footer-columns'],
+    ['/usecase/clan-tag-generator/', '.ts-game-select'],
+    ['/character-counter/characters-to-words/', '.ctw-picks button'],
+    ['/fi/goottilaiset-kirjaimet/', '.editorial-grid .style-card'],
+    ['/library/religious-symbols/', '.flag-rows .flag-emoji']
+  ]) {
+    const { ctx, page, errors } = await open(url, 'small');
+    if (typed) { await page.fill('#mainInput', typed); await page.waitForTimeout(500); }
+    const got = await page.evaluate((sel) => ({
+      part: [...document.querySelectorAll(sel)].some((el) => el.getClientRects().length),
+      width: document.documentElement.scrollWidth, window: window.innerWidth
+    }), part);
+    check(`${url} fits 320px${typed ? ' after typing' : ''}`, got.part && got.width <= got.window,
+      got.part ? `scrollWidth ${got.width} > ${got.window}` : `${part} is not rendered`);
+    check(`${url} no page errors at 320px`, !errors.length, errors.join(' | '));
     await ctx.close();
   }
 

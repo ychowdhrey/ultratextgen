@@ -1,6 +1,6 @@
 {
  "note": "Legacy (no data-case-policy) case outputs. See scripts/build-case-legacy-snapshot.js.",
- "source_ref": "38b5a01a03240657c2e21cef53d8cd725b5aaa0c",
+ "source_ref": "e0bd734ea8f56cfa324f4de028166653b23031d7",
  "corpus_sha256": "9eb6565080ec5a90364ba930e187b669e47e0814e5eb645893c51f33bcff0ac6",
  "by_lang_style": {
   "(none)|UPPERCASE": "86d84da54522fc5a60c7506728bff7bf29e4d0df353f209ffb0e9af07e52f101",
@@ -316,7 +316,7 @@
   "Ultra Italic Serif": "fa53e9a3394098406aae69cd065df79d0f390a86978436e2b1beb9f222c1c102",
   "Ultra Italic Switch Serifs": "7c3a8e8b1da0d33a7ed86eef3bcdfc856a3bd53593fbc3e2736afd2970cf1d89",
   "Ultra Katakana": "9c52a64fe87f6186abd6280c63a904d2e50184492a1c5e256393499989628c84",
-  "Ultra Keycap Numbers": "f53d67f9c278486c91193e8607941bacfa35087f583d96587f05627821a1b417",
+  "Ultra Keycap Numbers": "1ab80566c9fe9577884f9ed1947f387f8c5e05842eb7c8a4797734916d589da7",
   "Ultra Light Slash": "1a8986b8756d813a402a3cf130e33c25de75c80483d768cdd5086d77b2b63761",
   "Ultra Old English Banner": "fd33d50a86791bfb1a071bd937a84c188114f4bed588199468855c1b2b1aea18",
   "Ultra Old Italic": "fa3b38e7ef9afb031be95602e44fbb86a13ad35a45bde1072827b6368d02413b",

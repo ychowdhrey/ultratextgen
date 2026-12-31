@@ -371,6 +371,11 @@
     let checker = null;
     let undoValue = null;
     let fitGridExpanded = false;
+    /* A very long text takes a noticeable moment to recount, so typing in one
+       waits for a pause instead of recounting on every key. */
+    const LONG_TEXT = 10000;
+    const LONG_TEXT_PAUSE = 200;
+    let pendingRender = 0;
 
     function activeLimitId() {
       return checker ? checker.getLimitId() : (rules ? rules.LIMITS[0].id : null);
@@ -470,7 +475,9 @@
           ? s.segmentsBefore + " → " + s.segmentsAfter + " " + I18N.segShort
           : s.saved > 0 ? "−" + s.saved : (s.tag || "𝒜 → A");
         btn.appendChild(el("span", "cc-fix-btn-save", tag));
-        btn.addEventListener("click", () => applyValue(s.result, s.id));
+        // While a recount is waiting, this row describes older text: show the
+        // current one rather than overwrite what was typed since.
+        btn.addEventListener("click", () => (pendingRender ? renderAll() : applyValue(s.result, s.id)));
         actions.appendChild(btn);
       });
 
@@ -490,6 +497,7 @@
         undo.type = "button";
         undo.textContent = I18N.undo;
         undo.addEventListener("click", () => {
+          if (pendingRender) { renderAll(); return; }
           const prev = undoValue;
           undoValue = null;
           input.value = prev;
@@ -775,6 +783,8 @@
     }
 
     function renderAll() {
+      clearTimeout(pendingRender);
+      pendingRender = 0;
       renderStats();
       renderLive();
       renderInspect();
@@ -786,7 +796,13 @@
       observeFit();
     }
 
-    input.addEventListener("input", () => { undoValue = null; cause = "edit"; renderAll(); });
+    input.addEventListener("input", () => {
+      undoValue = null;
+      cause = "edit";
+      if (input.value.length <= LONG_TEXT) { renderAll(); return; }
+      clearTimeout(pendingRender);
+      pendingRender = setTimeout(renderAll, LONG_TEXT_PAUSE);
+    });
 
     if (clearBtn) {
       clearBtn.addEventListener("click", () => {
@@ -851,6 +867,7 @@
       checker = rules.initChecker({
         mount: "platformChecker",
         inputId: "counterInput",
+        renderOnInput: false, // renderAll() renders it, after the same pause
         selected: I18N.selected || undefined,
         text: {
           label: I18N.label,

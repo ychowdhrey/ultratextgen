@@ -790,3 +790,17 @@ or a script, a gzip file) and three UNKNOWN cases. Four mutations (the descripti
 rule, the missing-Dataset rule, the `data/scripts/` exclusion, and exit 2 turned
 into 0) each turned it red.
 
+
+## 320px overflow cases (`check:runtime-smoke`, 12a)
+
+The smoke check only measured overflow at 390px, so the 320px fixes of
+2026-12-31 (PR #1366) had nothing holding them. Case 12a loads one page per
+shared thing that was too wide, at 320px on a layout that cannot grow, and
+requires that thing to be rendered before it compares widths, so a missing page
+or an empty render cannot read as "fits".
+
+Proof it fails: with the three stylesheets of that fix reversed, six of the seven
+pages went red (322px to 414px wide); the homepage stayed green and is there as
+the main tool, not as a replay. A forced 400px select, a hidden footer and a
+removed page each turned their row red. The restored tree passed 14 of 14.
+The block takes about 7 seconds.
