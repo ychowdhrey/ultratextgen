@@ -3427,7 +3427,7 @@ async function main() {
       navigator.canShare = () => true;
       navigator.share = (d) => { window.__shared.push(!!(d.files && d.files.length)); return Promise.resolve(); };
     });
-    const rows = async () => (await dl(page)).filter((e) => e.event === 'share_text' || e.printable_action === 'download_png');
+    const rows = async () => (await dl(page)).filter((e) => e.share_method || e.printable_action === 'download_png');
     await page.locator('.pt-share-row button', { hasText: 'Share as image' }).click();
     await page.waitForFunction(() => window.__shared.length || (window.dataLayer || []).some((e) => e.printable_action === 'download_png'), null, { timeout: 15000 });
     const shared = await rows();

@@ -4990,7 +4990,7 @@
       canvas.toBlob((blob) => {
         if (!blob) { resolve(); return; }
         const filename = PNG_PREFIX + "-" + sheet.replace(/_/g, "-") + ".png";
-        // share-core records the share (share_text), so no download_png row.
+        // share-core records the share, so no download row here.
         if (share) { shareBlob(blob, filename, sheet); resolve(); return; }
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
