@@ -301,6 +301,58 @@ if (files.includes('en.json')) {
   eq(kept, [], 'live: a query some page fully matches keeps exactly the list it had');
 }
 
+/* ---- the box's keys ----------------------------------------------------- */
+
+// attach() on a minimal fake DOM, typed into and keyed like the real box.
+async function box(query) {
+  const listeners = {};
+  let items = [];
+  const list = {
+    hidden: true,
+    set innerHTML(html) {
+      items = (html.match(/class="site-search-item"/g) || []).map((_, i) => ({
+        id: 'siteSearchOpt' + i, selected: false, scrollIntoView() {},
+        setAttribute(n, v) { if (n === 'aria-selected') this.selected = v === 'true'; }
+      }));
+    },
+    setAttribute() {}, addEventListener() {},
+    querySelectorAll: () => items
+  };
+  const input = {
+    value: '', dataset: {},
+    parentNode: { appendChild() {}, contains: () => true },
+    setAttribute() {}, removeAttribute() {},
+    addEventListener: (type, fn) => { listeners[type] = fn; }
+  };
+  const win = { location: { href: '' } };
+  const doc = { createElement: () => list, addEventListener() {}, activeElement: null };
+  const fetchRows = async () => ({ ok: true, json: async () => ({ pages: rows }) });
+  new Function('window', 'document', 'fetch', fs.readFileSync(path.join(__dirname, 'site-search.js'), 'utf8'))(win, doc, fetchRows);
+  win.UTGSiteSearch.attach(input, { locale: 'en' });
+  input.value = query;
+  listeners.input();
+  await new Promise((r) => setTimeout(r, 0));
+  return {
+    win, list, input,
+    key: (key, extra) => listeners.keydown(Object.assign({ key, preventDefault() {} }, extra)),
+    selected: () => items.findIndex((i) => i.selected),
+    count: () => items.length
+  };
+}
+
+(async function () {
+{
+  const b = await box('heart');
+  b.key('ArrowDown', { isComposing: true, keyCode: 229 });
+  eq(b.selected(), -1, 'IME: an arrow used by the input method does not move the selection');
+  b.key('Enter', { isComposing: true, keyCode: 229 });
+  b.key('Enter', { keyCode: 229 });
+  eq(b.win.location.href, '', 'IME: the Enter that confirms a conversion does not navigate');
+  b.key('Enter', {});
+  ok(b.win.location.href, 'a plain Enter still opens the first result');
+}
+/* BOXTESTS */
+
 /* ---- report ------------------------------------------------------------ */
 
 if (failures.length) {
@@ -309,3 +361,4 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(`siteSearch.test.js: all ${pass} assertions passed (${checked} index rows checked)`);
+})();

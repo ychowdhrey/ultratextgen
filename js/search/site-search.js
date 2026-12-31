@@ -506,6 +506,10 @@
     input.addEventListener("input", update);
     input.addEventListener("focus", function () { if (input.value.trim()) update(); });
     input.addEventListener("keydown", function (e) {
+      // Enter and the arrows belong to the input method while it is composing
+      // (Japanese, Chinese, Korean): the Enter that confirms a conversion
+      // must not open a page.
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === "ArrowDown") {
         if (list.hidden) update();
         else setActive(active + 1);
