@@ -1020,7 +1020,9 @@
       customInput.addEventListener("input", applyCustom);
       customMode.addEventListener("change", applyCustom);
     }
-    if (input) input.addEventListener("input", render);
+    /* A host that calls render() itself on input turns this off, so a long
+       text is not recounted here on every key. */
+    if (input && cfg.renderOnInput !== false) input.addEventListener("input", render);
 
     const startRule = ruleById(state.limitId);
     platformSelect.value = startRule.platform;

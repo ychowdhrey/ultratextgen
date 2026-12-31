@@ -863,6 +863,7 @@
       checker = rules.initChecker({
         mount: "platformChecker",
         inputId: "counterInput",
+        renderOnInput: false, // renderAll() renders it, after the same pause
         selected: I18N.selected || undefined,
         text: {
           label: I18N.label,
