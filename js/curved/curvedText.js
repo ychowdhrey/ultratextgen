@@ -111,14 +111,27 @@
   // Circular family — concentric stacking (same center, shrinking radius).
   // baseRadius formula preserves the original single-shape 40 (tight) .. 420
   // (flat) range so `intensity` is exactly the old 0-100 curve-amount slider
-  // fraction, unchanged.
+  // fraction, unchanged, except that the radius never drops below what the
+  // text needs: SVG silently drops whatever runs past the end of a textPath.
+  // `halfTurns` is the path length in units of PI*r (1 = arch, 2 = circle).
+  function circularRadius(params, halfTurns) {
+    let radius = 40 + (1 - params.intensity) * 380;
+    for (let i = 0; i < params.lines.length; i++) {
+      let line = params.lines[i];
+      let measured = measureWidth(line, params.font);
+      let span = measured
+        ? (measured + line.length * params.letterSpacing) * 1.03
+        : estimateLongestLineSpan([line], params.fontSize, params.letterSpacing);
+      radius = Math.max(radius, span / (halfTurns * Math.PI) + i * params.lineGap);
+    }
+    return radius;
+  }
 
   function layout_arch(params) {
     let fontSize = params.fontSize;
-    let intensity = params.intensity;
     let lineGap = params.lineGap;
     let lines = params.lines;
-    let baseRadius = 40 + (1 - intensity) * 380;
+    let baseRadius = circularRadius(params, 1);
     let pad = fontSize;
     let cx = pad + baseRadius;
     let cy = pad + fontSize + baseRadius;
@@ -134,10 +147,9 @@
 
   function layout_valley(params) {
     let fontSize = params.fontSize;
-    let intensity = params.intensity;
     let lineGap = params.lineGap;
     let lines = params.lines;
-    let baseRadius = 40 + (1 - intensity) * 380;
+    let baseRadius = circularRadius(params, 1);
     let pad = fontSize;
     let cx = pad + baseRadius;
     let cy = pad;
@@ -153,10 +165,9 @@
 
   function layout_circle(params) {
     let fontSize = params.fontSize;
-    let intensity = params.intensity;
     let lineGap = params.lineGap;
     let lines = params.lines;
-    let baseRadius = 40 + (1 - intensity) * 380;
+    let baseRadius = circularRadius(params, 2);
     let pad = fontSize;
     let cx = pad + fontSize + baseRadius;
     let cy = pad + fontSize + baseRadius;
@@ -179,10 +190,9 @@
   function layout_circleIn(params) {
     let lines = params.lines;
     let fontSize = params.fontSize;
-    let intensity = params.intensity;
     let lineGap = params.lineGap;
 
-    let baseRadius = 40 + (1 - intensity) * 380;
+    let baseRadius = circularRadius(params, 2);
 
     let pad = fontSize;
     let cx = pad + fontSize + baseRadius;
