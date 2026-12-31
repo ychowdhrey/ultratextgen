@@ -36,6 +36,9 @@
     const done = () => {
       if (window.UltraTextGen && window.UltraTextGen.clearCopyFailed) window.UltraTextGen.clearCopyFailed(el);
       el.classList.add("is-copied");
+      // The copied state is colour only, so say it too.
+      const utg = window.UltraTextGen;
+      if (utg && utg.announce) utg.announce(utg.copiedWord);
       setTimeout(() => el.classList.remove("is-copied"), 1000);
     };
     const U = window.UltraTextGen;

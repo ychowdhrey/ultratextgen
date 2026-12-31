@@ -5509,6 +5509,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
     render();
     noteFilter(key, now);
+    // render() rebuilt the directory, so move focus to the matching filter
+    // pill. A pointer press does not scroll the page.
+    var rowId = { type: "typeRow", useCases: "useCaseRow", platforms: "platformRow" }[key];
+    var pill = Array.prototype.find.call(document.querySelectorAll("#" + rowId + " .lib-pill"),
+      function (p) { return p.dataset.value === val; });
+    if (pill) pill.focus({ preventScroll: e.detail > 0 });
   });
 
   /* ── Back-to-top ── */
