@@ -460,6 +460,50 @@ const decorations = window.UTG_DECORATIONS
   const SHARE_STYLE_PARAM = "style";
   let sharedStyleName = null;
 
+  /* What a shared link must carry besides ?q= and ?style= for the recipient to
+     see the same text: the frame, the underline / strikethrough layer and the
+     first-line scope. Only settings that change the result are named; a link
+     without one means the sender had it off. */
+  function shareStateParams() {
+    const state = {};
+    if (selectedDecoration) state.frame = selectedDecoration.text;
+    const marks = (formatMarks.underline ? "u" : "") + (formatMarks.strike ? "s" : "");
+    if (marks) state.marks = marks;
+    if (currentScope === "first-line" && el.mainInput && el.mainInput.value.indexOf("\n") !== -1) {
+      state.scope = currentScope;
+    }
+    return state;
+  }
+
+  /* The read side, for a shared result (?q= with ?style=) only: the link
+     decides these three, over whatever this device last used. Nothing is
+     saved to the recipient's preferences here. */
+  function restoreSharedState() {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.get("q") || !params.get("style")) return;
+
+    currentScope = params.get("scope") === "first-line" ? "first-line" : "whole";
+    const marks = params.get("marks") || "";
+    formatMarks = { underline: marks.indexOf("u") !== -1, strike: marks.indexOf("s") !== -1 };
+
+    // A frame is accepted only when this page offers it; the raw value is
+    // never rendered.
+    const frame = params.get("frame");
+    if (!frame) return;
+    const buttons = $$(".decoration-tab");
+    const tabs = [currentDecoTab].concat(buttons.map((b) => b.dataset.decoTab), Object.keys(decorations));
+    for (const tab of tabs) {
+      const match = (decorations[tab] || []).find((d) => d.text === frame);
+      if (!match) continue;
+      selectedDecoration = match;
+      currentDecoTab = tab;
+      if (buttons.some((b) => b.dataset.decoTab === tab)) {
+        buttons.forEach((b) => b.classList.toggle("active", b.dataset.decoTab === tab));
+      }
+      return;
+    }
+  }
+
   /* ===================
      ELEMENTS
      =================== */
@@ -1202,6 +1246,8 @@ const decorations = window.UTG_DECORATIONS
         aria: uiText("shareResult.imageAriaLabel", "Share {style} result as an image").replace("{style}", name)
       };
     const shareId = (style && style.slug) || "";
+    const shareState = JSON.stringify(shareStateParams());
+    const shareStateAttr = shareState === "{}" ? "" : ` data-share-params="${safeAttr(shareState)}"`;
     // Preview's visible label is hidden below 640px, which left the 👁 as the
     // button's whole accessible name; the same label names it at every width.
     const previewLabel = uiText("stylePreview.title", "Preview");
@@ -1229,10 +1275,10 @@ const decorations = window.UTG_DECORATIONS
           <button class="save-btn ${saved ? "is-saved" : ""}" data-style="${safeName}" type="button" aria-pressed="${saved}" title="${saved ? STR.unsaveTitle : STR.saveTitle}"><span class="save-icon" aria-hidden="true">${saved ? "★" : "☆"}</span><span class="save-label">${saved ? STR.saved : STR.save}</span></button>
         </div>
         <div class="result-share-row">
-          <button class="share-result-btn" data-style="${safeName}" data-share-id="${safeAttr(shareId)}" data-share-name="${safeName}" data-share-surface="generator" data-share-action="${shareText.action}" type="button" ${!fullText ? "disabled" : ""} title="${safeAttr(shareTitle)}" aria-label="${safeAttr(shareAria)}">
+          <button class="share-result-btn" data-style="${safeName}" data-share-id="${safeAttr(shareId)}" data-share-name="${safeName}" data-share-surface="generator"${shareStateAttr} data-share-action="${shareText.action}" type="button" ${!fullText ? "disabled" : ""} title="${safeAttr(shareTitle)}" aria-label="${safeAttr(shareAria)}">
             ${shareText.action === "copy_link" ? ICONS.link : ICONS.share}<span class="share-result-label">${escapeHtml(shareLabel)}</span>
           </button>
-          <button class="share-image-btn" data-share-id="${safeAttr(shareId)}" data-share-name="${safeName}" data-share-surface="generator" data-share-action="${imageText.action}" type="button" ${!fullText ? "disabled" : ""} title="${safeAttr(imageText.title)}" aria-label="${safeAttr(imageText.aria)}">${ICONS.image}</button>
+          <button class="share-image-btn" data-share-id="${safeAttr(shareId)}" data-share-name="${safeName}" data-share-surface="generator"${shareStateAttr} data-share-action="${imageText.action}" type="button" ${!fullText ? "disabled" : ""} title="${safeAttr(imageText.title)}" aria-label="${safeAttr(imageText.aria)}">${ICONS.image}</button>
         </div>
       </div>
     `;
@@ -2967,6 +3013,8 @@ document.addEventListener("copy", () => {
     initialCategory = currentCategory;
     initialSlugs = window.UTG_FONT_SLUGS || null;
 
+    restoreSharedState();
+
     ensureTextStats();
     bindEvents();
 
@@ -2980,6 +3028,7 @@ document.addEventListener("copy", () => {
     }
 
     renderDecorations();
+    if (selectedDecoration) notifyFlairChange();
     ensureScopeControl();
     ensureFormatControl();
     ensureSafeModeControl();

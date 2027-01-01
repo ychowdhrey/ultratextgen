@@ -774,7 +774,10 @@
       var divider = params.get('divider');
       if (divider === 'blank-line' || divider === 'divider-line') wordDividerMode = divider;
 
+      // A share link names safe only when it is off; its absence there means
+      // on, whatever this device last chose.
       if (params.get('safe') === 'off') platformSafe = false;
+      else if (params.has('layout') && params.has('wrap')) platformSafe = true;
 
       var deco = params.get('deco');
       if (deco) {

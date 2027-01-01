@@ -3346,8 +3346,10 @@
 
   function initStrokeToggle() {
     if (!el.strokeToggle) return;
+    /* A link that states it wins over this device's memory, without replacing it. */
+    const linked = presetGet("strokes");
     try {
-      if (localStorage.getItem(STROKE_TOGGLE_LS_KEY) === "1") el.strokeToggle.checked = true;
+      if (linked === "1" || (linked !== "0" && localStorage.getItem(STROKE_TOGGLE_LS_KEY) === "1")) el.strokeToggle.checked = true;
     } catch (e) { /* noop — storage unavailable, default unchecked */ }
     el.strokeToggle.addEventListener("change", () => {
       try { localStorage.setItem(STROKE_TOGGLE_LS_KEY, el.strokeToggle.checked ? "1" : "0"); } catch (e) { /* noop */ }
@@ -3945,6 +3947,22 @@
      recent strip and Share-as-image never carry it. Old links that do carry
      ?roster= still open the class as before. */
   let shareRosterOptIn = false;
+  /* The sheet options that are plain tick boxes. A link names one only when it
+     differs from the page's own default (recorded on load by
+     applyPresetState), so the recipient gets the sender's sheet. */
+  function presetToggles() {
+    return [
+      ["lefty", $("#pt-lefty")],
+      ["solid", el.nameSolid],
+      ["model", el.genModel],
+      ["dothint", el.designHint],
+      ["footer", moreRefs.word && moreRefs.word.check],
+      ["lfooter", moreRefs.letters && moreRefs.letters.check],
+      ["answer", firstEl([el.searchAnswer, el.cwAnswer, el.scAnswer, el.spAnswer])],
+      ["hint", el.scHint],
+      ["bank", el.spBank]
+    ].filter((t) => t[1]);
+  }
   function presetParams(opts) {
     const p = {};
     const input = primaryInput();
@@ -4008,6 +4026,12 @@
        shared link carried the sender's paper unconditionally. */
     p.paper = printPrefs.paper;
     if (printPrefs.orient !== "portrait") p.orient = printPrefs.orient;
+    presetToggles().forEach(([key, box]) => {
+      const value = box.checked ? "1" : "0";
+      if (box.dataset.ptDefault && !box.disabled && value !== box.dataset.ptDefault) p[key] = value;
+    });
+    /* Stroke numbers are remembered per device, so a link states both ways. */
+    if (el.strokeToggle && !el.strokeToggle.disabled) p.strokes = el.strokeToggle.checked ? "1" : "0";
     return p;
   }
   function presetUrl(opts) {
@@ -4120,6 +4144,15 @@
     }
     const ch = presetGet("ch");
     if (ch && el.strip && CHARS.indexOf(String(ch).toLocaleUpperCase(CASE_LOCALE)) !== -1) selectChar(String(ch).toLocaleUpperCase(CASE_LOCALE), { silent: true });
+    presetToggles().forEach(([key, box]) => {
+      box.dataset.ptDefault = box.checked ? "1" : "0";
+      const value = presetGet(key);
+      if ((value !== "1" && value !== "0") || value === box.dataset.ptDefault) return;
+      box.checked = value === "1";
+      // The box's own listeners carry the state into the preview.
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+      box.dispatchEvent(new Event("change", { bubbles: true }));
+    });
     [typeof renderNamePreview === "function" && el.nameInput ? renderNamePreview : null,
      typeof renderGenPreview === "function" && el.genInput ? renderGenPreview : null,
      typeof renderDesignPreview === "function" && el.designInput ? renderDesignPreview : null,

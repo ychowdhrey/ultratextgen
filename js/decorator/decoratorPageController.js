@@ -470,6 +470,10 @@
       if (dsc === 'words' || dsc === 'text' || dsc === 'letters') scope = dsc;
       var din = parseInt(sp.get('din'), 10);
       if (din >= 1 && din <= 3) intensity = din;
+      /* A share link names dfont and dsym only when the sender set them, so
+         on a share link (dseed) their absence means the default, not this
+         device's saved choice. */
+      if (dseed >= 1) { selectedFont = 'none'; customSymbol = ''; }
       var dfont = sp.get('dfont');
       if (dfont && FONT_OPTIONS.some(function (f) { return f.key === dfont; })) selectedFont = dfont;
       var dsym = sp.get('dsym');
