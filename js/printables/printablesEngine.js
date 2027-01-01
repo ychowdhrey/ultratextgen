@@ -1310,6 +1310,13 @@
     return Array.from(graphemeSegmenter.segment(text), (x) => x.segment);
   }
 
+  // Is the first letter Hebrew, Arabic, Syriac, Thaana or N'Ko? Such a name is
+  // read, and so assembled, from the right.
+  function readsRightToLeft(s) {
+    const first = String(s).match(/\p{L}/u);
+    return !!first && /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/.test(first[0]);
+  }
+
   const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
   const DIGITS = "0123456789".split("");
   // CFG.chars lets a page hand the engine an explicit, ordered character set
@@ -12916,6 +12923,8 @@
   function puzzleRowNode(word) {
     const row = document.createElement("div");
     row.className = "pt-puzzle-row";
+    // Set both ways: a Latin name on a right-to-left page still reads from the left.
+    row.dir = readsRightToLeft(word) ? "rtl" : "ltr";
     const cols = [];
     typedLetters(word).forEach((rawCh) => {
       if (rawCh === " ") {
@@ -13046,19 +13055,21 @@
       const availW = W - pad * 2;
       const weights = chars.map((c) => (c === " " ? 0.6 : 1));
       const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
-      let x = pad;
+      const rtl = readsRightToLeft(word);
+      let used = 0;
       const boundaries = [];
       chars.forEach((rawCh, i) => {
         const w = availW * (weights[i] / totalWeight);
+        const x = rtl ? W - pad - used - w : pad + used;
         if (rawCh !== " ") {
           const ch = pieceChar(rawCh);
           const cx = x + w / 2, cy = rowTop + rowH / 2;
           const fs = Math.min(rowH * 0.8, w * 0.85);
           ctx.font = FONT_WEIGHT + " " + Math.round(fs) + "px " + FONT;
           paintOutlineText(ctx, ch, cx, cy, fs);
-          if (x > pad) boundaries.push(x);
+          if (used > 0) boundaries.push(rtl ? x + w : x);
         }
-        x += w;
+        used += w;
       });
       ctx.setLineDash([12, 10]);
       ctx.strokeStyle = "#94a3b8";
