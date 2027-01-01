@@ -1897,10 +1897,14 @@ const decorations = window.UTG_DECORATIONS
 
     const clearBtn = $("#savedClearBtn", section);
     if (clearBtn) {
-      clearBtn.addEventListener("click", () => {
+      clearBtn.addEventListener("click", (e) => {
         if (UTG.saved) UTG.saved.clear("style");
         renderSavedStyles();
         renderResults();
+        // Clearing hides the panel that holds this button. A keyboard press
+        // (detail 0) goes back to the text box; a tap stays put, so a phone
+        // does not open its keyboard.
+        if (e.detail === 0 && section.hidden && el.mainInput) el.mainInput.focus();
       });
     }
     return section;
