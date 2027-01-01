@@ -70,6 +70,8 @@
   let joinMode = "own-line";         // 'own-line' | 'inline'
   let lazyObserver = null;
   let renderTimer = null;
+  let linkedText = null;    // what a ?q=/?text= link put in the box
+  let renderedControls = "";
   let lastEmbedSnippet = "";
 
   /* ---- Helpers ---- */
@@ -261,9 +263,30 @@
     else { grid.innerHTML = ""; build(); }
   }
 
+  /* A ?q= link opens filled. Once the box no longer holds the linked text,
+     the parameter leaves the address bar, so a reload does not overwrite the
+     visitor's own text with it (the same rule as script.js). */
+  function dropStaleQuery() {
+    try {
+      let url = new URL(window.location.href);
+      if (!["q", "text"].some((k) => url.searchParams.has(k))) return;
+      ["q", "text"].forEach((k) => url.searchParams.delete(k));
+      history.replaceState(history.state, "", url.toString());
+    } catch (e) { /* no history API: nothing to tidy */ }
+  }
+
+  /* Every control a browser may restore on Back, as one string. */
+  function controlValues() {
+    return $$("#scrollBioInput, #scrollRepeatCount, #scrollPlatformSelect, [id^='scrollMarquee']")
+      .map(function (node) { return node.value || ""; })
+      .join("\u0000");
+  }
+
   function renderBio() {
     let grid = $("#resultsGrid");
     if (!grid) return;
+    renderedControls = controlValues();
+    if (currentBioText() !== linkedText) dropStaleQuery();
     if (lazyObserver) { lazyObserver.disconnect(); lazyObserver = null; }
     rebuildGrid(grid, function () { buildBioResults(grid); });
   }
@@ -358,6 +381,7 @@
   }
 
   function renderMarquee() {
+    renderedControls = controlValues();
     let preview = $("#scrollMarqueePreview");
     if (!preview) return;
     let opts = readMarqueeControls();
@@ -679,7 +703,10 @@
       if (urlMode && MODES.some(function (m) { return m.id === urlMode; })) mode = urlMode;
       let text = params.get("text") || params.get("q");
       let input = $("#scrollBioInput");
-      if (text && input && !input.value) input.value = text;
+      if (text && input && !input.value) {
+        input.value = text;
+        linkedText = input.value;
+      }
 
       /* Arrangement state from a result-level share link. Every value is
          validated against this page's own vocabulary; anything unknown is
@@ -715,6 +742,21 @@
     } catch (e) {}
   }
 
+  /* Back can restore the controls after the first render, with no input
+     event: read them again. */
+  function syncRestoredControls() {
+    if (controlValues() === renderedControls) return;
+    let range = $("#scrollRepeatCount");
+    if (range) {
+      repeatCount = Math.max(1, Math.min(B.MAX_REPEATS, parseInt(range.value, 10) || 1));
+      let label = $("#scrollRepeatValue");
+      if (label) label.textContent = String(repeatCount);
+    }
+    let select = $("#scrollPlatformSelect");
+    if (select && select.value) fillPlatformId = select.value;
+    setMode(mode);
+  }
+
   function init() {
     /* URL state first, so a ?q=/?text= link fills the input before we fall
        back to the preloaded sample. */
@@ -734,6 +776,7 @@
     buildMarqueeControls();
 
     setMode(mode);
+    window.addEventListener("pageshow", function () { setTimeout(syncRestoredControls, 0); });
   }
 
   if (document.readyState === "loading") {
