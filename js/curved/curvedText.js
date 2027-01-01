@@ -87,6 +87,11 @@
       if (/^[()\[\]{}<>]$/.test(u.ch)) { u.rtl = baseRtl; return baseRtl ? "rtl" : "ltr"; }
       return u.rtl ? "rtl" : (LTR_RE.test(u.ch) ? "ltr" : "");
     });
+    // A percent or currency sign stays on the same side of its number: 50%, $5.
+    let isDigit = function (i) { return !!units[i] && /^\p{Nd}/u.test(units[i].ch); };
+    units.forEach(function (u, i) {
+      if (!dirs[i] && /^[%‰$€£¥₪°#٪]$/.test(u.ch) && (isDigit(i - 1) || isDigit(i + 1))) { dirs[i] = "ltr"; u.rtl = false; }
+    });
     for (let i = 0; i < dirs.length; i++) {
       if (dirs[i]) continue;
       let j = i;

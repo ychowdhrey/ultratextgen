@@ -39,6 +39,8 @@ for (const shape of ['fan', 'twist']) {
     // Brackets carry direction="rtl", which draws each one mirrored.
     ['שלום (Bob) 25', ['2', '5', ' ', ')', 'B', 'o', 'b', '(', ' ', 'ם', 'ו', 'ל', 'ש']],
     ['Hi שלום!', ['H', 'i', ' ', 'ם', 'ו', 'ל', 'ש', '!']],
+    ['שלום 50%', ['5', '0', '%', ' ', 'ם', 'ו', 'ל', 'ש']],
+    ['שלום $5', ['$', '5', ' ', 'ם', 'ו', 'ל', 'ש']],
   ]) {
     const got = [...C.build({ text: text, shape: shape, fontSize: 36 }).svg.matchAll(/>([^<]*)<\/text>/g)].map((m) => m[1]);
     const ok = JSON.stringify(got) === JSON.stringify(want);
