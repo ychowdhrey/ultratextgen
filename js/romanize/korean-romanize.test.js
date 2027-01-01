@@ -97,6 +97,7 @@ for (const s of ['김민수 (金民秀)', '김민수(金民秀)', '(김민수)',
   eq('bracketed ' + s, [r.standard, r.surnameCommon], ['Gim Minsu', ['Kim']]);
 }
 eq('Latin surname, bracketed given', R.romanizeName('Kim (민수)').standard, 'Kim Minsu');
+eq('bracketed Latin surname', R.romanizeName('(Kim) 민수').standard, 'Kim Minsu');
 
 // Several names on one line.
 eq('comma separates two names', R.splitNames('홍길동, 김영희'), ['홍길동', '김영희']);
