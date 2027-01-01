@@ -2443,12 +2443,17 @@
 }
 .glance-card-count {
   font-size: 12px;
-  color: #555;
+  color: var(--text-muted);
 }
 .glance-card-preview {
   font-size: 13px;
   font-family: 'Space Mono', monospace;
   margin-top: 8px;
+}
+/* The bio-font pages colour each preview inline; the Edgy / Dark near-black
+   (#4A4A4A) disappears on the dark page, and only !important beats it. */
+body.dark-mode .glance-card[data-glance-cat="edgy"] .glance-card-preview {
+  color: var(--text-secondary) !important;
 }
 
 /* -----------------------------------------------
@@ -3929,6 +3934,9 @@ h3 + .section-subline {
   background: var(--bg-white);
   border: 1px solid var(--border-light);
   border-radius: var(--radius);
+  /* A button does not inherit colour: without this, text symbols stay black on
+     the dark-mode tile. */
+  color: var(--text-primary);
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, transform 0.15s, box-shadow 0.15s;
   user-select: none;
@@ -5574,6 +5582,10 @@ button.clear-decoration {
   padding: 1.25rem;
   box-shadow: var(--shadow-soft);
 }
+/* The card stays white paper in dark mode, so text on it keeps the light-mode
+   colours (as .pt-paper-caption does). */
+body.dark-mode .bubble-outline-card > .cursive-letter-big { color: #1a1a2e; }
+body.dark-mode .bubble-outline-card > .bubble-az-intro { color: #64748b; }
 
 /* The preview as a sheet of paper (printablesEngine.js paperPreview).
    --pt-paper-aspect is the chosen paper's width/height, set per repaint, so

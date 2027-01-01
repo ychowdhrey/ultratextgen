@@ -1,7 +1,7 @@
 /* UltraTextGen — Text to Emoji tool styles (shared by hub + spokes) */
     .emoji-output-block {
-      background: var(--surface, #f8f9fa);
-      border: 1px solid var(--border, #e2e8f0);
+      background: var(--bg-base);
+      border: 1px solid var(--border-light);
       border-radius: 12px;
       padding: 1.25rem 1.5rem;
       margin-top: 1.5rem;
@@ -18,7 +18,7 @@
       font-family: 'Courier New', monospace;
       font-size: 1.35rem;
       line-height: 1.7;
-      color: var(--text, #1e293b);
+      color: var(--text-primary);
       min-height: 2.5rem;
       word-break: break-word;
     }
@@ -50,8 +50,8 @@
     .breakdown-section {
       display: none;
       margin-top: 0.75rem;
-      background: var(--surface, #f8f9fa);
-      border: 1px solid var(--border, #e2e8f0);
+      background: var(--bg-base);
+      border: 1px solid var(--border-light);
       border-radius: 10px;
       overflow: hidden;
     }
@@ -68,8 +68,8 @@
       align-items: center;
       gap: 0.5rem;
       padding: 0.55rem 0.9rem;
-      border-bottom: 1px solid var(--border, #e2e8f0);
-      border-right: 1px solid var(--border, #e2e8f0);
+      border-bottom: 1px solid var(--border-light);
+      border-right: 1px solid var(--border-light);
       font-size: 0.85rem;
     }
     .breakdown-row:last-child {
@@ -88,7 +88,7 @@
       padding: 0.6rem 0.9rem;
       font-size: 0.75rem;
       color: var(--text-muted, #64748b);
-      border-top: 1px solid var(--border, #e2e8f0);
+      border-top: 1px solid var(--border-light);
       font-style: italic;
     }
     .hero-convert-actions {
@@ -124,8 +124,8 @@
       font-weight: 600;
       font-size: 0.85rem;
       cursor: pointer;
-      border: 1px solid var(--border, #e2e8f0);
-      background: var(--surface, #f8f9fa);
+      border: 1px solid var(--border-light);
+      background: var(--bg-base);
       color: var(--text-muted, #64748b);
       transition: border-color 0.15s, color 0.15s, background 0.15s;
       text-decoration: none;
@@ -156,9 +156,9 @@
       font-size: 0.8rem;
       font-weight: 500;
       cursor: pointer;
-      border: 1px solid var(--border, #e2e8f0);
+      border: 1px solid var(--border-light);
       background: none;
-      color: var(--text, #1e293b);
+      color: var(--text-primary);
       transition: border-color 0.15s, color 0.15s;
     }
     .phrase-chip:hover { border-color: var(--accent, #6366f1); color: var(--accent, #6366f1); }
@@ -181,20 +181,20 @@
       text-align: left;
       padding: 0.9rem 1rem;
       border-radius: 10px;
-      border: 1px solid var(--border, #e2e8f0);
-      background: var(--surface, #f8f9fa);
+      border: 1px solid var(--border-light);
+      background: var(--bg-base);
       cursor: pointer;
       transition: border-color 0.15s, transform 0.1s;
     }
     .example-card:hover { border-color: var(--accent, #6366f1); transform: translateY(-1px); }
-    .example-in { font-size: 0.85rem; font-weight: 600; color: var(--text, #1e293b); }
-    .example-out { font-size: 1rem; color: var(--text, #1e293b); word-break: break-word; }
+    .example-in { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
+    .example-out { font-size: 1rem; color: var(--text-primary); word-break: break-word; }
     .tte-inline {
       display: inline-block;
       padding: 0.05rem 0.4rem;
       border-radius: 6px;
-      background: var(--surface, #f8f9fa);
-      border: 1px solid var(--border, #e2e8f0);
+      background: var(--bg-base);
+      border: 1px solid var(--border-light);
     }
     .tte-linkbtn {
       background: none;
@@ -213,7 +213,7 @@
       font-size: 0.95rem;
       cursor: pointer;
       background: none;
-      border: 1px solid var(--border, #e2e8f0);
+      border: 1px solid var(--border-light);
       color: var(--text-muted, #64748b);
       transition: border-color 0.15s, color 0.15s;
     }
