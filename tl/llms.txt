@@ -2,11 +2,15 @@
 
 > Gawing stylish ang text mo: fancy fonts, cool na letra at aesthetic symbols para sa FB & IG bio, TikTok, Mobile Legends at Free Fire. Libreng copy-paste.
 
-11 pages under https://ultratextgen.com/tl/, written in tl. Site index: https://ultratextgen.com/llms.txt. Complete canonical URL list for the whole site: https://ultratextgen.com/sitemap.xml
+12 pages under https://ultratextgen.com/tl/, written in tl. Site index: https://ultratextgen.com/llms.txt. Complete canonical URL list for the whole site: https://ultratextgen.com/sitemap.xml
 
 ## Main generator
 
 - [Stylish Text & Fancy Fonts](https://ultratextgen.com/tl/): Gawing fancy font, stylish na letra, at aesthetic symbols ang ordinaryong text.
+
+## Font styles
+
+- [Cursive Name Generator](https://ultratextgen.com/tl/cursive-fonts/): Gawing 𝓬𝓾𝓻𝓼𝓲𝓿𝓮 ang kahit anong text na puwede mong i-copy paste: script fonts, bawat letrang cursive A–Z, buong alpabeto, at pirma…
 
 ## Use-case generators
 
