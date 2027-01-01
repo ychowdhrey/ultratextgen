@@ -1339,8 +1339,9 @@ const decorations = window.UTG_DECORATIONS
           tab.classList.add("active");
           // Active tab should not be clickable - don't set href
         } else {
-          // Other tabs navigate to their category pages
-          tab.href = `/category/${key}/`;
+          // Other tabs navigate to their category pages. "popular" has no page
+          // of its own: its view is the homepage, which opens on that tab.
+          tab.href = key === "popular" ? "/" : `/category/${key}/`;
         }
 
         tab.dataset.categoryId = key;
