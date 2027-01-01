@@ -43,6 +43,9 @@ t("letters: keep case apart", pairs(F.letters(accents, { lang: "en", keepCase: t
 t("letters: count \u{E9} as e", pairs(F.letters(accents, { lang: "en", foldAccents: true })), [["e", 5]]);
 t("letters: both options", pairs(F.letters(accents, { lang: "en", foldAccents: true, keepCase: true })), [["e", 3], ["E", 2]]);
 t("letters: \u{DF}, \u{F8} and \u{142} have no separate accent and stay", pairs(F.letters("\u{DF}\u{F8}\u{142}", { lang: "en", foldAccents: true })).map((p) => p[0]).sort(), ["\u{DF}", "\u{F8}", "\u{142}"].sort());
+// Vowel signs and voicing marks are not accents: Hindi, Thai and kana keep theirs.
+const OTHER = "\u{915}\u{93F} \u{915}\u{941} \u{304C}\u{304B} \u{E01}\u{E34}";
+t("letters: folding leaves other scripts alone", pairs(F.letters(OTHER, { lang: "en", foldAccents: true })), pairs(F.letters(OTHER, EN)));
 t("letters: digits, punctuation, spaces and emoji are left out", F.letters("a1, b! \u{1F44D}\u{1F3FD} 2", EN).total, 2);
 t("letters: Cyrillic capitals fold too", pairs(F.letters("\u{414}\u{434}", EN)), [["\u{434}", 2]]);
 t("letters: empty and nullish text", [F.letters("", EN).total, F.letters(null, EN).total, F.letters(undefined, EN).total], [0, 0, 0]);

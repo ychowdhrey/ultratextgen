@@ -32,7 +32,9 @@
   const HAS_SEGMENTER = typeof Intl !== "undefined" && typeof Intl.Segmenter === "function";
 
   const LETTER_START_RE = /^\p{L}/u;
-  const MARKS_RE = /\p{M}+/gu;
+  // Only Latin, Greek and Cyrillic marks are accents: elsewhere a mark is a
+  // vowel sign or a voicing mark, and dropping it changes the letter.
+  const ACCENTED_RE = /([\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}])\p{M}+/gu;
   const SPACE_RE = /^\s+$/u;
   const INVISIBLE_RE = /^[\p{Cc}\p{Cf}\p{Z}\s]+$/u;
   const NON_ASCII_RE = /[^\x00-\x7F]/;
@@ -86,7 +88,7 @@
   }
 
   function stripMarks(s) {
-    const bare = s.normalize("NFD").replace(MARKS_RE, "").normalize("NFC");
+    const bare = s.normalize("NFD").replace(ACCENTED_RE, "$1").normalize("NFC");
     return bare || s;
   }
 

@@ -28,4 +28,24 @@ for (const [shape, halfTurns] of [['arch', 1], ['valley', 1], ['circle', 2], ['c
   if (!ok) fail++;
   console.log((ok ? 'PASS ' : 'FAIL ') + shape + ' inner length=' + Math.round(halfTurns * Math.PI * r) + ' need>=' + need);
 }
+// Fan and Twist draw unit by unit from the left: Hebrew goes in reverse, and an
+// Arabic word stays whole so its letters join. Latin is untouched.
+for (const shape of ['fan', 'twist']) {
+  for (const [text, want] of [
+    ['Ab c', ['A', 'b', ' ', 'c']],
+    ['שלום', ['ם', 'ו', 'ל', 'ש']],
+    ['مرحبا بكم', ['بكم', ' ', 'مرحبا']],
+    ['שלום New York 25', ['N', 'e', 'w', ' ', 'Y', 'o', 'r', 'k', ' ', '2', '5', ' ', 'ם', 'ו', 'ל', 'ש']],
+    // Brackets carry direction="rtl", which draws each one mirrored.
+    ['שלום (Bob) 25', ['2', '5', ' ', ')', 'B', 'o', 'b', '(', ' ', 'ם', 'ו', 'ל', 'ש']],
+    ['Hi שלום!', ['H', 'i', ' ', 'ם', 'ו', 'ל', 'ש', '!']],
+    ['שלום 50%', ['5', '0', '%', ' ', 'ם', 'ו', 'ל', 'ש']],
+    ['שלום $5', ['$', '5', ' ', 'ם', 'ו', 'ל', 'ש']],
+  ]) {
+    const got = [...C.build({ text: text, shape: shape, fontSize: 36 }).svg.matchAll(/>([^<]*)<\/text>/g)].map((m) => m[1]);
+    const ok = JSON.stringify(got) === JSON.stringify(want);
+    if (!ok) fail++;
+    console.log((ok ? 'PASS ' : 'FAIL ') + shape + ' ' + text + ' drawn=' + JSON.stringify(got));
+  }
+}
 process.exit(fail ? 1 : 0);

@@ -9065,6 +9065,9 @@ body.dark-mode .pt-banner-index { color: var(--text-secondary); }
   border-right: 3px dashed #94a3b8;
 }
 .pt-puzzle-piece:last-child { border-right: none; }
+/* A right-to-left name puts the cut line on the other edge. */
+.pt-puzzle-row[dir="rtl"] .pt-puzzle-piece { border-right: none; border-left: 3px dashed #94a3b8; }
+.pt-puzzle-row[dir="rtl"] .pt-puzzle-piece:last-child { border-left: none; }
 .pt-puzzle-piece .bubble-outline { width: 100%; height: auto; }
 .pt-puzzle-gap { min-width: 0.75rem; }
 
