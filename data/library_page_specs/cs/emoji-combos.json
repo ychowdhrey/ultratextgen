@@ -13,7 +13,7 @@
   "sections": [
     {
       "id": "combo-soft-girl",
-      "label": "Soft Girl",
+      "label": "Styl Soft Girl",
       "h2": "Soft girl a coquette kombinace",
       "intro": "Mašličky, růžové tóny a jemná srdíčka pro něžné bio.",
       "combos": [
@@ -53,7 +53,7 @@
     },
     {
       "id": "combo-cottagecore",
-      "label": "Cottagecore",
+      "label": "Styl Cottagecore",
       "h2": "Cottagecore kombinace",
       "intro": "Houby, med a zvířátka z louky pro útulnou venkovskou náladu.",
       "combos": [
@@ -155,7 +155,7 @@
         },
         {
           "char": "💋💅✨",
-          "label": "Glam"
+          "label": "Styl Glam"
         },
         {
           "char": "🦋🫧💿",
@@ -167,13 +167,13 @@
         },
         {
           "char": "🌈🪩💫",
-          "label": "Rave"
+          "label": "Styl Rave"
         }
       ]
     },
     {
       "id": "combo-grunge",
-      "label": "Grunge",
+      "label": "Styl Grunge",
       "h2": "Grunge a temné kombinace",
       "intro": "Řetězy, zvadlé růže a kouř pro alternativní, zádumčivou estetiku.",
       "combos": [
@@ -213,7 +213,7 @@
     },
     {
       "id": "combo-kawaii",
-      "label": "Kawaii",
+      "label": "Styl Kawaii",
       "h2": "Kawaii kombinace",
       "intro": "Kulaté, pastelové a roztomilé obrázky pro sladké bio v japonském stylu.",
       "combos": [
@@ -239,7 +239,7 @@
         },
         {
           "char": "🧁🐰💗",
-          "label": "Cupcake"
+          "label": "Dortíček"
         },
         {
           "char": "🍮🐱🌸",
@@ -253,7 +253,7 @@
     },
     {
       "id": "combo-fairycore",
-      "label": "Fairycore",
+      "label": "Styl Fairycore",
       "h2": "Fairycore kombinace",
       "intro": "Víly, muchomůrky a berušky pro pohádkový lesní vzhled.",
       "combos": [
@@ -293,7 +293,7 @@
     },
     {
       "id": "combo-dark-academia",
-      "label": "Dark Academia",
+      "label": "Styl Dark Academia",
       "h2": "Dark academia kombinace",
       "intro": "Knihy, svíčky a inkoust pro učenou, starobylou náladu.",
       "combos": [
@@ -333,7 +333,7 @@
     },
     {
       "id": "combo-angelcore",
-      "label": "Angelcore",
+      "label": "Styl Angelcore",
       "h2": "Angelcore a éterické kombinace",
       "intro": "Křídla, mráčky a měkké bílé světlo pro andělskou estetiku.",
       "combos": [
@@ -515,7 +515,7 @@
         },
         {
           "char": "☄️✨🌌",
-          "label": "Meteor"
+          "label": "Meteorek"
         },
         {
           "char": "🌑🌒🌓",
@@ -573,7 +573,7 @@
     },
     {
       "id": "combo-baddie",
-      "label": "Baddie",
+      "label": "Styl Baddie",
       "h2": "Baddie kombinace",
       "intro": "Odvážné, glam a nad věcí: řetězy, třešně a energie šéfky pro sebevědomé bio nebo přezdívku.",
       "combos": [
@@ -591,7 +591,7 @@
         },
         {
           "char": "🌹🥊💯",
-          "label": "Knockout"
+          "label": "K.O. úder"
         },
         {
           "char": "😎🍒🖤",
@@ -603,7 +603,7 @@
         },
         {
           "char": "🦋💅🏽💿",
-          "label": "Y2K baddie"
+          "label": "Styl Y2K baddie"
         },
         {
           "char": "🔥💋🎯",
@@ -653,13 +653,13 @@
     },
     {
       "id": "combo-scene",
-      "label": "Scene",
+      "label": "Styl Scene",
       "h2": "Scene kombinace",
       "intro": "Křiklavá duha na černé, leopardí vzor, jednorožci a mašle: energie scene stylu z éry MySpace.",
       "combos": [
         {
           "char": "🌈💀🎀",
-          "label": "Rawr"
+          "label": "Styl Rawr"
         },
         {
           "char": "🦄⚡🖤",
@@ -679,7 +679,7 @@
         },
         {
           "char": "🦓🌈💀",
-          "label": "Zebra"
+          "label": "Zebří vzor"
         },
         {
           "char": "💚🖤🎧",
@@ -693,7 +693,7 @@
     },
     {
       "id": "combo-weirdcore",
-      "label": "Weirdcore",
+      "label": "Styl Weirdcore",
       "h2": "Weirdcore kombinace",
       "intro": "Oči, spirály a prázdné mraky: znepokojivá snová logika stylu weirdcore.",
       "combos": [
@@ -733,7 +733,7 @@
     },
     {
       "id": "combo-dreamcore",
-      "label": "Dreamcore",
+      "label": "Styl Dreamcore",
       "h2": "Dreamcore kombinace",
       "intro": "Kolotoče, hebké mráčky a měsíce: nostalgický zamlžený klid stylu dreamcore.",
       "combos": [
@@ -773,7 +773,7 @@
     },
     {
       "id": "combo-cybercore",
-      "label": "Cybercore",
+      "label": "Styl Cybercore",
       "h2": "Cybercore kombinace",
       "intro": "Roboti, zelený matrix a neonové obrazovky: technická kyber estetika.",
       "combos": [
@@ -795,7 +795,7 @@
         },
         {
           "char": "🌐👾💚",
-          "label": "Matrix"
+          "label": "Styl Matrix"
         },
         {
           "char": "⚙️💿🛸",
@@ -807,13 +807,13 @@
         },
         {
           "char": "👾🌐💜",
-          "label": "Glitch"
+          "label": "Styl Glitch"
         }
       ]
     },
     {
       "id": "combo-mermaidcore",
-      "label": "Mermaidcore",
+      "label": "Styl Mermaidcore",
       "h2": "Mermaidcore kombinace",
       "intro": "Mušle, perly a medúzy: mořská fantazie pro zasněnou čarodějku moří.",
       "combos": [
@@ -853,7 +853,7 @@
     },
     {
       "id": "combo-kidcore",
-      "label": "Kidcore",
+      "label": "Styl Kidcore",
       "h2": "Kidcore kombinace",
       "intro": "Pastelky, hračky a zábava v základních barvách: veselá nostalgická energie dětí z devadesátek.",
       "combos": [
@@ -879,7 +879,7 @@
         },
         {
           "char": "🌈🧩🌟",
-          "label": "Puzzle"
+          "label": "Skládačka"
         },
         {
           "char": "🐛🌈🍭",
@@ -893,7 +893,7 @@
     },
     {
       "id": "combo-clowncore",
-      "label": "Clowncore",
+      "label": "Styl Clowncore",
       "h2": "Clowncore kombinace",
       "intro": "Barvy šapitó, balónky a konfety: hravá cirkusová přehršle.",
       "combos": [
@@ -933,7 +933,7 @@
     },
     {
       "id": "combo-goblincore",
-      "label": "Goblincore",
+      "label": "Styl Goblincore",
       "h2": "Goblincore kombinace",
       "intro": "Houby, žáby, šneci a mech: útulné zemité kouzlo lesní půdy.",
       "combos": [
@@ -973,7 +973,7 @@
     },
     {
       "id": "combo-lovecore",
-      "label": "Lovecore",
+      "label": "Styl Lovecore",
       "h2": "Lovecore kombinace",
       "intro": "Amorci, milostné dopisy a srdíčka s mašlí: retro valentýnská romantika.",
       "combos": [
@@ -1189,7 +1189,7 @@
   "collection_container_id": "emojiCombosContainer",
   "collections": [
     {
-      "name": "Soft Girl",
+      "name": "Styl Soft Girl",
       "flags": [
         "🎀",
         "🌸",

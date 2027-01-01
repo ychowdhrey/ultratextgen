@@ -12,7 +12,7 @@
 
 - [Aesthetic symboler](https://ultratextgen.com/da/library/aesthetic-symboler/): En udvalgt samling af aesthetic Unicode-tegn til bio, brugernavne, billedtekster og tekstpynt.
 
-## Emojis
+## Emojis (Emojier)
 
 - [Emoji-kombinationer](https://ultratextgen.com/da/library/emoji-kombinationer/): Udvalgte aesthetic emoji-kombinationer og enkelte emojis, du kan bygge dine egne af.
 

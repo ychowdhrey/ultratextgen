@@ -53,7 +53,7 @@
     },
     {
       "id": "combo-cottagecore",
-      "label": "Cottagecore",
+      "label": "Cottagecore-tyyli",
       "h2": "Cottagecore-yhdistelmät",
       "intro": "Sieniä, hunajaa ja niityn pikkueläimiä kodikkaaseen maalaistunnelmaan.",
       "combos": [
@@ -173,7 +173,7 @@
     },
     {
       "id": "combo-grunge",
-      "label": "Grunge",
+      "label": "Grunge-tyyli",
       "h2": "Grunge- ja tummat yhdistelmät",
       "intro": "Ketjuja, kuihtuneita ruusuja ja savua vaihtoehtoiseen, synkkään tyyliin.",
       "combos": [
@@ -213,7 +213,7 @@
     },
     {
       "id": "combo-kawaii",
-      "label": "Kawaii",
+      "label": "Kawaii-tyyli",
       "h2": "Kawaii-yhdistelmät",
       "intro": "Pyöreitä, pastellisia ja suloisia valintoja söpöön japanilaistyyliseen bioon.",
       "combos": [
@@ -253,7 +253,7 @@
     },
     {
       "id": "combo-fairycore",
-      "label": "Fairycore",
+      "label": "Fairycore-tyyli",
       "h2": "Fairycore-yhdistelmät",
       "intro": "Keijuja, kärpässieniä ja leppäkerttuja satumaiseen metsätyyliin.",
       "combos": [
@@ -333,7 +333,7 @@
     },
     {
       "id": "combo-angelcore",
-      "label": "Angelcore",
+      "label": "Angelcore-tyyli",
       "h2": "Angelcore- ja eteeriset yhdistelmät",
       "intro": "Siipiä, pilviä ja pehmeää valkoista valoa taivaalliseen tyyliin.",
       "combos": [
@@ -573,7 +573,7 @@
     },
     {
       "id": "combo-baddie",
-      "label": "Baddie",
+      "label": "Baddie-tyyli",
       "h2": "Baddie-yhdistelmät",
       "intro": "Rohkeaa ja näyttävää asennetta: ketjuja, kirsikoita ja pomoenergiaa itsevarmaan bioon tai käyttäjänimeen.",
       "combos": [
@@ -653,13 +653,13 @@
     },
     {
       "id": "combo-scene",
-      "label": "Scene",
+      "label": "Scene-tyyli",
       "h2": "Scene-yhdistelmät",
       "intro": "Räikeää sateenkaarta mustalla, leopardikuviota, yksisarvisia ja rusetteja: MySpace-ajan scene-nuorten energiaa.",
       "combos": [
         {
           "char": "🌈💀🎀",
-          "label": "Rawr"
+          "label": "Rawr-tyyli"
         },
         {
           "char": "🦄⚡🖤",
@@ -693,7 +693,7 @@
     },
     {
       "id": "combo-weirdcore",
-      "label": "Weirdcore",
+      "label": "Weirdcore-tyyli",
       "h2": "Weirdcore-yhdistelmät",
       "intro": "Silmiä, spiraaleja ja välitilan pilviä: weirdcoren häiritsevä unilogiikan tyyli.",
       "combos": [
@@ -733,7 +733,7 @@
     },
     {
       "id": "combo-dreamcore",
-      "label": "Dreamcore",
+      "label": "Dreamcore-tyyli",
       "h2": "Dreamcore-yhdistelmät",
       "intro": "Karuselleja, pehmeitä pilviä ja kuita: dreamcoren nostalginen, utuinen tyyneys.",
       "combos": [
@@ -773,7 +773,7 @@
     },
     {
       "id": "combo-cybercore",
-      "label": "Cybercore",
+      "label": "Cybercore-tyyli",
       "h2": "Cybercore-yhdistelmät",
       "intro": "Robotteja, matrix-vihreää ja neonnäyttöjä: teknohenkinen kybertyyli.",
       "combos": [
@@ -795,7 +795,7 @@
         },
         {
           "char": "🌐👾💚",
-          "label": "Matrix"
+          "label": "Matrix-tyyli"
         },
         {
           "char": "⚙️💿🛸",
@@ -813,7 +813,7 @@
     },
     {
       "id": "combo-mermaidcore",
-      "label": "Mermaidcore",
+      "label": "Mermaidcore-tyyli",
       "h2": "Mermaidcore-yhdistelmät",
       "intro": "Simpukoita, helmiä ja meduusoja: merellistä fantasiaa unenomaiseen merinoitatyyliin.",
       "combos": [
@@ -853,7 +853,7 @@
     },
     {
       "id": "combo-kidcore",
-      "label": "Kidcore",
+      "label": "Kidcore-tyyli",
       "h2": "Kidcore-yhdistelmät",
       "intro": "Väriliituja, leluja ja perusvärien iloa: kirkasta, nostalgista 90-luvun lapsuuden energiaa.",
       "combos": [
@@ -893,7 +893,7 @@
     },
     {
       "id": "combo-clowncore",
-      "label": "Clowncore",
+      "label": "Clowncore-tyyli",
       "h2": "Clowncore-yhdistelmät",
       "intro": "Sirkusteltan värejä, ilmapalloja ja konfettia: leikkisää sirkusmaksimalismia.",
       "combos": [
@@ -933,7 +933,7 @@
     },
     {
       "id": "combo-goblincore",
-      "label": "Goblincore",
+      "label": "Goblincore-tyyli",
       "h2": "Goblincore-yhdistelmät",
       "intro": "Sieniä, sammakoita, etanoita ja sammalta: kodikasta, maanläheistä metsänpohjan viehätystä.",
       "combos": [
@@ -973,7 +973,7 @@
     },
     {
       "id": "combo-lovecore",
-      "label": "Lovecore",
+      "label": "Lovecore-tyyli",
       "h2": "Lovecore-yhdistelmät",
       "intro": "Amoreita, rakkauskirjeitä ja nauhasydämiä: retrohenkistä ystävänpäiväromantiikkaa.",
       "combos": [

@@ -55,7 +55,7 @@
     },
     {
       "id": "combo-cottagecore",
-      "label": "Cottagecore",
+      "label": "Stil Cottagecore",
       "h2": "Cottagecore kombinacije",
       "intro": "Gljive, med i livadne životinjice za ugodan seoski ugođaj.",
       "combos": [
@@ -169,13 +169,13 @@
         },
         {
           "char": "🌈🪩💫",
-          "label": "Rave"
+          "label": "Stil Rave"
         }
       ]
     },
     {
       "id": "combo-grunge",
-      "label": "Grunge",
+      "label": "Stil Grunge",
       "h2": "Grunge i mračne kombinacije",
       "intro": "Lanci, uvele ruže i dim za alternativnu, sjetnu estetiku.",
       "combos": [
@@ -215,7 +215,7 @@
     },
     {
       "id": "combo-kawaii",
-      "label": "Kawaii",
+      "label": "Stil Kawaii",
       "h2": "Kawaii kombinacije",
       "intro": "Obli, pastelni i preslatki znakovi za sladak bio u japanskom stilu.",
       "combos": [
@@ -255,7 +255,7 @@
     },
     {
       "id": "combo-fairycore",
-      "label": "Fairycore",
+      "label": "Stil Fairycore",
       "h2": "Fairycore kombinacije",
       "intro": "Vile, gljive i bubamare za razigran šumski izgled.",
       "combos": [
@@ -335,7 +335,7 @@
     },
     {
       "id": "combo-angelcore",
-      "label": "Angelcore",
+      "label": "Stil Angelcore",
       "h2": "Angelcore i eterične kombinacije",
       "intro": "Krila, oblaci i meka bijela svjetlost za nebesku estetiku.",
       "combos": [
@@ -375,7 +375,7 @@
     },
     {
       "id": "combo-ocean",
-      "label": "Ocean",
+      "label": "Oceanski stil",
       "h2": "Kombinacije oceana i plaže",
       "intro": "Valovi, školjke i dupini za svjež primorski ugođaj.",
       "combos": [
@@ -517,7 +517,7 @@
         },
         {
           "char": "☄️✨🌌",
-          "label": "Meteor"
+          "label": "Padajući meteor"
         },
         {
           "char": "🌑🌒🌓",
@@ -575,7 +575,7 @@
     },
     {
       "id": "combo-baddie",
-      "label": "Baddie",
+      "label": "Stil Baddie",
       "h2": "Baddie kombinacije",
       "intro": "Odvažno, glamurozno i bez isprike: lanci, trešnje i šefovska energija za samouvjeren bio ili korisničko ime.",
       "combos": [
@@ -605,7 +605,7 @@
         },
         {
           "char": "🦋💅🏽💿",
-          "label": "Y2K baddie"
+          "label": "Stil Y2K baddie"
         },
         {
           "char": "🔥💋🎯",
@@ -655,13 +655,13 @@
     },
     {
       "id": "combo-scene",
-      "label": "Scene",
+      "label": "Stil Scene",
       "h2": "Scene kombinacije",
       "intro": "Jarke duge na crnoj podlozi s leopardom, jednorozima i mašnama: energija scene klinaca iz doba MySpacea.",
       "combos": [
         {
           "char": "🌈💀🎀",
-          "label": "Rawr"
+          "label": "Stil Rawr"
         },
         {
           "char": "🦄⚡🖤",
@@ -681,7 +681,7 @@
         },
         {
           "char": "🦓🌈💀",
-          "label": "Zebra"
+          "label": "Zebrasti uzorak"
         },
         {
           "char": "💚🖤🎧",
@@ -695,7 +695,7 @@
     },
     {
       "id": "combo-weirdcore",
-      "label": "Weirdcore",
+      "label": "Stil Weirdcore",
       "h2": "Weirdcore kombinacije",
       "intro": "Oči, spirale i oblaci iz međuprostora: uznemirujuća logika sna u weirdcore stilu.",
       "combos": [
@@ -735,7 +735,7 @@
     },
     {
       "id": "combo-dreamcore",
-      "label": "Dreamcore",
+      "label": "Stil Dreamcore",
       "h2": "Dreamcore kombinacije",
       "intro": "Vrtuljci, mekani oblaci i mjeseci: nostalgičan, magličast mir dreamcorea.",
       "combos": [
@@ -775,7 +775,7 @@
     },
     {
       "id": "combo-cybercore",
-      "label": "Cybercore",
+      "label": "Stil Cybercore",
       "h2": "Cybercore kombinacije",
       "intro": "Roboti, matrix zelena i neonski zasloni: tehnološka cyber estetika.",
       "combos": [
@@ -797,7 +797,7 @@
         },
         {
           "char": "🌐👾💚",
-          "label": "Matrix"
+          "label": "Stil Matrix"
         },
         {
           "char": "⚙️💿🛸",
@@ -805,7 +805,7 @@
         },
         {
           "char": "📡⚡🖤",
-          "label": "Signal"
+          "label": "Znak veze"
         },
         {
           "char": "👾🌐💜",
@@ -815,7 +815,7 @@
     },
     {
       "id": "combo-mermaidcore",
-      "label": "Mermaidcore",
+      "label": "Stil Mermaidcore",
       "h2": "Mermaidcore kombinacije",
       "intro": "Školjke, biseri i meduze: morska fantazija za sanjiv ugođaj morske vještice.",
       "combos": [
@@ -855,7 +855,7 @@
     },
     {
       "id": "combo-kidcore",
-      "label": "Kidcore",
+      "label": "Stil Kidcore",
       "h2": "Kidcore kombinacije",
       "intro": "Bojice, igračke i osnovne boje: vesela nostalgija za djetinjstvom 90-ih.",
       "combos": [
@@ -895,7 +895,7 @@
     },
     {
       "id": "combo-clowncore",
-      "label": "Clowncore",
+      "label": "Stil Clowncore",
       "h2": "Clowncore kombinacije",
       "intro": "Boje cirkuskog šatora, baloni i konfeti: razigrani cirkuski maksimalizam.",
       "combos": [
@@ -935,7 +935,7 @@
     },
     {
       "id": "combo-goblincore",
-      "label": "Goblincore",
+      "label": "Stil Goblincore",
       "h2": "Goblincore kombinacije",
       "intro": "Gljive, žabe, puževi i mahovina: ugodan, zemljani šarm šumskog tla.",
       "combos": [
@@ -975,7 +975,7 @@
     },
     {
       "id": "combo-lovecore",
-      "label": "Lovecore",
+      "label": "Stil Lovecore",
       "h2": "Lovecore kombinacije",
       "intro": "Kupidi, ljubavna pisma i srca s vrpcama: retro romantika za Valentinovo.",
       "combos": [
@@ -1388,7 +1388,7 @@
       "label": "Pregledaj po ugođaju",
       "h2": "Emoji kombinacije po estetici",
       "paragraphs": [
-        "200 gotovih emoji kombinacija poredano je po estetici: dodirni bilo koju da kopiraš cijeli niz, zatim ga zalijepi u bio, opis, korisničko ime ili status. Skoči na <a href=\"#combo-soft-girl\">soft girl</a>, <a href=\"#combo-cottagecore\">cottagecore</a>, <a href=\"#combo-night-sky\">noćno nebo</a>, <a href=\"#combo-y2k\">Y2K</a>, <a href=\"#combo-grunge\">grunge</a>, <a href=\"#combo-kawaii\">kawaii</a>, <a href=\"#combo-baddie\">baddie</a> ili <a href=\"#combo-emo\">emo</a>.",
+        "200 gotovih emoji kombinacija poredano je po estetici: dodirni bilo koju da kopiraš cijeli niz, zatim ga zalijepi u bio, opis, korisničko ime ili status. Skoči na <a href=\"#combo-soft-girl\">stil soft girl</a>, <a href=\"#combo-cottagecore\">stil cottagecore</a>, <a href=\"#combo-night-sky\">noćno nebo</a>, <a href=\"#combo-y2k\">Y2K</a>, <a href=\"#combo-grunge\">stil grunge</a>, <a href=\"#combo-kawaii\">stil kawaii</a>, <a href=\"#combo-baddie\">stil baddie</a> ili <a href=\"#combo-emo\">emo</a>.",
         "Želiš jednu boju, nešto za smijeh ili blagdanski skup? Pogledaj <a href=\"/library/color-emoji-combos/\">emoji kombinacije po bojama</a>, <a href=\"/library/funny-emoji-combos/\">smiješne emoji kombinacije</a> i <a href=\"/library/seasonal-emoji-combos/\">sezonske emoji kombinacije</a>."
       ]
     }

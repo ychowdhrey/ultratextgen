@@ -55,7 +55,7 @@
     },
     {
       "id": "combo-cottagecore",
-      "label": "Cottagecore",
+      "label": "Cottagecore-stil",
       "h2": "Cottagecore-kombinationer",
       "intro": "Svampe, honning og engdyr til en hyggelig, landlig stemning.",
       "combos": [
@@ -165,17 +165,17 @@
         },
         {
           "char": "⚡🛹🤍",
-          "label": "Skater"
+          "label": "Skater-stil"
         },
         {
           "char": "🌈🪩💫",
-          "label": "Rave"
+          "label": "Rave-stil"
         }
       ]
     },
     {
       "id": "combo-grunge",
-      "label": "Grunge",
+      "label": "Grunge-stil",
       "h2": "Grunge og mørke kombinationer",
       "intro": "Kæder, visne roser og røg til en alternativ, dyster stil.",
       "combos": [
@@ -215,7 +215,7 @@
     },
     {
       "id": "combo-kawaii",
-      "label": "Kawaii",
+      "label": "Kawaii-stil",
       "h2": "Kawaii-kombinationer",
       "intro": "Runde, pastelfarvede og nuttede valg til en sød bio med japansk inspiration.",
       "combos": [
@@ -241,7 +241,7 @@
         },
         {
           "char": "🧁🐰💗",
-          "label": "Cupcake"
+          "label": "Lille muffin"
         },
         {
           "char": "🍮🐱🌸",
@@ -255,7 +255,7 @@
     },
     {
       "id": "combo-fairycore",
-      "label": "Fairycore",
+      "label": "Fairycore-stil",
       "h2": "Fairycore-kombinationer",
       "intro": "Feer, fluesvampe og mariehøns til et eventyrligt skovudtryk.",
       "combos": [
@@ -335,7 +335,7 @@
     },
     {
       "id": "combo-angelcore",
-      "label": "Angelcore",
+      "label": "Angelcore-stil",
       "h2": "Angelcore og æteriske kombinationer",
       "intro": "Vinger, skyer og blødt hvidt lys til en himmelsk stil.",
       "combos": [
@@ -517,7 +517,7 @@
         },
         {
           "char": "☄️✨🌌",
-          "label": "Meteor"
+          "label": "Meteorregn"
         },
         {
           "char": "🌑🌒🌓",
@@ -575,7 +575,7 @@
     },
     {
       "id": "combo-baddie",
-      "label": "Baddie",
+      "label": "Baddie-stil",
       "h2": "Baddie-kombinationer",
       "intro": "Skarp, glamourøs og ubekymret: kæder, kirsebær og chefenergi til en selvsikker bio eller et visningsnavn.",
       "combos": [
@@ -593,7 +593,7 @@
         },
         {
           "char": "🌹🥊💯",
-          "label": "Knockout"
+          "label": "Slået ud"
         },
         {
           "char": "😎🍒🖤",
@@ -655,13 +655,13 @@
     },
     {
       "id": "combo-scene",
-      "label": "Scene",
+      "label": "Scene-stil",
       "h2": "Scene-kombinationer",
       "intro": "Høje regnbuefarver på sort med leopardprint, enhjørninger og sløjfer: scene kid-energi fra MySpace-tiden.",
       "combos": [
         {
           "char": "🌈💀🎀",
-          "label": "Rawr"
+          "label": "Rawr-stil"
         },
         {
           "char": "🦄⚡🖤",
@@ -681,11 +681,11 @@
         },
         {
           "char": "🦓🌈💀",
-          "label": "Zebra"
+          "label": "Zebrastriber"
         },
         {
           "char": "💚🖤🎧",
-          "label": "Coontails"
+          "label": "Vaskebjørnehaler"
         },
         {
           "char": "🌈🦋⚡",
@@ -695,7 +695,7 @@
     },
     {
       "id": "combo-weirdcore",
-      "label": "Weirdcore",
+      "label": "Weirdcore-stil",
       "h2": "Weirdcore-kombinationer",
       "intro": "Øjne, spiraler og sære skyer: weirdcores urovækkende drømmelogik.",
       "combos": [
@@ -735,7 +735,7 @@
     },
     {
       "id": "combo-dreamcore",
-      "label": "Dreamcore",
+      "label": "Dreamcore-stil",
       "h2": "Dreamcore-kombinationer",
       "intro": "Karruseller, bløde skyer og måner: den nostalgiske, disede ro i dreamcore.",
       "combos": [
@@ -775,7 +775,7 @@
     },
     {
       "id": "combo-cybercore",
-      "label": "Cybercore",
+      "label": "Cybercore-stil",
       "h2": "Cybercore-kombinationer",
       "intro": "Robotter, matrixgrøn og neonskærme: en teknisk cyberstil.",
       "combos": [
@@ -797,7 +797,7 @@
         },
         {
           "char": "🌐👾💚",
-          "label": "Matrix"
+          "label": "Matrix-stil"
         },
         {
           "char": "⚙️💿🛸",
@@ -805,17 +805,17 @@
         },
         {
           "char": "📡⚡🖤",
-          "label": "Signal"
+          "label": "Signalstreger"
         },
         {
           "char": "👾🌐💜",
-          "label": "Glitch"
+          "label": "Glitch-stil"
         }
       ]
     },
     {
       "id": "combo-mermaidcore",
-      "label": "Mermaidcore",
+      "label": "Mermaidcore-stil",
       "h2": "Mermaidcore-kombinationer",
       "intro": "Muslingeskaller, perler og vandmænd: havfantasi med drømmende havheksestemning.",
       "combos": [
@@ -855,7 +855,7 @@
     },
     {
       "id": "combo-kidcore",
-      "label": "Kidcore",
+      "label": "Kidcore-stil",
       "h2": "Kidcore-kombinationer",
       "intro": "Farvekridt, legetøj og sjov i grundfarver: lys, nostalgisk 90’er-barndom.",
       "combos": [
@@ -895,7 +895,7 @@
     },
     {
       "id": "combo-clowncore",
-      "label": "Clowncore",
+      "label": "Clowncore-stil",
       "h2": "Clowncore-kombinationer",
       "intro": "Cirkusfarver, balloner og konfetti: legende cirkusstil med fuld skrue.",
       "combos": [
@@ -935,7 +935,7 @@
     },
     {
       "id": "combo-goblincore",
-      "label": "Goblincore",
+      "label": "Goblincore-stil",
       "h2": "Goblincore-kombinationer",
       "intro": "Svampe, frøer, snegle og mos: hyggelig, jordnær skovbundscharme.",
       "combos": [
@@ -975,7 +975,7 @@
     },
     {
       "id": "combo-lovecore",
-      "label": "Lovecore",
+      "label": "Lovecore-stil",
       "h2": "Lovecore-kombinationer",
       "intro": "Amoriner, kærlighedsbreve og hjerter med sløjfer: retro valentinsromantik.",
       "combos": [
