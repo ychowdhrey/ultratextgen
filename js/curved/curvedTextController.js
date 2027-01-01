@@ -170,6 +170,12 @@
     lastSvg = result.svg;
     el.preview.innerHTML = result.svg;
     updateLinesHint();
+    // The preview shows sample text while the box is empty; that sample is not
+    // the visitor's, so there is nothing to copy or download.
+    var empty = !raw.trim();
+    [el.copyBtn, el.svgBtn, el.pngBtn].forEach(function (btn) {
+      if (btn) btn.disabled = empty;
+    });
   }
 
   function toast(msg) {
@@ -320,12 +326,12 @@
         node.addEventListener(ev, render);
       });
 
-    var copyBtn = $("#curvedCopySvg");
-    var svgBtn = $("#curvedDownloadSvg");
-    var pngBtn = $("#curvedDownloadPng");
-    if (copyBtn) copyBtn.addEventListener("click", copySvg);
-    if (svgBtn) svgBtn.addEventListener("click", downloadSvg);
-    if (pngBtn) pngBtn.addEventListener("click", downloadPng);
+    el.copyBtn = $("#curvedCopySvg");
+    el.svgBtn = $("#curvedDownloadSvg");
+    el.pngBtn = $("#curvedDownloadPng");
+    if (el.copyBtn) el.copyBtn.addEventListener("click", copySvg);
+    if (el.svgBtn) el.svgBtn.addEventListener("click", downloadSvg);
+    if (el.pngBtn) el.pngBtn.addEventListener("click", downloadPng);
 
     render();
   });

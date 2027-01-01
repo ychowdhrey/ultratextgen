@@ -157,7 +157,18 @@
           var b = el("button", "kao-dec-sim", n.face);
           b.type = "button";
           b.title = n.name;
-          b.addEventListener("click", function () { refs.input.value = n.face; decode(n.face); });
+          b.addEventListener("click", function () {
+            refs.input.value = n.face;
+            decode(n.face);
+            // The pressed button went with the old panel: move focus to the
+            // new result's name.
+            var heading = $(".kao-dec-name", refs.result);
+            if (heading) {
+              heading.tabIndex = -1;
+              heading.focus({ preventScroll: true });
+              heading.scrollIntoView({ block: "nearest" });
+            }
+          });
           simWrap.appendChild(b);
         });
         panel.appendChild(simWrap);
