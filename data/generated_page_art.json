@@ -1793,6 +1793,58 @@
       ],
       "kicker": "LIB",
       "added": "2027-01-01"
+    },
+    "symbol-greater-than-or-equal-to-symbol": {
+      "title": "Greater Than or Equal To Symbol (≥)",
+      "sub": "The ≥ that says a value is at least as large",
+      "glyphs": [
+        "≥",
+        "≥",
+        ">",
+        ">=",
+        "≧"
+      ],
+      "kicker": "SYM",
+      "added": "2027-01-01"
+    },
+    "symbol-approximately-equal-symbol": {
+      "title": "Approximately Equal Symbol (≈)",
+      "sub": "Two wavy lines for a value that is close",
+      "glyphs": [
+        "≈",
+        "≈",
+        "~",
+        "∼",
+        "≃"
+      ],
+      "kicker": "SYM",
+      "added": "2027-01-01"
+    },
+    "symbol-gamma-symbol": {
+      "title": "Gamma Symbol (γ Γ)",
+      "sub": "Lowercase γ and capital Γ",
+      "glyphs": [
+        "γ",
+        "γ",
+        "Γ",
+        "ɣ",
+        "y"
+      ],
+      "kicker": "SYM",
+      "added": "2027-01-01"
+    },
+    "symbol-integral-symbol": {
+      "title": "Integral Symbol (∫)",
+      "sub": "The long S of calculus",
+      "glyphs": [
+        "∫",
+        "∫",
+        "∬",
+        "∭",
+        "∮"
+      ],
+      "kicker": "SYM",
+      "added": "2027-01-01"
     }
   }
 }
