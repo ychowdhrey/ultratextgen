@@ -164,15 +164,15 @@
   const BRACKET_GROUP = /[(（\[［【〔]([^()（）\[\]［］【】〔〕]*)[)）\]］】〕]/g;
   const BRACKETS = /[()（）\[\]［］【】〔〕]/g;
 
-  // "김민수 (金民秀)" and "(김민수)": a bracketed part with no Hangul or Latin
-  // letters is a gloss and is dropped. When the only Hangul is inside brackets and no Latin name
+  // "김민수 (金民秀)" and "(김민수)": a bracketed part with no Hangul
+  // is a gloss and is dropped. When the only Hangul is inside brackets and no Latin name
   // stands outside them, the bracketed text is the name. Any other bracket is
   // just removed ("(김)민수").
   function unbracket(name) {
     const inside = [];
-    const kept = name.replace(BRACKET_GROUP, (group, body) => {
-      // A Latin bracket stays, so "(Kim) 민수" keeps the typed surname.
-      if (![...body].some(isHangul)) return /\p{Script=Latin}/u.test(body) ? group : '';
+    const kept = name.replace(BRACKET_GROUP, (group, body, at) => {
+      // A Latin bracket that opens the line stays, so "(Kim) 민수" keeps the surname.
+      if (![...body].some(isHangul)) return !at && /\p{Script=Latin}/u.test(body) ? group : '';
       inside.push(body);
       return group;
     });
