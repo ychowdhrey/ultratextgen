@@ -333,6 +333,20 @@
 
     const urlQ = new URLSearchParams(window.location.search).get("q");
     if (urlQ) input.value = urlQ;
+    const linkedText = urlQ ? input.value : null;
+    let renderedValue = null;
+
+    /* A ?q= link opens filled. Once the box no longer holds the linked text,
+       the parameter leaves the address bar, so a reload does not overwrite the
+       visitor's own text with it (the same rule as script.js). */
+    function dropStaleQuery() {
+      try {
+        const url = new URL(window.location.href);
+        if (!["q"].some((k) => url.searchParams.has(k))) return;
+        ["q"].forEach((k) => url.searchParams.delete(k));
+        history.replaceState(history.state, "", url.toString());
+      } catch (e) { /* no history API: nothing to tidy */ }
+    }
 
     const stat = {
       chars: $("#statChars"),
@@ -785,6 +799,8 @@
     function renderAll() {
       clearTimeout(pendingRender);
       pendingRender = 0;
+      renderedValue = input.value;
+      if (input.value !== linkedText) dropStaleQuery();
       renderStats();
       renderLive();
       renderInspect();
@@ -814,6 +830,8 @@
       });
     }
 
+    const sidePaints = [];
+
     /* ---------- side fields: more than one field of one destination ----------
        A page can set further boxes beside the main one, each bound to one rule
        by data-counter-rule (the X counter's bio and display name), with its
@@ -833,6 +851,7 @@
           field.classList.toggle("is-over-limit", !report.fits && report.glyphs > 0);
         };
         field.addEventListener("input", paint);
+        sidePaints.push(paint);
         paint();
       });
     }
@@ -900,6 +919,15 @@
     }
 
     renderAll();
+
+    /* Back without the back/forward cache: the browser restores the typed
+       text after the first render, and fires no input event for it. */
+    window.addEventListener("pageshow", () => setTimeout(() => {
+      sidePaints.forEach((paint) => paint());
+      if (input.value === renderedValue) return;
+      cause = "load";
+      renderAll();
+    }, 0));
   }
 
   if (document.readyState === "loading") {
