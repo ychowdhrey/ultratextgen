@@ -1217,6 +1217,16 @@
       padding-bottom: 32px;
     }
 
+    /* The cards are rendered by script.js, so the grid is short at first paint
+       and the text under it would show where the results belong, then jump.
+       Hold a viewport of room until real cards are in (skeletons do not count:
+       eight of them can be shorter than the screen). */
+    @media (scripting: enabled) {
+      .results-grid--reserve:not(:has(.style-card)) {
+        min-height: 100vh;
+      }
+    }
+
     /* Skeleton loading shimmer */
     @keyframes shimmer {
       0%   { background-position: -600px 0; }
