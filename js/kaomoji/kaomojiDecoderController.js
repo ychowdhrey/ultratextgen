@@ -29,6 +29,19 @@
   (DATA.MOODS || []).forEach(function (m) { MOOD_LABEL[m.id] = m.label; });
 
   var refs = {};
+  var linkedFace = null;    // what a ?q= link put in the box
+
+  /* A ?q= link opens filled. Once the box no longer holds the linked text,
+     the parameter leaves the address bar, so a reload does not overwrite the
+     visitor's own text with it (the same rule as script.js). */
+  function dropStaleQuery() {
+    try {
+      var url = new URL(window.location.href);
+      if (!["q"].some(function (k) { return url.searchParams.has(k); })) return;
+      ["q"].forEach(function (k) { url.searchParams.delete(k); });
+      history.replaceState(history.state, "", url.toString());
+    } catch (e) { /* no history API: nothing to tidy */ }
+  }
 
   /* ---- matching helpers -------------------------------------------------- */
   function collapse(s) { return s.replace(/\s+/g, ""); }
@@ -83,6 +96,10 @@
   /* ---- render ------------------------------------------------------------ */
   function decode(face) {
     face = (face || "").trim();
+    if (linkedFace !== null && refs.input.value !== linkedFace) {
+      linkedFace = null;
+      dropStaleQuery();
+    }
     refs.result.innerHTML = "";
     if (!face) {
       refs.result.appendChild(el("p", "kao-dec-empty", t("decEmpty", "Paste a kaomoji above to decode it.")));
@@ -204,7 +221,7 @@
     // deep link ?q=<face>, else a friendly default
     var start = "";
     try { start = new URL(window.location.href).searchParams.get("q") || ""; } catch (e) {}
-    if (start) { refs.input.value = start; decode(start); }
+    if (start) { refs.input.value = start; linkedFace = refs.input.value; decode(start); }
     else decode("¯\\_(ツ)_/¯");
   }
 

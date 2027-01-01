@@ -150,9 +150,17 @@
   }
 
   var lastSvg = "";
+  var renderedControls = "";
+
+  function controlValues() {
+    return [el.input, el.style, el.direction, el.curve, el.size, el.bold, el.font, el.color, el.spacing]
+      .map(function (node) { return !node ? "" : node.type === "checkbox" ? String(node.checked) : node.value; })
+      .join("\u0000");
+  }
 
   function render() {
     if (!el.preview) return;
+    renderedControls = controlValues();
     var raw = el.input ? el.input.value : "";
     var text = transform(raw || I18N.demoText || "Curved text");
 
@@ -334,5 +342,12 @@
     if (el.pngBtn) el.pngBtn.addEventListener("click", downloadPng);
 
     render();
+
+    // Back can restore the controls after that first render, with no input event.
+    window.addEventListener("pageshow", function () {
+      window.setTimeout(function () {
+        if (controlValues() !== renderedControls) render();
+      }, 0);
+    });
   });
 })();

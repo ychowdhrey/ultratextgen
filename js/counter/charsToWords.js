@@ -34,7 +34,10 @@
       reading: document.getElementById("ctwReading")
     };
 
+    let renderedValue = null;
+
     function render() {
+      renderedValue = input.value;
       const chars = Math.max(0, parseInt(input.value, 10) || 0);
       const lo = chars / CHARS_PER_WORD_LOW;
       const hi = chars / CHARS_PER_WORD_HIGH;
@@ -61,6 +64,11 @@
     });
 
     render();
+
+    /* Back can restore the typed number after the first render. */
+    window.addEventListener("pageshow", () => setTimeout(() => {
+      if (input.value !== renderedValue) render();
+    }, 0));
   }
 
   if (document.readyState === "loading") {
