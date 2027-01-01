@@ -74,7 +74,7 @@
     "labels": {
       "types": {
         "Decorative": "Dekorativ",
-        "Emojis": "Emojis",
+        "Emojis": "Emojier",
         "Guide": "Vejledning",
         "Kaomoji": "Kaomoji",
         "Reference": "Opslagsværk",
@@ -1345,6 +1345,7 @@
       "platforms": {},
       "types": {
         "Decorative": "Безендіру",
+        "Emojis": "Эмодзи",
         "Guide": "Нұсқаулық",
         "Symbols": "Таңбалар"
       },
