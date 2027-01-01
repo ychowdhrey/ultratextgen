@@ -976,13 +976,13 @@
             <span class="output-chars" id="outputCharCount">0 ${i18n.outputChars}</span>
           </div>
           <div class="output-actions">
+            <button class="btn btn-copy" id="copyBtn" disabled>${i18n.btnCopy}</button>
             <button class="btn btn-regen" id="regenBtn">${i18n.btnRegenerate}</button>
             <button class="btn btn-gif" id="gifBtn" type="button" aria-label="${i18n.gifLabel}" title="${i18n.gifLabel}" disabled>
               <svg class="gif-icon" aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="14" height="14"><path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <span class="gif-glitch" id="gifGlitch" aria-hidden="true">${i18n.btnGif}</span>
               ${gifIsNew() ? `<span class="gif-new" aria-hidden="true">${i18n.gifNew}</span>` : ''}
             </button>
-            <button class="btn btn-copy" id="copyBtn" disabled>${i18n.btnCopy}</button>
           </div>
         </div>
         <div class="output-body" id="outputBody">
