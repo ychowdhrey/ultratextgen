@@ -1,0 +1,105 @@
+{
+  "slug": "gamma-symbol",
+  "page_type": "symbol",
+  "canonical": "https://ultratextgen.com/symbol/gamma-symbol/",
+  "date_published": "2027-01-01",
+  "date_modified": "2027-01-01",
+  "copy_pattern": "single",
+  "title": "Gamma Symbol: Copy & Paste γ Γ",
+  "meta_description": "Copy and paste the gamma symbol: lowercase γ (U+03B3) and capital Γ (U+0393), what each stands for in maths and physics, and how to type them.",
+  "breadcrumb": "Gamma Symbol",
+  "hero_h1": "Gamma Symbol (γ Γ)",
+  "hero_tagline": "Lowercase γ and capital Γ, the third letter of the Greek alphabet. Pick the case you need and click to copy.",
+  "hero_symbol": {
+    "char": "γ",
+    "label": "Copy the lowercase gamma symbol",
+    "caption": "Click to copy · U+03B3"
+  },
+  "intro": "Gamma is the third Greek letter. The lowercase γ and the capital Γ are two characters with separate code points, and in science writing they are not interchangeable: swapping one for the other changes which quantity or function a reader sees.",
+  "sections": [
+    {
+      "id": "cases",
+      "label": "Both Cases",
+      "h2": "Lowercase γ and Capital Γ",
+      "intro": "Copy the case your formula uses.",
+      "symbols": [
+        {
+          "char": "γ",
+          "label": "Greek Small Letter Gamma (U+03B3)"
+        },
+        {
+          "char": "Γ",
+          "label": "Greek Capital Letter Gamma (U+0393)"
+        }
+      ]
+    },
+    {
+      "id": "lookalikes",
+      "label": "Look-Alikes",
+      "h2": "Characters That Only Look Like Gamma",
+      "intro": "These are not Greek letters, so search and equation tools treat them differently.",
+      "symbols": [
+        {
+          "char": "ɣ",
+          "label": "Latin Small Letter Gamma (U+0263): a phonetic alphabet letter"
+        },
+        {
+          "char": "y",
+          "label": "Latin Small Letter Y (U+0079)"
+        }
+      ]
+    }
+  ],
+  "editorial_sections": [
+    {
+      "id": "uses",
+      "label": "Meaning",
+      "h2": "What γ and Γ Stand For",
+      "paragraphs": [
+        "<strong>Γ</strong> names the gamma function, which extends the factorial: for a positive whole number n, Γ(n) equals (n − 1)!.",
+        "<strong>γ</strong> does more varied work. It is the Euler–Mascheroni constant (about 0.5772), the Lorentz factor in special relativity, the ratio of heat capacities in thermodynamics and the label for a gamma ray or photon. In photography and displays, ‘gamma’ describes the curve that maps stored values to brightness."
+      ]
+    },
+    {
+      "id": "shortcuts",
+      "label": "Keyboard",
+      "h2": "Typing Gamma on a Greek Layout, in Word and in LaTeX",
+      "paragraphs": [
+        "With a Greek keyboard layout switched on, in Windows or macOS, γ is on the <code>G</code> key and <code>Shift + G</code> gives Γ.",
+        "Word for Windows turns <code>03B3</code> into γ and <code>0393</code> into Γ when you press <code>Alt+X</code> after the code.",
+        "LaTeX math mode uses <code>\\gamma</code> and <code>\\Gamma</code>. In HTML the references are <code>&amp;gamma;</code> and <code>&amp;Gamma;</code>."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Which gamma symbol should I use?",
+      "a": "Follow the formula you are copying from. The gamma function takes the capital Γ, while the Lorentz factor, the Euler–Mascheroni constant and gamma rays take the lowercase γ."
+    },
+    {
+      "q": "Why does my γ look like a y?",
+      "a": "At small sizes the two shapes are close in many fonts. γ usually has a loop or a straight stroke below the baseline and a symmetrical fork on top. Enlarge the text if you need to check which was typed."
+    },
+    {
+      "q": "Do the copied letters keep their look in every app?",
+      "a": "The character stays the same, but each app draws it with its own font, so the shape of the tail can differ."
+    }
+  ],
+  "related": [
+    {
+      "href": "/library/greek-letter-symbols/",
+      "title": "Greek Letter Symbols",
+      "desc": "The whole alphabet from alpha to omega in both cases."
+    },
+    {
+      "href": "/symbol/delta-symbol/",
+      "title": "Delta Symbol (Δ δ)",
+      "desc": "The next letter, used for change and difference."
+    },
+    {
+      "href": "/symbol/sigma-symbol/",
+      "title": "Sigma Symbol (Σ σ)",
+      "desc": "The summation sign and standard deviation."
+    }
+  ]
+}

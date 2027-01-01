@@ -1,0 +1,112 @@
+{
+  "slug": "greater-than-or-equal-to-symbol",
+  "page_type": "symbol",
+  "canonical": "https://ultratextgen.com/symbol/greater-than-or-equal-to-symbol/",
+  "date_published": "2027-01-01",
+  "date_modified": "2027-01-01",
+  "copy_pattern": "single",
+  "title": "Greater Than or Equal To Symbol: Copy & Paste ≥",
+  "meta_description": "Copy and paste the greater than or equal to symbol ≥ (U+2265), with the Mac shortcut, Word, HTML and LaTeX input, and how it differs from >= and ≧.",
+  "breadcrumb": "Greater Than or Equal To Symbol",
+  "hero_h1": "Greater Than or Equal To Symbol (≥)",
+  "hero_tagline": "The ≥ that says a value is at least as large as another. Click it to copy, then paste it into a document, chat or slide.",
+  "hero_symbol": {
+    "char": "≥",
+    "label": "Copy the greater-than-or-equal-to symbol",
+    "caption": "Click to copy · U+2265"
+  },
+  "intro": "The greater than or equal to symbol (≥, U+2265) joins the greater-than sign with a bar underneath. Read x ≥ 18 as ‘x is at least 18’: 18 passes, 19 passes, 17 does not. It is the usual way to write a minimum, whether that is an age limit, a pass mark or the lower end of a range.",
+  "sections": [
+    {
+      "id": "compare",
+      "label": "Which One",
+      "h2": "≥, > and >= Compared",
+      "intro": "Three things that look alike and do different jobs.",
+      "symbols": [
+        {
+          "char": "≥",
+          "label": "Greater-Than or Equal To (U+2265): includes the boundary value"
+        },
+        {
+          "char": ">",
+          "label": "Greater-Than (U+003E): excludes the boundary value"
+        },
+        {
+          "char": ">=",
+          "label": "Two characters, the form code and spreadsheet formulas read"
+        }
+      ]
+    },
+    {
+      "id": "variants",
+      "label": "Look-Alikes",
+      "h2": "Other Greater-Than Relations",
+      "intro": "Separate Unicode characters, so pick them only when a style guide or textbook asks for that shape.",
+      "symbols": [
+        {
+          "char": "≧",
+          "label": "Greater-Than Over Equal To (U+2267): two bars under the sign"
+        },
+        {
+          "char": "⩾",
+          "label": "Greater-Than or Slanted Equal To (U+2A7E): slanted bar"
+        },
+        {
+          "char": "≳",
+          "label": "Greater-Than or Equivalent To (U+2273)"
+        },
+        {
+          "char": "≫",
+          "label": "Much Greater-Than (U+226B)"
+        }
+      ]
+    }
+  ],
+  "editorial_sections": [
+    {
+      "id": "shortcuts",
+      "label": "Keyboard",
+      "h2": "Typing ≥ on Mac, Windows and in LaTeX",
+      "paragraphs": [
+        "On a Mac with the U.S. keyboard layout, press <code>Option + .</code> (the period key). The key beside it does the same job for ≤.",
+        "On Windows, copying from this page is the shortest route. In Microsoft Word, type <code>2265</code> and press <code>Alt+X</code>. We list no Windows Alt code: the number usually quoted, Alt+242, gives ≥ under one legacy code page (437) and a different character under another (850).",
+        "In LaTeX math mode the command is <code>\\geq</code> or <code>\\ge</code>. The slanted form ⩾ is <code>\\geqslant</code> from the <code>amssymb</code> package."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "What does ≥ mean?",
+      "a": "It means the value on the left is larger than the value on the right or exactly equal to it. 5 ≥ 5 is true, while 5 > 5 is false."
+    },
+    {
+      "q": "Is ≥ the same as >= in programming?",
+      "a": "They express the same comparison, but code needs the two ASCII characters >=. A pasted ≥ is ordinary text to C, Python, JavaScript, SQL and spreadsheet formulas, so it does not act as an operator there."
+    },
+    {
+      "q": "Which way round does the symbol go?",
+      "a": "The wide, open side faces the larger value and the point faces the smaller one. In total ≥ 100, total is on the large side: it is 100 or more."
+    },
+    {
+      "q": "How do I write ≥ in HTML?",
+      "a": "Use the named reference &ge; or the numeric reference &#8805;. Both produce U+2265."
+    }
+  ],
+  "related": [
+    {
+      "href": "/library/math-symbols/",
+      "title": "Math Symbols",
+      "desc": "Comparison, equality and the other operators to copy."
+    },
+    {
+      "href": "/symbol/less-than-or-equal-to-symbol/",
+      "title": "Less Than or Equal To (≤)",
+      "desc": "The mirror relation, for a maximum instead of a minimum."
+    },
+    {
+      "href": "/symbol/less-than-greater-than/",
+      "title": "Less Than & Greater Than",
+      "desc": "The strict signs that leave the boundary value out."
+    }
+  ]
+}
