@@ -2739,7 +2739,14 @@
     if (!el.puzzlePreview || !PP || !PP.paperLabel) return;
     const card = el.puzzlePreview.closest(".pt-studio-preview");
     const meta = card && card.querySelector(".pt-preview-meta");
-    if (meta) meta.textContent = meta.textContent.replace(/^(US Letter|A4|Legal)(?= ·)/, PP.paperLabel());
+    if (!meta) return;
+    // Read the authored line once: the names written back are localized
+    // ("Lettre US"), so the rewritten line cannot be matched again.
+    if (meta.dataset.paperRest === undefined) {
+      const m = meta.textContent.match(/^\s*(?:US Letter|A4|Legal)( ·[\s\S]*)$/);
+      meta.dataset.paperRest = m ? m[1].replace(/\s+$/, "") : "";
+    }
+    if (meta.dataset.paperRest) meta.textContent = PP.paperLabel() + meta.dataset.paperRest;
   }
   function paintPaperPreview() {
     // The designer's own "paper" strip is repainted from here too, so one
