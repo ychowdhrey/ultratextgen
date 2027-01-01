@@ -7,8 +7,8 @@
   "canonical": "https://ultratextgen.com/hr/library/emoji-kombinacije/",
   "breadcrumb": "Emoji kombinacije",
   "hero_h1": "Emoji kombinacije",
-  "hero_tagline": "Odabrane estetske emoji kombinacije i pojedinačni emoji za slaganje vlastitih. Klikni bilo koji simbol ili kombinaciju i odmah se kopira.",
-  "intro": "Emoji kombinacije su kratki, odabrani nizovi emojija koji dijele isti ugođaj: primjerice 🎀 🌸 ✨ za soft girl bio ili 🌙 ⭐ ☁️ za sanjivu noćnu temu. Njima Instagram bio, TikTok opis, Discord status ili korisničko ime u trenu dobiju estetski izgled. Gotovu kombinaciju kopiraš jednim klikom, a vlastitu možeš složiti od emojija koji se u svakom tematskom odjeljku kopiraju pojedinačno.",
+  "hero_tagline": "Odabrane estetske emoji kombinacije i pojedinačni emoji za slaganje vlastitih. Klikni bilo koji simbol ili kombinaciju da ih odmah kopiraš.",
+  "intro": "Emoji kombinacije su kratki, odabrani nizovi emojija koji dijele isti ugođaj: primjerice 🎀 🌸 ✨ za soft girl bio ili 🌙 ⭐ ☁️ za sanjivu noćnu temu. Njima Instagram bio, TikTok opis, Discord status ili ime za prikaz u trenu dobiju estetski izgled. Gotovu kombinaciju kopiraš jednim klikom, a vlastitu možeš složiti od emojija koji se u svakom tematskom odjeljku kopiraju pojedinačno.",
   "date_published": "2027-01-01",
   "date_modified": "2027-01-01",
   "copy_pattern": "collection",
@@ -33,7 +33,7 @@
         },
         {
           "char": "🍓🥛🤍",
-          "label": "Mlijeko od jagode"
+          "label": "Jagodno mlijeko"
         },
         {
           "char": "🎀💋🪞",
@@ -169,7 +169,7 @@
         },
         {
           "char": "🌈🪩💫",
-          "label": "Stil Rave"
+          "label": "Rave"
         }
       ]
     },
@@ -577,7 +577,7 @@
       "id": "combo-baddie",
       "label": "Stil Baddie",
       "h2": "Baddie kombinacije",
-      "intro": "Odvažno, glamurozno i bez isprike: lanci, trešnje i šefovska energija za samouvjeren bio ili korisničko ime.",
+      "intro": "Odvažno, glamurozno i bez ustručavanja: lanci, trešnje i šefovska energija za samouvjeren bio ili ime za prikaz.",
       "combos": [
         {
           "char": "💅😈🔥",
@@ -605,7 +605,7 @@
         },
         {
           "char": "🦋💅🏽💿",
-          "label": "Stil Y2K baddie"
+          "label": "Y2K baddie"
         },
         {
           "char": "🔥💋🎯",
@@ -661,7 +661,7 @@
       "combos": [
         {
           "char": "🌈💀🎀",
-          "label": "Stil Rawr"
+          "label": "Rawr"
         },
         {
           "char": "🦄⚡🖤",
@@ -797,7 +797,7 @@
         },
         {
           "char": "🌐👾💚",
-          "label": "Stil Matrix"
+          "label": "Matrix"
         },
         {
           "char": "⚙️💿🛸",
@@ -1143,8 +1143,8 @@
     },
     {
       "id": "symbol-accents",
-      "label": "Naglasci",
-      "h2": "Simboli kao naglasci u kombinacijama",
+      "label": "Ukrasi",
+      "h2": "Ukrasni simboli za kombinacije",
       "intro": "Tekstualni simboli koje umetneš između emojija da kombinacija izgleda ručno ukrašena.",
       "symbols": [
         {
@@ -1388,7 +1388,7 @@
       "label": "Pregledaj po ugođaju",
       "h2": "Emoji kombinacije po estetici",
       "paragraphs": [
-        "200 gotovih emoji kombinacija poredano je po estetici: dodirni bilo koju da kopiraš cijeli niz, zatim ga zalijepi u bio, opis, korisničko ime ili status. Skoči na <a href=\"#combo-soft-girl\">stil soft girl</a>, <a href=\"#combo-cottagecore\">stil cottagecore</a>, <a href=\"#combo-night-sky\">noćno nebo</a>, <a href=\"#combo-y2k\">Y2K</a>, <a href=\"#combo-grunge\">stil grunge</a>, <a href=\"#combo-kawaii\">stil kawaii</a>, <a href=\"#combo-baddie\">stil baddie</a> ili <a href=\"#combo-emo\">emo</a>.",
+        "200 gotovih emoji kombinacija poredano je po estetici: dodirni bilo koju da kopiraš cijeli niz, zatim ga zalijepi u bio, opis, ime za prikaz ili status. Skoči na <a href=\"#combo-soft-girl\">stil soft girl</a>, <a href=\"#combo-cottagecore\">stil cottagecore</a>, <a href=\"#combo-night-sky\">noćno nebo</a>, <a href=\"#combo-y2k\">Y2K</a>, <a href=\"#combo-grunge\">stil grunge</a>, <a href=\"#combo-kawaii\">stil kawaii</a>, <a href=\"#combo-baddie\">stil baddie</a> ili <a href=\"#combo-emo\">emo</a>.",
         "Želiš jednu boju, nešto za smijeh ili blagdanski skup? Pogledaj <a href=\"/library/color-emoji-combos/\">emoji kombinacije po bojama</a>, <a href=\"/library/funny-emoji-combos/\">smiješne emoji kombinacije</a> i <a href=\"/library/seasonal-emoji-combos/\">sezonske emoji kombinacije</a>."
       ]
     }
@@ -1397,7 +1397,7 @@
   "faq": [
     {
       "q": "Što je emoji kombinacija?",
-      "a": "Emoji kombinacija je kratak, odabran niz emojija koji dijele isti ugođaj ili estetiku: primjerice 🎀🌸✨ za soft girl bio ili 🌙⭐☁️ za sanjivu noćnu temu. Za razliku od jednog emojija, kombinacija se kopira i lijepi kao cjelina kojom odmah ukrasiš Instagram bio, TikTok opis, Discord status ili korisničko ime."
+      "a": "Emoji kombinacija je kratak, odabran niz emojija koji dijele isti ugođaj ili estetiku: primjerice 🎀🌸✨ za soft girl bio ili 🌙⭐☁️ za sanjivu noćnu temu. Za razliku od jednog emojija, kombinacija se kopira i lijepi kao cjelina kojom odmah ukrasiš Instagram bio, TikTok opis, Discord status ili ime za prikaz."
     },
     {
       "q": "Kako kopirati emoji kombinacije na iPhoneu ili Androidu?",
@@ -1405,7 +1405,7 @@
     },
     {
       "q": "Rade li emoji kombinacije na Instagramu, Discordu i TikToku?",
-      "a": "Da. Ove kombinacije čine standardni Unicode emoji, pa se prikazuju u Instagram biju i opisima, TikTok opisima i korisničkim imenima, Discord statusima i porukama, Snapchatu, WhatsAppu i gotovo svugdje gdje možeš zalijepiti tekst. Neki od najnovijih emojija na vrlo starim uređajima mogu se prikazati kao kvadratić, no najpopularnije kombinacije rade svugdje."
+      "a": "Da. Ove kombinacije čine standardni Unicode emoji, pa se prikazuju u Instagram biju i opisima, TikTok opisima i imenima za prikaz, Discord statusima i porukama, Snapchatu, WhatsAppu i gotovo svugdje gdje možeš zalijepiti tekst. Neki od najnovijih emojija na vrlo starim uređajima mogu se prikazati kao kvadratić, no najpopularnije kombinacije rade svugdje."
     },
     {
       "q": "Kako složiti vlastitu emoji kombinaciju?",

@@ -29,7 +29,7 @@
 
 - [Symboleja ja erikoismerkkejä kopioitavaksi](https://ultratextgen.com/fi/library/): Kirjasto Unicode-symboleista, jotka kopioit yhdellä klikkauksella: sydämet, nuolet, horoskooppimerkit ja muut erikoismerkit.
 - [Aesthetic-symbolit](https://ultratextgen.com/fi/library/aesthetic-symbolit/): Valikoitu kokoelma aesthetic-tyylisiä Unicode-merkkejä bioihin, käyttäjänimiin, kuvateksteihin ja tekstin koristeluun.
-- [Emoji-yhdistelmät](https://ultratextgen.com/fi/library/emoji-yhdistelmat/): Valikoituja aesthetic-emojiyhdistelmiä ja yksittäiset emojit omien rakentamiseen.
+- [Emoji-yhdistelmät](https://ultratextgen.com/fi/library/emoji-yhdistelmat/): Valikoituja aesthetic-emojiyhdistelmiä ja yksittäisiä emojeja omien rakentamiseen.
 - [Erikoismerkkejä ja symboleja kopioitavaksi](https://ultratextgen.com/fi/library/erikoismerkit/): Kokoelma ainutlaatuisia Unicode-symboleja: äärettömyys, rauha, tiede, lakimerkit, esteettiset koristemerkit ja harvinaiset erikoisuudet.
 - [Horoskooppimerkit ja astrologiset symbolit](https://ultratextgen.com/fi/library/horoskooppimerkit/): Kokoelma länsimaisia horoskooppimerkkejä, planeettasymboleja, kiinalaisen horoskoopin eläimiä ja tähtitieteellisiä merkkejä.
 - [Nuolisymbolit ja nuolimerkit](https://ultratextgen.com/fi/library/nuoli-symboli/): Kokoelma suuntanuolia: suoria, kaarevia, kaksois-, kolmio- ja emojinuolia.

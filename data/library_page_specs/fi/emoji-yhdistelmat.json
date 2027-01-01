@@ -5,7 +5,7 @@
   "canonical": "https://ultratextgen.com/fi/library/emoji-yhdistelmat/",
   "breadcrumb": "Emoji-yhdistelmät",
   "hero_h1": "Emoji-yhdistelmät",
-  "hero_tagline": "Valikoituja aesthetic-emojiyhdistelmiä ja yksittäiset emojit omien rakentamiseen. Klikkaa mitä tahansa symbolia tai yhdistelmää, niin se kopioituu heti.",
+  "hero_tagline": "Valikoituja aesthetic-emojiyhdistelmiä ja yksittäisiä emojeja omien rakentamiseen. Klikkaa mitä tahansa symbolia tai yhdistelmää, niin se kopioituu heti.",
   "intro": "Emoji-yhdistelmät ovat lyhyitä, valikoituja emojisarjoja, joilla on sama tunnelma: esimerkiksi 🎀 🌸 ✨ soft girl -bioon tai 🌙 ⭐ ☁️ unenomaiseen yöteemaan. Niillä saat nopeasti tietyn ilmeen Instagram-bioon, TikTok-kuvatekstiin, Discord-tilaan tai käyttäjänimeen. Kopioi alta valmis yhdistelmä yhdellä klikkauksella tai rakenna oma yksittäin kopioitavista emojeista jokaisen teeman alla.",
   "date_published": "2027-01-01",
   "date_modified": "2027-01-01",
@@ -14,7 +14,7 @@
     {
       "id": "combo-soft-girl",
       "label": "Soft girl",
-      "h2": "Soft girl- ja coquette-yhdistelmät",
+      "h2": "Soft girl - ja coquette-yhdistelmät",
       "intro": "Rusetteja, vaaleanpunaisia sävyjä ja sirot sydämet pehmeään, feminiiniseen bioon.",
       "combos": [
         {
@@ -483,7 +483,7 @@
         },
         {
           "char": "𓆩♡𓆪",
-          "label": "Lukittu sydän"
+          "label": "Häkkisydän"
         },
         {
           "char": "🌹💞💌",
@@ -743,7 +743,7 @@
         },
         {
           "char": "🌈☁️🚪",
-          "label": "Pehmeä poistuminen"
+          "label": "Pehmeä lähtö"
         },
         {
           "char": "🎠☁️💫",
@@ -887,7 +887,7 @@
         },
         {
           "char": "🎠🎈🌈",
-          "label": "Markkinakenttä"
+          "label": "Tivolikenttä"
         }
       ]
     },
@@ -1399,7 +1399,7 @@
     },
     {
       "q": "Miten teen oman emoji-yhdistelmän?",
-      "a": "Valitse tunnelma ja yhdistä 3–5 siihen sopivaa emojia: pehmeään tyyliin vaikkapa rusetti, kukka ja kimallus (🎀🌸✨), yötaivaaseen kuu, tähti ja pilvi (🌙⭐☁️). Lisää emojien väliin tekstisymboli, kuten ✦ ⋆ tai °, niin yhdistelmä näyttää käsin koristellulta. Voit kopioida yksittäisiä emojeja ja symboleja yllä olevista osioista."
+      "a": "Valitse tunnelma ja yhdistä 3–5 siihen sopivaa emojia: pehmeään tyyliin vaikkapa rusetti, kukka ja kimallus (🎀🌸✨), yötaivasteemaan kuu, tähti ja pilvi (🌙⭐☁️). Lisää emojien väliin tekstisymboli, kuten ✦ ⋆ tai °, niin yhdistelmä näyttää käsin koristellulta. Voit kopioida yksittäisiä emojeja ja symboleja yllä olevista osioista."
     }
   ]
 }

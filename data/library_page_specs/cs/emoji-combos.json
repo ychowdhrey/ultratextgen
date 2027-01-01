@@ -13,7 +13,7 @@
   "sections": [
     {
       "id": "combo-soft-girl",
-      "label": "Styl Soft Girl",
+      "label": "Soft girl sada",
       "h2": "Soft girl a coquette kombinace",
       "intro": "Mašličky, růžové tóny a jemná srdíčka pro něžné bio.",
       "combos": [
@@ -27,7 +27,7 @@
         },
         {
           "char": "🌷💗🎀",
-          "label": "Tulipánové zamilování"
+          "label": "Tulipánová láska"
         },
         {
           "char": "🍓🥛🤍",
@@ -67,11 +67,11 @@
         },
         {
           "char": "🍃🐚🤎",
-          "label": "Toulka po zemi"
+          "label": "Procházka přírodou"
         },
         {
           "char": "🧺🍓🌼",
-          "label": "Sběr lesních plodů"
+          "label": "Na jahodách"
         },
         {
           "char": "🍄🐌🌧️",
@@ -115,7 +115,7 @@
         },
         {
           "char": "⭐🪐💫",
-          "label": "Vesmírná"
+          "label": "Kosmos"
         },
         {
           "char": "🌃🌙⭐",
@@ -155,7 +155,7 @@
         },
         {
           "char": "💋💅✨",
-          "label": "Styl Glam"
+          "label": "Glam lesk"
         },
         {
           "char": "🦋🫧💿",
@@ -167,7 +167,7 @@
         },
         {
           "char": "🌈🪩💫",
-          "label": "Styl Rave"
+          "label": "Rave párty"
         }
       ]
     },
@@ -183,7 +183,7 @@
         },
         {
           "char": "🥀🖤🕸️",
-          "label": "Zvadlá"
+          "label": "Zvadlá růže"
         },
         {
           "char": "⛓️🦇🌫️",
@@ -199,7 +199,7 @@
         },
         {
           "char": "🥀⛓️🤍",
-          "label": "Vybledlá"
+          "label": "Vybledlá růže"
         },
         {
           "char": "🔪🖤💀",
@@ -327,7 +327,7 @@
         },
         {
           "char": "🤎📖🕰️",
-          "label": "Nadčasová"
+          "label": "Nadčasová klasika"
         }
       ]
     },
@@ -363,7 +363,7 @@
         },
         {
           "char": "🪽✨🤍",
-          "label": "Peříčková"
+          "label": "Lehká jako pírko"
         },
         {
           "char": "🤍🕊️🌥️",
@@ -483,7 +483,7 @@
         },
         {
           "char": "𓆩♡𓆪",
-          "label": "Srdce v řetězech"
+          "label": "Srdce v kleci"
         },
         {
           "char": "🌹💞💌",
@@ -575,7 +575,7 @@
       "id": "combo-baddie",
       "label": "Styl Baddie",
       "h2": "Baddie kombinace",
-      "intro": "Odvážné, glam a nad věcí: řetězy, třešně a energie šéfky pro sebevědomé bio nebo přezdívku.",
+      "intro": "Odvážný glam s nadhledem: řetězy, třešně a energie šéfky pro sebevědomé bio nebo přezdívku.",
       "combos": [
         {
           "char": "💅😈🔥",
@@ -631,7 +631,7 @@
         },
         {
           "char": "💔🖤🥀",
-          "label": "Rozbitá"
+          "label": "Na kusy"
         },
         {
           "char": "🖤🎸⛓️",
@@ -647,7 +647,7 @@
         },
         {
           "char": "⛓️🩸🖤",
-          "label": "Krvácející"
+          "label": "Krvácející srdce"
         }
       ]
     },
@@ -659,7 +659,7 @@
       "combos": [
         {
           "char": "🌈💀🎀",
-          "label": "Styl Rawr"
+          "label": "Rawr XD"
         },
         {
           "char": "🦄⚡🖤",
@@ -687,7 +687,7 @@
         },
         {
           "char": "🌈🦋⚡",
-          "label": "Elektrická"
+          "label": "Elektřina"
         }
       ]
     },
@@ -759,7 +759,7 @@
         },
         {
           "char": "💤☁️🌙",
-          "label": "Ospalá"
+          "label": "Sladké spaní"
         },
         {
           "char": "🎡☁️✨",
@@ -795,7 +795,7 @@
         },
         {
           "char": "🌐👾💚",
-          "label": "Styl Matrix"
+          "label": "Matrix kód"
         },
         {
           "char": "⚙️💿🛸",
@@ -807,7 +807,7 @@
         },
         {
           "char": "👾🌐💜",
-          "label": "Styl Glitch"
+          "label": "Glitch efekt"
         }
       ]
     },
@@ -815,7 +815,7 @@
       "id": "combo-mermaidcore",
       "label": "Styl Mermaidcore",
       "h2": "Mermaidcore kombinace",
-      "intro": "Mušle, perly a medúzy: mořská fantazie pro zasněnou čarodějku moří.",
+      "intro": "Mušle, perly a medúzy: mořská fantazie ve stylu zasněné mořské čarodějnice.",
       "combos": [
         {
           "char": "🐚🌊🧜‍♀️",
@@ -947,7 +947,7 @@
         },
         {
           "char": "🌿🐸🪨",
-          "label": "Mechová"
+          "label": "V mechu"
         },
         {
           "char": "🍄🌰🐛",
@@ -1063,7 +1063,7 @@
       "id": "cute-cozy",
       "label": "Útulné",
       "h2": "Roztomilé a útulné emoji",
-      "intro": "Hřejivá domácká emoji pro cottagecore, učení a kombinace na pohodu.",
+      "intro": "Hřejivá domácí emoji pro cottagecore, učení a kombinace na pohodu.",
       "symbols": [
         {
           "char": "🧸",
@@ -1189,7 +1189,7 @@
   "collection_container_id": "emojiCombosContainer",
   "collections": [
     {
-      "name": "Styl Soft Girl",
+      "name": "Soft girl sada",
       "flags": [
         "🎀",
         "🌸",
@@ -1417,7 +1417,7 @@
       "a": "Vyber si náladu a spoj 3 až 5 emoji, která k ní patří: pro jemný styl zkus mašli, kytku a třpytky (🎀🌸✨), pro noční oblohu měsíc, hvězdu a mrak (🌙⭐☁️). Mezi emoji můžeš přidat textový symbol jako ✦ ⋆ nebo °, aby kombinace působila jako ručně zdobená. Jednotlivá emoji a symboly ke skládání najdeš v sekcích výše."
     }
   ],
-  "cta_h3": "Vlož kombinaci do bia, které má limit",
+  "cta_h3": "Vejde se kombinace do tvého bia?",
   "cta": "Na stránce Písmo pro bio vyber platformu a počítadlo ti při psaní ukáže, kolik místa v biu zbývá. Text si tam můžeš i ostylovat ozdobným písmem.",
   "cta_button_text": "Otevřít písmo pro bio →",
   "cta_button_href": "/cs/usecase/pismo-pro-bio/"

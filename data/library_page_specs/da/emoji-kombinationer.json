@@ -137,7 +137,7 @@
       "id": "combo-y2k",
       "label": "Y2K",
       "h2": "Y2K-kombinationer",
-      "intro": "Cd’er, sommerfugle og discoglimmer med cyberstemning fra starten af 2000’erne. Leder du efter den ensfarvede tekstudgave? Se <a href=\"/library/y2k-symbols/\">Y2K-symboler</a>.",
+      "intro": "Cd’er, sommerfugle og discoglimmer med cyberstemning fra starten af 2000’erne. Leder du efter den ensfarvede tekstudgave? Se <a href=\"/library/y2k-symbols/\">Y2K-symboler</a> (på engelsk).",
       "combos": [
         {
           "char": "💿🦋⚡",
@@ -205,7 +205,7 @@
         },
         {
           "char": "🔪🖤💀",
-          "label": "Kant"
+          "label": "Kantet"
         },
         {
           "char": "🌑🐍🖤",
@@ -261,7 +261,7 @@
       "combos": [
         {
           "char": "🧚🍄🌿",
-          "label": "Feering"
+          "label": "Heksering"
         },
         {
           "char": "🦋🌸🍃",
@@ -496,7 +496,7 @@
     {
       "id": "combo-cosmic",
       "label": "Kosmos",
-      "h2": "Kosmiske kombinationer med rummet",
+      "h2": "Kosmos- og rumkombinationer",
       "intro": "Planeter, raketter og kometer til et galaktisk sci-fi-udtryk.",
       "combos": [
         {
@@ -536,7 +536,7 @@
     {
       "id": "combo-green",
       "label": "Grønt",
-      "h2": "Plante- og grønne kombinationer",
+      "h2": "Grønne plantekombinationer",
       "intro": "Blade, sukkulenter og små dyr til en rolig, botanisk bio.",
       "combos": [
         {
@@ -593,7 +593,7 @@
         },
         {
           "char": "🌹🥊💯",
-          "label": "Slået ud"
+          "label": "Knockout"
         },
         {
           "char": "😎🍒🖤",
@@ -609,7 +609,7 @@
         },
         {
           "char": "🔥💋🎯",
-          "label": "Plet"
+          "label": "Lige i plet"
         }
       ]
     },
@@ -657,7 +657,7 @@
       "id": "combo-scene",
       "label": "Scene-stil",
       "h2": "Scene-kombinationer",
-      "intro": "Høje regnbuefarver på sort med leopardprint, enhjørninger og sløjfer: scene kid-energi fra MySpace-tiden.",
+      "intro": "Skrigende regnbuefarver på sort med leopardprint, enhjørninger og sløjfer: scene kid-energi fra MySpace-tiden.",
       "combos": [
         {
           "char": "🌈💀🎀",
@@ -961,7 +961,7 @@
         },
         {
           "char": "🪵🍄🌿",
-          "label": "Træstub"
+          "label": "Træstamme"
         },
         {
           "char": "🐌🌿🍄",
