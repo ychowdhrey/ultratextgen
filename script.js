@@ -362,6 +362,14 @@ const decorations = window.UTG_DECORATIONS
   // start unfiltered there so the family's styles render immediately.
   let currentCategory = categoryMatch ? categoryMatch[1] : (currentFamily !== "all" ? null : "popular");
   
+  // The tab the page opened on, set at init (after a ?style= link may have
+  // cleared "popular").
+  let initialCategory = currentCategory;
+  // The page's curated slug list, read at init (page scripts that set one run
+  // first). A page filter (context tab, mood tab, preset) puts another list in
+  // window.UTG_FONT_SLUGS. Not read at first render: that can be a tab press.
+  let initialSlugs = null;
+
   let currentDecoTab = window.UTG_DEFAULT_DECO_TAB || "symbols";
   let selectedDecoration = null;
   let searchQuery = "";
@@ -1331,8 +1339,9 @@ const decorations = window.UTG_DECORATIONS
           tab.classList.add("active");
           // Active tab should not be clickable - don't set href
         } else {
-          // Other tabs navigate to their category pages
-          tab.href = `/category/${key}/`;
+          // Other tabs navigate to their category pages. "popular" has no page
+          // of its own: its view is the homepage, which opens on that tab.
+          tab.href = key === "popular" ? "/" : `/category/${key}/`;
         }
 
         tab.dataset.categoryId = key;
@@ -1888,10 +1897,14 @@ const decorations = window.UTG_DECORATIONS
 
     const clearBtn = $("#savedClearBtn", section);
     if (clearBtn) {
-      clearBtn.addEventListener("click", () => {
+      clearBtn.addEventListener("click", (e) => {
         if (UTG.saved) UTG.saved.clear("style");
         renderSavedStyles();
         renderResults();
+        // Clearing hides the panel that holds this button. A keyboard press
+        // (detail 0) goes back to the text box; a tap stays put, so a phone
+        // does not open its keyboard.
+        if (e.detail === 0 && section.hidden && el.mainInput) el.mainInput.focus();
       });
     }
     return section;
@@ -1932,7 +1945,12 @@ const decorations = window.UTG_DECORATIONS
 
     section.hidden = false;
     const hint = $(".saved-hint", section);
-    if (hint) hint.textContent = savedHintText();
+    if (hint) {
+      hint.textContent = savedHintText();
+      // No locale ships the "blocked storage" sentence, and the locale hint
+      // promises the list will be here next visit, which is then untrue.
+      hint.hidden = PAGE_LANG !== "en" && !!(UTG.saved && UTG.saved.unsaved && UTG.saved.unsaved());
+    }
     const keptAds = clearGridKeepingAds(grid);
 
     const inputText = el.mainInput ? el.mainInput.value : "";
@@ -2119,6 +2137,17 @@ const decorations = window.UTG_DECORATIONS
       }
     }
 
+    // A ?style= link must show the style it names. A saved card can be shared
+    // from a page whose family or slug list leaves that style out, and the
+    // recipient then opened the link to a grid without it. Only on the view
+    // the page opened with: a tab, a search or a page filter is the visitor's
+    // own choice, and Facebook's name mode must keep the style out.
+    if (sharedStyleName && currentCategory === initialCategory && !searchQuery &&
+        allowedSlugs === initialSlugs &&
+        !ordered.some(([name]) => name === sharedStyleName)) {
+      ordered = [[sharedStyleName, stylesRegistry[sharedStyleName]]].concat(ordered);
+    }
+
     const isDemo = !inputText;
     const asTyped = applyFormatMarks(inputText || DEMO_TEXT);
     let count = 0;
@@ -2133,7 +2162,7 @@ const decorations = window.UTG_DECORATIONS
     });
     appendAroundAds(grid, keptAds, cards);
 
-    if (filtered.length === 0) {
+    if (ordered.length === 0) {
       const empty = document.createElement("div");
       empty.className = "style-card";
       empty.innerHTML = `
@@ -2935,6 +2964,9 @@ document.addEventListener("copy", () => {
       }
     }
 
+    initialCategory = currentCategory;
+    initialSlugs = window.UTG_FONT_SLUGS || null;
+
     ensureTextStats();
     bindEvents();
 
@@ -3079,6 +3111,9 @@ document.addEventListener("copy", () => {
   }
 
   UTG.showCopyFailed = showCopyFailed;
+  // The page's own "Copied", for a tile that confirms by colour alone. The
+  // toast's markup is the localized word where a page has one.
+  UTG.copiedWord = copyToastText || STR.copied;
   UTG.clearCopyFailed = clearCopyFailed;
 
 // Update a copy button's visible label. Decorated buttons keep their icon and

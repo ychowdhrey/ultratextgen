@@ -60,16 +60,39 @@
     return str.split("");
   }
 
+  // East Asian wide and fullwidth characters (Hangul, kana, CJK ideographs,
+  // fullwidth forms) and emoji advance about 1em, not the Latin 0.62em.
+  let WIDE_RE = /[\u1100-\u115F\u2E80-\u303E\u3041-\u33FF\u3400-\u9FFF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]|\p{Extended_Pictographic}|[\u{20000}-\u{3FFFD}]/u;
+
+  let measureCtx = null;
+  // Rendered width of `str` in the page's own font, or 0 where there is no
+  // canvas (node). `font` is a CSS font shorthand.
+  function measureWidth(str, font) {
+    if (!font) return 0;
+    if (!measureCtx && typeof document !== "undefined") {
+      let canvas = document.createElement("canvas");
+      measureCtx = canvas.getContext && canvas.getContext("2d");
+    }
+    if (!measureCtx) return 0;
+    measureCtx.font = font;
+    return measureCtx.measureText(str).width;
+  }
+
   // Shared text-width estimator for text-length-driven path shapes (wave,
-  // ripple, zigzag, oval). 0.62em/char covers typical proportional glyph
-  // advance; the 1.15x safety margin covers wider styles this page also
-  // offers (e.g. the "Fullwidth" Unicode option renders closer to 1em/char),
-  // so a line doesn't run past the end of its own path.
-  function estimateLongestLineSpan(lines, fontSize, letterSpacing) {
-    let estCharWidth = (fontSize * 0.62 + letterSpacing) * 1.15;
+  // ripple, zigzag, oval). SVG drops whatever runs past the end of a textPath,
+  // so this must not come out short: it takes the larger of a per-character
+  // estimate (with the 1.15x safety margin) and the measured width, which
+  // catches wide Latin letters ("W" is about 1em) that no flat figure covers.
+  function estimateLongestLineSpan(lines, fontSize, letterSpacing, font) {
     let longest = 1;
     for (let i = 0; i < lines.length; i++) {
-      let w = Math.max(1, lines[i].length) * estCharWidth;
+      let glyphs = toGraphemes(lines[i]);
+      let estimate = 0;
+      for (let j = 0; j < glyphs.length; j++) {
+        estimate += fontSize * (WIDE_RE.test(glyphs[j]) ? 1 : 0.62) + letterSpacing;
+      }
+      let measured = measureWidth(lines[i], font);
+      let w = Math.max(estimate * 1.15, measured ? (measured + lines[i].length * letterSpacing) * 1.08 : 0);
       if (w > longest) longest = w;
     }
     return longest;
@@ -88,14 +111,27 @@
   // Circular family — concentric stacking (same center, shrinking radius).
   // baseRadius formula preserves the original single-shape 40 (tight) .. 420
   // (flat) range so `intensity` is exactly the old 0-100 curve-amount slider
-  // fraction, unchanged.
+  // fraction, unchanged, except that the radius never drops below what the
+  // text needs: SVG silently drops whatever runs past the end of a textPath.
+  // `halfTurns` is the path length in units of PI*r (1 = arch, 2 = circle).
+  function circularRadius(params, halfTurns) {
+    let radius = 40 + (1 - params.intensity) * 380;
+    for (let i = 0; i < params.lines.length; i++) {
+      let line = params.lines[i];
+      let measured = measureWidth(line, params.font);
+      let span = measured
+        ? (measured + line.length * params.letterSpacing) * 1.03
+        : estimateLongestLineSpan([line], params.fontSize, params.letterSpacing);
+      radius = Math.max(radius, span / (halfTurns * Math.PI) + i * params.lineGap);
+    }
+    return radius;
+  }
 
   function layout_arch(params) {
     let fontSize = params.fontSize;
-    let intensity = params.intensity;
     let lineGap = params.lineGap;
     let lines = params.lines;
-    let baseRadius = 40 + (1 - intensity) * 380;
+    let baseRadius = circularRadius(params, 1);
     let pad = fontSize;
     let cx = pad + baseRadius;
     let cy = pad + fontSize + baseRadius;
@@ -111,10 +147,9 @@
 
   function layout_valley(params) {
     let fontSize = params.fontSize;
-    let intensity = params.intensity;
     let lineGap = params.lineGap;
     let lines = params.lines;
-    let baseRadius = 40 + (1 - intensity) * 380;
+    let baseRadius = circularRadius(params, 1);
     let pad = fontSize;
     let cx = pad + baseRadius;
     let cy = pad;
@@ -130,10 +165,9 @@
 
   function layout_circle(params) {
     let fontSize = params.fontSize;
-    let intensity = params.intensity;
     let lineGap = params.lineGap;
     let lines = params.lines;
-    let baseRadius = 40 + (1 - intensity) * 380;
+    let baseRadius = circularRadius(params, 2);
     let pad = fontSize;
     let cx = pad + fontSize + baseRadius;
     let cy = pad + fontSize + baseRadius;
@@ -156,10 +190,9 @@
   function layout_circleIn(params) {
     let lines = params.lines;
     let fontSize = params.fontSize;
-    let intensity = params.intensity;
     let lineGap = params.lineGap;
 
-    let baseRadius = 40 + (1 - intensity) * 380;
+    let baseRadius = circularRadius(params, 2);
 
     let pad = fontSize;
     let cx = pad + fontSize + baseRadius;
@@ -196,7 +229,7 @@
 
     // Outer horizontal radius: sized to comfortably fit the LONGEST line's estimated
     // width (not just line 0) so a longer second/third line never overflows its ring.
-    let rx0 = Math.max(80, estimateLongestLineSpan(lines, fontSize, letterSpacing) * 0.55);
+    let rx0 = Math.max(80, estimateLongestLineSpan(lines, fontSize, letterSpacing, params.font) * 0.55);
     // Outer vertical radius: intensity 0 -> near-circular arch (ry ~= rx), intensity 1 ->
     // a wide, shallow oval (ry ~= 0.25 * rx).
     let ry0 = Math.max(14, rx0 * (1 - intensity * 0.75));
@@ -234,7 +267,7 @@
 
     function r2(n) { return Math.round(n * 100) / 100; }
 
-    let longest = estimateLongestLineSpan(lines, fontSize, letterSpacing);
+    let longest = estimateLongestLineSpan(lines, fontSize, letterSpacing, params.font);
 
     let amplitude = 6 + intensity * 34; // single hump-then-dip swing
     let pad = fontSize;
@@ -271,7 +304,7 @@
 
     function r2(n) { return Math.round(n * 100) / 100; }
 
-    let longest = estimateLongestLineSpan(lines, fontSize, letterSpacing);
+    let longest = estimateLongestLineSpan(lines, fontSize, letterSpacing, params.font);
 
     let periods = 2 + Math.round(intensity * 2); // 2..4 repeated sine periods, more intensity = more/tighter ripples
     let amplitude = 4 + intensity * 22; // shallower swing than "wave"
@@ -313,7 +346,7 @@
 
     function r2(n) { return Math.round(n * 100) / 100; }
 
-    let longest = estimateLongestLineSpan(lines, fontSize, letterSpacing);
+    let longest = estimateLongestLineSpan(lines, fontSize, letterSpacing, params.font);
 
     let peaks = 3 + Math.round(intensity * 5); // 3..8 sharp up/down repeats
     let amplitude = 8 + intensity * 28;
@@ -595,11 +628,19 @@
       let lineOffsetY = li * lineGap;
 
       if (n > 0) {
-        let totalWidth = (n - 1) * advance;
-        let startX = -totalWidth / 2;
+        // Each step is at least the Latin advance, wider where the two glyphs
+        // either side of it need the room (Hangul, CJK, fullwidth, "W").
+        let widths = glyphsSrc.map(function (ch) {
+          return Math.max(measureWidth(ch, params.font), WIDE_RE.test(ch) ? fontSize : 0);
+        });
+        let offsets = [0];
+        for (let i = 1; i < n; i++) {
+          offsets.push(offsets[i - 1] + Math.max(advance, (widths[i - 1] + widths[i]) / 2 + letterSpacing));
+        }
+        let startX = -offsets[n - 1] / 2;
 
         for (let i = 0; i < n; i++) {
-          let x = startX + i * advance;
+          let x = startX + offsets[i];
           let wobble = Math.sin(i * 1.3) * (2 + intensity * 6);
           let y = lineOffsetY + wobble;
           let rotation = i % 2 === 0 ? angle : -angle;
@@ -707,12 +748,14 @@
     if (lines.length > shape.maxLines) lines = lines.slice(0, shape.maxLines);
     if (lines.length === 0) lines = [""];
 
+    let font = weight + " " + fs + "px " + fontFamily;
     let lineGap = fs * 1.2;
     let svgBody, width, height;
 
     if (shape.mode === "glyph") {
       let graphemesPerLine = lines.map(toGraphemes);
       let glyphResult = shape.layout({
+        font: font,
         graphemesPerLine: graphemesPerLine,
         fontSize: fs,
         letterSpacing: spacing,
@@ -735,6 +778,7 @@
       svgBody = glyphMarkup;
     } else {
       let pathResult = shape.layout({
+        font: font,
         lines: lines,
         fontSize: fs,
         letterSpacing: spacing,

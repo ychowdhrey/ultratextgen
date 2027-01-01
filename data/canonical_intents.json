@@ -666,6 +666,36 @@
         "agreed": "2026-12-24",
         "note": "Korean-origin intent with no English member. Published 2026-12-31 on the owner's decision, without a native Korean review."
       }
+    },
+    {
+      "id": "find-and-copy-a-symbol/approximation-sign",
+      "originLocale": "ko",
+      "pages": [
+        "https://ultratextgen.com/ko/symbol/geunsagap-giho/"
+      ],
+      "scope": "cross-language",
+      "scopeBasis": "Finding, naming and typing the approximation signs (U+2252, U+2248) is a job that can exist in other languages; only the Korean names and the Korean typing method belong to this page. Published Korean-first; no other language has been assessed, which is not evidence that the job differs.",
+      "registered": "2026-12-31",
+      "provenance": {
+        "source": "Korean new-URL policy of 2026-11-14: verified gap on live pages and measured Korean demand",
+        "agreed": "2026-11-14",
+        "note": "Korean-origin intent with no English member. Needs a native Korean review."
+      }
+    },
+    {
+      "id": "find-and-copy-a-symbol/integral-sign",
+      "originLocale": "ko",
+      "pages": [
+        "https://ultratextgen.com/ko/symbol/jeokbun-giho/"
+      ],
+      "scope": "cross-language",
+      "scopeBasis": "Finding, naming and typing the integral sign (U+222B) is a job that can exist in other languages; only the Korean names and the Korean typing method belong to this page. Published Korean-first; no other language has been assessed, which is not evidence that the job differs.",
+      "registered": "2026-12-31",
+      "provenance": {
+        "source": "Korean new-URL policy of 2026-11-14: verified gap on live pages and measured Korean demand",
+        "agreed": "2026-11-14",
+        "note": "Korean-origin intent with no English member. Needs a native Korean review."
+      }
     }
   ]
 }

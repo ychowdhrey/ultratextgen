@@ -4,6 +4,20 @@
   var Render = window.UltraTextGenRender;
   var styles = window.textStyles || {};
 
+  /* ─── Homepage links ────────────────────────────────────────────────
+     A miss under /fr/ is translated by i18n.js, which changes text only, so
+     the two "back to the generator" links have to be pointed at /fr/ here.
+     The list is i18n.js's `supported` locales minus English: each of them has
+     a homepage at /<locale>/.
+     ------------------------------------------------------------------- */
+  var HOME_LOCALES = ["es", "fr", "pt", "de", "id", "it", "nl", "tr", "pl", "vi", "tl", "da", "sv", "no", "ja", "th", "ru", "ar", "cs", "sk", "hr", "bs", "sr", "ro", "hu", "ko", "hi", "zh-tw", "fi", "ms", "uk", "kk"];
+  var localeMatch = window.location.pathname.match(/^\/([a-z]{2}(?:-[a-z]{2})?)\//);
+  if (localeMatch && HOME_LOCALES.indexOf(localeMatch[1]) !== -1) {
+    Array.prototype.forEach.call(document.querySelectorAll(".notfound-primary-cta"), function (link) {
+      link.setAttribute("href", "/" + localeMatch[1] + "/");
+    });
+  }
+
   /* ─── Runtime strings ───────────────────────────────────────────────
      404.html already loads i18n.js and already binds ten notFound.* keys
      through data-i18n. The strings this file injects at runtime — the copy

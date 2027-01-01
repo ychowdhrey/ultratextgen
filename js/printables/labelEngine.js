@@ -354,17 +354,24 @@
     }
   }
 
+  /* Composed, so a decomposed paste prints like the typed spelling;
+     compatibility ideographs stay as typed. */
+  const COMPAT_IDEOGRAPH_RE = /([\uF900-\uFAFF\u{2F800}-\u{2FA1F}])/u;
+  function composed(s) {
+    return s.split(COMPAT_IDEOGRAPH_RE).map((run, i) => (i % 2 ? run : run.normalize("NFC"))).join("");
+  }
+
   /* The labels the sheet carries, in order. Each list entry's labels stay
      together so a teacher hands one strip to one child. */
   function readLines() {
-    const v = (id) => { const el = $(id); return el ? el.value.replace(/\s+/g, " ").trim() : ""; };
+    const v = (id) => { const el = $(id); return el ? composed(el.value).replace(/\s+/g, " ").trim() : ""; };
     return { name: v("lb-name"), line2: v("lb-line2"), line3: v("lb-line3") };
   }
 
   function readList() {
     const el = $("lb-list");
     if (!el || state.mode !== "list") return [];
-    return el.value.split(/\r?\n/).map((s) => s.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 200);
+    return composed(el.value).split(/\r?\n/).map((s) => s.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 200);
   }
 
   function presetLines(key) {

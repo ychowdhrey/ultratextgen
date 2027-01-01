@@ -53,9 +53,31 @@
      Counting helpers
      ============================================================ */
 
-  function codePoints(str) {
-    return Array.from(str || "").length;
+  /* Decomposed Hangul (macOS file names) is three jamo per syllable where a
+     Korean form counts one. Only jamo runs are composed; accented Latin and
+     other combining marks are counted as they arrive. */
+  function composeHangul(str) {
+    return (str || "").replace(/[\u1100-\u11FF]+/g, (run) => run.normalize("NFC"));
   }
+
+  /* One render asks for the same count of the same text several times (the
+     live count, the checker, the fit grid, the fold rows), and each pass walks
+     the whole text. Keeps the last answer only. */
+  function remembered(count) {
+    let lastStr;
+    let lastValue;
+    return function (str) {
+      if (str !== lastStr || lastValue === undefined) {
+        lastValue = count(str);
+        lastStr = str;
+      }
+      return lastValue;
+    };
+  }
+
+  const codePoints = remembered(function (str) {
+    return Array.from(composeHangul(str)).length;
+  });
 
   function utf16Units(str) {
     return (str || "").length;
@@ -83,7 +105,7 @@
   function hangul2Bytes(str) {
     if (!str) return 0;
     let bytes = 0;
-    for (const ch of str) bytes += ch.codePointAt(0) <= 0x7f ? 1 : 2;
+    for (const ch of composeHangul(str)) bytes += ch.codePointAt(0) <= 0x7f ? 1 : 2;
     return bytes;
   }
 
@@ -91,13 +113,13 @@
     ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
     : null;
 
-  function graphemes(str) {
+  const graphemes = remembered(function (str) {
     if (!str) return 0;
     if (!graphemeSegmenter) return codePoints(str);
     let n = 0;
     for (const s of graphemeSegmenter.segment(str)) { void s; n++; }
     return n;
-  }
+  });
 
   /** First n graphemes, so a cut never lands inside an emoji or a
       combining sequence — the fold preview must render, not mojibake. */
@@ -286,7 +308,7 @@
      (e + U+0301 is é), and a run of Hangul jamo costs 2 as the syllable it
      composes. Until 2026-11-28 the mark was weighed on its own. Only the
      x-weighted rule calls this, so no other rule counts differently. */
-  function xWeightedLength(str) {
+  const xWeightedLength = remembered(function (str) {
     if (!str) return 0;
     const text = typeof str.normalize === "function" ? str.normalize("NFC") : str;
     let total = 0;
@@ -309,7 +331,7 @@
     }
     for (const ch of withoutUrls) total += xWeight(ch.codePointAt(0));
     return total;
-  }
+  });
 
   /* --- Script counts: Chinese characters apart from everything else ---
      A Chinese 字數 is a count of characters, and the reader usually needs the
@@ -998,7 +1020,9 @@
       customInput.addEventListener("input", applyCustom);
       customMode.addEventListener("change", applyCustom);
     }
-    if (input) input.addEventListener("input", render);
+    /* A host that calls render() itself on input turns this off, so a long
+       text is not recounted here on every key. */
+    if (input && cfg.renderOnInput !== false) input.addEventListener("input", render);
 
     const startRule = ruleById(state.limitId);
     platformSelect.value = startRule.platform;
@@ -1022,7 +1046,7 @@
   }
 
   ns.counterCounts = {
-    codePoints, utf16Units, utf8Bytes, hangul2Bytes, graphemes, takeGraphemes, xWeightedLength, xUrlRanges, gsmInfo,
+    composeHangul, codePoints, utf16Units, utf8Bytes, hangul2Bytes, graphemes, takeGraphemes, xWeightedLength, xUrlRanges, gsmInfo,
     scriptCounts, segmentedWords
   };
   ns.counterRules = {

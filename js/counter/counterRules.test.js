@@ -201,10 +201,19 @@ const oneWord = "a".repeat(60);
 t("trim cuts inside a single overlong word", D.trimToFit(oneWord, "x-name", {}).length <= 50, true);
 
 // --- inspect ---
-const ins = D.inspect("𝗔𝗕 ​ ń");
+const ins = D.inspect("𝗔𝗕 ​ n\u0310\u0350");
 t("inspect finds styled", ins.styled, 2);
 t("inspect finds invisible", ins.invisible, 1);
-t("inspect finds combining", ins.combining, 1);
+t("inspect finds combining", ins.combining, 2);
+const strip = D.TRANSFORMS.find((x) => x.id === "combining").fn;
+const accents = "Ti\u1EBFng Vi\u1EC7t, caf\u00E9, \u0439".normalize("NFD");
+t("decomposed accents are not stacked marks", [D.inspect(accents).combining, strip(accents)], [0, accents]);
+const keycaps = "1\u20E3 2\uFE0F\u20E3 #\uFE0F\u20E3";
+t("keycap emoji are not stacked marks", [D.inspect(keycaps).combining, strip(keycaps)], [0, keycaps]);
+t("stacked marks go, the keycap stays", strip("z\u0310\u0350\u0357 1\uFE0F\u0310\u0350\u20E3"), "z 1\uFE0F\u20E3");
+t("single struck, underlined and slashed letters are still cleaned",
+  ["h\u0336i\u0336", "h\u0332i\u0332", "h\u0338i\u0338", "cafe\u0301\u0336"].map(strip),
+  ["hi", "hi", "hi", "cafe\u0301"]);
 
 // --- the fold (the second budget) ---
 const f1 = R.foldInfo("a".repeat(200), "li-post");
@@ -381,6 +390,41 @@ t("hidden: RLM in Arabic text not listed", hid(arRlm), []);
 t("invisible: RLM in Latin-only text stripped", stripInv("a\u200Fb\u200Ec"), "abc");
 t("invisible: RLO stripped even in Arabic text", stripInv("\u0627\u202E\u0628"), "\u0627\u0628");
 t("invisible: emoji ZWJ still kept beside Persian", stripInv(faWant + " 👨\u200D👩"), faWant + " 👨\u200D👩");
+
+/* The zero-width joiner is spelling too: it picks the conjunct, half or chillu
+   form after a virama, asks for ya-phalaa before one (Bengali), and forces a
+   joining shape in Arabic script. Those stay in all three consumers. A joiner
+   with no such neighbour is hidden junk and goes from all three. */
+[["Sinhala rakar", "\u0DC1\u0DCA\u200D\u0DBB\u0DD3"],
+ ["Sinhala yansaya standing alone", " \u0DCA\u200D\u0DBA"],
+ ["Sinhala touching letters", "\u0D9A\u200D\u0DCA\u0D9A"],
+ ["Bengali ra with ya-phalaa", "\u09B0\u200D\u09CD\u09AF"],
+ ["Bengali legacy khanda ta at word end", "\u09B8\u09CE \u09A4\u09CD\u200D"],
+ ["Malayalam legacy chillu at word end", "\u0D05\u0D35\u0D28\u0D4D\u200D."],
+ ["Devanagari half form", "\u0915\u094D\u200D\u0937"],
+ ["Devanagari eyelash ra", "\u0926\u0930\u094D\u200D\u092F\u093E"],
+ ["Arabic heh in initial form, word end", "\u0647\u200D "],
+ ["Persian joiner before a letter", " \u200D\u06CC"],
+ ["Arabic joiner after a vowel mark", "\u0647\u064E\u200D"]
+].forEach(([name, word]) => {
+  t("hidden: " + name + " joiner not listed", hid(word), []);
+  t("clean: " + name + " joiner kept", D.cleanHidden(word), word);
+  t("invisible: " + name + " joiner kept", stripInv(word), word);
+  t("inspect: " + name + " joiner not counted", D.inspect(word).invisible, 0);
+});
+[["Latin", "a\u200Db", "ab"], ["alone", "\u200D", ""], ["between spaces", "a \u200D b", "a  b"],
+ ["in Hangul", "\uAC00\u200D\uB098", "\uAC00\uB098"], ["in CJK", "\u4E2D\u200D\u6587", "\u4E2D\u6587"],
+ ["in Sinhala with no virama", "\u0DC1\u200D\u0DBB", "\u0DC1\u0DBB"],
+ ["after an emoji with nothing to join", "\u{1F600}\u200D a", "\u{1F600} a"],
+ ["repeated after Devanagari virama", "\u0915\u094D\u200D\u200D\u200D\u0937", "\u0915\u094D\u200D\u0937"],
+ ["repeated after an Arabic letter", "\u0647\u200D\u200D\u200D", "\u0647\u200D"]
+].forEach(([name, dirty, want]) => {
+  t("clean: stray joiner " + name + " removed", D.cleanHidden(dirty), want);
+  t("invisible: stray joiner " + name + " removed", stripInv(dirty), want);
+});
+const mlZwnj = "\u0D28\u0D4D\u200C "; // explicit virama at a word end
+t("invisible: ZWNJ after a word-final virama kept", stripInv(mlZwnj), mlZwnj);
+t("hidden: ZWNJ after a word-final virama not listed", hid(mlZwnj), []);
 
 /* trimToFit cuts on a user-perceived character. A code-point cut left
    a family emoji ending in a dangling joiner, and split flags. */
@@ -701,5 +745,7 @@ t("emoji removal: a single regional indicator is not a flag", stripE("a\u{1F1FA}
   t("events: counterController.js is the only writer of the three counter events", offenders, []);
 }
 
+t("decomposed Hangul counts as syllables", [C.codePoints("안녕".normalize("NFD")), C.hangul2Bytes("안녕".normalize("NFD"))], [2, 4]);
+t("decomposed accents are left as typed", C.codePoints("e\u0301"), 2);
 console.log(fail ? "\n" + fail + " FAILURES" : "\nall green");
 process.exit(fail ? 1 : 0);

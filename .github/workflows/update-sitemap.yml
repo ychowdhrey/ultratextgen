@@ -122,6 +122,20 @@ jobs:
           git diff --cached --quiet || git commit -m "chore: regenerate search index [skip ci]"
           git push
 
+      # The Korean RSS feed (Naver Search Advisor collects from one) is read off
+      # the lastmod cache committed above and each page's own title and meta
+      # description, so it follows the same pages and dates as the sitemap.
+      - name: Regenerate RSS feed
+        run: |
+          node scripts/build-rss-feed.test.js
+          node scripts/build-rss-feed.js --write
+
+      - name: Commit updated RSS feed
+        run: |
+          git add ko/rss.xml
+          git diff --cached --quiet || git commit -m "chore: regenerate RSS feed [skip ci]"
+          git push
+
       # Last on purpose. IndexNow can never fail the generator step, because the
       # sitemap and cache must commit whatever an engine says. But a run that
       # could not announce must not stay green either: from 2026-10-05 to

@@ -110,12 +110,10 @@
       return str.replace(/\[\[(.*?)\]\]/g, (_, inner) => flipReverse(inner));
     }
     // No markers: flip the last word of each line, keep the rest upright.
-    return str.split('\n').map(line => {
-      const words = line.split(' ');
-      if (!words.length) return line;
-      words[words.length - 1] = flipReverse(words[words.length - 1]);
-      return words.join(' ');
-    }).join('\n');
+    // Trailing whitespace (keyboard autocomplete adds it) is not a word.
+    return str.split('\n').map(line =>
+      line.replace(/^((?:.*\s)?)(\S+)(\s*)$/, (_, head, last, tail) => head + flipReverse(last) + tail)
+    ).join('\n');
   }
 
   const MODES = {
@@ -389,6 +387,7 @@
           window.UltraTextGen.trackCopy('upside_down', state.output);
         }
         copyBtn.textContent = copied ? i18n.btnCopied : i18n.btnCopyFailed;
+        if (window.UltraTextGen && window.UltraTextGen.announce) window.UltraTextGen.announce(copyBtn.textContent);
         copyBtn.classList.add(copied ? 'copied' : 'copy-error');
         setTimeout(() => {
           copyBtn.textContent = i18n.btnCopy;

@@ -157,7 +157,7 @@
         { "char": "⫸", "label": "Right Triangle Bracket" },
         { "char": "➶", "label": "Black-Feathered North East Arrow" },
         { "char": "➴", "label": "Black-Feathered South East Arrow" },
-        { "char": "↳", "label": "Arrow with Hook" },
+        { "char": "↳", "label": "Down-Then-Right Arrow" },
         { "char": "➤", "label": "Black Arrowhead" },
         { "char": "☆彡", "label": "Shooting Star (combo)" },
         { "char": "⌗", "label": "Viewdata Square" }
@@ -171,7 +171,7 @@
         { "char": "𓆩", "label": "Egyptian Invertebrate Sign (Left)" },
         { "char": "𓆪", "label": "Egyptian Invertebrate Sign (Right)" },
         { "char": "𓆝", "label": "Egyptian Fish Hieroglyph" },
-        { "char": "𓍯", "label": "Egyptian Basket" },
+        { "char": "𓍯", "label": "Egyptian Lasso Hieroglyph" },
         { "char": "𓂃", "label": "Egyptian Eyebrow Hieroglyph" },
         { "char": "𓏸", "label": "Egyptian Sign" },
         { "char": "𓏲", "label": "Egyptian Sign 2" },

@@ -65,11 +65,11 @@
         },
         {
           "char": "<",
-          "label": "Less Than"
+          "label": "Küçüktür İşareti"
         },
         {
           "char": ">",
-          "label": "Greater Than"
+          "label": "Büyüktür İşareti"
         },
         {
           "char": "≠",

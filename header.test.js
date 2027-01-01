@@ -131,6 +131,13 @@ t('TRAP: NAV is the locale authority, not a two-letter regex', () => {
   if (!H.NAV['zh-tw']) throw new Error('NAV should contain "zh-tw"');
 });
 
+t('a locale with its own library hub is linked to it from the header', () => {
+  const wrong = Object.keys(H.NAV).filter((l) =>
+    fs.existsSync(path.join(__dirname, l, 'library', 'index.html')) &&
+    H.NAV[l].library.href !== `/${l}/library/`);
+  eq(wrong.join(' '), '', 'library nav goes elsewhere for:');
+});
+
 // ── source family ─────────────────────────────────────────────────────────
 
 t('source family on an EN symbol page', () => eq(family('/symbol/euro-sign/'), 'symbol'));

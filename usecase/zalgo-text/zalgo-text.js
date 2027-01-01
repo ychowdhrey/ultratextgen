@@ -587,7 +587,9 @@
   // the separator space the tool inserted, so prefix and suffix output decode
   // to exactly the text that went in. No lookbehind: older mobile Safari
   // would refuse to parse the whole file.
-  const DECODE_CLASSIC      = /[̀-ͯ҈҉᪰-᫿᷀-᷿⃐-⃿︠-︯]/g;
+  const DECODE_CLASSIC      = /[̀-ͯ҈҉᪰-᫿᷀-᷿\u20D0-\u20E2\u20E4-\u20FF︠-︯]/g;
+  // U+20E3 after a digit, # or * is a keycap emoji; anywhere else it is a mark.
+  const DECODE_KEYCAP       = /([0-9#*]\uFE0F?)?\u20E3/g;
   const DECODE_CASCADE_RUN  = /([ุ-ฺ่-๋])\1+/g;
   const DECODE_SPIKE_PREFIX = /^(?:ก([ุ-ฺ่-๋])\1+[ \t]?)+/;
   const DECODE_SPIKE_SUFFIX = /(?:[ \t]?ก([ุ-ฺ่-๋])\1+)+$/;
@@ -597,6 +599,7 @@
     const s = raw == null ? '' : String(raw);
     return s
       .replace(DECODE_CLASSIC, '')
+      .replace(DECODE_KEYCAP, (mark, keycap) => (keycap ? mark : ''))
       .replace(DECODE_SPIKE_PREFIX, '')
       .replace(DECODE_SPIKE_SUFFIX, '')
       .replace(DECODE_SPIKE_INLINE, '')
@@ -1480,9 +1483,11 @@
         // (it never was). A refused copy now says so instead of doing nothing.
         writeClipboard(text).then(() => {
           gifAltCopy.textContent = i18n.btnCopied;
+          if (window.UltraTextGen && window.UltraTextGen.announce) window.UltraTextGen.announce(i18n.btnCopied);
           setTimeout(() => { gifAltCopy.textContent = i18n.btnCopyAlt; }, 1500);
         }, () => {
           gifAltCopy.textContent = COPY_STR.failed;
+          if (window.UltraTextGen && window.UltraTextGen.announce) window.UltraTextGen.announce(COPY_STR.failed);
           setTimeout(() => { gifAltCopy.textContent = i18n.btnCopyAlt; }, 1500);
         });
       });
@@ -1954,6 +1959,7 @@
     const show = (label, ok) => {
       if (!btn) return;
       btn.textContent = label;
+      if (window.UltraTextGen && window.UltraTextGen.announce) window.UltraTextGen.announce(label);
       btn.classList.toggle('copied', ok);
       btn.classList.toggle('copy-failed', !ok);
       clearTimeout(btn._copyTimer);

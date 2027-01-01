@@ -374,6 +374,18 @@
       });
     }
 
+    // The visible count is hidden until a filter is on, and a live region that is
+    // unhidden in the same step as it gets its text can be missed. So the count
+    // is announced through a second region that is always rendered.
+    let countStatus = null;
+    if ($('libResultCount')) {
+      countStatus = document.createElement('div');
+      countStatus.className = 'lib-sr-only';
+      countStatus.setAttribute('role', 'status');
+      countStatus.setAttribute('aria-live', 'polite');
+      $('libResultCount').insertAdjacentElement('afterend', countStatus);
+    }
+
     function render() {
       const list = filtered();
       syncPills();
@@ -387,6 +399,7 @@
           ? String(i18n.resultCount || '{shown}/{total}')
               .replace('{shown}', list.length).replace('{total}', items.length)
           : '';
+        countStatus.textContent = countEl.textContent;
       }
 
       const empty = $('libEmpty');
@@ -421,8 +434,28 @@
       const val = btn.dataset.value;
       if (!key) return;
       state[key] = state[key] === val ? null : val;
+      const isTag = btn.classList.contains('lib-entry-tag');
+      const entry = isTag && btn.closest('.lib-entry');
+      const href = entry && entry.querySelector('a').getAttribute('href');
       render();
+      // render() rebuilt the directory, so the pressed tag no longer exists.
+      if (isTag) refocusTag(key, val, href, e.detail > 0);
     });
+
+    // Move focus to the matching filter pill, which persists and shows the
+    // pressed state. A facet with no pill row falls back to the same tag in the
+    // rebuilt directory. A pointer press does not scroll the page.
+    function refocusTag(key, val, href, pointer) {
+      const same = function (el) { return el.dataset.filter === key && el.dataset.value === val; };
+      let target = Array.prototype.find.call(document.querySelectorAll('.lib-pill'), same);
+      if (!target) {
+        const tags = Array.prototype.filter.call(dir.querySelectorAll('.lib-entry-tag'), same);
+        target = tags.find(function (t) {
+          return t.closest('.lib-entry').querySelector('a').getAttribute('href') === href;
+        }) || tags[0];
+      }
+      if (target) target.focus({ preventScroll: pointer });
+    }
 
     const clearBtn = $('libClearFilters');
     if (clearBtn) clearBtn.addEventListener('click', clearAll);
