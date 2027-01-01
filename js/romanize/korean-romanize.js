@@ -161,9 +161,40 @@
     return { surname: s.slice(0, cut), given: s.slice(cut) };
   }
 
+  const BRACKET_GROUP = /[(（\[［【〔]([^()（）\[\]［］【】〔〕]*)[)）\]］】〕]/g;
+  const BRACKETS = /[()（）\[\]［］【】〔〕]/g;
+
+  // "김민수 (金民秀)" and "(김민수)": a bracketed part with no Hangul is a gloss
+  // and is dropped. When the only Hangul is inside brackets and no Latin name
+  // stands outside them, the bracketed text is the name. Any other bracket is
+  // just removed ("(김)민수").
+  function unbracket(name) {
+    const inside = [];
+    const kept = name.replace(BRACKET_GROUP, (group, body) => {
+      if (![...body].some(isHangul)) return '';
+      inside.push(body);
+      return group;
+    });
+    const outside = kept.replace(BRACKET_GROUP, '');
+    const onlyInside = inside.length && ![...outside].some(isHangul) && !/\p{Script=Latin}/u.test(outside);
+    return (onlyInside ? inside.join(' ') : kept).replace(BRACKETS, '').trim();
+  }
+
+  // The names on one input line. A comma separates two people only when every
+  // part reads as a whole name, so "김, 민수" and "Kim, 민수" stay one name.
+  function splitNames(line) {
+    const s = String(line || '').normalize('NFC').trim();
+    const parts = s.split(/[,，、](?![^(（]*[)）])/).map(p => p.trim()).filter(Boolean);
+    const whole = p => {
+      const name = unbracket(p).replace(/\s+/g, '');
+      return [...name].filter(isHangul).length > 1 && !TWO_SYLLABLE_SURNAMES.includes(name);
+    };
+    return parts.length > 1 && parts.every(whole) ? parts : [s].filter(Boolean);
+  }
+
   // Everything the page shows for one name.
   function romanizeName(name) {
-    const raw = String(name || '').normalize('NFC').trim();
+    const raw = unbracket(String(name || '').normalize('NFC').trim());
     let surname, given;
     if (/\s/.test(raw)) { const p = raw.split(/\s+/); surname = p[0]; given = p.slice(1).join(''); }
     else ({ surname, given } = splitName(raw));
@@ -188,7 +219,7 @@
     };
   }
 
-  const API = { romanizeText, romanizeName, romanizeRun, splitName, isHangul };
+  const API = { romanizeText, romanizeName, romanizeRun, splitName, splitNames, isHangul };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   root.UTGKoreanRomanize = API;
 
@@ -225,7 +256,7 @@
         setGrid(card(t('wordLabel', 'Standard romanization'), t('wordNote', ''), romanizeText(text, 'word')));
         return;
       }
-      const lines = text.split(/\n+/).map(s => s.trim()).filter(Boolean).slice(0, 20);
+      const lines = text.split(/\n+/).flatMap(splitNames).slice(0, 20);
       let html = '';
       lines.forEach(line => {
         const r = romanizeName(line);
