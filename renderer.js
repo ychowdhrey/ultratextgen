@@ -659,10 +659,16 @@ function renderMap(text, style) {
     return caseHasIntentionalCasing(token) ? token : caseLower(token);
   }
 
+  // Two or more letters straight after a digit are a suffix or unit (21st,
+  // 2nd, 5km), not the start of a word. A single letter (3D, 2H2O) is not
+  // touched by this rule.
+  const CASE_DIGIT_SUFFIX_RE = /^\P{L}*\p{Nd}\p{L}\p{M}*\p{L}/u;
+
   function caseCapFirstAlpha(token) {
     const m = token.match(/\p{L}/u);
     if (!m) return token;
     const idx = token.indexOf(m[0]);
+    if (CASE_DIGIT_SUFFIX_RE.test(token)) return token;
     return token.slice(0, idx) + caseUpper(token[idx]) + token.slice(idx + 1);
   }
 
@@ -813,6 +819,7 @@ function renderMap(text, style) {
     const m = token.match(/\p{L}/u);
     if (!m) return token;
     const idx = m.index;
+    if (CASE_DIGIT_SUFFIX_RE.test(token)) return token;
     if (pol.ij && /^i[jJ]/.test(token.slice(idx, idx + 2))) {
       return token.slice(0, idx) + 'IJ' + token.slice(idx + 2);
     }

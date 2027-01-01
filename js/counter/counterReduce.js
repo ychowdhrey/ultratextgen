@@ -251,8 +251,21 @@
   /* ---------- zalgo / stacked diacritics ---------- */
   const COMBINING_RE = /[̀-ͯ҃-҉᪰-᫿᷀-᷿⃐-⃰︠-︯]/g;
 
+  const MARK_RUN_RE = /([^\p{M}]?)(\p{M}+)/gu;
+  const KEYCAP_BASE_RE = /^[0-9#*]$/;
+
+  /* Stacked means two or more of these marks left on one character after NFC has
+     composed what it can, so accented text typed as base + mark (Vietnamese,
+     French, Russian) is not stacked. U+20E3 on a digit, # or * is a keycap
+     emoji, not a diacritic. */
   function stripCombining(str) {
-    return (str || "").replace(COMBINING_RE, "");
+    return (str || "").replace(MARK_RUN_RE, (run, base, marks) => {
+      const keycap = KEYCAP_BASE_RE.test(base);
+      const isMark = (m) => !(keycap && m === "\u20E3");
+      const left = (run.normalize("NFC").match(COMBINING_RE) || []).filter(isMark);
+      if (left.length < 2) return run;
+      return base + marks.replace(COMBINING_RE, (m) => (isMark(m) ? "" : m));
+    });
   }
 
   /* ---------- hard-wrapped lines ----------
@@ -636,7 +649,7 @@
   function inspect(text) {
     const s = text || "";
     const invisible = countInvisible(s);
-    const combining = (s.match(COMBINING_RE) || []).length;
+    const combining = s.length - stripCombining(s).length;
     let styled = 0;
     walkPlain(s, (ch, plain) => { if (plain !== ch) styled++; });
     const counts = ns.counterCounts;
