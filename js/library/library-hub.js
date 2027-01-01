@@ -149,12 +149,13 @@
    * The form the search box compares, applied to the query and the entry alike,
    * so "fleche" finds "flèche" and "coeur" finds "cœur". Only Latin, Greek and
    * Cyrillic combining accents are dropped (the range js/search/site-search.js
-   * uses); NFC puts Hangul and kana back together. Search only: buckets and
+   * uses); NFC puts Hangul and kana back together. й and ї are letters of
+   * their own, so their marks stay. Search only: buckets and
    * collation keep the letters as written.
    */
   function foldForSearch(text, locale) {
     return String(text).toLocaleLowerCase(locale)
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC')
+      .normalize('NFD').replace(/(?!(?<=и)\u0306|(?<=і)\u0308)[\u0300-\u036f]/g, '').normalize('NFC')
       .replace(/[łøđıæœß]/g, function (c) { return PLAIN_LETTERS[c]; });
   }
 
