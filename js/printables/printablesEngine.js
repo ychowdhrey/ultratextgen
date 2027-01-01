@@ -2731,10 +2731,28 @@
     if (printPrefs.ink === "contrast") parts.push("High contrast");
     return parts.join(" · ");
   }
+  /* The name puzzle's preview head is authored in the page ("A4 · cut-ready"),
+     so it named a paper the PDF was not written on. Only a leading single paper
+     name is swapped for the live one; the rest of the line is the page's own,
+     and a line naming two papers ("A4 o carta") is left as written. */
+  function syncPuzzlePreviewMeta() {
+    if (!el.puzzlePreview || !PP || !PP.paperLabel) return;
+    const card = el.puzzlePreview.closest(".pt-studio-preview");
+    const meta = card && card.querySelector(".pt-preview-meta");
+    if (!meta) return;
+    // Read the authored line once: the names written back are localized
+    // ("Lettre US"), so the rewritten line cannot be matched again.
+    if (meta.dataset.paperRest === undefined) {
+      const m = meta.textContent.match(/^\s*(?:US Letter|A4|Legal)( ·[\s\S]*)$/);
+      meta.dataset.paperRest = m ? m[1].replace(/\s+$/, "") : "";
+    }
+    if (meta.dataset.paperRest) meta.textContent = PP.paperLabel() + meta.dataset.paperRest;
+  }
   function paintPaperPreview() {
     // The designer's own "paper" strip is repainted from here too, so one
     // panel change updates every surface that names the paper.
     if (typeof syncDesignPreviewMeta === "function") syncDesignPreviewMeta();
+    syncPuzzlePreviewMeta();
     // So is the letter-set block: its counts, heights and icons are the paper's.
     updateBatch();
     paintPreviewInk();
@@ -4327,6 +4345,7 @@
        without that the panel is a set of controls with no visible
        consequence, which is the report it was rebuilt for on 2026-09-13. */
     if (PP) wrap.appendChild(PP.buildPanel({ labels: PO, onChange: paintPaperPreview }));
+    syncPuzzlePreviewMeta();
 
     if (explicit) explicit.appendChild(wrap);
     else anchor.parentNode.insertBefore(wrap, anchor);
@@ -4657,10 +4676,11 @@
     ctx.lineJoin = "round";
     ctx.lineWidth = outlineLineWidth(fontSizePx, o.strokeWidth);
     ctx.strokeStyle = o.strokeColor || INK;
-    ctx.strokeText(text, x, y);
+    // maxWidth condenses a run that would leave the canvas; undefined is no limit.
+    ctx.strokeText(text, x, y, o.maxWidth);
     if (!o.hollow) {
       ctx.fillStyle = o.fill || "#ffffff";
-      ctx.fillText(text, x, y);
+      ctx.fillText(text, x, y, o.maxWidth);
     }
   }
 
@@ -12289,6 +12309,7 @@
       const text = designText(), line2 = designLine2(), heading = headingForName(designHeadingText(), null);
       let lines = line2 ? [text, line2] : [text];
     let wrapped = false;
+      const fileStem = lines.join(" ");
       const borderSym = designBorderSym();
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
 
@@ -12327,6 +12348,8 @@
         }
       } else {
         const cy = G.inkCy(hasHeading);
+        // Break an over-long line exactly where the preview and PDF break it.
+        lines = autoWrapLines(text, lines, DESIGN_MAX + 1);
         /* The same measured fit the SVG sheet uses. This branch kept the
            character-count ladder R-013 replaced there — `(W-140)*1.3/maxLen`
            clamped into three steps — so the downloaded PNG and the preview
@@ -12342,7 +12365,7 @@
           Math.floor(Math.min.apply(null, lines.map(fitP))))));
         ctx.font = FONT_WEIGHT + " " + fs + "px " + FONT;
         ctx.lineJoin = "round";
-        const drawLine = (str, y) => paintOutlineText(ctx, str, W / 2, y, fs);
+        const drawLine = (str, y) => paintOutlineText(ctx, str, W / 2, y, fs, { maxWidth: availP });
         if (lines.length === 2) {
           drawLine(lines[0], cy - fs * 0.68);
           drawLine(lines[1], cy + fs * 0.68);
@@ -12366,7 +12389,7 @@
       }
 
       drawCredit(ctx, W, canvasH);
-      downloadCanvas(canvas, PNG_PREFIX + "-" + (slugify(lines.join(" ")) || "sheet") + ".png", "design");
+      downloadCanvas(canvas, PNG_PREFIX + "-" + (slugify(fileStem) || "sheet") + ".png", "design");
     });
   }
 

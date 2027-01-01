@@ -318,6 +318,7 @@
     const ns = window.UltraTextGen;
     if (ns && typeof ns.writeClipboard === "function") return ns.writeClipboard(value);
     const legacy = function () {
+      const focused = document.activeElement;
       const ta = document.createElement("textarea");
       ta.value = value;
       ta.setAttribute("readonly", "");
@@ -328,6 +329,7 @@
       let ok = false;
       try { ok = !!document.execCommand("copy"); } catch (e) { ok = false; }
       document.body.removeChild(ta);
+      if (focused && typeof focused.focus === "function") focused.focus({ preventScroll: true });
       return ok ? Promise.resolve() : Promise.reject(new Error("copy refused"));
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
