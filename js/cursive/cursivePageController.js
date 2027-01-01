@@ -77,8 +77,18 @@
     try { return R.renderAny(text, style); } catch (e) { return text; }
   }
 
+  // One user-perceived character per item, so a flag, a ZWJ family, a keycap or
+  // a skin-toned emoji is never taken apart. Code points where there is no
+  // Intl.Segmenter.
+  const SEGMENTER = typeof Intl !== "undefined" && typeof Intl.Segmenter === "function"
+    ? new Intl.Segmenter("en", { granularity: "grapheme" })
+    : null;
+  function graphemes(text) {
+    return SEGMENTER ? Array.from(SEGMENTER.segment(text), (x) => x.segment) : [...text];
+  }
+
   function applyCombining(text, mark) {
-    return [...text].map((c) => (c === " " || c === "\n") ? c : c + mark).join("");
+    return graphemes(text).map((c) => (c === " " || c === "\n") ? c : c + mark).join("");
   }
 
   function applyWrap(text, wrap) {
@@ -99,7 +109,7 @@
   }
 
   function initialsOf(text) {
-    return text.trim().split(/\s+/).map((w) => [...w][0] || "").join(" ").toUpperCase();
+    return text.trim().split(/\s+/).map((w) => graphemes(w)[0] || "").join(" ").toUpperCase();
   }
 
   function buildCard(name, text, opts) {
