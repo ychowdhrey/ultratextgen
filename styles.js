@@ -1078,7 +1078,7 @@ const textStyles = {
 
 'Ultra Small Superscript Style': {
   upper: 'ᴬᴮᶜᴰᴱᶠᴳᴴᴵᴶᴷᴸᴹᴺᴼᴾQᴿˢᵀᵁⱽᵂˣʸᶻ',
-  lower: 'ᵃᵇᶜᵈᵉᶠᵍʰᶦʲᵏˡᵐⁿᵒᵖqʳˢᵗᵘᵛʷˣʸᶻ',
+  lower: 'ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖqʳˢᵗᵘᵛʷˣʸᶻ',
   nums: '⁰¹²³⁴⁵⁶⁷⁸⁹',
   // Formula signs, so x2+1 and Ca2+ raise the sign with the digit. Optional
   // field, keyed by character; renderMap reads it only for styles that set it.
