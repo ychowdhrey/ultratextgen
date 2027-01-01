@@ -33,7 +33,7 @@ export function previewMeta(styleParam, qParam, origin) {
   // meta attribute values (HTMLRewriter escapes attributes; this just keeps
   // the preview sane).
   const q = qParam
-    ? String(qParam).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 100)
+    ? String(qParam).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 100).replace(/[\ud800-\udbff]$/, "") // never end on half a pair
     : "";
 
   const styled = styledText(q, entry.map);
