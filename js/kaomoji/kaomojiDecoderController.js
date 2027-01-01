@@ -183,7 +183,9 @@
             if (heading) {
               heading.tabIndex = -1;
               heading.focus({ preventScroll: true });
-              heading.scrollIntoView({ block: "nearest" });
+              // Show the whole result from its top, below the sticky header.
+              refs.result.style.scrollMarginTop = "80px";
+              refs.result.scrollIntoView({ block: "start" });
             }
           });
           simWrap.appendChild(b);
