@@ -1345,6 +1345,7 @@
       "platforms": {},
       "types": {
         "Decorative": "Безендіру",
+        "Emojis": "Эмодзи",
         "Guide": "Нұсқаулық",
         "Symbols": "Таңбалар"
       },

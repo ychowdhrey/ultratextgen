@@ -1,0 +1,1405 @@
+{
+  "slug": "emoji-kombinationer",
+  "lang": "da",
+  "page_type": "library",
+  "title": "Emoji-kombinationer: kopiér og indsæt 200+ aesthetic sæt",
+  "meta_description": "200+ aesthetic emoji-kombinationer til at kopiere og indsætte: soft girl, Y2K, baddie, kawaii og mange flere stilarter. Tryk på et sæt for at kopiere det.",
+  "canonical": "https://ultratextgen.com/da/library/emoji-kombinationer/",
+  "breadcrumb": "Emoji-kombinationer",
+  "hero_h1": "Emoji-kombinationer",
+  "hero_tagline": "Udvalgte aesthetic emoji-kombinationer og enkelte emojis, du kan bygge dine egne af. Klik på et symbol eller en kombination, så er det kopieret med det samme.",
+  "intro": "Emoji-kombinationer er korte rækker af emojis med samme stemning: tænk 🎀 🌸 ✨ til en soft girl-bio eller 🌙 ⭐ ☁️ til et drømmende nattetema. De giver hurtigt en Instagram-bio, en TikTok-billedtekst, en Discord-status eller et visningsnavn et aesthetic udtryk. Kopiér et færdigt sæt nedenfor med ét klik, eller bland dit eget af de enkelte emojis i de sidste afsnit.",
+  "date_published": "2027-01-01",
+  "date_modified": "2027-01-01",
+  "copy_pattern": "collection",
+  "sections": [
+    {
+      "id": "combo-soft-girl",
+      "label": "Soft girl",
+      "h2": "Soft girl- og coquette-kombinationer",
+      "intro": "Sløjfer, lyserødt og sarte hjerter til en blød, feminin bio.",
+      "combos": [
+        {
+          "char": "🎀🌸✨",
+          "label": "Sløjfe og blomst"
+        },
+        {
+          "char": "🩰🤍🦢",
+          "label": "Ballethvid"
+        },
+        {
+          "char": "🌷💗🎀",
+          "label": "Tulipanforelskelse"
+        },
+        {
+          "char": "🍓🥛🤍",
+          "label": "Jordbærmælk"
+        },
+        {
+          "char": "🎀💋🪞",
+          "label": "Sløjfe ved spejlet"
+        },
+        {
+          "char": "🌸🦋🤍",
+          "label": "Blid sommerfugl"
+        },
+        {
+          "char": "💗🪞🎀",
+          "label": "Lyserødt spejl"
+        },
+        {
+          "char": "🍰🩷🫧",
+          "label": "Søde bobler"
+        }
+      ]
+    },
+    {
+      "id": "combo-cottagecore",
+      "label": "Cottagecore",
+      "h2": "Cottagecore-kombinationer",
+      "intro": "Svampe, honning og engdyr til en hyggelig, landlig stemning.",
+      "combos": [
+        {
+          "char": "🍄🌿🧺",
+          "label": "Skovkurv"
+        },
+        {
+          "char": "🌷🐝🍯",
+          "label": "Honninghave"
+        },
+        {
+          "char": "🍃🐚🤎",
+          "label": "Jordnær gåtur"
+        },
+        {
+          "char": "🧺🍓🌼",
+          "label": "Bærplukning"
+        },
+        {
+          "char": "🍄🐌🌧️",
+          "label": "Regnvåd skov"
+        },
+        {
+          "char": "🌾🐑☁️",
+          "label": "Dag på engen"
+        },
+        {
+          "char": "🕯️📖🍂",
+          "label": "Stille aften"
+        },
+        {
+          "char": "🌻🐝🌾",
+          "label": "Solbeskinnet mark"
+        }
+      ]
+    },
+    {
+      "id": "combo-night-sky",
+      "label": "Nattehimmel",
+      "h2": "Nattehimmel og himmellegemer",
+      "intro": "Måner, stjerner og skyer til et drømmende himmeltema.",
+      "combos": [
+        {
+          "char": "🌙⭐☁️",
+          "label": "Drømmenat"
+        },
+        {
+          "char": "✦⋆｡˚🌙",
+          "label": "Stjerneklart"
+        },
+        {
+          "char": "🌌🔭✨",
+          "label": "Stjernekiggeri"
+        },
+        {
+          "char": "🌙🤍🌠",
+          "label": "Ønske ved stjerneskud"
+        },
+        {
+          "char": "⭐🪐💫",
+          "label": "Kosmisk"
+        },
+        {
+          "char": "🌃🌙⭐",
+          "label": "Nat i byen"
+        },
+        {
+          "char": "☾⋆⁺₊✧",
+          "label": "Halvmåneskær"
+        },
+        {
+          "char": "🌙🦉🕯️",
+          "label": "Natugle"
+        }
+      ]
+    },
+    {
+      "id": "combo-y2k",
+      "label": "Y2K",
+      "h2": "Y2K-kombinationer",
+      "intro": "Cd’er, sommerfugle og discoglimmer med cyberstemning fra starten af 2000’erne. Leder du efter den ensfarvede tekstudgave? Se <a href=\"/library/y2k-symbols/\">Y2K-symboler</a>.",
+      "combos": [
+        {
+          "char": "💿🦋⚡",
+          "label": "Cyber-cd"
+        },
+        {
+          "char": "🪩💖💿",
+          "label": "Discopop"
+        },
+        {
+          "char": "✨💗🦋",
+          "label": "Glimmervinge"
+        },
+        {
+          "char": "⭐🌐💜",
+          "label": "Netstjerne"
+        },
+        {
+          "char": "💋💅✨",
+          "label": "Glamour"
+        },
+        {
+          "char": "🦋🫧💿",
+          "label": "Boblende cd"
+        },
+        {
+          "char": "⚡🛹🤍",
+          "label": "Skater"
+        },
+        {
+          "char": "🌈🪩💫",
+          "label": "Rave"
+        }
+      ]
+    },
+    {
+      "id": "combo-grunge",
+      "label": "Grunge",
+      "h2": "Grunge og mørke kombinationer",
+      "intro": "Kæder, visne roser og røg til en alternativ, dyster stil.",
+      "combos": [
+        {
+          "char": "🖤⛓️🌑",
+          "label": "Mørk kæde"
+        },
+        {
+          "char": "🥀🖤🕸️",
+          "label": "Vissen"
+        },
+        {
+          "char": "⛓️🦇🌫️",
+          "label": "Røg og flagermus"
+        },
+        {
+          "char": "🕷️🖤🥀",
+          "label": "Edderkopperose"
+        },
+        {
+          "char": "🌧️🖤⚡",
+          "label": "Uvejr"
+        },
+        {
+          "char": "🥀⛓️🤍",
+          "label": "Falmet"
+        },
+        {
+          "char": "🔪🖤💀",
+          "label": "Kant"
+        },
+        {
+          "char": "🌑🐍🖤",
+          "label": "Gift"
+        }
+      ]
+    },
+    {
+      "id": "combo-kawaii",
+      "label": "Kawaii",
+      "h2": "Kawaii-kombinationer",
+      "intro": "Runde, pastelfarvede og nuttede valg til en sød bio med japansk inspiration.",
+      "combos": [
+        {
+          "char": "🍡🌸🐰",
+          "label": "Dangokanin"
+        },
+        {
+          "char": "🧸🍓💕",
+          "label": "Bamse og bær"
+        },
+        {
+          "char": "🐰🎀🍙",
+          "label": "Kaninsnack"
+        },
+        {
+          "char": "🍓🐻🤍",
+          "label": "Bærbjørn"
+        },
+        {
+          "char": "🌸🍡🐣",
+          "label": "Forårskylling"
+        },
+        {
+          "char": "🧁🐰💗",
+          "label": "Cupcake"
+        },
+        {
+          "char": "🍮🐱🌸",
+          "label": "Buddingkat"
+        },
+        {
+          "char": "🐥🌼🤍",
+          "label": "Blød kylling"
+        }
+      ]
+    },
+    {
+      "id": "combo-fairycore",
+      "label": "Fairycore",
+      "h2": "Fairycore-kombinationer",
+      "intro": "Feer, fluesvampe og mariehøns til et eventyrligt skovudtryk.",
+      "combos": [
+        {
+          "char": "🧚🍄🌿",
+          "label": "Feering"
+        },
+        {
+          "char": "🦋🌸🍃",
+          "label": "Flagren"
+        },
+        {
+          "char": "🧚‍♀️✨🌷",
+          "label": "Feestøv"
+        },
+        {
+          "char": "🍃🐞🌼",
+          "label": "Mariehøne"
+        },
+        {
+          "char": "🌙🧚🍄",
+          "label": "Natfe"
+        },
+        {
+          "char": "🦋🌿💫",
+          "label": "Skovmagi"
+        },
+        {
+          "char": "🐌🍄🌧️",
+          "label": "Lille verden"
+        },
+        {
+          "char": "🌸🧚🤍",
+          "label": "Blomsterfe"
+        }
+      ]
+    },
+    {
+      "id": "combo-dark-academia",
+      "label": "Dark academia",
+      "h2": "Dark academia-kombinationer",
+      "intro": "Bøger, stearinlys og blæk til en lærd, gammeldags stemning.",
+      "combos": [
+        {
+          "char": "📚🕯️🖋️",
+          "label": "Studienat"
+        },
+        {
+          "char": "🖤📖☕",
+          "label": "Sen læsning"
+        },
+        {
+          "char": "🕯️📜🪶",
+          "label": "Gammelt brev"
+        },
+        {
+          "char": "🏛️📚🤎",
+          "label": "Bibliotek"
+        },
+        {
+          "char": "☕📖🍂",
+          "label": "Efterårslæsning"
+        },
+        {
+          "char": "🖋️📜🕯️",
+          "label": "Manuskript"
+        },
+        {
+          "char": "🦉📚🌙",
+          "label": "Natlig lærd"
+        },
+        {
+          "char": "🤎📖🕰️",
+          "label": "Tidløs"
+        }
+      ]
+    },
+    {
+      "id": "combo-angelcore",
+      "label": "Angelcore",
+      "h2": "Angelcore og æteriske kombinationer",
+      "intro": "Vinger, skyer og blødt hvidt lys til en himmelsk stil.",
+      "combos": [
+        {
+          "char": "👼🤍🕊️",
+          "label": "Kerub"
+        },
+        {
+          "char": "🕊️☁️✨",
+          "label": "Due i skyerne"
+        },
+        {
+          "char": "🤍🪽😇",
+          "label": "Glorie"
+        },
+        {
+          "char": "☁️👼💫",
+          "label": "Himmelengel"
+        },
+        {
+          "char": "🕯️🤍🕊️",
+          "label": "Blødt lys"
+        },
+        {
+          "char": "😇☁️🌙",
+          "label": "Dagdrøm"
+        },
+        {
+          "char": "🪽✨🤍",
+          "label": "Fjerlet"
+        },
+        {
+          "char": "🤍🕊️🌥️",
+          "label": "Himlen"
+        }
+      ]
+    },
+    {
+      "id": "combo-ocean",
+      "label": "Hav",
+      "h2": "Hav- og strandkombinationer",
+      "intro": "Bølger, muslingeskaller og delfiner til en frisk kyststemning.",
+      "combos": [
+        {
+          "char": "🌊🐚🤍",
+          "label": "Strandkant"
+        },
+        {
+          "char": "🐬🌊💙",
+          "label": "Delfin"
+        },
+        {
+          "char": "🏝️🌴☀️",
+          "label": "Dag på øen"
+        },
+        {
+          "char": "🐚🧜‍♀️💦",
+          "label": "Havfrue"
+        },
+        {
+          "char": "🌊⛱️🩵",
+          "label": "Blå strand"
+        },
+        {
+          "char": "🐠🪸🌊",
+          "label": "Rev"
+        },
+        {
+          "char": "🦀🏖️🐚",
+          "label": "Tidevandspøl"
+        },
+        {
+          "char": "🌅🌊🤍",
+          "label": "Morgensurf"
+        }
+      ]
+    },
+    {
+      "id": "combo-sunset",
+      "label": "Solnedgang",
+      "h2": "Solnedgang og varme kombinationer",
+      "intro": "Gyldne orange toner og varme brune til et hyggeligt, glødende tema.",
+      "combos": [
+        {
+          "char": "🌅🍊🧡",
+          "label": "Den gyldne time"
+        },
+        {
+          "char": "🌇🌺🤎",
+          "label": "Blomst i skumringen"
+        },
+        {
+          "char": "🍂🍁🤎",
+          "label": "Faldne blade"
+        },
+        {
+          "char": "🌻☀️🧡",
+          "label": "Solsikkesol"
+        },
+        {
+          "char": "🌄🔥🧡",
+          "label": "Varm bjergkam"
+        },
+        {
+          "char": "🍊🌅💛",
+          "label": "Citrusmorgen"
+        },
+        {
+          "char": "🌆🌴🧡",
+          "label": "Solnedgang i byen"
+        },
+        {
+          "char": "☀️🌾🧡",
+          "label": "Høst"
+        }
+      ]
+    },
+    {
+      "id": "combo-love",
+      "label": "Kærlighed",
+      "h2": "Kærligheds- og hjertekombinationer",
+      "intro": "Lyserødt, bånd og hjerter til par, forelskelser og bløde bios.",
+      "combos": [
+        {
+          "char": "💗💕💞",
+          "label": "Hjerteslag"
+        },
+        {
+          "char": "🤍🫶🎀",
+          "label": "Hænder og sløjfe"
+        },
+        {
+          "char": "💌💋💗",
+          "label": "Kærlighedsbrev"
+        },
+        {
+          "char": "🩷💕🌷",
+          "label": "Skat"
+        },
+        {
+          "char": "❤️‍🔥💋🌹",
+          "label": "Lidenskab"
+        },
+        {
+          "char": "💝💗🦢",
+          "label": "Gave med svane"
+        },
+        {
+          "char": "𓆩♡𓆪",
+          "label": "Indrammet hjerte"
+        },
+        {
+          "char": "🌹💞💌",
+          "label": "Romantik"
+        }
+      ]
+    },
+    {
+      "id": "combo-cosmic",
+      "label": "Kosmos",
+      "h2": "Kosmiske kombinationer med rummet",
+      "intro": "Planeter, raketter og kometer til et galaktisk sci-fi-udtryk.",
+      "combos": [
+        {
+          "char": "🪐🌌💫",
+          "label": "Galakse"
+        },
+        {
+          "char": "🚀⭐🌙",
+          "label": "Opsendelse"
+        },
+        {
+          "char": "👽🛸🌠",
+          "label": "Ufo"
+        },
+        {
+          "char": "🌠💜🪐",
+          "label": "Komet"
+        },
+        {
+          "char": "☄️✨🌌",
+          "label": "Meteor"
+        },
+        {
+          "char": "🌑🌒🌓",
+          "label": "Månefaser"
+        },
+        {
+          "char": "🔭⭐🪐",
+          "label": "Observatorium"
+        },
+        {
+          "char": "🌟🌌💫",
+          "label": "Stjernestøv"
+        }
+      ]
+    },
+    {
+      "id": "combo-green",
+      "label": "Grønt",
+      "h2": "Plante- og grønne kombinationer",
+      "intro": "Blade, sukkulenter og små dyr til en rolig, botanisk bio.",
+      "combos": [
+        {
+          "char": "🌿🪴🌱",
+          "label": "Stueplante"
+        },
+        {
+          "char": "🍀🐸🌿",
+          "label": "Heldig frø"
+        },
+        {
+          "char": "🪴🌵☀️",
+          "label": "Ørkenkrukke"
+        },
+        {
+          "char": "🌱🐌🍃",
+          "label": "Nye skud"
+        },
+        {
+          "char": "🌿🦋🤍",
+          "label": "Havevinge"
+        },
+        {
+          "char": "🍃🌾🤎",
+          "label": "Vildt græs"
+        },
+        {
+          "char": "🪴🌸🌿",
+          "label": "Blomsterkrukke"
+        },
+        {
+          "char": "🌵🏜️🌞",
+          "label": "Kaktussol"
+        }
+      ]
+    },
+    {
+      "id": "combo-baddie",
+      "label": "Baddie",
+      "h2": "Baddie-kombinationer",
+      "intro": "Skarp, glamourøs og ubekymret: kæder, kirsebær og chefenergi til en selvsikker bio eller et visningsnavn.",
+      "combos": [
+        {
+          "char": "💅😈🔥",
+          "label": "Fræk energi"
+        },
+        {
+          "char": "🖤⛓️💋",
+          "label": "Kædekys"
+        },
+        {
+          "char": "💸👑🥂",
+          "label": "Chef"
+        },
+        {
+          "char": "🌹🥊💯",
+          "label": "Knockout"
+        },
+        {
+          "char": "😎🍒🖤",
+          "label": "Cool kirsebær"
+        },
+        {
+          "char": "💄🛍️✨",
+          "label": "Glamourindkøb"
+        },
+        {
+          "char": "🦋💅🏽💿",
+          "label": "Y2K-baddie"
+        },
+        {
+          "char": "🔥💋🎯",
+          "label": "Plet"
+        }
+      ]
+    },
+    {
+      "id": "combo-emo",
+      "label": "Emo",
+      "h2": "Emo-kombinationer",
+      "intro": "Sorte hjerter, visne roser og kæder: emostemning fra 2000’erne til kantede bios og playlister.",
+      "combos": [
+        {
+          "char": "🖤🥀🎧",
+          "label": "Hjertesorg"
+        },
+        {
+          "char": "⛓️🖤😔",
+          "label": "Lænket"
+        },
+        {
+          "char": "🩹🖤⛓️",
+          "label": "Lappet sammen"
+        },
+        {
+          "char": "💔🖤🥀",
+          "label": "Knust"
+        },
+        {
+          "char": "🖤🎸⛓️",
+          "label": "Band-T-shirt"
+        },
+        {
+          "char": "🦇🖤🕯️",
+          "label": "Mørkets frembrud"
+        },
+        {
+          "char": "😭🖤🥀",
+          "label": "Tårer"
+        },
+        {
+          "char": "⛓️🩸🖤",
+          "label": "Blødende"
+        }
+      ]
+    },
+    {
+      "id": "combo-scene",
+      "label": "Scene",
+      "h2": "Scene-kombinationer",
+      "intro": "Høje regnbuefarver på sort med leopardprint, enhjørninger og sløjfer: scene kid-energi fra MySpace-tiden.",
+      "combos": [
+        {
+          "char": "🌈💀🎀",
+          "label": "Rawr"
+        },
+        {
+          "char": "🦄⚡🖤",
+          "label": "Neonenhjørning"
+        },
+        {
+          "char": "🐆🌈💚",
+          "label": "Vildt print"
+        },
+        {
+          "char": "🎀💚🦴",
+          "label": "Knogler"
+        },
+        {
+          "char": "⭐🖤🌈",
+          "label": "Scenestjerne"
+        },
+        {
+          "char": "🦓🌈💀",
+          "label": "Zebra"
+        },
+        {
+          "char": "💚🖤🎧",
+          "label": "Coontails"
+        },
+        {
+          "char": "🌈🦋⚡",
+          "label": "Elektrisk"
+        }
+      ]
+    },
+    {
+      "id": "combo-weirdcore",
+      "label": "Weirdcore",
+      "h2": "Weirdcore-kombinationer",
+      "intro": "Øjne, spiraler og sære skyer: weirdcores urovækkende drømmelogik.",
+      "combos": [
+        {
+          "char": "👁️🌀🍄",
+          "label": "Øjenspiral"
+        },
+        {
+          "char": "☁️🚪👁️",
+          "label": "Dør til det ukendte"
+        },
+        {
+          "char": "🌈👁️😵",
+          "label": "Svimmel"
+        },
+        {
+          "char": "🍄🌀⭐",
+          "label": "Svampehvirvel"
+        },
+        {
+          "char": "👁️💿🌫️",
+          "label": "Billedstøj"
+        },
+        {
+          "char": "🚪🌈👁️",
+          "label": "Udgang"
+        },
+        {
+          "char": "😵‍💫🌀🍭",
+          "label": "Sukkerrus"
+        },
+        {
+          "char": "⭐👁️☁️",
+          "label": "Drømmeøje"
+        }
+      ]
+    },
+    {
+      "id": "combo-dreamcore",
+      "label": "Dreamcore",
+      "h2": "Dreamcore-kombinationer",
+      "intro": "Karruseller, bløde skyer og måner: den nostalgiske, disede ro i dreamcore.",
+      "combos": [
+        {
+          "char": "☁️🌙🎠",
+          "label": "Karrusel"
+        },
+        {
+          "char": "🌈☁️🚪",
+          "label": "Blid udgang"
+        },
+        {
+          "char": "🎠☁️💫",
+          "label": "Karruseltur"
+        },
+        {
+          "char": "🌙☁️🫧",
+          "label": "Boblemåne"
+        },
+        {
+          "char": "🕰️☁️🌀",
+          "label": "Tidløs"
+        },
+        {
+          "char": "💤☁️🌙",
+          "label": "Søvnig"
+        },
+        {
+          "char": "🎡☁️✨",
+          "label": "Pariserhjul"
+        },
+        {
+          "char": "🌫️🌙🎠",
+          "label": "Tåget tivoli"
+        }
+      ]
+    },
+    {
+      "id": "combo-cybercore",
+      "label": "Cybercore",
+      "h2": "Cybercore-kombinationer",
+      "intro": "Robotter, matrixgrøn og neonskærme: en teknisk cyberstil.",
+      "combos": [
+        {
+          "char": "💿🛸🤖",
+          "label": "Cyber-cd"
+        },
+        {
+          "char": "⚡🌐💾",
+          "label": "Datastrøm"
+        },
+        {
+          "char": "🖥️💜⚡",
+          "label": "Neonskærm"
+        },
+        {
+          "char": "🤖💿🔩",
+          "label": "Androide"
+        },
+        {
+          "char": "🌐👾💚",
+          "label": "Matrix"
+        },
+        {
+          "char": "⚙️💿🛸",
+          "label": "Maskine"
+        },
+        {
+          "char": "📡⚡🖤",
+          "label": "Signal"
+        },
+        {
+          "char": "👾🌐💜",
+          "label": "Glitch"
+        }
+      ]
+    },
+    {
+      "id": "combo-mermaidcore",
+      "label": "Mermaidcore",
+      "h2": "Mermaidcore-kombinationer",
+      "intro": "Muslingeskaller, perler og vandmænd: havfantasi med drømmende havheksestemning.",
+      "combos": [
+        {
+          "char": "🐚🌊🧜‍♀️",
+          "label": "Havfrue"
+        },
+        {
+          "char": "🪼🐚✨",
+          "label": "Vandmandsglimmer"
+        },
+        {
+          "char": "🌊🐠🫧",
+          "label": "Rev"
+        },
+        {
+          "char": "🧜‍♀️🐚💎",
+          "label": "Perle"
+        },
+        {
+          "char": "🪸🌊🐚",
+          "label": "Koral"
+        },
+        {
+          "char": "✨🐚🌙",
+          "label": "Månetidevand"
+        },
+        {
+          "char": "🫧🪼🌊",
+          "label": "Bobler"
+        },
+        {
+          "char": "🐚💙🌊",
+          "label": "Havskum"
+        }
+      ]
+    },
+    {
+      "id": "combo-kidcore",
+      "label": "Kidcore",
+      "h2": "Kidcore-kombinationer",
+      "intro": "Farvekridt, legetøj og sjov i grundfarver: lys, nostalgisk 90’er-barndom.",
+      "combos": [
+        {
+          "char": "🌈🖍️⭐",
+          "label": "Farvekridt"
+        },
+        {
+          "char": "🍭🎈🌈",
+          "label": "Slikfest"
+        },
+        {
+          "char": "⭐🧸🍄",
+          "label": "Legetøjskasse"
+        },
+        {
+          "char": "🎨🌈🖍️",
+          "label": "Billedkunst"
+        },
+        {
+          "char": "🍬🎈⚽",
+          "label": "Legeplads"
+        },
+        {
+          "char": "🌈🧩🌟",
+          "label": "Puslespil"
+        },
+        {
+          "char": "🐛🌈🍭",
+          "label": "Smådyrsdag"
+        },
+        {
+          "char": "🎠🎈🌈",
+          "label": "Tivoli"
+        }
+      ]
+    },
+    {
+      "id": "combo-clowncore",
+      "label": "Clowncore",
+      "h2": "Clowncore-kombinationer",
+      "intro": "Cirkusfarver, balloner og konfetti: legende cirkusstil med fuld skrue.",
+      "combos": [
+        {
+          "char": "🤡🎪🎈",
+          "label": "Cirkustelt"
+        },
+        {
+          "char": "🎪🍭🤡",
+          "label": "Sødt cirkus"
+        },
+        {
+          "char": "🎈🌈🤹",
+          "label": "Jonglering"
+        },
+        {
+          "char": "🤡🎠🎪",
+          "label": "Karneval"
+        },
+        {
+          "char": "🎪🎭🎈",
+          "label": "Forestilling"
+        },
+        {
+          "char": "🍭🤡🎡",
+          "label": "Tivolisjov"
+        },
+        {
+          "char": "🎈🤹🌈",
+          "label": "Balloner"
+        },
+        {
+          "char": "🎪✨🤡",
+          "label": "Rampelys"
+        }
+      ]
+    },
+    {
+      "id": "combo-goblincore",
+      "label": "Goblincore",
+      "h2": "Goblincore-kombinationer",
+      "intro": "Svampe, frøer, snegle og mos: hyggelig, jordnær skovbundscharme.",
+      "combos": [
+        {
+          "char": "🍄🐸🌿",
+          "label": "Fluesvamp"
+        },
+        {
+          "char": "🐌🍄🍂",
+          "label": "Skovbund"
+        },
+        {
+          "char": "🌿🐸🪨",
+          "label": "Mosgroet"
+        },
+        {
+          "char": "🍄🌰🐛",
+          "label": "Agern"
+        },
+        {
+          "char": "🐸🍄🕯️",
+          "label": "Hytte i sumpen"
+        },
+        {
+          "char": "🪵🍄🌿",
+          "label": "Træstub"
+        },
+        {
+          "char": "🐌🌿🍄",
+          "label": "Sneglespor"
+        },
+        {
+          "char": "🍂🐸🍄",
+          "label": "Efterår"
+        }
+      ]
+    },
+    {
+      "id": "combo-lovecore",
+      "label": "Lovecore",
+      "h2": "Lovecore-kombinationer",
+      "intro": "Amoriner, kærlighedsbreve og hjerter med sløjfer: retro valentinsromantik.",
+      "combos": [
+        {
+          "char": "❤️💌🎀",
+          "label": "Kærlighedsbrev"
+        },
+        {
+          "char": "💘💝🕯️",
+          "label": "Amor"
+        },
+        {
+          "char": "❤️🏹💌",
+          "label": "Pil"
+        },
+        {
+          "char": "💗🎀💘",
+          "label": "Skat"
+        },
+        {
+          "char": "💌❤️🌹",
+          "label": "Valentin"
+        },
+        {
+          "char": "💝😇❤️",
+          "label": "Kerub"
+        },
+        {
+          "char": "❤️💋💌",
+          "label": "Brev med kys"
+        },
+        {
+          "char": "🏹💗❤️",
+          "label": "Ramt"
+        }
+      ]
+    },
+    {
+      "id": "aesthetic-staples",
+      "label": "Faste valg",
+      "h2": "Faste aesthetic emojis",
+      "intro": "De grund-emojis, der går igen i næsten alle aesthetic kombinationer: glimmer, sløjfer, sommerfugle og bløde himmelmotiver.",
+      "symbols": [
+        {
+          "char": "✨",
+          "label": "Glimmer"
+        },
+        {
+          "char": "🌸",
+          "label": "Kirsebærblomst"
+        },
+        {
+          "char": "🎀",
+          "label": "Sløjfe"
+        },
+        {
+          "char": "🦋",
+          "label": "Sommerfugl"
+        },
+        {
+          "char": "☁️",
+          "label": "Sky"
+        },
+        {
+          "char": "🌷",
+          "label": "Tulipan"
+        },
+        {
+          "char": "💫",
+          "label": "Svimmelstjerne"
+        },
+        {
+          "char": "🍓",
+          "label": "Jordbær"
+        },
+        {
+          "char": "🌙",
+          "label": "Halvmåne"
+        },
+        {
+          "char": "🫧",
+          "label": "Bobler"
+        }
+      ]
+    },
+    {
+      "id": "cute-cozy",
+      "label": "Hygge",
+      "h2": "Søde og hyggelige emojis",
+      "intro": "Varme, hjemlige emojis til cottagecore, studier og hyggetemaer.",
+      "symbols": [
+        {
+          "char": "🧸",
+          "label": "Bamse"
+        },
+        {
+          "char": "🍄",
+          "label": "Svamp"
+        },
+        {
+          "char": "🐚",
+          "label": "Konkylie"
+        },
+        {
+          "char": "🕯️",
+          "label": "Stearinlys"
+        },
+        {
+          "char": "📖",
+          "label": "Åben bog"
+        },
+        {
+          "char": "☕",
+          "label": "Varm drik"
+        },
+        {
+          "char": "🧺",
+          "label": "Kurv"
+        },
+        {
+          "char": "🍯",
+          "label": "Honningkrukke"
+        }
+      ]
+    },
+    {
+      "id": "bright-fun",
+      "label": "Farverigt",
+      "h2": "Farverige og sjove emojis",
+      "intro": "Emojis med fuld energi til legende, farverige og Y2K-prægede kombinationer.",
+      "symbols": [
+        {
+          "char": "🌈",
+          "label": "Regnbue"
+        },
+        {
+          "char": "⚡",
+          "label": "Lyn"
+        },
+        {
+          "char": "🍒",
+          "label": "Kirsebær"
+        },
+        {
+          "char": "🍋",
+          "label": "Citron"
+        },
+        {
+          "char": "🌻",
+          "label": "Solsikke"
+        },
+        {
+          "char": "🪩",
+          "label": "Diskokugle"
+        },
+        {
+          "char": "💖",
+          "label": "Glimtende hjerte"
+        },
+        {
+          "char": "🎉",
+          "label": "Konfettirør"
+        }
+      ]
+    },
+    {
+      "id": "symbol-accents",
+      "label": "Pynt",
+      "h2": "Symboler til at pynte kombinationerne",
+      "intro": "Teksttegn, der kan sættes mellem emojis, så kombinationen virker håndpyntet.",
+      "symbols": [
+        {
+          "char": "♡",
+          "label": "Hvidt hjerte"
+        },
+        {
+          "char": "☆",
+          "label": "Hvid stjerne"
+        },
+        {
+          "char": "✧",
+          "label": "Hvid firtakket stjerne"
+        },
+        {
+          "char": "✦",
+          "label": "Sort firtakket stjerne"
+        },
+        {
+          "char": "❀",
+          "label": "Hvid blomst"
+        },
+        {
+          "char": "✿",
+          "label": "Sort blomst"
+        },
+        {
+          "char": "⋆",
+          "label": "Stjerneoperator"
+        },
+        {
+          "char": "°",
+          "label": "Gradtegn"
+        }
+      ]
+    }
+  ],
+  "collection_section": {
+    "id": "combo-sets",
+    "label": "Samlede sæt",
+    "h2": "Færdige sæt med emoji-kombinationer",
+    "intro": "Kopiér en hel aesthetic emoji-kombination med ét klik, klar til bio, billedtekst eller status."
+  },
+  "collection_container_id": "emojiCombosContainer",
+  "collections": [
+    {
+      "name": "Soft girl",
+      "flags": [
+        "🎀",
+        "🌸",
+        "🩰",
+        "🤍",
+        "✨"
+      ],
+      "defaultFormat": "inline"
+    },
+    {
+      "name": "Havbrise",
+      "flags": [
+        "🌊",
+        "🐚",
+        "🐬",
+        "⛱️",
+        "🫧"
+      ],
+      "defaultFormat": "inline"
+    },
+    {
+      "name": "Landhave",
+      "flags": [
+        "🍄",
+        "🌷",
+        "🐝",
+        "🍓",
+        "🧺"
+      ],
+      "defaultFormat": "inline"
+    },
+    {
+      "name": "Nattehimmel",
+      "flags": [
+        "🌙",
+        "⭐",
+        "☁️",
+        "💫",
+        "🔭"
+      ],
+      "defaultFormat": "inline"
+    },
+    {
+      "name": "Kaffeaftale",
+      "flags": [
+        "☕",
+        "🥐",
+        "📖",
+        "🍂",
+        "🤎"
+      ],
+      "defaultFormat": "inline"
+    },
+    {
+      "name": "Y2K-glimmer",
+      "flags": [
+        "💿",
+        "🦋",
+        "💖",
+        "⚡",
+        "🪩"
+      ],
+      "defaultFormat": "inline"
+    },
+    {
+      "name": "Søde dyr",
+      "flags": [
+        "🐰",
+        "🐻",
+        "🍯",
+        "🌼",
+        "☀️"
+      ],
+      "defaultFormat": "inline"
+    },
+    {
+      "name": "Solnedgangsstemning",
+      "flags": [
+        "🌅",
+        "🍊",
+        "🌺",
+        "🏝️",
+        "🧡"
+      ],
+      "defaultFormat": "inline"
+    }
+  ],
+  "related": [
+    {
+      "href": "/da/library/aesthetic-symboler/",
+      "title": "Aesthetic symboler",
+      "desc": "Dekorative Unicode-symboler til aesthetic bios og opslag."
+    },
+    {
+      "href": "/library/color-emoji-combos/",
+      "title": "Emoji-kombinationer efter farve",
+      "desc": "Kombinationer i blå, lyserød, lilla og flere farver (siden er på engelsk)."
+    },
+    {
+      "href": "/library/funny-emoji-combos/",
+      "title": "Sjove emoji-kombinationer",
+      "desc": "Memes og jokes i emojiform til kommentarer og chats (siden er på engelsk)."
+    },
+    {
+      "href": "/library/sparkle-symbols/",
+      "title": "Glimmersymboler",
+      "desc": "Glimmer- og stjernetegn til aesthetic tekst (siden er på engelsk)."
+    }
+  ],
+  "faq_h2": "Spørgsmål og svar om emoji-kombinationer",
+  "faq": [
+    {
+      "q": "Hvad er en emoji-kombination?",
+      "a": "En emoji-kombination er en kort række emojis, der deler en stemning eller stil, for eksempel 🎀🌸✨ til en soft girl-bio eller 🌙⭐☁️ til et drømmende nattetema. Til forskel fra en enkelt emoji er den lavet til at blive kopieret og indsat som én samlet række i en bio, en billedtekst, en status eller et visningsnavn."
+    },
+    {
+      "q": "Hvordan kopierer jeg emoji-kombinationer på iPhone eller Android?",
+      "a": "Tryk på en kombination på siden, så bliver den kopieret til udklipsholderen. Du skal ikke hente en app eller oprette en bruger. Åbn derefter Instagram, TikTok, Discord eller et andet tekstfelt, hold fingeren nede, hvor rækken skal stå, og vælg Indsæt. Hele kombinationen kommer med på én gang."
+    },
+    {
+      "q": "Virker emoji-kombinationer på Instagram, Discord og TikTok?",
+      "a": "Emojierne er almindelige Unicode-tegn, så du kan indsætte dem i bios, billedtekster, statusser og beskeder. De kan se forskellige ud fra enhed til enhed, og nogle af de nyeste emojis kan blive vist som en firkant på ældre telefoner. Brugernavne tillader ofte ikke emojis, så brug feltet til visningsnavn."
+    },
+    {
+      "q": "Hvordan laver jeg min egen emoji-kombination?",
+      "a": "Vælg en stemning, og sæt 3 til 5 emojis sammen, der passer til den. En blød stil kan være sløjfe, blomst og glimmer (🎀🌸✨), og en nattehimmel kan være måne, stjerne og sky (🌙⭐☁️). Sæt eventuelt et teksttegn som ✦ ⋆ eller ° imellem. Du kan kopiere de enkelte emojis og symboler i afsnittene nedenfor."
+    }
+  ],
+  "hreflang": [
+    {
+      "lang": "en",
+      "href": "https://ultratextgen.com/library/emoji-combos/"
+    },
+    {
+      "lang": "ar",
+      "href": "https://ultratextgen.com/ar/library/emoji-combos/"
+    },
+    {
+      "lang": "fr",
+      "href": "https://ultratextgen.com/fr/library/emoji-combos/"
+    },
+    {
+      "lang": "ja",
+      "href": "https://ultratextgen.com/ja/library/emoji-combos/"
+    },
+    {
+      "lang": "ko",
+      "href": "https://ultratextgen.com/ko/library/imoji-johap/"
+    },
+    {
+      "lang": "pl",
+      "href": "https://ultratextgen.com/pl/library/emoji-combos/"
+    },
+    {
+      "lang": "ru",
+      "href": "https://ultratextgen.com/ru/library/emoji-combos/"
+    },
+    {
+      "lang": "th",
+      "href": "https://ultratextgen.com/th/library/emoji-combos/"
+    },
+    {
+      "lang": "es",
+      "href": "https://ultratextgen.com/es/library/emoji-combos/"
+    },
+    {
+      "lang": "id",
+      "href": "https://ultratextgen.com/id/library/emoji-combos/"
+    },
+    {
+      "lang": "pt",
+      "href": "https://ultratextgen.com/pt/library/emoji-combos/"
+    },
+    {
+      "lang": "tr",
+      "href": "https://ultratextgen.com/tr/library/emoji-combos/"
+    },
+    {
+      "lang": "de",
+      "href": "https://ultratextgen.com/de/library/emoji-combos/"
+    },
+    {
+      "lang": "nl",
+      "href": "https://ultratextgen.com/nl/library/emoji-combos/"
+    },
+    {
+      "lang": "sv",
+      "href": "https://ultratextgen.com/sv/library/emoji-combos/"
+    },
+    {
+      "lang": "it",
+      "href": "https://ultratextgen.com/it/combinazioni-emoji/"
+    },
+    {
+      "lang": "vi",
+      "href": "https://ultratextgen.com/vi/combo-emoji/"
+    },
+    {
+      "lang": "zh-TW",
+      "href": "https://ultratextgen.com/zh-tw/library/biaoqing-fuhao-zuhe/"
+    },
+    {
+      "lang": "da",
+      "href": "https://ultratextgen.com/da/library/emoji-kombinationer/"
+    },
+    {
+      "lang": "x-default",
+      "href": "https://ultratextgen.com/library/emoji-combos/"
+    }
+  ]
+}
