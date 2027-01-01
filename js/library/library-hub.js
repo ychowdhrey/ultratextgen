@@ -143,6 +143,22 @@
     return g.toLocaleUpperCase(locale);
   }
 
+  const PLAIN_LETTERS = { 'ł': 'l', 'ø': 'o', 'đ': 'd', 'ı': 'i', 'æ': 'ae', 'œ': 'oe', 'ß': 'ss' };
+
+  /**
+   * The form the search box compares, applied to the query and the entry alike,
+   * so "fleche" finds "flèche" and "coeur" finds "cœur". Only Latin, Greek and
+   * Cyrillic combining accents are dropped (the range js/search/site-search.js
+   * uses); NFC puts Hangul and kana back together. й and ї are letters of
+   * their own, so their marks stay. Search only: buckets and
+   * collation keep the letters as written.
+   */
+  function foldForSearch(text, locale) {
+    return String(text).toLocaleLowerCase(locale)
+      .normalize('NFD').replace(/(?!(?<=и)\u0306|(?<=і)\u0308)[\u0300-\u036f]/g, '').normalize('NFC')
+      .replace(/[łøđıæœß]/g, function (c) { return PLAIN_LETTERS[c]; });
+  }
+
   /**
    * A DOM-id-safe token for a bucket.
    *
@@ -300,7 +316,7 @@
       const box = $('libSearch');
       if (box && typeof kept.raw === 'string') {
         box.value = kept.raw;
-        state.q = kept.raw.trim().toLocaleLowerCase(cfg.locale);
+        state.q = foldForSearch(kept.raw.trim(), cfg.locale);
       }
       // A filter the inventory no longer has would open on an empty page.
       if (!items.some(matches)) {
@@ -323,8 +339,8 @@
       if (state.useCases && (item.useCases || []).indexOf(state.useCases) === -1) return false;
       if (state.platforms && (item.platforms || []).indexOf(state.platforms) === -1) return false;
       if (state.q) {
-        const hay = (item.title + ' ' + (item.description || '') + ' ' +
-          (item.useCases || []).join(' ') + ' ' + (item.type || '')).toLocaleLowerCase(cfg.locale);
+        const hay = foldForSearch(item.title + ' ' + (item.description || '') + ' ' +
+          (item.useCases || []).join(' ') + ' ' + (item.type || ''), cfg.locale);
         if (hay.indexOf(state.q) === -1) return false;
       }
       return true;
@@ -420,7 +436,7 @@
     const search = $('libSearch');
     if (search) {
       search.addEventListener('input', function () {
-        state.q = search.value.trim().toLocaleLowerCase(cfg.locale);
+        state.q = foldForSearch(search.value.trim(), cfg.locale);
         render();
       });
     }
@@ -507,6 +523,7 @@
     firstGrapheme: firstGrapheme,
     bucketId: bucketId,
     bucketize: bucketize,
+    foldForSearch: foldForSearch,
     vocabulary: vocabulary,
     renderDirectory: renderDirectory,
     mount: mount,
