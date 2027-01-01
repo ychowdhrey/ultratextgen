@@ -211,6 +211,9 @@ t("decomposed accents are not stacked marks", [D.inspect(accents).combining, str
 const keycaps = "1\u20E3 2\uFE0F\u20E3 #\uFE0F\u20E3";
 t("keycap emoji are not stacked marks", [D.inspect(keycaps).combining, strip(keycaps)], [0, keycaps]);
 t("stacked marks go, the keycap stays", strip("z\u0310\u0350\u0357 1\uFE0F\u0310\u0350\u20E3"), "z 1\uFE0F\u20E3");
+t("single struck, underlined and slashed letters are still cleaned",
+  ["h\u0336i\u0336", "h\u0332i\u0332", "h\u0338i\u0338", "cafe\u0301\u0336"].map(strip),
+  ["hi", "hi", "hi", "cafe\u0301"]);
 
 // --- the fold (the second budget) ---
 const f1 = R.foldInfo("a".repeat(200), "li-post");

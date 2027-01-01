@@ -253,6 +253,9 @@
 
   const MARK_RUN_RE = /([^\p{M}]?)(\p{M}+)/gu;
   const KEYCAP_BASE_RE = /^[0-9#*]$/;
+  // Lines drawn over or under a letter (struck, underlined, slashed text) are
+  // decoration even one at a time; no language's spelling composes with them.
+  const LINE_MARK_RE = /[\u0305\u0332-\u0338]/g;
 
   /* Stacked means two or more of these marks left on one character after NFC has
      composed what it can, so accented text typed as base + mark (Vietnamese,
@@ -263,7 +266,8 @@
       const keycap = KEYCAP_BASE_RE.test(base);
       const isMark = (m) => !(keycap && m === "\u20E3");
       const left = (run.normalize("NFC").match(COMBINING_RE) || []).filter(isMark);
-      if (left.length < 2) return run;
+      // Below two marks, only the drawn lines go; an accent stays.
+      if (left.length < 2) return run.replace(LINE_MARK_RE, "");
       return base + marks.replace(COMBINING_RE, (m) => (isMark(m) ? "" : m));
     });
   }
