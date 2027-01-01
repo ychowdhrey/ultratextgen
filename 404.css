@@ -398,3 +398,20 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ─── Room for script-filled blocks ────────── */
+/* 404.js fills the digits, the marquee and the wall after first paint. Without
+   their room held, everything under each one jumps when it arrives. */
+@media (scripting: enabled) {
+  .notfound-digit {
+    min-height: 1em;
+  }
+
+  .notfound-marquee-track {
+    min-height: 29px;
+  }
+
+  .notfound-wall-grid:empty {
+    min-height: 100vh;
+  }
+}
