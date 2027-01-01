@@ -21,6 +21,8 @@
       color: var(--text, #1e293b);
       min-height: 2.5rem;
       word-break: break-word;
+      /* Line breaks and gaps show as they are copied. */
+      white-space: pre-wrap;
     }
     .emoji-output-actions {
       display: flex;

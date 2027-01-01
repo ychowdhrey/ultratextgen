@@ -59,6 +59,17 @@ eq(titles(entries, ''), [], 'an empty query returns nothing');
 eq(titles(entries, '   '), [], 'a blank query returns nothing');
 eq(titles(entries, 'zzzq'), [], 'a query matching nothing returns nothing');
 
+// A pasted symbol or emoji is matched as a character (titles first).
+const symbolRows = S.prepare([
+  ['/library/trademark-symbol/', 'Trademark Symbol (\u2122)', 'Copy the mark.', 'library'],
+  ['/library/heart-symbols/', 'Heart Symbol Collection', 'Copy \u2764 and more.', 'library'],
+  ['/library/math-symbols/', 'Equals Sign (=)', 'Copy =.', 'library'],
+]);
+eq(titles(symbolRows, '\u2122'), ['Trademark Symbol (\u2122)'], 'a symbol finds the page titled with it');
+eq(titles(symbolRows, ' \u2764\ufe0f '), ['Heart Symbol Collection'], 'a variation selector is ignored');
+eq(titles(symbolRows, '\u2260'), [], 'not-equal does not match the equals page');
+eq(titles(symbolRows, '.'), [], 'ASCII punctuation alone finds nothing');
+
 eq(titles(entries, 'star'), ['Star Symbol Collection', 'When Should a Child Start Handwriting?'],
   'an exact word outranks a word that merely starts with it (the visitor may still be typing)');
 eq(titles(entries, 'tar'), [], 'a match must begin at a word start, not mid-word');
