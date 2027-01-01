@@ -880,7 +880,8 @@
       const breakdown = [];
       const words = text.split(/(\s+)/);
       for (const w of words) {
-        if (/^\s+$/.test(w)) { out.push('  '); continue; }
+        // A run holding line breaks keeps them; any other is the word gap.
+        if (/^\s+$/.test(w)) { out.push(w.replace(/[^\n]/g, '') || '  '); continue; }
         const chars = [];
         for (const ch of w) {
           const e = letterToEmoji(ch);
@@ -905,12 +906,17 @@
         : Array.from(text);
       let afterWord = false; // last push was a decoded word and its space
       for (const g of seg) {
-        if (/^\s+$/.test(g)) { out.push(' '); afterWord = false; continue; }
+        if (/^\s+$/.test(g)) { out.push(g.includes('\n') ? '\n' : ' '); afterWord = false; continue; }
         let word = EMOJI_TO_WORD[g] || EMOJI_TO_WORD[g.replace(/\uFE0F/g, '')];
         if (!word) {
           // Skin-toned emoji read as their untoned form.
           const base = g.replace(/[\u{1F3FB}-\u{1F3FF}\uFE0F]/gu, '');
           word = EMOJI_TO_WORD[base] || EMOJI_TO_WORD[base + '\uFE0F'];
+          if (!word) {
+            // A gendered form (ZWJ + ♀ or ♂) reads as its base emoji.
+            const person = base.replace(/\u200D[\u2640\u2642]/g, '');
+            word = EMOJI_TO_WORD[person] || EMOJI_TO_WORD[person + '\uFE0F'];
+          }
         }
         if (word) { out.push(word + ' '); breakdown.push({ word, emoji: g }); afterWord = true; }
         else if (!EMOJI_RE.test(g) || TEXT_SYMBOL_RE.test(g)) {
@@ -921,7 +927,8 @@
         }
         // unknown emoji: skip silently
       }
-      return { output: out.join('').replace(/\s{2,}/g, ' ').trim(), breakdown };
+      // Runs of spaces collapse; line breaks stay, without spaces around them.
+      return { output: out.join('').replace(/[^\S\n]{2,}/g, ' ').replace(/ ?\n ?/g, '\n').trim(), breakdown };
     }
 
     const MODE_STR = STRINGS.modeStrings || {};
