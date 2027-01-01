@@ -188,10 +188,37 @@
     return score;
   }
 
+  // A pasted symbol or emoji (★, ©, ❤️) has no letter or digit, so tokenize()
+  // drops it. It is then looked up as a character in the title and description
+  // as written: normalize() would turn ≠ into =. Only the emoji variation
+  // selectors are ignored. Plain ASCII punctuation is not a symbol here.
+  const SYMBOL = /\p{S}|(?![\u0000-\u007f])\p{P}/u;
+
+  function withoutSelectors(s) {
+    return String(s || "").replace(/[\ufe0e\ufe0f]/g, "");
+  }
+
+  function symbolSearch(entries, query, limit) {
+    const symbol = withoutSelectors(query).trim();
+    if (!SYMBOL.test(symbol)) return [];
+    const hits = [];
+    for (let i = 0; i < entries.length; i++) {
+      const e = entries[i];
+      let score = withoutSelectors(e.title).indexOf(symbol) !== -1 ? 4.5
+        : (withoutSelectors(e.desc).indexOf(symbol) !== -1 ? 1.5 : 0);
+      if (!score) continue;
+      score -= depthPenalty(e);
+      score -= e.title.length / 120;
+      if (e.extra) score -= 2;
+      hits.push({ entry: e, score: score });
+    }
+    return capped(hits, limit);
+  }
+
   // asTyped skips the aliases; only keepHome() asks for that.
   function search(entries, query, limit, asTyped) {
     const tokens = asTyped ? tokenize(query) : tokenize(query).map(unalias);
-    if (!tokens.length) return [];
+    if (!tokens.length) return symbolSearch(entries, query, limit);
     const phrase = tokens.join(" ");
     const hits = [];
     for (let i = 0; i < entries.length; i++) {
