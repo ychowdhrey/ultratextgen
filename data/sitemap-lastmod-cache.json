@@ -1212,8 +1212,12 @@
   "lastmod": "2026-10-28"
  },
  "/cs/library/": {
-  "hash": "47b96d167d14c0d3",
-  "lastmod": "2026-12-19"
+  "hash": "66eb82f844be5700",
+  "lastmod": "2027-01-01"
+ },
+ "/cs/library/emoji-combos/": {
+  "hash": "0add3dbd2fc70b68",
+  "lastmod": "2027-01-01"
  },
  "/cs/library/esteticke-symboly/": {
   "hash": "4cab11eafc16665d",
@@ -1276,12 +1280,16 @@
   "lastmod": "2026-10-04"
  },
  "/da/library/": {
-  "hash": "af82a883c62f7793",
-  "lastmod": "2026-12-19"
+  "hash": "052d3964c7c97dda",
+  "lastmod": "2027-01-01"
  },
  "/da/library/aesthetic-symboler/": {
   "hash": "e1941ed15ba5e179",
   "lastmod": "2026-12-19"
+ },
+ "/da/library/emoji-kombinationer/": {
+  "hash": "cf6c95e5acc9d9a7",
+  "lastmod": "2027-01-01"
  },
  "/da/library/flueben-symboler/": {
   "hash": "70aa0951b70d9792",
@@ -1344,8 +1352,8 @@
   "lastmod": "2026-08-15"
  },
  "/de/discord-schriftart/": {
-  "hash": "760352f02aee6729",
-  "lastmod": "2026-10-12"
+  "hash": "7040f2a9b2ec8593",
+  "lastmod": "2027-01-01"
  },
  "/de/durchgestrichener-text/": {
   "hash": "a3ce2a37caecda58",
@@ -2552,8 +2560,8 @@
   "lastmod": "2026-10-04"
  },
  "/es/fuentes-para-discord/": {
-  "hash": "65a2d03a7325b1a8",
-  "lastmod": "2026-10-12"
+  "hash": "8b35a663c525ccdf",
+  "lastmod": "2027-01-01"
  },
  "/es/fuentes-para-instagram/": {
   "hash": "7608cc861b168125",
@@ -2832,8 +2840,8 @@
   "lastmod": "2026-10-04"
  },
  "/es/letras-bonitas/": {
-  "hash": "de644ef2306997a0",
-  "lastmod": "2026-10-24"
+  "hash": "d3ca0d369c04523c",
+  "lastmod": "2027-01-01"
  },
  "/es/letras-en-otros-idiomas/": {
   "hash": "e733fe0806713c34",
@@ -4356,8 +4364,8 @@
   "lastmod": "2026-10-07"
  },
  "/es/texto-pequeno/": {
-  "hash": "937695a337564004",
-  "lastmod": "2026-10-24"
+  "hash": "7f38b5d807a3efd5",
+  "lastmod": "2027-01-01"
  },
  "/es/texto-subrayado/": {
   "hash": "97af81ef8e9c0058",
@@ -4560,12 +4568,16 @@
   "lastmod": "2026-11-28"
  },
  "/fi/library/": {
-  "hash": "18da3da381e95a51",
-  "lastmod": "2026-12-19"
+  "hash": "f466a6b081961390",
+  "lastmod": "2027-01-01"
  },
  "/fi/library/aesthetic-symbolit/": {
   "hash": "5889aeb2234e1f8d",
   "lastmod": "2026-12-19"
+ },
+ "/fi/library/emoji-yhdistelmat/": {
+  "hash": "272469a2644e2a36",
+  "lastmod": "2027-01-01"
  },
  "/fi/library/erikoismerkit/": {
   "hash": "05c3ead7636c7b9e",
@@ -4644,8 +4656,8 @@
   "lastmod": "2026-10-04"
  },
  "/fr/changeur-de-police/": {
-  "hash": "a8e8d248c76424da",
-  "lastmod": "2026-10-09"
+  "hash": "b47d90eb05589002",
+  "lastmod": "2027-01-01"
  },
  "/fr/compteur-de-mots-et-de-caracteres/": {
   "hash": "674b87477c2e2209",
@@ -5704,8 +5716,8 @@
   "lastmod": "2026-11-26"
  },
  "/hi/library/": {
-  "hash": "e080a717fbac8861",
-  "lastmod": "2026-12-19"
+  "hash": "846015cd48a1366e",
+  "lastmod": "2027-01-01"
  },
  "/hi/library/aesthetic-symbols/": {
   "hash": "a11a2bd7d1ff3758",
@@ -5714,6 +5726,10 @@
  "/hi/library/arrow-symbols/": {
   "hash": "fc646c088b3771b7",
   "lastmod": "2026-12-20"
+ },
+ "/hi/library/emoji-combos/": {
+  "hash": "8646aaa1e9e42266",
+  "lastmod": "2027-01-01"
  },
  "/hi/library/heart-symbols/": {
   "hash": "b451cb16d00f6a9d",
@@ -5784,8 +5800,12 @@
   "lastmod": "2026-10-04"
  },
  "/hr/library/": {
-  "hash": "23b89ec4b4fdc732",
-  "lastmod": "2026-12-19"
+  "hash": "a13766a748c1ffdf",
+  "lastmod": "2027-01-01"
+ },
+ "/hr/library/emoji-kombinacije/": {
+  "hash": "532925e19ab48007",
+  "lastmod": "2027-01-01"
  },
  "/hr/library/estetski-simboli/": {
   "hash": "50c6f4e53612e68a",
@@ -5928,8 +5948,8 @@
   "lastmod": "2026-10-05"
  },
  "/id/font-discord/": {
-  "hash": "aa99d50d16b73102",
-  "lastmod": "2026-10-28"
+  "hash": "a085a158e3d5a9f9",
+  "lastmod": "2027-01-01"
  },
  "/id/font-facebook/": {
   "hash": "a54272918daa0961",
@@ -5976,8 +5996,8 @@
   "lastmod": "2026-10-08"
  },
  "/id/huruf-kecil-diatas/": {
-  "hash": "277100fd0901c28f",
-  "lastmod": "2026-10-04"
+  "hash": "d768880d88d451fa",
+  "lastmod": "2027-01-01"
  },
  "/id/huruf-keren-a-sampai-z/": {
   "hash": "12ce96d7b8218139",
@@ -7092,20 +7112,20 @@
   "lastmod": "2026-10-05"
  },
  "/it/font-copia-e-incolla/": {
-  "hash": "ff5297e1748c3f03",
-  "lastmod": "2026-10-09"
+  "hash": "a2384d4219d1a5b6",
+  "lastmod": "2027-01-01"
  },
  "/it/font-discord/": {
   "hash": "ad1cb27f2219fddf",
   "lastmod": "2026-10-09"
  },
  "/it/font-facebook/": {
-  "hash": "2a51d67128922fdc",
-  "lastmod": "2026-10-09"
+  "hash": "a9a559ec292e0aec",
+  "lastmod": "2027-01-01"
  },
  "/it/font-instagram/": {
-  "hash": "609f81eda432b5e6",
-  "lastmod": "2026-10-09"
+  "hash": "1892cbb52e252846",
+  "lastmod": "2027-01-01"
  },
  "/it/font-snapchat/": {
   "hash": "a9e5808080270f07",
@@ -7116,20 +7136,20 @@
   "lastmod": "2026-10-24"
  },
  "/it/font-tiktok/": {
-  "hash": "f1e0af7a54fceb93",
-  "lastmod": "2026-10-09"
+  "hash": "ea1f58be3f41861a",
+  "lastmod": "2027-01-01"
  },
  "/it/font-whatsapp/": {
-  "hash": "0d98ed33c195eb69",
-  "lastmod": "2026-10-09"
+  "hash": "12f81adfece5a40b",
+  "lastmod": "2027-01-01"
  },
  "/it/generatore-di-font/": {
   "hash": "6e49c2003ef0d3ad",
   "lastmod": "2026-10-09"
  },
  "/it/gotico/": {
-  "hash": "91f23e043707c3c3",
-  "lastmod": "2026-10-09"
+  "hash": "d65f42e50ffbbab4",
+  "lastmod": "2027-01-01"
  },
  "/it/grassetto/": {
   "hash": "4fa533efe66b3ddd",
@@ -7244,8 +7264,8 @@
   "lastmod": "2026-10-24"
  },
  "/it/library/simboli-coquette/": {
-  "hash": "829388e0594449b6",
-  "lastmod": "2026-12-31"
+  "hash": "5a9aec8e787116a9",
+  "lastmod": "2027-01-01"
  },
  "/it/library/simboli-cottagecore/": {
   "hash": "13a67c13f4deca7e",
@@ -7388,8 +7408,8 @@
   "lastmod": "2026-10-28"
  },
  "/it/library/simboli/": {
-  "hash": "7480280098f44db6",
-  "lastmod": "2026-10-28"
+  "hash": "23a45a50e14b55c6",
+  "lastmod": "2027-01-01"
  },
  "/it/library/simbolo-spunta/": {
   "hash": "edc10cf4f634c7f5",
@@ -7404,24 +7424,24 @@
   "lastmod": "2026-10-09"
  },
  "/it/nickname/": {
-  "hash": "09e9277f69f72f6c",
-  "lastmod": "2026-10-09"
+  "hash": "2936b87e18811638",
+  "lastmod": "2027-01-01"
  },
  "/it/scritte-3d/": {
   "hash": "0a1d321846ef97d3",
   "lastmod": "2026-10-09"
  },
  "/it/scritte-aesthetic/": {
-  "hash": "d6f44f89eced9ad4",
-  "lastmod": "2026-10-09"
+  "hash": "14a22d6cc97d6b4a",
+  "lastmod": "2027-01-01"
  },
  "/it/scritte-belle/": {
   "hash": "16f7795383d09d24",
   "lastmod": "2026-10-09"
  },
  "/it/scritte-particolari/": {
-  "hash": "c058ff8c680af3e5",
-  "lastmod": "2026-10-09"
+  "hash": "8d52a3d79b587620",
+  "lastmod": "2027-01-01"
  },
  "/it/symbol/": {
   "hash": "fcb67f583d964c37",
@@ -7876,8 +7896,8 @@
   "lastmod": "2026-10-07"
  },
  "/it/testo-piccolo/": {
-  "hash": "05dd6dc874c50264",
-  "lastmod": "2026-10-09"
+  "hash": "380d0ed3cc7e6d50",
+  "lastmod": "2027-01-01"
  },
  "/it/testo-sottolineato/": {
   "hash": "18f91efabfa3249b",
@@ -8816,8 +8836,8 @@
   "lastmod": "2026-11-19"
  },
  "/kk/library/": {
-  "hash": "dd288edde8c92237",
-  "lastmod": "2026-12-19"
+  "hash": "ec6f85a31f279f91",
+  "lastmod": "2027-01-01"
  },
  "/kk/library/ademi-tanbalar/": {
   "hash": "bdde385d641ce216",
@@ -8826,6 +8846,10 @@
  "/kk/library/arnaiy-tanbalar/": {
   "hash": "2866e1ad3f8ee2e9",
   "lastmod": "2026-12-19"
+ },
+ "/kk/library/emodzi-kombinatsiyalary/": {
+  "hash": "43c4779b3e3dc384",
+  "lastmod": "2027-01-01"
  },
  "/kk/library/emodzi-magynalary/": {
   "hash": "0cbde3661de28d68",
@@ -8976,8 +9000,8 @@
   "lastmod": "2026-10-08"
  },
  "/ko/library/bunsu-giho/": {
-  "hash": "7a95633290760e5a",
-  "lastmod": "2026-08-15"
+  "hash": "40726c6b565edafa",
+  "lastmod": "2027-01-01"
  },
  "/ko/library/butak-imotikon/": {
   "hash": "68b5a4aaa004eaf7",
@@ -9000,8 +9024,8 @@
   "lastmod": "2026-10-08"
  },
  "/ko/library/chekeu-giho/": {
-  "hash": "83d138eccaeb3396",
-  "lastmod": "2026-10-08"
+  "hash": "932bbd4b69e527e0",
+  "lastmod": "2027-01-01"
  },
  "/ko/library/cheonsa-imotikon/": {
   "hash": "7eb4037d59a0928a",
@@ -9132,8 +9156,8 @@
   "lastmod": "2026-10-10"
  },
  "/ko/library/gubunseon-giho/": {
-  "hash": "d1c4a86388fa197b",
-  "lastmod": "2026-10-08"
+  "hash": "e9b274261b4672a8",
+  "lastmod": "2027-01-01"
  },
  "/ko/library/gubunseon-imotikon/": {
   "hash": "bbea4d6196219358",
@@ -9164,8 +9188,8 @@
   "lastmod": "2026-11-18"
  },
  "/ko/library/gyocha-giho/": {
-  "hash": "8ff6f561d097c1b0",
-  "lastmod": "2026-12-25"
+  "hash": "1ab002c23c878d25",
+  "lastmod": "2027-01-01"
  },
  "/ko/library/gyotong-giho/": {
   "hash": "203f265356169faf",
@@ -9404,8 +9428,8 @@
   "lastmod": "2026-12-20"
  },
  "/ko/library/seongbyeol-giho/": {
-  "hash": "f0b346a14ed6b6e5",
-  "lastmod": "2026-08-15"
+  "hash": "8dd0722cf30583a3",
+  "lastmod": "2027-01-01"
  },
  "/ko/library/seonmul-imotikon/": {
   "hash": "ccd6e27c25b213c3",
@@ -9436,7 +9460,7 @@
   "lastmod": "2026-11-18"
  },
  "/ko/library/suhak-giho/": {
-  "hash": "ebe31d3be202c16e",
+  "hash": "cb9e5783361bb22e",
   "lastmod": "2027-01-01"
  },
  "/ko/library/sutja-giho/": {
@@ -9804,8 +9828,8 @@
   "lastmod": "2026-10-07"
  },
  "/ko/symbol/muhandae-giho/": {
-  "hash": "4d1f1719bcfd5eaf",
-  "lastmod": "2026-10-24"
+  "hash": "41dd1824f383d0b1",
+  "lastmod": "2027-01-01"
  },
  "/ko/symbol/mulbyeongjari-giho/": {
   "hash": "4092eacab02a113b",
@@ -9884,8 +9908,8 @@
   "lastmod": "2026-10-28"
  },
  "/ko/symbol/ruteu-giho/": {
-  "hash": "30e33663c08956a9",
-  "lastmod": "2026-10-07"
+  "hash": "3ed21cf078bee2d9",
+  "lastmod": "2027-01-01"
  },
  "/ko/symbol/sajajari-giho/": {
   "hash": "23e7066bf15fd2b4",
@@ -11640,8 +11664,8 @@
   "lastmod": "2026-10-04"
  },
  "/ms/font-discord/": {
-  "hash": "fdda48864f66ef5b",
-  "lastmod": "2026-10-28"
+  "hash": "78fc9892a2e0af5a",
+  "lastmod": "2027-01-01"
  },
  "/ms/guide/": {
   "hash": "a9a0c67863067252",
@@ -11680,8 +11704,8 @@
   "lastmod": "2026-12-19"
  },
  "/ms/library/simbol-discord/": {
-  "hash": "b4084c38f98432a0",
-  "lastmod": "2026-10-24"
+  "hash": "7e39a53c0fbf24ca",
+  "lastmod": "2027-01-01"
  },
  "/ms/library/simbol-ff/": {
   "hash": "028aba6086973163",
@@ -11844,8 +11868,8 @@
   "lastmod": "2026-10-04"
  },
  "/nl/library/emoji-combos/": {
-  "hash": "0f1ff3808edee38b",
-  "lastmod": "2026-11-17"
+  "hash": "9d9d636b50b2f08a",
+  "lastmod": "2027-01-01"
  },
  "/nl/library/emoji-vlaggen/": {
   "hash": "a30330129aa42dd8",
@@ -12716,8 +12740,8 @@
   "lastmod": "2026-10-06"
  },
  "/pl/czcionki-discord/": {
-  "hash": "1fdf2cc846856ba2",
-  "lastmod": "2026-10-12"
+  "hash": "117cce9cef147641",
+  "lastmod": "2027-01-01"
  },
  "/pl/czcionki-gotyckie/": {
   "hash": "882c2945e3e00611",
@@ -13032,12 +13056,12 @@
   "lastmod": "2026-11-19"
  },
  "/pl/literki/": {
-  "hash": "4f764783a0580ce9",
-  "lastmod": "2026-10-04"
+  "hash": "5b26270d5eadf843",
+  "lastmod": "2027-01-01"
  },
  "/pl/litery-do-skopiowania/": {
-  "hash": "2c5006a38620d7cc",
-  "lastmod": "2026-11-08"
+  "hash": "9d1e7d9e0f408a6d",
+  "lastmod": "2027-01-01"
  },
  "/pl/male-litery/": {
   "hash": "fccb07017d0c304d",
@@ -13056,8 +13080,8 @@
   "lastmod": "2026-10-09"
  },
  "/pl/ozdobniki/": {
-  "hash": "4d954f5c3287cf3c",
-  "lastmod": "2026-10-04"
+  "hash": "1af60b1a82f8f91f",
+  "lastmod": "2027-01-01"
  },
  "/pl/podkreslony-tekst/": {
   "hash": "5b37b7d107ba83e4",
@@ -14440,8 +14464,8 @@
   "lastmod": "2026-10-04"
  },
  "/pt/": {
-  "hash": "657a0aec49a95902",
-  "lastmod": "2026-09-28"
+  "hash": "3b631c8ddf95937d",
+  "lastmod": "2027-01-01"
  },
  "/pt/answers/": {
   "hash": "64fe73ec7aba6104",
@@ -14492,8 +14516,8 @@
   "lastmod": "2026-10-04"
  },
  "/pt/fontes-para-discord/": {
-  "hash": "b9e2a248752ce41d",
-  "lastmod": "2026-10-12"
+  "hash": "e1b84fd6870ff2b3",
+  "lastmod": "2027-01-01"
  },
  "/pt/fontes-para-facebook/": {
   "hash": "c31e8b21f7ec8c35",
@@ -16256,8 +16280,12 @@
   "lastmod": "2026-10-28"
  },
  "/sk/library/": {
-  "hash": "09d15e4772d08fc8",
-  "lastmod": "2026-12-19"
+  "hash": "9df47acaaf59ac92",
+  "lastmod": "2027-01-01"
+ },
+ "/sk/library/emoji-kombinacie/": {
+  "hash": "9df4cad9edabb4f2",
+  "lastmod": "2027-01-01"
  },
  "/sk/library/esteticke-symboly/": {
   "hash": "c6ede4222d5be8d6",
@@ -17604,8 +17632,12 @@
   "lastmod": "2026-07-26"
  },
  "/tl/": {
-  "hash": "1e71345f95b28571",
-  "lastmod": "2026-10-24"
+  "hash": "9e9982a95320f745",
+  "lastmod": "2027-01-01"
+ },
+ "/tl/cursive-fonts/": {
+  "hash": "6984886a9cd7365d",
+  "lastmod": "2027-01-01"
  },
  "/tl/guide/": {
   "hash": "e3e231f492c763e9",
@@ -17644,8 +17676,8 @@
   "lastmod": "2026-11-26"
  },
  "/tl/usecase/bio-font/": {
-  "hash": "f2f108b2a71d4c55",
-  "lastmod": "2026-11-15"
+  "hash": "1ff003278cdd0713",
+  "lastmod": "2027-01-01"
  },
  "/tr/": {
   "hash": "ae272aa13660f3d8",
@@ -18688,8 +18720,8 @@
   "lastmod": "2026-10-04"
  },
  "/usecase/": {
-  "hash": "ed6c8f3c92d87752",
-  "lastmod": "2026-10-04"
+  "hash": "2df34c7ed89908e5",
+  "lastmod": "2027-01-01"
  },
  "/usecase/aesthetic-contact-names/": {
   "hash": "9311ac1f54df06cf",
@@ -18708,8 +18740,8 @@
   "lastmod": "2026-10-09"
  },
  "/usecase/bio-font/": {
-  "hash": "cc02b60ee95739dd",
-  "lastmod": "2026-11-15"
+  "hash": "d2b4b29f17fae9eb",
+  "lastmod": "2027-01-01"
  },
  "/usecase/bio-font/discord/": {
   "hash": "17e4bdf6a9d21a95",
@@ -18904,8 +18936,8 @@
   "lastmod": "2026-09-01"
  },
  "/vi/combo-emoji/": {
-  "hash": "f58573e5adce287f",
-  "lastmod": "2026-10-04"
+  "hash": "1f23f8f73bbb05d2",
+  "lastmod": "2027-01-01"
  },
  "/vi/dem-tu-dem-ky-tu/": {
   "hash": "f6226a4f41bf709a",
@@ -18916,8 +18948,8 @@
   "lastmod": "2026-10-04"
  },
  "/vi/font-discord/": {
-  "hash": "cf35d422165c6abe",
-  "lastmod": "2026-10-28"
+  "hash": "8b58669263751bb1",
+  "lastmod": "2027-01-01"
  },
  "/vi/font-facebook/": {
   "hash": "cf4356933baf90bf",
@@ -19580,8 +19612,8 @@
   "lastmod": "2026-09-01"
  },
  "/vi/usecase/ten-lien-quan-dep/": {
-  "hash": "bc62d7073a387782",
-  "lastmod": "2026-09-23"
+  "hash": "e10e51dc84c678c4",
+  "lastmod": "2027-01-01"
  },
  "/vi/usecase/ten-pubg-dep/": {
   "hash": "c32ef882dc1e096a",
@@ -19620,8 +19652,8 @@
   "lastmod": "2026-10-04"
  },
  "/zh-tw/": {
-  "hash": "11a1997abca93a00",
-  "lastmod": "2026-11-01"
+  "hash": "fa2858c391dd821e",
+  "lastmod": "2027-01-01"
  },
  "/zh-tw/answers/kongbai-mingcheng-zenme-nong/": {
   "hash": "61ae129ebb4b179e",

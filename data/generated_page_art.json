@@ -1702,6 +1702,97 @@
       ],
       "kicker": "SYM",
       "added": "2026-12-31"
+    },
+    "hi-library-emoji-combos": {
+      "title": "इमोजी कॉम्बो (Emoji Combos) कॉपी करें",
+      "sub": "चुने हुए एस्थेटिक इमोजी कॉम्बो",
+      "glyphs": [
+        "✨",
+        "🌸",
+        "🎀",
+        "🦋",
+        "☁️"
+      ],
+      "kicker": "LIB",
+      "added": "2027-01-01"
+    },
+    "hr-library-emoji-kombinacije": {
+      "title": "Emoji kombinacije",
+      "sub": "Odabrane estetske emoji kombinacije",
+      "glyphs": [
+        "✨",
+        "🌸",
+        "🎀",
+        "🦋",
+        "☁️"
+      ],
+      "kicker": "LIB",
+      "added": "2027-01-01"
+    },
+    "sk-library-emoji-kombinacie": {
+      "title": "Emoji kombinácie",
+      "sub": "Vybrané estetické emoji kombinácie",
+      "glyphs": [
+        "✨",
+        "🌸",
+        "🎀",
+        "🦋",
+        "☁️"
+      ],
+      "kicker": "LIB",
+      "added": "2027-01-01"
+    },
+    "kk-library-emodzi-kombinatsiyalary": {
+      "title": "Эмодзи комбинациялары",
+      "sub": "Таңдалған эстетикалық эмодзи комбинациялары",
+      "glyphs": [
+        "✨",
+        "🌸",
+        "🎀",
+        "🦋",
+        "☁️"
+      ],
+      "kicker": "LIB",
+      "added": "2027-01-01"
+    },
+    "cs-library-emoji-combos": {
+      "title": "Emoji combos ke zkopírování",
+      "sub": "Vybrané estetické emoji kombinace",
+      "glyphs": [
+        "✨",
+        "🌸",
+        "🎀",
+        "🦋",
+        "☁️"
+      ],
+      "kicker": "LIB",
+      "added": "2027-01-01"
+    },
+    "da-library-emoji-kombinationer": {
+      "title": "Emoji-kombinationer",
+      "sub": "Udvalgte aesthetic emoji-kombinationer",
+      "glyphs": [
+        "✨",
+        "🌸",
+        "🎀",
+        "🦋",
+        "☁️"
+      ],
+      "kicker": "LIB",
+      "added": "2027-01-01"
+    },
+    "fi-library-emoji-yhdistelmat": {
+      "title": "Emoji-yhdistelmät",
+      "sub": "Valikoituja aesthetic-emojiyhdistelmiä",
+      "glyphs": [
+        "✨",
+        "🌸",
+        "🎀",
+        "🦋",
+        "☁️"
+      ],
+      "kicker": "LIB",
+      "added": "2027-01-01"
     }
   }
 }
