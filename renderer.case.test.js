@@ -279,6 +279,12 @@ FORMULA_STYLES.forEach((name) => {
   if (!styles[name] || !styles[name].signs) { failures += 1; console.error(`FAIL formula: ${name} is missing or has no signs`); }
 });
 
+// --- Ordinals and units keep their suffix lowercase --------------------------------
+['capitalized', 'title'].forEach((mode) => {
+  expect(mode, 'the 21st century: 2nd floor, 5km, 1er mai, 3d',
+    'The 21st Century: 2nd Floor, 5km, 1er Mai, 3D');
+});
+
 // --- Formula mode changes no style's own output on any page ------------------------
 // Every page that loads renderer.js, grouped by what the renderer reads from it
 // (lang, data-case-policy), renders every registry style exactly as the fixture
