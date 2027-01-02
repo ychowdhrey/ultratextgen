@@ -2977,6 +2977,43 @@ async function main() {
     } });
   })();`;
 
+  // A PDF page is an SVG drawn through <img>, with the page's faces written
+  // into it. A face written without its unicode-range claims every character,
+  // so the last subset of a family shadows the others and marks go missing
+  // from headings. Only the SVG handed to the image shows it.
+  console.log('\n/printables/name-tracing/ (the PDF keeps every embedded face to its unicode-range)');
+  {
+    const hook = `(function () {
+      const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+      window.__ptSvg = [];
+      Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, get: d.get, set(v) {
+        if (String(v).indexOf('data:image/svg+xml') === 0) {
+          const xml = decodeURIComponent(String(v).slice(String(v).indexOf(',') + 1));
+          if (xml.indexOf('<foreignObject') > -1) window.__ptSvg.push(xml);
+        }
+        d.set.call(this, v);
+      } });
+    })();`;
+    const { ctx, page, errors } = await open('/printables/name-tracing/', 'desktop', hook);
+    await page.fill('#pt-name-input', 'Nguyễn Łucja');
+    await page.waitForTimeout(400);
+    await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click('#pt-name-print')]).catch(() => null);
+    const faces = await page.evaluate(() => {
+      const xml = window.__ptSvg[0] || '';
+      return (xml.match(/@font-face\{[^}]*\}/g) || []).map((b) => ({
+        key: ['family', 'weight', 'style'].map((k) => (b.match(new RegExp('font-' + k + ':([^;}]*)')) || [])[1]).join('|'),
+        range: (b.match(/unicode-range:([^;}]*)/) || [])[1] || ''
+      }));
+    });
+    const count = {};
+    faces.forEach((f) => { count[f.key] = (count[f.key] || 0) + 1; });
+    check('the export embeds more than one subset of a family', Object.values(count).some((n) => n > 1), JSON.stringify(count));
+    const bare = faces.filter((f) => !f.range).map((f) => f.key);
+    check('every embedded face keeps its unicode-range', faces.length > 0 && !bare.length, `${bare.length} of ${faces.length} without one: ${bare.join(', ')}`);
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
   // 24. Sight words. The "friend" chip set the word picker to a value it has no
   // option for, so the picker selected nothing and the sheet printed "said".
   // Every chip is checked against the picker, and the last chip's PDF is read.

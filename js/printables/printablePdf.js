@@ -42,7 +42,7 @@
   /* ---------------- fonts ---------------- */
 
   const faceCache = new Map(); // url -> Promise<string data URL>
-  let facesPromise = null;     // Promise<Array<{family, weight, style, ranges, url}>>
+  let facesPromise = null;     // Promise<Array<{family, weight, style, ranges, unicodeRange, url}>>
 
   function parseRanges(str) {
     return String(str || "").split(",").map((r) => {
@@ -68,7 +68,8 @@
         family: fam.trim(),
         weight: (b.match(/font-weight:\s*([^;]+)/) || [, "400"])[1].trim(),
         style: (b.match(/font-style:\s*([^;]+)/) || [, "normal"])[1].trim(),
-        ranges: parseRanges((b.match(/unicode-range:\s*([^;]+)/) || [])[1]),
+        ranges: parseRanges((b.match(/unicode-range:\s*([^;}]+)/) || [])[1]),
+        unicodeRange: ((b.match(/unicode-range:\s*([^;}]+)/) || [])[1] || "").trim(),
         url: resolveUrl(url.replace(/^['"]|['"]$/g, ""), base)
       });
     });
@@ -155,7 +156,11 @@
       try {
         const data = await faceData(f);
         const fmt = /\.woff2/.test(f.url) ? "woff2" : (/\.woff/.test(f.url) ? "woff" : "truetype");
-        return "@font-face{font-family:'" + f.family + "';font-style:" + f.style + ";font-weight:" + f.weight + ";src:url(" + data + ") format('" + fmt + "');}";
+        // unicode-range must travel with the face. Without it two subsets of one
+        // family and weight have identical descriptors, the one declared last
+        // shadows the other, and a Vietnamese heading loses its circumflex.
+        const range = f.unicodeRange ? "unicode-range:" + f.unicodeRange + ";" : "";
+        return "@font-face{font-family:'" + f.family + "';font-style:" + f.style + ";font-weight:" + f.weight + ";src:url(" + data + ") format('" + fmt + "');" + range + "}";
       } catch (err) { return ""; }
     }));
     return parts.join("\n");
