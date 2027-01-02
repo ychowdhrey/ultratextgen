@@ -2,7 +2,7 @@
 
 > Jede Seite behandelt ein einzelnes Unicode-Symbol im Detail: Bedeutung, Geschichte, wie man es eingibt und wo es funktioniert.
 
-110 pages under https://ultratextgen.com/de/symbol/, in de. Site index: https://ultratextgen.com/llms.txt — de index: https://ultratextgen.com/de/llms.txt. Complete canonical URL list: https://ultratextgen.com/sitemap.xml
+111 pages under https://ultratextgen.com/de/symbol/, in de. Site index: https://ultratextgen.com/llms.txt — de index: https://ultratextgen.com/de/llms.txt. Complete canonical URL list: https://ultratextgen.com/sitemap.xml
 
 ## Individual symbols
 
@@ -38,6 +38,7 @@
 - [Friedenszeichen (☮)](https://ultratextgen.com/de/symbol/friedenszeichen/): Was ☮ bedeutet, die Design-Geschichte von 1958 und wie man es tippt.
 - [Geviertstrich (—)](https://ultratextgen.com/de/symbol/geviertstrich/): Der lange Strich, der im Englischen Brüche und Einschübe markiert, wie er sich vom Halbgeviertstrich (–) und Bindestrich unterscheidet und…
 - [Grad-Zeichen](https://ultratextgen.com/de/symbol/grad-zeichen/): Das Gradzeichen (°) und alle dazugehörigen Temperatur-, Winkel-, Strich- und Geometriezeichen.
+- [Größer-gleich-Zeichen (≥)](https://ultratextgen.com/de/symbol/groesser-gleich-zeichen/): Das ≥ für „mindestens so groß“: Ein Klick kopiert es, danach fügst du es in dein Dokument, deine Nachricht oder deine Folie ein.
 - [Häkchen-Symbol (✓)](https://ultratextgen.com/de/symbol/haekchen-symbol/): Das Häkchen (✓ ✔) (das Zeichen für „erledigt“, „richtig“ oder „bestätigt“) sowie das ✅-Emoji, das Kontrollkästchen ☑ und das √, mit dem man…
 - [Halbgeviertstrich (–)](https://ultratextgen.com/de/symbol/halbgeviertstrich/): Der Halbgeviertstrich (–), der Zahlen- und Datumsbereiche verbindet — 1939–1945, Seiten 10–20, 9–17 Uhr.
 - [Hamsa-Symbol (🪬)](https://ultratextgen.com/de/symbol/hamsa-symbol/): Die Hamsa-Hand mit offener Handfläche (🪬): ein Schutzamulett, älter als Judentum und Islam, heute von beiden Traditionen unter…

@@ -1871,6 +1871,19 @@
       ],
       "kicker": "SYM",
       "added": "2027-01-02"
+    },
+    "de-symbol-groesser-gleich-zeichen": {
+      "title": "Größer-gleich-Zeichen (≥)",
+      "sub": "Das ≥ für „mindestens so groß“",
+      "glyphs": [
+        "≥",
+        "≥",
+        ">",
+        ">=",
+        "≧"
+      ],
+      "kicker": "SYM",
+      "added": "2027-01-02"
     }
   }
 }
