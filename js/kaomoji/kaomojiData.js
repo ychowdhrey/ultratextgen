@@ -18,6 +18,37 @@
 
   window.UTG_KAOMOJI_DATA = {
 
+    /* Picker and hint strings per page language (<html lang>). English is the
+       default and lives in the data below and in the controller's fallbacks;
+       a language listed here overrides it by key. Faces are never translated. */
+    I18N: {
+      kk: {
+        moodAll: "Барлығы",
+        mood_happy: "Көңілді", mood_cute: "Сүйкімді", mood_love: "Махаббат",
+        mood_sad: "Мұңды", mood_angry: "Ашулы", mood_shy: "Ұялшақ",
+        mood_surprised: "Таңғалған", mood_silly: "Күлкілі", mood_chaotic: "Бейберекет",
+        part_brackets: "Бет пішіні", part_eyes: "Көздер", part_mouths: "Ауыз",
+        part_cheeks: "Ұрт", part_arms: "Қолдар", part_decorations: "Әшекей",
+        partNone: "Жоқ",
+        preset_happy: "Көңілді", preset_cute: "Сүйкімді", preset_love: "Махаббат",
+        preset_cheer: "Қуаныш", preset_shrug: "Иық қиқаңдату", preset_lenny: "Ленни",
+        preset_crying: "Жылау", preset_angry: "Ашулы", preset_wink: "Көз қысу",
+        preset_sparkle: "Жарқыл", preset_star: "Жұлдыз", preset_shy: "Ұялшақ",
+        preset_kiss: "Сүйіс", preset_puppy: "Күшік", preset_sleepy: "Ұйқылы",
+        preset_hug: "Құшақ",
+        loadFace: "Смайлды ашу",
+        linkCopied: "сілтеме",
+        hintMarks: "Үстіне қойылатын белгілер ескі iOS жүйесінде не кейбір қолданбаларда ығысып кетуі мүмкін.",
+        hintScript: "Мына жазулардың әріптері бар: {scripts}. Қарпі жоқ құрылғы олардың орнына шаршы көрсетеді.",
+        hintMarkdown: "Discord пен Reddit _ * \\ таңбаларын және жол басындағы > белгісін пішімдеу деп оқиды; смайлды кері тырнақшаға (`) алсаңыз, барлық таңба сақталады.",
+        hintSafe: "Бұл смайлда үстеме белгілер, сирек жазу әріптері не пішімдеу таңбалары жоқ.",
+        script_Arabic: "араб", script_Thai: "тай", script_Gujarati: "гуджарати",
+        script_Kannada: "каннада", script_Tibetan: "тибет",
+        "script_Canadian syllabics": "канадалық буын жазуы",
+        script_Cherokee: "чероки", script_Yi: "йи"
+      }
+    },
+
     MOODS: [
       { id: "happy",     label: "Happy" },
       { id: "cute",      label: "Cute" },

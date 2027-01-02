@@ -1893,6 +1893,20 @@
       "recordedBy": "claude-session-011zoJG34KynXEDTg5vBh9RP-owner-authorized"
     },
     {
+      "pattern": "kaomoji-generator",
+      "scope": "page",
+      "locale": "kk",
+      "checkedDate": "2027-01-02",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "mirror",
+      "evidence": "OWNER DECISION, 2026-11-18 (Kazakh localization policy): a canonical intent qualifies for Kazakh when it is an established core product offering (Rule A) or earned at least 100 Google organic impressions in each of five or more languages over the trailing 90 days (Rule B); Kazakhstan keyword volume is not a gate. The kaomoji generator qualifies under Rule A only; it does not meet Rule B. Kazakh keyword volume was not measured and no competitor footprint was pulled (null, not zero). Scope: one page, kk/kaomoji-generatory/ (English parent /kaomoji-generator/). The copied faces are the same in every language. No native reader has checked the Kazakh copy; the owner accepted continuing without one. Re-check: 30 days after merge, the page's own Search Console impressions; zero impressions is an indexing question first, not a demand verdict.",
+      "recordedBy": "claude-session-011zoJG497FAtg7dRKV7dgF4"
+    },
+    {
       "pattern": "library/arrow-symbols",
       "scope": "page",
       "locale": "cs",

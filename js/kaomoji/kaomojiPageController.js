@@ -17,7 +17,8 @@
   if (!DATA) return;
 
   /* ---- i18n (optional, falls back to English) ---------------------------- */
-  var I18N = window.kaomojiI18n || {};
+  var PAGE_LANG = (document.documentElement && document.documentElement.lang) || "en";
+  var I18N = window.kaomojiI18n || (DATA.I18N && DATA.I18N[PAGE_LANG]) || {};
   function t(key, fallback) {
     return (I18N && typeof I18N[key] === "string") ? I18N[key] : fallback;
   }
@@ -85,7 +86,7 @@
       escHtml(t("moodAll", "All")) + "</button>";
     DATA.MOODS.forEach(function (m) {
       html += '<button type="button" class="kao-mood" data-mood="' + escHtml(m.id) +
-        '" aria-pressed="false">' + escHtml(m.label) + "</button>";
+        '" aria-pressed="false">' + escHtml(t("mood_" + m.id, m.label)) + "</button>";
     });
     return html;
   }
@@ -96,7 +97,8 @@
       const face = assembleFrom(Object.assign({}, DEFAULT_SEL, preset.parts));
       html += '<button type="button" class="kao-preset" data-preset="' + i + '">' +
         '<span class="kao-preset-face">' + escHtml(face) + "</span>" +
-        '<span class="kao-preset-label">' + escHtml(preset.label) + "</span></button>";
+        '<span class="kao-preset-label">' +
+        escHtml(t("preset_" + preset.label.toLowerCase(), preset.label)) + "</span></button>";
     });
     return html;
   }
@@ -104,12 +106,13 @@
   function partsHtml() {
     let html = "";
     ORDER.forEach(function (row) {
+      const rowLabel = t("part_" + row.cat, row.label);
       html += '<div class="kao-part-row"><span class="kao-part-label">' +
-        escHtml(t("part_" + row.cat, row.label)) + '</span><div class="kao-part-options">';
+        escHtml(rowLabel) + '</span><div class="kao-part-options">';
       (DATA.PARTS[row.cat] || []).forEach(function (p) {
         html += '<button type="button" class="kao-part-opt" data-cat="' + escHtml(row.cat) +
           '" data-id="' + escHtml(p.id) + '" aria-label="' +
-          escHtml(row.label + ": " + (p.label || p.c || p.id)) + '">' +
+          escHtml(rowLabel + ": " + (p.id === "none" ? t("partNone", "None") : (p.label || p.c || p.id))) + '">' +
           escHtml(optionLabel(p)) + "</button>";
       });
       html += "</div></div>";
@@ -244,7 +247,7 @@
   function scriptsIn(face) {
     const found = [];
     for (let i = 0; i < SCRIPTS.length; i++) {
-      if (SCRIPTS[i][1].test(face)) found.push(SCRIPTS[i][0]);
+      if (SCRIPTS[i][1].test(face)) found.push(t("script_" + SCRIPTS[i][0], SCRIPTS[i][0]));
     }
     return found;
   }
