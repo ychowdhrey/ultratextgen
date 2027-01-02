@@ -16,7 +16,7 @@
     },
     "profile-name": {
       limit: 50,
-      guidance: "Name field is stricter than posts. Use cleaner styles and avoid symbols for higher approval.",
+      guidance: "Facebook does not allow symbols or unusual styling in personal names. Use plain letters there; keep styled results for bio and posts.",
       presets: [
         { label: "Clean bold", category: "bold-fonts", safeSlugs: ["ultra-bold", "ultra-bold-serif"] },
         { label: "Light italic", category: "italic-fonts", safeSlugs: ["ultra-italic", "ultra-italic-serif"] },
@@ -59,9 +59,9 @@
   };
 
   const SAFE_MODE_NOTE =
-    '<span class="note-title">Rejection-safe name mode</span>' +
-    'This mode keeps the result list to cleaner Unicode styles and disables decorations. ' +
-    'If Facebook still rejects a name, remove accents/symbols and avoid mixing character styles in the same word.';
+    '<span class="note-title">Profile names: plain letters</span>' +
+    'Facebook asks for your real name, so a styled result may be rejected as a personal profile name. ' +
+    'Decorations are switched off in this mode.';
 
   const STANDARD_NOTE =
     '<span class="note-title">Accessibility reminder</span>' +

@@ -228,8 +228,8 @@
     const reasons = [];
     if (value.length < 3) reasons.push("Too short. Use 3–30 characters.");
     if (value.length > 30) reasons.push("Too long. Use 3–30 characters.");
-    if (!/^[A-Za-z0-9._-]+$/.test(value)) reasons.push("Contains unsupported characters. Use A–Z, 0–9, . _ - only.");
-    if (/^[._-]|[._-]$/.test(value)) reasons.push("Cannot start or end with . _ -");
+    if (!/^[A-Za-z0-9._·-]+$/.test(value)) reasons.push("This checker covers A–Z, 0–9 and . _ - · only.");
+    if (/^[._·-]|[._·-]$/.test(value)) reasons.push("Cannot start or end with . _ - ·");
     const valid = reasons.length === 0;
     return { valid, normalized: value, reasons, youtubeUrl: "https://www.youtube.com/@" + value };
   }
