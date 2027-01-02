@@ -69,7 +69,7 @@ These run across page types rather than producing a type.
 | **Visual & printable assets** (in-browser SVG/PNG output mode) | `js/curved/curvedText.js` + `curvedTextController.js` (curved/arc tool → `/curved-text/`); `js/bubble/bubbleExplorer.js` (printable bubble letters, per-letter + A–Z); `js/cursive/cursivePageController.js` + `cursiveData.js` (cursive practice sheets) | [`jtbd-principles.md`](./jtbd-principles.md) §10 (output modes) + `CLAUDE.md` scope note | per feature (demand-gated) |
 | **Writing pattern analysis** (in-browser, English only, no model) | `js/writing-footprint/patterns.js` (pattern library, data only), `engine.js` (pure analysis, edits, before/after), `controller.js` (DOM), `test-corpus.js`; page `/ai-writing-footprint-checker/` | [`architecture/writing-footprint.md`](./architecture/writing-footprint.md) | `engine.test.js` (`npm run test:writing-footprint`, CI gating) and the browser case in `scripts/smoke-runtime.js` | per feature (evidence-gated) |
 | Collection-copy audit | `the internal opportunity-audit tool` (+ explorer, see workflow §5) | ⚠️ workflow §5; [`emoji-combination-taxonomy.md`](./emoji-combination-taxonomy.md) for combo taxonomy | per batch |
-| **Measurement (GA4 evidence)** | `fetch_ga4_reports.py` (network) + `ga4_snapshot.py` (pure) + `test_ga4_snapshot.py`; output: `data/ga4/` | [`measurement-ga4.md`](./measurement-ga4.md) | weekly (CI), read on demand |
+| **Measurement (GA4 evidence)** | `fetch_ga4_reports.py` (network) + `ga4_snapshot.py` (pure) + `test_ga4_snapshot.py`; output: `data/ga4/` | [`measurement-ga4.md`](./measurement-ga4.md) | weekly (CI), read on demand. **No earnings in this tree** (PR #1268, 2026-11-28): the collector requests ad impressions only, the snapshot's `revenue` block is now `ad_delivery`, and a unit test fails if a revenue figure is stored or rendered |
 | i18n / localization | `prerender-i18n.js` (+ 32 live locale directories as of 2026-11-21, including `kk` from PR #1236, `locales/`, `README.*.md`) — the classifier that tracks these (`scripts/weekly_pr_digest.py`) matched them one-by-one until 2026-08-01; see Known gaps #4 | ❌ none | as needed |
 | Ads / monetization (Google AdSense) | `scripts/check-ads.js` (CI: `ads-check.yml`, enforces the AdSense loader site-wide + guards `ads.txt` against leftover Journey manager/seller lines), AdSense loader injected site-wide via `header.js` | ❌ none | as needed |
 | ↳ Printables × i18n (not yet wired together) | n/a — `/printables/` pages have no `data-i18n` attributes / locale-JSON keys yet | scoping note: German, Spanish and French native-query volume for alphabet printables outweighs the English long tail | needs scoping pass |
@@ -124,14 +124,13 @@ These run across page types rather than producing a type.
 
 | Workflow | Trigger | Action |
 |---|---|---|
-| `update-sitemap.yml` | daily 00:00 UTC | regenerate `sitemap.xml` (`[skip ci]`), then announce the changed URLs to IndexNow (`--submit-indexnow`, opt-in flag — see the IndexNow submission row above; a local `npm run prebuild` never announces) |
+| `update-sitemap.yml` | daily 00:00 UTC | regenerate `sitemap.xml` (`[skip ci]`), then announce the changed URLs to IndexNow (`--submit-indexnow`, opt-in flag — see the IndexNow submission row above; a local `npm run prebuild` never announces); then rebuild `ko/rss.xml` (`build-rss-feed.js`) |
 | `update_readme.yml` | weekly (Mon 03:00 UTC) | sync README from sitemap (`sync-readme.js`) |
 | `weekly-pr-digest.yml` | weekly (Mon 06:00 UTC) | classify merged PRs by lane → `docs/infra-review/<date>.md` + `latest.md` |
 | `ga4-weekly-snapshot.yml` | weekly (Mon 07:00 UTC) + manual | pull the last complete Mon–Sun week from GA4 → `data/ga4/` (`[skip ci]`). Read-only (`runReport` only). **Fails loudly if `GA4_SERVICE_ACCOUNT_JSON` / `GA4_PROPERTY_ID` are unset** rather than skipping, so an unconfigured ingestion cannot masquerade as a working one. |
 | `tweet-queue.yml` | manual only (`workflow_dispatch`); daily schedule paused 2026-10-09 by user direction | post qualifying commits (`tweet_queue.py`) |
 | `css-audit.yml` | on `pull_request` | `audit-css.js` |
 | `gtm-check.yml` | on `pull_request` | `check-gtm.js` (GTM snippet present) |
-| `schedule-cache-removal.yml` | annual (Apr 10) + manual | cache maintenance |
 | `pinterest-publish-test.yml` | manual (`workflow_dispatch`) | `scripts/publish-pinterest-pin.py` — single-pin Pinterest API v5 publish, deliberately a phase-3 proof of concept (no `schedule:` trigger, no looping over rows yet) |
 | `pinterest-insights.yml` | manual (`workflow_dispatch`) | `scripts/pinterest-insights.py` — read-only account/per-pin analytics from the real Pinterest account; never writes |
 | `link-rot.yml` | manual (`workflow_dispatch`) | `audit-link-rot.js` — checks whether a cited external source still loads; deliberately never scheduled or gating, because it depends on the public internet and hosts that rate-limit (new this week, PR #869) |
@@ -252,6 +251,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:llms`
 - `test:moon-phase`
 - `test:name-reports`
+- `test:og-preview`
 - `test:old-roblox`
 - `test:page-infra-targets`
 - `test:parity-exception-policy`
@@ -281,6 +281,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:spec-sentence-reuse`
 - `test:spelling`
 - `test:stencil`
+- `test:step-summary`
 - `test:stranded-work`
 - `test:sw`
 - `test:symbol-pages`
@@ -288,6 +289,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:tile-unicode`
 - `test:unicode-reference-sets`
 - `test:weekly-pr-digest`
+- `test:width-converter`
 - `test:word-puzzles`
 - `test:word-search`
 - `test:writing-footprint`
@@ -1334,6 +1336,7 @@ here so they aren't lost. Update as they're closed or new ones appear.
       for the contract as a class. Candidate: a static whole-site check that
       every copy fallback reads `execCommand`'s return value (via
       `build-a-gate`).
+      **Closed 2026-12-18 (PR #1299, integrated by #1306):** see #37.
     - **Per-card coverage line** (#1254): new generated
       `js/style-coverage.js` (`npm run build:style-coverage`) with
       `check:style-coverage` and `test:coverage-line`; already in the gate
@@ -1355,6 +1358,151 @@ here so they aren't lost. Update as they're closed or new ones appear.
     (19 merged since 2026-11-21), per-PR files from
     `git diff <merge>^1 <merge>` on `origin/main`, fed to
     `weekly_pr_digest.py` on stdin.
+36. **Review of 2026-12-05 (PRs #1266-#1285, 19 merged since 11-28; nothing
+    merged after 11-29): no new lane; the counter became a hub with spokes
+    its hub does not link yet, and earnings left the public tree.**
+    - **Counter spoke family** (#1274, #1275, #1277, #1284): four English
+      spokes under `/character-counter/` (`chinese/`, `sms/`,
+      `sentence-counter/`, `frequency/`) plus `/x/character-counter/`, all
+      on the shared `js/counter/` engine with every engine change opt-in per
+      page. The classifier places them (Category pages, Platform pages) and
+      `test:counter` now also runs `counterFrequency.test.js`, so no row or
+      rule is needed. **Open follow-up, undated:** the hub
+      `/character-counter/` links none of the four on purpose ("the hub has
+      open measurements, and its links to the spokes wait for their first
+      readout"). Until then each spoke's shortest static path from `/` runs
+      through `/x/` and `/x/character-counter/` (`check:link-reachability`
+      passes). Nothing records when that readout
+      is due, so a later review should check that the hub links landed or
+      that the deferral was renewed. This is also gap #11's shape growing
+      a second level: a root-level tool with its own sub-pages.
+    - **Earnings removed from the tree** (#1268): placed in the Measurement
+      row above. The PR states the removed figures remain in git history
+      and that rewriting history is a separate decision; that decision is
+      not recorded anywhere yet.
+    - **Updates scan** (#1267): the routine no longer writes to this
+      repository; `docs/updates-scan/` is gone and the routines table above
+      already says so. No further change.
+    - **Locale copy repairs, a hand sweep** (#1270, #1279, #1276): 165
+      file changes across three PRs for double-escaped ampersands (`&amp;amp;`
+      rendering as a literal `&amp;`, and entity text inside JSON-LD),
+      English strings left in locale JSON-LD, and body links that left the
+      locale. Root cause of the first: a spec stored an already-escaped
+      title and the generator escaped it again. The sweep covered `de/`,
+      `fr/` and `nl/` only. At review time 28 pages still carry
+      `&amp;amp;`: 26 are intentional entity demos (the ampersand symbol
+      pages, the HTML-entities library pages and cards describing them),
+      and **two are the same defect, still live**:
+      `pt/library/simbolos-para-twitter/` and `pt/library/emoji-de-flores/`
+      both render the related-card heading `Kaomoji &amp; carinhas
+      japonesas`, and three specs store the escaped title
+      (`pt-x-twitter-symbols`, `pt-sad-emoji`, `pt-flower-symbols`). Not
+      fixed here: this review's diff is limited to this file.
+      `check:symbol-pages` catches `&amp;amp;name;` on symbol pages only;
+      no check covers library pages, hand-built heads or JSON-LD strings,
+      which is why a three-locale grep was the only instrument. First week
+      observed, so not yet a 3-week candidate; a backlog of two is the
+      cheap moment to gate it (via `build-a-gate`).
+    - **Placed, no map change:** Unicode 19.0 emoji entry (#1266);
+      `run-ci-gates` keeps a stacked base's full branch path (#1278);
+      joiner-terminated styles keep a combining mark with its letter
+      (#1272); 24px tap targets (#1271); `symbol-explorer.css` on the
+      LinkedIn symbol library page (#1273); join-wrapped-lines on 15 locale
+      counters (#1280); X weighting and first-party limit sources (#1281,
+      #1282); docs-only PRs (#1269, #1285).
+    - **Copy-confirmation gate** (review #35's candidate): no PR this week;
+      still open.
+    - **Classifier gaps, unchanged, tenth review running:** 7 of 19 PRs
+      carry an unclassified path, every one already named: root `llms.txt`
+      (gap #24; #1266, #1274, #1275, #1277, #1284), `reportcard.md` (gap
+      #25; #1285), root `renderer.unicode.test.js` (gap #26; #1272). The
+      `LANE_RULES` decision from review #30 is still open; this routine's
+      prompt limits the diff to `docs/README.md`.
+    Input note: as last week, the PR set came from the GitHub API (19
+    merged since 2026-11-28), per-PR files from `git diff <merge>^1
+    <merge>` on `origin/main`, fed to `weekly_pr_digest.py` on stdin.
+37. **Review of 2026-12-19 (PRs #1283-#1311, 16 merged since 12-12): no new
+    lane, the first week with no unclassified path, two sweeps turned into
+    gates, and one commercial outbound link with no governing rule.**
+    (Numbered after #36, which is the 2026-12-05 review in PR #1289, still
+    open at review time. No review PR exists for 2026-12-12.)
+    - **Classifier: zero unclassified PRs.** The first clean digest since
+      the gap #24-#26 fix (#1295, 2026-12-08); every path of all 16 PRs
+      matched a lane. Confirms the fix rather than assuming it.
+    - **Copy confirmation, systematized** (#1297, #1299, #1301, integrated
+      by #1306): review #35's candidate shipped as `check:copy-fallback`
+      (gating, delta against the merge base; 3 standing discards on `main`
+      are printed, not counted), `audit:copy-fallback` (whole-site,
+      informational) and `test:copy-fallback`. Already in the generated
+      gate inventory; the Copy/Save/Share row above covers the surface.
+    - **Double escaping, systematized** (#1296): review #36's open item
+      (two `pt/` pages still rendering `&amp;` as text) is answered by a
+      24-page, 9-language repair and `check:double-escape` /
+      `test:double-escape` for the two unambiguous shapes. The other shapes
+      (`&amp;lt;`, single references in JSON-LD, FAQ answer text) are a
+      review item by design, not a gate; the PR's "Not gated" section is
+      the record.
+    - **Gate base fetch** (#1302): new `scripts/lib/fetch-base.js` is the
+      one policy for the 21 diff-scoped gates that fetch a missing
+      `origin/main`. A full clone fetches without depth; **a shallow clone
+      is never fetched into** and the gate exits 2 (UNKNOWN) naming the
+      fetch to run by hand. Sessions work shallow clones, so a local
+      UNKNOWN from a gate is now the expected signal to fetch the base,
+      not a broken gate. CI (`fetch-depth: 0`) is unaffected.
+    - **Formula mode** (#1283, superseded by #1311): a "Chemical formula"
+      card on the subscript/superscript pages and their five de/ko/id
+      siblings, via `renderFormula` in `renderer.js`; `renderAny` never
+      calls it. Parity closed by building the locale cards, not by a
+      ledger exception. Placed in Category pages; no row needed.
+    - **New gap: commercial outbound links have no rule** (#1305, #1307):
+      `/id/usecase/nama-pubg-keren/` now carries a section linking to a
+      third-party top-up seller (anchor `uc PUBG`) with **no `rel`
+      attribute**, while 624 links elsewhere on the site carry
+      `nofollow noopener`. No rule or decision doc says whether a supplied
+      commercial link is allowed, which lanes may carry one, or whether it
+      takes `rel="sponsored"`; `check:external-refs` and the ads gate do
+      not look at it. The page is not changed here (this review's diff is
+      limited to this file). Needs an owner decision recorded in
+      `docs/decisions/`, then a rule, before a second such link ships.
+    - **Placed, no map change:** Kazakh pages load the localization rule
+      (#1300); recent word-tool sheet naming (#1303); symbol-explorer
+      selection copies counted once per copy (#1294); held names and Xbox
+      copy (#1288); ASCII table pages show all 52 letters in it/pl/zh-tw
+      (#1291); Korean arrow page keyboard answer after its readout (#1293).
+    - **Recurring manual work (systematize candidate, 11th week):** the
+      documented `gh pr list` command is GraphQL and is refused in the
+      routine's environment, so each review from #34 on rebuilds the
+      digest's JSON by hand from the REST search and per-PR files
+      endpoints. The script stays network-free; a checked-in REST recipe
+      (or a tiny fetch script beside it) would end the hand step.
+    Input note: PR set from the GitHub search API (16 merged since
+    2026-12-12), per-PR files from `pulls/<n>/files`, fed to
+    `weekly_pr_digest.py` on stdin.
+
+38. **Review of 2027-01-02 (PRs #1342-#1416, 67 merged since 12-26): no new
+    lane.** The digest, regenerated from the API, had 0 Unclassified paths.
+    Numbers 36 and 37 belong to the 2026-12-05 and 2026-12-19 reviews, in
+    #1289 and #1313, both still open. No review PR covers the 29 PRs merged
+    2026-12-20 to 12-25.
+    - **New generated file:** `ko/rss.xml` (#1354), rebuilt by
+      `update-sitemap.yml`. Its test runs only in that workflow, not as a PR
+      gate.
+    - **Hand sweeps that gained a check:** cut-off meta tags
+      (`check:document-head`) and repeated hreflang entries
+      (`check:hreflang`) in #1349; sideways scroll at 320px on seven sample
+      pages (#1379, `check:runtime-smoke`).
+    - **Recurring manual step, a candidate to systematize:** browser gates
+      that cannot start inside a local `check:ci-gates` run, then get rerun
+      by hand against an installed Chromium. A text match over this week's
+      PR bodies finds it in about 27 of 67. `scripts/smoke-runtime.js` calls
+      `chromium.launch()` with no executable path, and CI pins Playwright
+      1.56.1. A documented override, or a runner that finds the installed
+      browser, would remove the step.
+    - **`check:pr-overlap` returned UNKNOWN (API 401)** in #1373, #1384,
+      #1388, #1408 and #1410, so overlap was compared by hand or not at all.
+    - **Left open by their PRs:** the English and Korean pages for ≈ and ∫
+      are not hreflang-paired (#1416); spiral, heart, star and other curved
+      shapes can still drop characters on long input (#1373).
 
 ---
 

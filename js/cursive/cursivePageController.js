@@ -21,8 +21,17 @@
   // Every user-facing string falls back to English, so the English page needs
   // no cursiveI18n at all and behaves exactly as before.
   const I18N = window.cursiveI18n || {};
+  // Strings added after some translated pages' tables were written, used only
+  // where the page's own table lacks the key.
+  const LANG_FALLBACKS = {
+    fi: { backgroundLabel: "Ladattavan kuvan tausta", bgTransparent: "Läpinäkyvä", bgWhite: "Valkoinen" },
+    id: { backgroundLabel: "Latar unduhan", bgTransparent: "Transparan", bgWhite: "Putih" },
+    no: { backgroundLabel: "Bakgrunn ved nedlasting", bgTransparent: "Gjennomsiktig", bgWhite: "Hvit" },
+  };
+  const LANG_STRINGS = LANG_FALLBACKS[(document.documentElement.lang || "en").slice(0, 2).toLowerCase()] || {};
   function t(key, fallback) {
-    return I18N[key] != null ? I18N[key] : fallback;
+    if (I18N[key] != null) return I18N[key];
+    return LANG_STRINGS[key] != null ? LANG_STRINGS[key] : fallback;
   }
   // Look up a localized value in a nested table (e.g. I18N.presets['Script Hearts']).
   function pick(table, id, fallback) {

@@ -34,17 +34,39 @@ def has_codes_table(src):
     return bool(re.search(r'content:\s*"\\[0-9A-Fa-f]{4,6}"', src) or re.search(r"<code>&amp;#?[A-Za-z0-9]+;</code>", src))
 
 
-def alt_code(ch):
+# Windows (ANSI, OEM) code pages for page languages that do not use 1252/437. Alt+0NNN types from the first and
+# Alt+NNN from the second, so a Western code is only printed for these locales when it types the same character.
+LOCALE_CODE_PAGES = {
+    **{loc: ("cp1250", "cp852") for loc in ("pl", "cs", "sk", "hu", "hr", "sl", "bs", "ro")},
+    **{loc: ("cp1251", "cp866") for loc in ("ru", "uk", "kk")},
+    "bg": ("cp1251", "cp866"), "sr": ("cp1251", "cp855"), "el": ("cp1253", "cp737"), "tr": ("cp1254", "cp857"),
+    "he": ("cp1255", "cp862"), "ar": ("cp1256", "cp720"), "th": ("cp874", "cp874"), "vi": ("cp1258", "cp1258"),
+    **{loc: ("cp1257", "cp775") for loc in ("lt", "lv", "et")},
+}
+
+
+def types_in_locale(code, ch, loc):
+    """True when the Alt code `code` (digits) still types `ch` under the page language's Windows code page."""
+    pages = LOCALE_CODE_PAGES.get(loc)
+    if not pages:
+        return True
+    try:
+        return bytes([int(code)]).decode(pages[0] if code.startswith("0") else pages[1]) == ch
+    except (UnicodeDecodeError, ValueError):
+        return False
+
+
+def alt_code(ch, loc="en"):
     cp = ord(ch)
     try:
         b = ch.encode("cp1252")
-        if len(b) == 1 and b[0] >= 0x80:
+        if len(b) == 1 and b[0] >= 0x80 and types_in_locale("%04d" % b[0], ch, loc):
             return "Alt+%04d" % b[0]
     except UnicodeEncodeError:
         pass
     try:
         b437, b850 = ch.encode("cp437"), ch.encode("cp850")
-        if len(b437) == 1 and b437 == b850 and 0x20 <= b437[0] < 0x7F:
+        if len(b437) == 1 and b437 == b850 and 0x20 <= b437[0] < 0x7F and types_in_locale(str(b437[0]), ch, loc):
             return "Alt+%d" % b437[0]
     except UnicodeEncodeError:
         pass
@@ -58,7 +80,7 @@ def named_entity(ch):
     return None
 
 
-def rows_for(ch, labels):
+def rows_for(ch, labels, loc="en"):
     cp = ord(ch)
     emoji = "emoji" in unicodedata.name(ch, "").lower() or cp >= 0x1F000 or sp.is_default_emoji(ch)
     esc = lambda s: s.replace("&", "&amp;")
@@ -69,7 +91,7 @@ def rows_for(ch, labels):
         rows.append(("Windows", "<code>Win+.</code>"))
         rows.append((labels["mac"], "<code>Control+Command+Space</code>"))
     else:
-        a = alt_code(ch)
+        a = alt_code(ch, loc)
         if a:
             rows.append((labels["alt"], "<code>%s</code>" % a))
         if cp <= 0xFFFF:
@@ -132,7 +154,7 @@ if __name__ == "__main__":
             continue
         n += 1
         if "--write" in sys.argv:
-            new = insert(src, block(rows_for(ch, labels), labels, ch))
+            new = insert(src, block(rows_for(ch, labels, loc), labels, ch))
             if new is None:
                 print("no insertion point:", rel)
                 continue

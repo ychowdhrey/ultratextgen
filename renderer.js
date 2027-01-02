@@ -119,13 +119,16 @@
       
       if (hasMarkers) return result;
       
-      const words = text.split(' ');
-      if (words.length === 0) return text;
-      
-      const lastWord = words[words.length - 1];
-      words[words.length - 1] = applyFlipAndReverse(lastWord, 'fallback');
-      
-      return words.join(' ');
+      // The last word is the last run of non-space characters: trailing spaces
+      // and line breaks stay where they are. Scanned backwards, so it is linear.
+      const end = text.trimEnd().length;
+      let start = end;
+      while (start > 0 && !/\s/.test(text[start - 1])) start--;
+      if (start === end) return text;
+
+      return text.slice(0, start) +
+        applyFlipAndReverse(text.slice(start, end), 'fallback') +
+        text.slice(end);
     },
 
     // Flip each line separately (for multiline text)

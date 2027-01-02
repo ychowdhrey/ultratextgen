@@ -297,7 +297,7 @@
         "items": [
           {
             "question": "Hvilke språk og alfabet fungerer?",
-            "answer": "Unicode-stylede varianter finnes hovedsakelig for latinske bokstaver (A-Z, a-z) og arabiske sifre (0-9). Det betyr at norsk, engelsk, svensk, dansk, spansk, fransk, tysk, nederlandsk, polsk, tyrkisk, vietnamesisk og mange andre språk med latinsk alfabet fungerer.<br><br>Norske bokstaver som æ, ø og å har ikke alltid egne stylede Unicode-varianter. I mange stiler blir de stående uendret, eller beholder markeringen sin. Prøv en annen stil hvis akkurat disse bokstavene må se perfekte ut."
+            "answer": "Unicode-stylede varianter finnes hovedsakelig for latinske bokstaver (A-Z, a-z) og arabiske sifre (0-9). Det betyr at norsk, engelsk, svensk, dansk, spansk, fransk, tysk, nederlandsk, polsk, tyrkisk, vietnamesisk og mange andre språk med latinsk alfabet fungerer.<br><br>Å beholder ringen sin: generatoren stiler grunnbokstaven og setter ringen tilbake på. Æ og ø har ingen egne stylede Unicode-varianter, så de fleste stilene skriver dem som «ae» og «o», og «søt» blir til «sot». Overstrøket og understreket tekst lar æ og ø stå uendret. Sjekk resultatet før du limer inn et navn som må staves riktig."
           },
           {
             "question": "Hvorfor endres ikke arabiske, kyrilliske, hindi, kinesiske eller japanske tegn?",

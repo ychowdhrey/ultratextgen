@@ -41,19 +41,27 @@ def main():
     if git("rev-parse", "--verify", a.base).returncode != 0:
         print("UNKNOWN: cannot resolve base ref %r (shallow clone? run git fetch); nothing was checked" % a.base)
         return 2
-    diff = git("diff", "--name-only", "--diff-filter=AM", a.base + "...HEAD")
+    # A renamed page is compared with its old path: `--diff-filter=AM` alone never saw it (status R).
+    diff = git("diff", "--name-status", "-z", "-M", "--diff-filter=AMR", a.base + "...HEAD")
     if diff.returncode != 0:
         print("UNKNOWN: git diff failed: " + diff.stderr.strip())
         return 2
-    pages = [p for p in diff.stdout.split() if p.endswith("index.html")]
+    parts, pages, i = diff.stdout.split("\0"), [], 0  # [(head path, base path)]
+    while i < len(parts) and parts[i]:
+        n = 3 if parts[i][0] == "R" else 2
+        pages.append((parts[i + n - 1], parts[i + 1]))
+        i += n
+    pages = [p for p in pages if p[0].endswith("index.html")]
+    # The base text is read at the merge base, which is what the three-dot diff compares against.
+    mb = git("merge-base", a.base, "HEAD").stdout.strip()
     bad = 0
-    for rel in pages:
+    for rel, old in pages:
         try:
             head = open(os.path.join(ROOT, rel), encoding="utf-8").read()
         except OSError as e:
             print("UNKNOWN: cannot read %s (%s)" % (rel, e))
             return 2
-        shown = git("show", a.base + ":" + rel)
+        shown = git("show", mb + ":" + old)
         base = shown.stdout if shown.returncode == 0 else ""  # a new page has no base text
         for d, ln, tile in tu.new_defects(base, head, ranges, emoji):
             bad += 1

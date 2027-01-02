@@ -39,9 +39,16 @@ jobs:
         run: |
           gh pr list --base main --state merged \
             --search "merged:>=${{ steps.window.outputs.since }}" \
-            --json number,title,url,mergedAt,labels,files \
+            --json number,title,url,mergedAt,labels,files,changedFiles \
             --limit 200 > /tmp/prs.json
           echo "Collected $(jq 'length' /tmp/prs.json) PR(s)."
+
+      # `gh pr list --json files` stops at 100 paths per PR, which hid lanes in the larger ones.
+      - name: Complete truncated file lists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/fill_pr_files.py /tmp/prs.json
 
       - name: Build digest
         run: |
@@ -64,4 +71,4 @@ jobs:
             exit 0
           fi
           git commit -m "chore: weekly PR digest ${{ steps.window.outputs.until }} [skip ci]"
-          git push
+          bash scripts/ci-push.sh

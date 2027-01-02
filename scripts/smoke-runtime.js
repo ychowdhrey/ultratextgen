@@ -3539,6 +3539,7 @@ async function main() {
     check('and records one image share, no download', shared.length === 1 && shared[0].share_method === 'image' && shared[0].share_surface === 'printables', JSON.stringify(shared));
     const [file] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('#pt-search-png')]);
     check('Download PNG afterwards still downloads', /\.png$/.test(file.suggestedFilename()), file.suggestedFilename());
+    check('the PNG name does not repeat the slug', file.suggestedFilename() === 'word-search.png', file.suggestedFilename());
     check('no page errors', !errors.length, errors.join(' | '));
     await ctx.close();
   }

@@ -103,7 +103,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       "datePublished": "2026-07-18T00:00:00+00:00",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Markdown only renders inside message and post bodies. Usernames, display names, server nicknames, channel and category names, custom status, and role names are plain-text fields, so Discord shows the literal underscores there instead of underlining. To get an underlined look in those places you paste Unicode underlined characters, which carry a combining underline on each character and survive being pasted anywhere.",
+        "text": "Markdown only renders inside message and post bodies. Usernames, display names, server nicknames, channel and category names, custom status, and role names are plain-text fields, so Discord shows the literal underscores there instead of underlining. To get an underlined look in those places, except the username, which takes only lowercase letters, numbers, underscores and periods, you paste Unicode underlined characters, which carry a combining underline on each character and survive being pasted anywhere.",
         "author": {
           "@id": "https://ultratextgen.com/#organization"
         },
@@ -194,7 +194,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
 <section class="hero">
   <div class="hero-inner">
     <h1 class="hero-headline">How to Underline in Discord</h1>
-    <p class="hero-tagline">In a message, wrap your text in double underscores, or press Ctrl/Cmd+U. In a username, display name, or channel, where markdown does nothing, paste Unicode underline instead. Here's both, and when to use each.</p>
+    <p class="hero-tagline">In a message, wrap your text in double underscores, or press Ctrl/Cmd+U. In a display name, nickname, or channel, where markdown does nothing, paste Unicode underline instead. Here's both, and when to use each.</p>
   </div>
 </section>
 <figure class="page-hero-figure" data-uthero aria-hidden="true">
@@ -206,7 +206,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
 <section class="editorial-section">
   <span class="article-section-label">Short answer</span>
   <div class="editorial-block">
-    <p>To underline a <strong>message</strong>, wrap the text in <strong>two underscores</strong> on each side: type <code>__underline__</code> and it sends as underlined. On desktop and web you can instead highlight the text and press <strong>Ctrl+U</strong> (⌘+U on Mac). This is Discord's built-in markdown: free, no Nitro, works on desktop, web, and mobile. But markdown only styles the inside of messages. For a <strong>username, display name, nickname, channel name, or status</strong>, Discord ignores the underscores and prints them literally, so you paste <strong>Unicode underline</strong> characters instead: the line is baked into each character, so it stays underlined anywhere.</p>
+    <p>To underline a <strong>message</strong>, wrap the text in <strong>two underscores</strong> on each side: type <code>__underline__</code> and it sends as underlined. On desktop and web you can instead highlight the text and press <strong>Ctrl+U</strong> (⌘+U on Mac). This is Discord's built-in markdown: free, no Nitro, works on desktop, web, and mobile. But markdown only styles the inside of messages. For a <strong>display name, nickname, channel name, or status</strong>, Discord ignores the underscores and prints them literally, so you paste <strong>Unicode underline</strong> characters instead: the line is baked into each character, so it stays underlined anywhere.</p>
   </div>
   <div class="block-example">
     <strong>In one line:</strong> messages → <code>__double underscores__</code> (or Ctrl/Cmd+U) · names, channels, status → paste Unicode underline.
@@ -235,7 +235,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
 
 <section class="editorial-section">
   <span class="article-section-label">Where markdown fails</span>
-  <h2>Usernames, channels, and status need Unicode underline</h2>
+  <h2>Display names, channels, and status need Unicode underline</h2>
   <div class="editorial-block">
     <p>Markdown is only interpreted inside message and post content. Everywhere else Discord treats the field as plain text and prints your underscores exactly as typed, so <code>__general__</code> as a channel name literally shows the underscores. The fields where markdown does <strong>nothing</strong> include:</p>
     <ul>
@@ -245,7 +245,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       <li>Custom status ("what are you up to")</li>
       <li>Role names and the server name</li>
     </ul>
-    <p>To get an underlined look in any of these, use <strong>Unicode underline</strong>: ordinary letters with a combining underline mark on each character, so the underline lives in the text itself rather than in markup. Because it isn't markdown, it survives being pasted into a plain-text field. Generate it, copy it, and paste it as the name or status. No Nitro, it's just characters. The same trick gives you a bold, italic, or fancy name where <code>**</code> and <code>__</code> can't reach.</p>
+    <p>To get an underlined look in any of these except your username (lowercase letters, numbers, underscores and periods only), use <strong>Unicode underline</strong>: ordinary letters with a combining underline mark on each character, so the underline lives in the text itself rather than in markup. Because it isn't markdown, it survives being pasted into a plain-text field. Generate it, copy it, and paste it as the name or status. No Nitro, it's just characters. The same trick gives you a bold, italic, or fancy name where <code>**</code> and <code>__</code> can't reach.</p>
   </div>
 </section>
 
@@ -273,7 +273,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   </details>
   <details class="faq-item">
     <summary class="faq-question">Why don't the underscores underline my Discord username or channel name?</summary>
-    <p class="faq-answer">Markdown only renders inside message and post bodies. Usernames, display names, server nicknames, channel and category names, custom status, and role names are plain-text fields, so Discord shows the literal underscores there instead of underlining. To get an underlined look in those places you paste Unicode underlined characters, which carry a combining underline on each character and survive being pasted anywhere.</p>
+    <p class="faq-answer">Markdown only renders inside message and post bodies. Usernames, display names, server nicknames, channel and category names, custom status, and role names are plain-text fields, so Discord shows the literal underscores there instead of underlining. To get an underlined look in those places, except the username, which takes only lowercase letters, numbers, underscores and periods, you paste Unicode underlined characters, which carry a combining underline on each character and survive being pasted anywhere.</p>
   </details>
   <details class="faq-item">
     <summary class="faq-question">What is the difference between one underscore and two in Discord?</summary>

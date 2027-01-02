@@ -15,6 +15,7 @@ const path = require('path');
 const { globSync } = require('glob');
 
 const AD_CLIENT = 'ca-pub-8242324164413945';
+const LOADER_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${AD_CLIENT}`;
 const ROOT = path.resolve(__dirname, '..');
 
 // Guard ads.txt itself: it must authorize this site's own AdSense pub id and
@@ -38,7 +39,7 @@ if (!adsTxt.includes('pub-8242324164413945')) {
 // Which files count as pages the site-wide infra tags must appear on — shared
 // with check-gtm.js / check-ads.js / check-funding-choices.js so the three can
 // never disagree about what a page is. See scripts/lib/page-infra-targets.js.
-const { shouldSkipPath, isVerificationStub, isAdFreePage } = require('./lib/page-infra-targets');
+const { shouldSkipPath, isVerificationStub, isAdFreePage, hasScriptSrc } = require('./lib/page-infra-targets');
 
 const files = globSync('**/*.html', { cwd: ROOT, absolute: true });
 
@@ -87,7 +88,7 @@ for (const file of files) {
 
   const count = (content.match(new RegExp(AD_CLIENT, 'g')) || []).length;
 
-  if (count === 0) {
+  if (!hasScriptSrc(content, LOADER_SRC)) {
     errors.push(`MISSING AdSense loader: ${rel}`);
     failed++;
   } else if (count > 1) {
@@ -96,6 +97,11 @@ for (const file of files) {
   } else {
     passed++;
   }
+}
+
+if (passed + failed === 0) {
+  console.error('UNKNOWN: no page was checked; this is not a pass');
+  process.exit(2);
 }
 
 console.log(`Ads Check (${AD_CLIENT})`);
