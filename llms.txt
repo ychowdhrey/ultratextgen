@@ -4,7 +4,7 @@
 
 UltraTextGen is a free, no-sign-up text tool: Unicode font styles to copy and paste, a browsable symbol and emoji library, one reference page per individual symbol, printable lettering and handwriting sheets rendered in the browser, and explanatory guides and answers. Everything runs client-side.
 
-5010 indexable pages in 33 languages. This file is a navigation index, not a URL list: https://ultratextgen.com/sitemap.xml is the complete canonical URL list and stays the authority on what exists. Links below point to a narrower llms.txt index where one exists, and straight to a page where it does not.
+5011 indexable pages in 33 languages. This file is a navigation index, not a URL list: https://ultratextgen.com/sitemap.xml is the complete canonical URL list and stays the authority on what exists. Links below point to a narrower llms.txt index where one exists, and straight to a page where it does not.
 
 English pages are served from the site root, so this file is also the English index (https://ultratextgen.com/en/llms.txt redirects here). Every other language has its own index at https://ultratextgen.com/<code>/llms.txt.
 
@@ -53,7 +53,7 @@ The "Jobs across languages" section lists the site's main jobs. Each line is the
 - [bs](https://ultratextgen.com/bs/llms.txt): 11 pages. Upiši tekst, odaberi stil: podebljano, kurziv, gotica, balončasta ili s ukrasima.
 - [cs](https://ultratextgen.com/cs/llms.txt): 19 pages. Napiš text, vyber styl: tučné, kurzíva, gotika, bublinkové nebo s ozdobami.
 - [da](https://ultratextgen.com/da/llms.txt): 18 pages. Skriv én gang, og få 90+ seje skrifttyper du kan kopiere og indsætte med det samme: kursiv/script, fed skrift, håndskrift, fine bogstaver…
-- [de](https://ultratextgen.com/de/llms.txt): 279 pages. Tipp dein Wort, such dir den Look aus, klick auf Kopieren, fertig.
+- [de](https://ultratextgen.com/de/llms.txt): 280 pages. Tipp dein Wort, such dir den Look aus, klick auf Kopieren, fertig.
 - [es](https://ultratextgen.com/es/llms.txt): 493 pages. El conversor de letras que convierte lo que escribas en letras cursivas, aesthetic, góticas y con símbolos.
 - [fi](https://ultratextgen.com/fi/llms.txt): 22 pages. Kirjoita kerran, saat 90+ Unicode-fonttia, jotka voit kopioida ja liittää minne tahansa: Instagram-bioon, TikTok-tekstityksiin…
 - [fr](https://ultratextgen.com/fr/llms.txt): 237 pages. Tape ton texte, pioche une police d'écriture, et colle le résultat dans ta bio Insta, ton pseudo TikTok, une story, Discord, Snap ou…

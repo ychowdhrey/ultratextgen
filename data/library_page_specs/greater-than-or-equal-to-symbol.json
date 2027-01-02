@@ -16,6 +16,11 @@
     "caption": "Click to copy · U+2265"
   },
   "intro": "The greater than or equal to symbol (≥, U+2265) joins the greater-than sign with a bar underneath. Read x ≥ 18 as ‘x is at least 18’: 18 passes, 19 passes, 17 does not. It is the usual way to write a minimum, whether that is an age limit, a pass mark or the lower end of a range.",
+  "hreflang": [
+    {"lang": "en", "href": "https://ultratextgen.com/symbol/greater-than-or-equal-to-symbol/"},
+    {"lang": "de", "href": "https://ultratextgen.com/de/symbol/groesser-gleich-zeichen/"},
+    {"lang": "x-default", "href": "https://ultratextgen.com/symbol/greater-than-or-equal-to-symbol/"}
+  ],
   "sections": [
     {
       "id": "compare",
