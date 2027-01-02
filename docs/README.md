@@ -251,6 +251,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:llms`
 - `test:moon-phase`
 - `test:name-reports`
+- `test:og-preview`
 - `test:old-roblox`
 - `test:page-infra-targets`
 - `test:parity-exception-policy`
@@ -288,6 +289,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:tile-unicode`
 - `test:unicode-reference-sets`
 - `test:weekly-pr-digest`
+- `test:width-converter`
 - `test:word-puzzles`
 - `test:word-search`
 - `test:writing-footprint`

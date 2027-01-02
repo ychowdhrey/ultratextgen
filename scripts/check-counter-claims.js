@@ -271,6 +271,10 @@ function rowFigures(src) {
 }
 
 const pages = walkCounterPages();
+if (!pages.length) {
+  console.error("UNKNOWN: no page loads the counter rule table, so nothing was checked; this is not a pass");
+  process.exit(2);
+}
 const problems = [];
 
 for (const { rel, src } of pages) {

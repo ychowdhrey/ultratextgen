@@ -179,6 +179,29 @@ jobs:
         continue-on-error: true
         run: npm run test:page-infra-targets | tee page-infra-targets-tests.log
 
+      # Gating, no backlog. Two test files no workflow ran: neither had an npm
+      # alias, so a sweep of `test:` scripts could not see them. The first
+      # covers the full/half-width converter, the second the share previews
+      # functions/_middleware.js writes.
+      - name: Run width converter tests
+        id: width_converter_tests
+        continue-on-error: true
+        run: npm run test:width-converter | tee width-converter-tests.log
+
+      - name: Run share preview tests
+        id: og_preview_tests
+        continue-on-error: true
+        run: npm run test:og-preview | tee og-preview-tests.log
+
+      # Their summary lines live here, beside the steps they report.
+      - name: Summarise width converter and share preview tests
+        if: always()
+        run: |
+          {
+            echo "- Width converter tests: \`${{ steps.width_converter_tests.outcome }}\`"
+            echo "- Share preview tests: \`${{ steps.og_preview_tests.outcome }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       # Gating. Structural validators cannot see a number written in prose or
       # in a <meta>, which is how "LinkedIn cuts at 210" survived the rule
       # changing and how "27 platform limits" stayed in the snippet text long
@@ -1887,6 +1910,8 @@ jobs:
           steps.library.outcome == 'failure' ||
           steps.funding_choices.outcome == 'failure' ||
           steps.page_infra_targets_tests.outcome == 'failure' ||
+          steps.width_converter_tests.outcome == 'failure' ||
+          steps.og_preview_tests.outcome == 'failure' ||
           steps.printables_surface_wiring.outcome == 'failure' ||
           steps.printables_i18n_parity.outcome == 'failure' ||
           steps.printables_i18n_parity_tests.outcome == 'failure' ||

@@ -167,6 +167,10 @@ def main():
     paths = sys.argv[1:] or sorted(
         p for p in glob.glob('**/index.html', recursive=True) if 'node_modules' not in p)
 
+    if not paths:
+        print('UNKNOWN: no page found, so nothing was checked; this is not a pass')
+        return 2
+
     bad = []
     for path in paths:
         for problem in check(path):

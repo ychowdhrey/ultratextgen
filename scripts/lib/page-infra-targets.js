@@ -93,7 +93,45 @@ function isVerificationStub(content) {
     BARE_TOKEN_STUB_RE.test(content.trim());
 }
 
+// The <script> elements a browser would run: comments, <noscript> and
+// <template> are consumed first, and a data block (JSON-LD, text/plain) is not
+// a script. The tag checks used to count a substring anywhere in the file, so a
+// page with every loader removed passed on its <noscript> iframe or a comment.
+const MARKUP_RE = /<!--[\s\S]*?(?:-->|$)|<(noscript|template)\b[\s\S]*?<\/\1\s*>|<script\b((?:"[^"]*"|'[^']*'|[^'">])*)>([\s\S]*?)<\/script\s*>/gi;
+
+function attr(attrs, name) {
+  const m = attrs.match(new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'));
+  return m ? (m[1] ?? m[2] ?? m[3]) : null;
+}
+
+function liveScripts(content) {
+  const out = [];
+  for (const m of content.matchAll(MARKUP_RE)) {
+    if (m[2] === undefined) continue;
+    const type = (attr(m[2], 'type') || '').trim().toLowerCase();
+    if (type && type !== 'module' && !/(java|ecma)script/.test(type)) continue;
+    out.push({ src: attr(m[2], 'src'), body: m[3] });
+  }
+  return out;
+}
+
+// The inline GTM snippet for this container.
+function hasGtmLoader(content, id) {
+  return liveScripts(content).some((s) => s.src === null &&
+    s.body.includes('gtm.start') &&
+    s.body.includes('googletagmanager.com/gtm.js') &&
+    new RegExp(`['"\`]${id}['"\`]`).test(s.body));
+}
+
+// A <script src> that is exactly this URL.
+function hasScriptSrc(content, url) {
+  return liveScripts(content).some((s) => s.src === url);
+}
+
 module.exports = {
+  liveScripts,
+  hasGtmLoader,
+  hasScriptSrc,
   SKIP_SEGMENTS,
   SKIP_DIRS,
   VERIFICATION_STUB_RE,

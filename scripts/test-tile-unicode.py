@@ -113,6 +113,14 @@ class Delta(unittest.TestCase):
             write(self.tile("A") + self.tile("&#x2115;"))  # repaired
             git("commit", "-qam", "fix")
             self.assertEqual(run().returncode, 0)
+            os.makedirs(os.path.join(d, "usecase", "y"))
+            git("mv", "usecase/x/index.html", "usecase/y/index.html"); git("commit", "-qm", "rename")
+            self.assertEqual(run().returncode, 0)  # a pure rename carries its old defects: nothing new
+            with open(os.path.join(d, "usecase", "y", "index.html"), "a", encoding="utf-8") as f:
+                f.write(self.tile("&#x1D549;") * 2)
+            git("commit", "-qam", "worse after rename")
+            r = run()
+            self.assertEqual(r.returncode, 1, r.stdout)  # status R used to be invisible
             self.assertEqual(run("no-such-ref").returncode, 2)  # UNKNOWN, never 0
 
     def test_gate_script_runs_on_this_repo(self):
