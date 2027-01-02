@@ -1858,6 +1858,19 @@
       ],
       "kicker": "SYM",
       "added": "2027-01-02"
+    },
+    "pt-symbol-simbolo-de-maior-ou-igual": {
+      "title": "Símbolo de Maior ou Igual (≥)",
+      "sub": "Copie o ≥ com um clique",
+      "glyphs": [
+        "≥",
+        "≥",
+        ">",
+        ">=",
+        "≧"
+      ],
+      "kicker": "SYM",
+      "added": "2027-01-02"
     }
   }
 }
