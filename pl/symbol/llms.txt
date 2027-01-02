@@ -98,7 +98,7 @@
 - [Znak Funta (£)](https://ultratextgen.com/pl/symbol/znak-funta/): Co oznacza £, jego łacińskie pochodzenie i jak go wpisać — kliknij, aby skopiować.
 - [Znak Jena (¥)](https://ultratextgen.com/pl/symbol/znak-jena/): Co oznacza ¥, skąd się wziął i jak go wpisać — kliknij, aby skopiować.
 - [Znak Mikro (µ)](https://ultratextgen.com/pl/symbol/znak-mikro/): Znak mikro (µ) używany dla mikronów, mikrogramów i mikrosekund — i dlaczego to zupełnie inny znak niż identycznie wyglądająca grecka litera…
-- [Znak Mniejsze lub Równe (≤)](https://ultratextgen.com/pl/symbol/znak-mniejsze-lub-rowne/): ≤, po które sięgasz, gdy jedna wartość może być mniejsza od drugiej albo dokładnie jej równa.
+- [Znak Mniejsze lub Równe (≤)](https://ultratextgen.com/pl/symbol/znak-mniejsze-lub-rowne/): ≤, po które sięgasz, gdy jedna wartość może być mniejsza od drugiej albo dokładnie jej równa — \leq w LaTeX i &le; w HTML.
 - [Znak Mnożenia ×](https://ultratextgen.com/pl/symbol/znak-mnozenia/): × oznacza „razy” — to nie litera x — plus kropka mnożenia i znaczki X, z którymi jest stale mylony.
 - [Znak Oma](https://ultratextgen.com/pl/symbol/znak-oma/): Znak Ω dla rezystancji elektrycznej, nazwany na cześć Georga Simona Ohma — niemieckiego fizyka stojącego za prawem Ohma, V = IR.
 - [Znak Paragrafu (§)](https://ultratextgen.com/pl/symbol/znak-paragrafu/): Co oznacza §, skąd się wziął i jak go wpisać — kliknij, aby skopiować.
