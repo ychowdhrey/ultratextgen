@@ -727,7 +727,7 @@
   ];
 
   const PAGE = "/es/usecase/traductor-de-emojis/";
-  const TITLE = "Traductor de Emojis — Texto a Emojis y Emojis a Texto | UltraTextGen";
+  const TITLE = "Traductor de Emojis — Texto a Emojis & Emojis a Texto | UltraTextGen";
   const DESCRIPTION = "Traductor de emojis gratis: convierte texto en emojis al instante o descifra emojis de vuelta a palabras. Para copiar y pegar, sin registro.";
 
   window.EMOJI_TOOL_CONFIG = {
