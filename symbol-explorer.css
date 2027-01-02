@@ -168,6 +168,18 @@
   border-radius: var(--radius, 8px);
 }
 
+/* A card can hold a second tile (a clan name and its member tag). Only the
+   first stretches over the card: a second overlay would cover the first tile,
+   so that a tap on the name copied the tag. The later tile sits above the
+   first one's overlay and is its own target. */
+.flag-rows--text .flag-emoji ~ .flag-emoji {
+  position: relative;
+}
+
+.flag-rows--text .flag-emoji ~ .flag-emoji::after {
+  content: none;
+}
+
 /* Phones: a little less padding and size, so a 15-column border or table flip
    stays on one line at 375px. Measured on the 539 text tiles of the twelve
    longest-item pages: wrapped tiles at 320px fell from 26 to 11, at 375px

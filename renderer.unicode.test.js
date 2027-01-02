@@ -234,6 +234,46 @@ for (const [name, input, expected] of [
   check(out.normalize('NFC') === expected, `${name}: ${cp(input)} -> ${cp(out)}, expected ${cp(expected)}`);
 }
 
+// Partial emphasis flips the last word only: a trailing space or a line break
+// neither hides it nor widens it.
+{
+  const partial = (t) => R.renderAny(t, S['Partial Upside Emphasis']);
+  const flipped = partial('world');
+  check(flipped !== 'world', 'Partial Upside Emphasis flips a single word');
+  for (const [lead, tail] of [['hello ', ' '], ['hello\n', ''], ['hello ', '\n']]) {
+    const out = partial(lead + 'world' + tail);
+    check(out === lead + flipped + tail, `partial emphasis ${cp(lead + 'world' + tail)} -> ${cp(out)}`);
+  }
+}
+
+// ASCII converter: auto-detect reads the converter's own binary and hex output.
+{
+  require(path.join(__dirname, 'js/ascii/asciiConverter.js'));
+  const A = window.UltraAsciiConverter;
+  for (const [text, mode] of [['Hi 😀', 'binary'], ['Hi €', 'hex'], ['привет', 'hex'], ['한글', 'binary']]) {
+    const d = A.decode(A.encode(text)[mode], 'auto');
+    check(d.mode === mode && d.text === text, `ascii auto ${mode} ${text} -> ${d.mode} ${JSON.stringify(d.text)}`);
+  }
+  check(A.decode('100 101', 'auto').text === 'de', 'short 0/1 lists stay decimal');
+}
+
+// Emoji-letters mode turns a-z and 0-9 only; emoji and other scripts stay whole.
+{
+  const src = require('fs').readFileSync(path.join(__dirname, 'js/emoji/emoji-tool.js'), 'utf8');
+  const take = (name) => src.match(new RegExp(`\n    function ${name}\\([\\s\\S]*?\\n    }\\n`))[0];
+  const convert = new Function('LANG', 'RI_BASE', take('letterToEmoji') + take('convertLetters') +
+    'return convertLetters;')('en', 0x1F1E6);
+  for (const [input, expected] of [
+    ['Bo 👨‍👩‍👧', '🇧 🇴  👨‍👩‍👧'],
+    ['❤️👍🏽🇫🇷', '❤️👍🏽🇫🇷'],
+    ['नमस्ते', 'नमस्ते'],
+    ['a!', '🇦 !'],
+  ]) {
+    const out = convert(input).output;
+    check(out === expected, `emoji letters ${cp(input)} -> ${cp(out)}, expected ${cp(expected)}`);
+  }
+}
+
 if (failures.length) {
   console.error(`renderer-unicode: ${failures.length} of ${n} checks failed`);
   failures.slice(0, 25).forEach((f) => console.error('  ' + f));

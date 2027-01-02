@@ -444,13 +444,34 @@ def cli_cases():
            f'exit {one.returncode}\n{one.stdout}{one.stderr}')
 
 
+def fill_cases(mod):
+    """`gh pr list` stops at 100 paths: the workflow re-reads those PRs, and the digest says when it could not."""
+    spec = importlib.util.spec_from_file_location('fill_pr_files', REPO / 'scripts' / 'fill_pr_files.py')
+    fill = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fill)
+    short = {'number': 1, 'changedFiles': 101, 'files': [{'path': 'docs/a.md'}] * 100}
+    whole = {'number': 2, 'changedFiles': 1, 'files': [{'path': 'docs/a.md'}]}
+    asked = []
+
+    def fetch(n):
+        asked.append(n)
+        return ['docs/a.md'] * 100 + ['zz-late.js']
+
+    out = mod.build_digest([short], '2026-01-01', '2026-01-08')
+    expect('101 changed (only 100 listed' in out, 'a truncated list is flagged in the digest', out)
+    done = fill.fill([short, whole], fetch)
+    expect(done == [1] and asked == [1], 'only a truncated PR is re-read', asked)
+    out = mod.build_digest([short], '2026-01-01', '2026-01-08')
+    expect('`zz-late.js`' in out and 'Files: 101 changed' in out, 'a path past 100 reaches the classifier', out)
+
+
 def main():
     try:
         mod = load()
     except Exception as e:  # a script that no longer imports is a failure, not a skip
         print(f'  FAIL weekly_pr_digest.py loads ({type(e).__name__}: {e})')
         return 1
-    for section in (classification_cases, rule_consistency_cases, digest_cases):
+    for section in (classification_cases, rule_consistency_cases, digest_cases, fill_cases):
         try:
             section(mod)
         except Exception as e:  # a section that crashes still counts as failed

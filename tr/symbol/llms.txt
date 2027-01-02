@@ -62,7 +62,7 @@
 - [Koç Burcu Sembolü (♈)](https://ultratextgen.com/tr/symbol/koc-burcu-sembolu/): ♈ ne anlama gelir, ardındaki Altın Post efsanesi ve nasıl yazıldığı — zodyağın ilk burcu, Mars tarafından yönetilen bir Ateş burcu.
 - [Kova Burcu Sembolü (♒)](https://ultratextgen.com/tr/symbol/kova-burcu-sembolu/): ♒ akan su için iki dalgalı çizgidir — ama adına ve imgesine rağmen Kova, bir Hava burcu olarak sınıflandırılır; bu, tüm zodyakta benzersiz…
 - [Küçüktür (<) ve Büyüktür (>) İşaretleri](https://ultratextgen.com/tr/symbol/kucuktur-buyuktur-isareti/): Ne anlama geldikleri, HTML'yi neden bozabildikleri ve açılı tırnaklardan farkları — kopyalamak için dokun.
-- [Küçüktür veya Eşittir İşareti (≤)](https://ultratextgen.com/tr/symbol/kucuktur-esittir-isareti/): Bir değerin başka bir değerden küçük olabileceğini ya da tam olarak ona eşit olabileceğini gösteren ≤.
+- [Küçüktür veya Eşittir İşareti (≤)](https://ultratextgen.com/tr/symbol/kucuktur-esittir-isareti/): Bir değerin başka bir değerden küçük olabileceğini ya da tam olarak ona eşit olabileceğini gösteren ≤ — LaTeX'te \leq ve HTML'de &le;.
 - [Kurukafa ve Çapraz Kemikler (☠)](https://ultratextgen.com/tr/symbol/kurukafa-kemikler-sembolu/): Zehri işaretleyen ve Jolly Roger'da dalgalanan kurukafa ve çapraz kemikler (☠).
 - [Lambda Sembolü](https://ultratextgen.com/tr/symbol/lambda-sembolu/): Grafik tasarımcı Tom Doerr'in 1970'te eşcinsel özgürleşme amblemine dönüştürdüğü küçük λ, Alonzo Church'ün lambda hesabının ve fizikte…
 - [Maça Sembolü](https://ultratextgen.com/tr/symbol/maca-sembolu/): Her iki Unicode biçiminde maça takımı — dolu ♠ (U+2660) ve içi boş ♤ (U+2664).
