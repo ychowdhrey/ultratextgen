@@ -6,7 +6,7 @@
  *
  * Run: node i18n.test.js        (npm run test:i18n-faq-schema)
  *
- * Zero dependencies, no framework — the same idiom as header.test.js,
+ * No framework (cheerio, a build-time dependency, for the locale parity scan) — the same idiom as header.test.js,
  * js/counter/counterRules.test.js and scripts/lib/generator_parity.test.js.
  *
  * WHAT IT COVERS, AND WHY IT EXISTS
@@ -196,6 +196,63 @@ t('every page in the tree that binds faq.* is a homepage', () => {
       `${deep.length} non-homepage page(s) now render the locale FAQ:\n         ` +
       deep.slice(0, 8).join('\n         ') +
       '\n         The guard in i18n.js assumes only homepages do. Re-check it before shipping these.'
+    );
+  }
+});
+
+// ── the locale files must say what the prerendered pages say ──────────────
+// applyTranslations() writes locales/<lang>.json over the static copy, so a
+// string corrected only in the HTML is undone as soon as the script runs. That
+// restored a false claim about æ and ø on the da and no homepages and removed
+// links from the ru and th ones.
+t('locales/<lang>.json matches the static copy it overwrites', () => {
+  const cheerio = require('cheerio');
+  const squash = (s) => String(s).replace(/\s+/g, ' ').trim();
+  const hrefs = ($, root) => root.find('a').toArray().map((x) => $(x).attr('href')).sort().join(' ');
+  const pages = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) return pages(p);
+    return e.name === 'index.html' ? [p] : [];
+  });
+  const drift = [];
+  let compared = 0;
+  for (const file of fs.readdirSync(path.join(__dirname, 'locales'))) {
+    const lang = file.replace(/\.json$/, '');
+    const dir = path.join(__dirname, lang);
+    if (lang === 'en' || !fs.existsSync(dir)) continue;
+    const dict = JSON.parse(fs.readFileSync(path.join(__dirname, 'locales', file), 'utf8'));
+    for (const page of pages(dir)) {
+      const html = fs.readFileSync(page, 'utf8');
+      if (!html.includes('data-i18n') || !html.includes('i18n.js')) continue;
+      const $ = cheerio.load(html);
+      for (const attr of ['data-i18n', 'data-i18n-html', 'data-i18n-content', 'data-i18n-placeholder']) {
+        $(`[${attr}]`).each((_, node) => {
+          const el = $(node);
+          const key = el.attr(attr);
+          const val = key.split('.').reduce((a, k) => (a == null ? undefined : a[k]), dict);
+          if (val == null || val === '') return;
+          compared++;
+          let same;
+          if (attr === 'data-i18n-html') {
+            const $v = cheerio.load(`<div>${val}</div>`);
+            const box = $v('div').first();
+            same = squash(el.text()) === squash(box.text()) && hrefs($, el) === hrefs($v, box);
+          } else if (attr === 'data-i18n') {
+            same = squash(el.text()) === squash(val);
+          } else {
+            const name = attr === 'data-i18n-content' ? 'content' : 'placeholder';
+            same = squash(el.attr(name) || '') === squash(val);
+          }
+          if (!same) drift.push(`${path.relative(__dirname, page)} ${key}`);
+        });
+      }
+    }
+  }
+  if (!compared) throw new Error('no translated element found — the scan is broken, not the site');
+  if (drift.length) {
+    throw new Error(
+      `${drift.length} string(s) differ; copy the page's wording (and links) into the locale file:\n         ` +
+      drift.slice(0, 15).join('\n         ')
     );
   }
 });
