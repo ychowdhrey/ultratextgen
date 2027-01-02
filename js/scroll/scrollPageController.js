@@ -579,8 +579,8 @@
 
     let range = $("#scrollRepeatCount");
     if (range) {
-      range.value = String(repeatCount);
       range.max = String(B.MAX_REPEATS);
+      range.value = String(repeatCount);
       let label = $("#scrollRepeatValue");
       if (label) label.textContent = String(repeatCount);
       range.addEventListener("input", function () {
@@ -729,7 +729,7 @@
       let n = params.get("n");
       if (n) {
         let parsed = parseInt(n, 10);
-        if (parsed > 0) repeatCount = Math.min(parsed, 50);
+        if (parsed > 0) repeatCount = Math.min(parsed, B.MAX_REPEATS);
       }
 
       let fill = params.get("fill");
