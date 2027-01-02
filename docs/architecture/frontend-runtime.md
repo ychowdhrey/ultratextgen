@@ -58,6 +58,12 @@ and 1240px (Tagalog at every width above 1100px), where 65px is reserved, so the
 moves about 18px down there. A width band cannot follow a per-language wrap; shorter
 nav labels in those languages, or a nav that does not wrap, would.
 
+**Closed 2027-01-02.** From 1101px the nav links now show their labels without their
+decorative icons, with tighter spacing, and the header is 64px on all 33 language home
+pages at every width sampled from 641px to 1920px. The same change ended a search box
+squeezed to 58px (and sideways scroll at 1101px) by the labelled nav; 641-760px gets
+tighter spacing for the same reason.
+
 ## Module map
 
 | Module | Owns |
