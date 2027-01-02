@@ -89,10 +89,10 @@
       // Binary may be unpadded (space is "100000"), but needs at least one
       // token of 6+ digits: short all-0/1 lists are decimal codes ("100 101"
       // is "de").
-      if (tokens.every(function (t) { return /^[01]{1,8}$/.test(t); }) &&
+      if (tokens.every(function (t) { return /^[01]{1,21}$/.test(t); }) &&
           tokens.some(function (t) { return t.length >= 6; })) return "binary";
 
-      var hexLike = tokens.every(function (t) { return /^(0x)?[0-9a-f]{1,2}$/i.test(t); });
+      var hexLike = tokens.every(function (t) { return /^(0x)?[0-9a-f]{1,6}$/i.test(t); });
       var hasHexLetter = tokens.some(function (t) { return /[a-f]/i.test(t); });
       if (hexLike && hasHexLetter) return "hex";
 

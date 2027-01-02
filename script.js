@@ -1976,8 +1976,9 @@ const decorations = window.UTG_DECORATIONS
     const names = savedStyleNames();
     const valid = names.filter((name) => stylesRegistry[name]);
 
-    // Drop any saved names that no longer exist in the registry.
-    if (valid.length !== names.length && UTG.saved) {
+    // Drop any saved names that no longer exist in the registry. An empty
+    // registry means styles.js did not load, not that every style is gone.
+    if (valid.length !== names.length && UTG.saved && Object.keys(stylesRegistry).length) {
       names.forEach((name) => {
         if (!stylesRegistry[name]) UTG.saved.set({ type: "style", value: name, label: name }, false);
       });
@@ -2142,7 +2143,9 @@ const decorations = window.UTG_DECORATIONS
     // Apply remaining filters
     const filtered = familyGroupFiltered.filter(([name, style]) => {
       if (!style) return false;
-      if (!allowedSlugs && !isStyleInCategory(name, currentCategory)) return false;
+      // A homepage search looks through every tab; a /category/ URL stays scoped.
+      const tabFilters = !allowedSlugs && (categoryMatch || !searchQuery);
+      if (tabFilters && !isStyleInCategory(name, currentCategory)) return false;
       if (!isStyleMatchingSearch(name, searchQuery)) return false;
       return true;
     });

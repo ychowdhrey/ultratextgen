@@ -882,13 +882,21 @@
       for (const w of words) {
         // A run holding line breaks keeps them; any other is the word gap.
         if (/^\s+$/.test(w)) { out.push(w.replace(/[^\n]/g, '') || '  '); continue; }
-        const chars = [];
-        for (const ch of w) {
-          const e = letterToEmoji(ch);
-          if (e) { chars.push(e); if (/[A-Za-z0-9]/.test(ch)) breakdown.push({ word: ch.toUpperCase(), emoji: e }); }
-          else chars.push(ch);
+        // Walk user-perceived characters, so an emoji sequence or a non-Latin
+        // cluster stays whole; space only around the letters that were turned.
+        const graphemes = (typeof Intl !== 'undefined' && Intl.Segmenter)
+          ? Array.from(new Intl.Segmenter(LANG, { granularity: 'grapheme' }).segment(w), s => s.segment)
+          : Array.from(w);
+        let chars = '';
+        let prevMapped = false;
+        for (const g of graphemes) {
+          const e = g.length === 1 ? letterToEmoji(g) : null;
+          if (chars && (e || prevMapped)) chars += ' ';
+          chars += e || g;
+          prevMapped = !!e;
+          if (e && /[A-Za-z0-9]/.test(g)) breakdown.push({ word: g.toUpperCase(), emoji: e });
         }
-        out.push(chars.join(' '));
+        out.push(chars);
       }
       return { output: out.join('').trim(), breakdown };
     }

@@ -1059,6 +1059,42 @@ const noTextOrUrl = (events) => JSON.stringify(events).indexOf(SENTINEL) === -1 
   eq(offenders, [], 'share-core.js is the only file that writes a share_text event');
 }
 
+/* ---- the image card: indentation and direction ------------------------- */
+
+{
+  const drawn = (output) => {
+    const calls = [];
+    const ctx = {
+      font: '', textAlign: '', direction: 'inherit',
+      measureText(t) { return { width: Array.from(t).length * parseInt(this.font, 10) * 0.5 }; },
+      fillText(t, x) { calls.push({ t, x, align: this.textAlign, dir: this.direction }); },
+      fillRect() {}, beginPath() {}, arc() {}, fill() {},
+      createLinearGradient: () => ({ addColorStop() {} })
+    };
+    const h = load({});
+    h.document.createElement = () => ({ getContext: () => ctx });
+    h.UTG.renderCreationImage({ output });
+    return calls.slice(0, -1); // the last call is the cred line
+  };
+
+  const stairs = drawn('\n\nx\n    y\n        z\n');
+  eq(stairs.map((c) => c.t), ['x', '    y', '        z'], 'image: indentation is kept');
+  ok(stairs.every((c) => c.align === 'left' && c.x === stairs[0].x), 'image: an indented block shares one left edge');
+
+  const braille = drawn('\u2800\u2800x\ny');
+  eq(braille[0].t, '\u2800\u2800x', 'image: leading Braille blanks are kept');
+  eq(braille[1].align, 'left', 'image: a Braille-padded layout is a block');
+
+  const wide = drawn('x\n                    staircase');
+  eq(wide.map((c) => c.t), ['x', '                    staircase'], 'image: a wide shape shrinks instead of wrapping');
+
+  const plain = drawn('one\ntwo');
+  ok(plain.every((c) => c.align === 'center' && c.x === 540 && c.dir === 'ltr'), 'image: unindented text stays centred, ltr');
+
+  eq(drawn('\u0645\u0631\u062d\u0628\u0627!')[0].dir, 'rtl', 'image: Arabic is drawn right-to-left');
+  eq(drawn('\u05e9\u05dc\u05d5\u05dd')[0].dir, 'rtl', 'image: Hebrew is drawn right-to-left');
+}
+
 /* ---- report ------------------------------------------------------------ */
 
 console.log(`share-core: ${pass} passed, ${failures.length} failed`);
