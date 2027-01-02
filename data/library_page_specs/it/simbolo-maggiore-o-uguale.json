@@ -1,0 +1,78 @@
+{
+  "slug": "simbolo-maggiore-o-uguale",
+  "lang": "it",
+  "page_type": "symbol",
+  "title": "Simbolo Maggiore o Uguale ≥ da Copiare e Incollare",
+  "meta_description": "Copia il simbolo maggiore uguale ≥ (U+2265) con un clic. Come si scrive su Mac, in Word, in HTML e in LaTeX, e in cosa differisce da >= e da ≧.",
+  "canonical": "https://ultratextgen.com/it/symbol/simbolo-maggiore-o-uguale/",
+  "breadcrumb": "Simbolo Maggiore o Uguale",
+  "hero_h1": "Simbolo Maggiore o Uguale (≥)",
+  "hero_tagline": "Il segno ≥ per dire «almeno»: toccalo per copiarlo e incollalo in un documento, in una chat o in una presentazione.",
+  "hero_symbol": {
+    "char": "≥",
+    "label": "Copia il simbolo maggiore o uguale",
+    "caption": "Clicca per copiare · U+2265"
+  },
+  "intro": "Il simbolo maggiore o uguale (≥, U+2265), cercato spesso come «maggiore uguale», è il segno di maggiore con una barra sotto. La scrittura x ≥ 6 si legge «x è maggiore o uguale a 6», cioè «x vale almeno 6»: il 6 va bene, il 7 va bene, il 5 no. Serve ogni volta che c'è una soglia minima da indicare, come un'età richiesta, un voto sufficiente o l'estremo inferiore di un intervallo.",
+  "date_published": "2027-01-02",
+  "date_modified": "2027-01-02",
+  "copy_pattern": "single",
+  "home_url": "https://ultratextgen.com/it/",
+  "crumb_home": "Home",
+  "crumb_library": "Simboli",
+  "library_url": "https://ultratextgen.com/it/symbol/",
+  "hreflang": [
+    {"lang": "en", "href": "https://ultratextgen.com/symbol/greater-than-or-equal-to-symbol/"},
+    {"lang": "it", "href": "https://ultratextgen.com/it/symbol/simbolo-maggiore-o-uguale/"},
+    {"lang": "pt", "href": "https://ultratextgen.com/pt/symbol/simbolo-de-maior-ou-igual/"},
+    {"lang": "x-default", "href": "https://ultratextgen.com/symbol/greater-than-or-equal-to-symbol/"}
+  ],
+  "sections": [
+    {
+      "id": "quale-segno",
+      "label": "Quale Usare",
+      "h2": "≥, > e >= a Confronto",
+      "intro": "Si somigliano, ma non tutti includono il valore di soglia e non si usano negli stessi posti.",
+      "symbols": [
+        {"char": "≥", "label": "Maggiore o uguale (U+2265): la soglia è compresa"},
+        {"char": ">", "label": "Maggiore (U+003E): la soglia è esclusa"},
+        {"char": ">=", "label": ">= in due caratteri: per il codice e le formule dei fogli di calcolo"}
+      ]
+    },
+    {
+      "id": "varianti",
+      "label": "Varianti",
+      "h2": "Segni Simili a ≥",
+      "intro": "Sono caratteri Unicode distinti: conviene usarli solo se un libro di testo o un editore chiede proprio quella forma.",
+      "symbols": [
+        {"char": "≧", "label": "Maggiore sopra uguale (U+2267): con due barre sotto il segno"},
+        {"char": "⩾", "label": "Maggiore o uguale inclinato (U+2A7E): la barra segue il tratto inferiore"},
+        {"char": "≳", "label": "Maggiore o equivalente (U+2273)"},
+        {"char": "≫", "label": "Molto maggiore (U+226B): un'altra relazione, non una variante"}
+      ]
+    }
+  ],
+  "editorial_sections": [
+    {
+      "id": "tastiera",
+      "label": "Tastiera",
+      "h2": "Come Scrivere ≥ su Mac, Windows e in LaTeX",
+      "paragraphs": [
+        "Su Mac con il layout di tastiera italiano, tieni premuti <code>Opzione</code> e <code>Maiusc</code> e premi il tasto dei segni <code>&lt; &gt;</code>. Con la sola <code>Opzione</code> lo stesso tasto scrive ≤. Con il layout statunitense la combinazione è <code>Opzione + .</code> (il punto).",
+        "Su Windows la via più breve è copiare il segno da questa pagina. In Microsoft Word puoi scrivere <code>2265</code> e premere subito <code>Alt+X</code>. Il codice <code>Alt+242</code> che si trova in giro dipende dalla tabella caratteri del computer: con la 437 dà ≥, con la 850, quella usata da Windows in italiano per questi codici, dà ‗. Per questo non lo consigliamo.",
+        "In LaTeX, in modalità matematica, il comando è <code>\\geq</code> oppure <code>\\ge</code>. La forma inclinata ⩾ si ottiene con <code>\\geqslant</code> del pacchetto <code>amssymb</code>."
+      ]
+    }
+  ],
+  "faq": [
+    {"q": "Come si legge il simbolo ≥?", "a": "Si legge «maggiore o uguale a», spesso abbreviato in «maggiore uguale». Vale quando il numero a sinistra è più grande di quello a destra oppure identico: 8 ≥ 8 è vero, 8 > 8 è falso."},
+    {"q": "Da che parte va il segno maggiore o uguale?", "a": "La parte aperta guarda il valore più grande e la punta quello più piccolo. In «punteggio ≥ 60» il lato grande è il punteggio, che deve essere 60 o più."},
+    {"q": "Posso scrivere ≥ in una formula di Excel?", "a": "No, nelle formule servono i due caratteri >=, per esempio =SE(A1>=60;\"promosso\";\"respinto\"). Il segno ≥ va bene nelle intestazioni, nelle note e nel testo delle celle."},
+    {"q": "Qual è il codice HTML di ≥?", "a": "Puoi usare l'entità &ge; oppure il riferimento numerico &#8805;: entrambi producono il carattere U+2265."}
+  ],
+  "related": [
+    {"href": "/it/symbol/simbolo-minore-o-uguale/", "title": "Simbolo Minore o Uguale (≤)", "desc": "La relazione speculare, per indicare un limite massimo."},
+    {"href": "/it/symbol/simboli-minore-maggiore/", "title": "Minore e Maggiore", "desc": "I segni stretti, che lasciano fuori il valore di soglia."},
+    {"href": "/it/library/simboli-matematici/", "title": "Simboli Matematici", "desc": "Operatori, relazioni e costanti da copiare."}
+  ]
+}
