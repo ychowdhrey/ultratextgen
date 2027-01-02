@@ -7,6 +7,7 @@ on:
       - 'header.js'
       - 'package.json'
       - 'scripts/check-gtm.js'
+      - 'scripts/lib/page-infra-targets.js'
       - '.github/workflows/gtm-check.yml'
 
 jobs:

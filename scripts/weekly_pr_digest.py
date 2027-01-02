@@ -4,7 +4,7 @@
 Weekly PR digest generator.
 
 Reads a JSON array of merged pull requests (as produced by
-`gh pr list --json number,title,url,mergedAt,labels,files`) on **stdin** and
+`gh pr list --json number,title,url,mergedAt,labels,files,changedFiles`) on **stdin** and
 writes a markdown digest that classifies each PR into an infrastructure
 **lane** by its changed file paths. The digest is the deterministic input the
 weekly infrastructure review consumes (see docs/README.md →
@@ -363,7 +363,11 @@ def build_digest(prs, since, until):
         head = f"- **#{num}** [{title}]({url})" if url else f"- **#{num}** {title}"
         lines.append(head)
         lines.append(f"  - Lanes: {', '.join(lanes)}")
-        lines.append(f"  - Files: {len(files)} changed")
+        total = pr.get("changedFiles") or 0
+        if total > len(files):
+            lines.append(f"  - Files: {total} changed (only {len(files)} listed: lanes may be missing)")
+        else:
+            lines.append(f"  - Files: {len(files)} changed")
         # Name the paths behind an Unclassified flag. Until 2026-12-08 the
         # digest gave only the lane, so every weekly review rebuilt each PR's
         # file list by hand to find the one path that tripped it.
