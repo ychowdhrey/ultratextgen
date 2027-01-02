@@ -117,7 +117,7 @@
       // method: without one, symbol-explorer records it as a catalogue tile
       // and copy_item carried both typed names to the data layer.
       chip.setAttribute("data-copy-method", COPY_METHOD);
-      chip.setAttribute("aria-label", text.copyLabel || "Copy name");
+      chip.setAttribute("aria-label", (text.copyLabel || "Copy name") + ": " + composed);
       chip.textContent = composed;
       card.appendChild(chip);
 

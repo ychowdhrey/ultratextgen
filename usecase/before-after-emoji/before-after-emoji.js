@@ -493,7 +493,7 @@
     $$(".etg-transformation-card").forEach(card => {
       const isSelected = card.dataset.arcId === arcId;
       card.classList.toggle("selected", isSelected);
-      card.setAttribute("aria-selected", isSelected ? "true" : "false");
+      card.setAttribute("aria-checked", isSelected ? "true" : "false");
     });
 
     // Trigger script.js decoration tab click
@@ -518,7 +518,7 @@
           type="button"
           data-arc-id="${arc.id}"
           role="radio"
-          aria-selected="${isSelected}"
+          aria-checked="${isSelected}"
           aria-label="${arc.label}: ${s} to ${e}, for ${arc.useLabel}">
           <span class="etg-card-pair">${s} → ${e}</span>
           <span class="etg-card-label">${arc.label}</span>
@@ -538,7 +538,7 @@
     currentUseCase = id;
     $$(".etg-usecase-chip").forEach(chip => {
       chip.classList.toggle("active", chip.dataset.usecase === id);
-      chip.setAttribute("aria-selected", chip.dataset.usecase === id ? "true" : "false");
+      chip.setAttribute("aria-pressed", chip.dataset.usecase === id ? "true" : "false");
     });
     renderLibraryCards();
   }
@@ -626,8 +626,11 @@
       btn.addEventListener("click", () => setOutputMode(btn.dataset.output));
     });
 
-    // Use-case chips
+    // Use-case chips. They are toggle buttons: aria-selected is not allowed on
+    // a button, so the state the page ships with moves to aria-pressed.
     $$(".etg-usecase-chip").forEach(chip => {
+      chip.removeAttribute("aria-selected");
+      chip.setAttribute("aria-pressed", chip.classList.contains("active") ? "true" : "false");
       chip.addEventListener("click", () => selectUseCase(chip.dataset.usecase));
     });
 
@@ -653,7 +656,10 @@
     // Initial mode state — library is default
     switchMode("library");
 
-    // Mood tabs for Step 2 text style
+    // Mood tabs for Step 2 text style: toggle buttons, not tabs.
+    $$('.category-tabs[role="tablist"]').forEach(row => {
+      if (!row.querySelector('[role="tab"]')) row.setAttribute("role", "group");
+    });
     $$("[data-style-mood]").forEach(tab => {
       tab.addEventListener("click", () => {
         $$("[data-style-mood]").forEach(t => t.classList.remove("active"));
