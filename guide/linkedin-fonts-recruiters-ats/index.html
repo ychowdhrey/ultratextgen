@@ -203,7 +203,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <h2>Recruiter Search Reads Code Points, Not Shapes</h2>
     <div class="editorial-block">
       <p>To a human eye, 𝗦𝗮𝗿𝗮𝗵 and Sarah are obviously the same name. To a search index, they share nothing at all. The plain S is code point U+0053. The bold 𝗦 is U+1D5E6, from the Mathematical Alphanumeric Symbols block, a region of Unicode designed for equations, which generators borrow to fake bold and cursive. (If you want the full story of that trick, read <a href="/guide/how-unicode-fonts-work/">how Unicode fonts actually work</a>.)</p>
-      <p>Search engines match code points. Some systems normalize accented characters, é can match e, but mathematical alphanumerics generally survive normalization as the exotic symbols they are. In practice: <strong>every styled letter in a searchable field is a letter recruiters cannot type.</strong> One styled character in your name is enough to break an exact-name query.</p>
+      <p>Search engines match code points. Some systems normalize accented characters, é can match e, and compatibility normalization (NFKC) folds mathematical alphanumerics back to plain letters, but do not assume recruiter search applies it. In practice: <strong>every styled letter in a searchable field is a letter recruiters cannot type.</strong> One styled character in your name is enough to break an exact-name query.</p>
       <p>And there's a second problem stacked on top. LinkedIn's name policy requires your real name in the Name field and explicitly disallows symbols, numbers, and special characters, and styled Unicode letters are special characters, whatever they look like. Profiles get flagged and can be restricted until the name is corrected. So the fancy name isn't just invisible; it's against the rules of the platform you're trying to be hired through.</p>
       <div class="mood-explainer">
         <div class="mood-example">Recruiter types: <strong>Sarah</strong> (U+0053 U+0061 …) &nbsp;·&nbsp; Your name field: <strong>𝓢𝓪𝓻𝓪𝓱</strong> (U+1D4E2 U+1D4EA …) &nbsp;·&nbsp; Matches: <strong>0</strong></div>
@@ -286,7 +286,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <span class="ex-label">Findable</span>
         <span class="ex-styled">Sarah Chen · Product Manager | B2B SaaS, posts that open with 𝗧𝗵𝗲 𝗳𝗲𝗮𝘁𝘂𝗿𝗲 𝘄𝗲 𝗸𝗶𝗹𝗹𝗲𝗱 𝗱𝗼𝘂𝗯𝗹𝗲𝗱 𝗿𝗲𝘁𝗲𝗻𝘁𝗶𝗼𝗻.</span>
       </div>
-      <p>Notice where the personality went. It didn't disappear: it moved from the record (name, headline) to the conversation (the post hook), which is the one place bold text actually earns attention. If you're rebuilding your headline, our <a href="/usecase/linkedin-headline/">LinkedIn headline tool</a> keeps keywords plain while letting you style the separators.</p>
+      <p>Notice where the personality went. It didn't disappear: it moved from the record (name, headline) to the conversation (the post hook), which is the one place <a href="/category/bold-fonts/">bold text</a> actually earns attention. If you're rebuilding your headline, our <a href="/usecase/linkedin-headline/">LinkedIn headline tool</a> keeps keywords plain while letting you style the separators.</p>
     </div>
     <div class="editorial-block">
       <h3>The 60-second self-test</h3>

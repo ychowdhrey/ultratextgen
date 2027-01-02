@@ -172,7 +172,7 @@ function load(opts) {
       target.closest = originalClosest;
     }
   }
-  return { UTG: win.UltraTextGen, dataLayer, document, dispatchClick, events };
+  return { UTG: win.UltraTextGen, dataLayer, document, dispatchClick, events, navigator };
 }
 
 /** An AbortError of the shape a browser throws when the sheet is dismissed. */
@@ -283,6 +283,30 @@ function assertShape(row, label) {
   const out = await UTG.shareCreation({ input: 'hi' });
   eq(out, 'failed', 'a denied clipboard resolves "failed"');
   eq(dataLayer.length, 0, 'and pushes NO share_text row');
+}
+
+/* ---- clipboard fallback: the API refuses, execCommand still copies ---- */
+
+// Some in-app browsers refuse writeText while the older copy command works, and
+// an old webview has no Clipboard API at all. The style card's Copy succeeds
+// there, so Copy link must too.
+for (const [name, navPatch] of [
+  ['a refused API', (nav) => { nav.clipboard = { writeText: async () => { throw new Error('denied'); } }; }],
+  ['no API', (nav) => { nav.clipboard = undefined; }]
+]) {
+  for (const works of [true, false]) {
+    const { UTG, dataLayer, document, navigator } = load();
+    navPatch(navigator);
+    let written = null;
+    const made = document.createElement;
+    document.createElement = (tag) => Object.assign(made(tag), { select() { written = this.value; } });
+    document.body.removeChild = () => {};
+    document.execCommand = () => works;
+    const out = await UTG.shareCreation({ input: 'hi' });
+    eq(out, works ? 'copied' : 'failed', `${name}, execCommand ${works}: the answer is execCommand's`);
+    eq(dataLayer.length, works ? 1 : 0, `${name}, execCommand ${works}: a row only for a real copy`);
+    if (works) ok(written && written.indexOf('q=hi') !== -1, `${name}: the fallback writes the link`);
+  }
 }
 
 /* ---- native share errors into the clipboard fallback ------------------ */
@@ -1033,6 +1057,47 @@ const noTextOrUrl = (events) => JSON.stringify(events).indexOf(SENTINEL) === -1 
     }
   })(repo);
   eq(offenders, [], 'share-core.js is the only file that writes a share_text event');
+}
+
+/* ---- the image card: indentation and direction ------------------------- */
+
+{
+  const drawn = (output) => {
+    const calls = [];
+    const ctx = {
+      font: '', textAlign: '', direction: 'inherit',
+      measureText(t) { return { width: Array.from(t).length * parseInt(this.font, 10) * 0.5 }; },
+      fillText(t, x) { calls.push({ t, x, align: this.textAlign, dir: this.direction }); },
+      fillRect() {}, beginPath() {}, arc() {}, fill() {},
+      createLinearGradient: () => ({ addColorStop() {} })
+    };
+    const h = load({});
+    h.document.createElement = () => ({ getContext: () => ctx });
+    h.UTG.renderCreationImage({ output });
+    return calls.slice(0, -1); // the last call is the cred line
+  };
+
+  const stairs = drawn('\n\nx\n    y\n        z\n');
+  eq(stairs.map((c) => c.t), ['x', '    y', '        z'], 'image: indentation is kept');
+  ok(stairs.every((c) => c.align === 'left' && c.x === stairs[0].x), 'image: an indented block shares one left edge');
+
+  const braille = drawn('\u2800\u2800x\ny');
+  eq(braille[0].t, '\u2800\u2800x', 'image: leading Braille blanks are kept');
+  eq(braille[1].align, 'left', 'image: a Braille-padded layout is a block');
+
+  const wide = drawn('x\n                    staircase');
+  eq(wide.map((c) => c.t), ['x', '                    staircase'], 'image: a wide shape shrinks instead of wrapping');
+
+  const plain = drawn('one\ntwo');
+  ok(plain.every((c) => c.align === 'center' && c.x === 540 && c.dir === 'ltr'), 'image: unindented text stays centred, ltr');
+
+  eq(drawn('\u0645\u0631\u062d\u0628\u0627!')[0].dir, 'rtl', 'image: Arabic is drawn right-to-left');
+  eq(drawn('\u05e9\u05dc\u05d5\u05dd')[0].dir, 'rtl', 'image: Hebrew is drawn right-to-left');
+  eq(drawn('\u05e4\u05d4 Google')[0].dir, 'rtl', 'image: Hebrew opening with pe is right-to-left');
+  eq(drawn('\u05df\u05dfoo\u0254')[0].dir, 'ltr', 'image: upside-down "cool" stays left-to-right');
+  eq(drawn('\u061boll')[0].dir, 'ltr', 'image: a flipped semicolon does not set the direction');
+  eq(drawn('\ufd3e name \ufd3f')[0].dir, 'ltr', 'image: ornament frames do not set the direction');
+  eq(drawn('\u27e1 \u08ea name')[0].dir, 'ltr', 'image: a decoration mark does not set the direction');
 }
 
 /* ---- report ------------------------------------------------------------ */

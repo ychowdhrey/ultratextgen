@@ -35,7 +35,8 @@ const MODULES = [
   { table: 'js/counter/counterController.js' },
   { table: 'js/emoji/emoji-tool.js' },
   { table: 'js/width/width-converter.js' },
-  { table: 'js/runic/runicConverter.js' }
+  { table: 'js/runic/runicConverter.js' },
+  { table: 'js/gamename/name-reports.js' }
 ];
 
 function htmlFiles(dir, out) {

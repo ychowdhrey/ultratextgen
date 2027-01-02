@@ -129,9 +129,11 @@
     const outOfRangeTokens = [];
     let cursor = 0;
     let match;
+    let afterNumber = false;   // the last thing written was a number kept as typed
 
     while ((match = pattern.exec(source)) !== null) {
-      out += gapToText(source.slice(cursor, match.index));
+      const gap = gapToText(source.slice(cursor, match.index));
+      out += gap;
       cursor = match.index + match[0].length;
       const token = match[0];
       const digits = token.replace(/^0+(?=[0-9])/, "");
@@ -139,9 +141,13 @@
       if (n >= first && n <= last) {
         out += String.fromCharCode(CODE_UPPER_A + n - first);
         letterCount += 1;
+        afterNumber = false;
       } else {
+        // Two numbers kept as typed must not run together ("27 99", not 2799).
+        if (afterNumber && !gap) out += " ";
         out += token;
         outOfRangeTokens.push(token);
+        afterNumber = true;
       }
     }
     out += gapToText(source.slice(cursor));

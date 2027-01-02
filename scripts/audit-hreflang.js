@@ -88,6 +88,11 @@ function extractLinks(html) {
 
 const files = globSync('**/*.html', { cwd: ROOT, absolute: true }).filter((f) => !shouldSkip(f));
 
+if (!files.length) {
+  console.error('UNKNOWN: no .html page found, so nothing was checked; this is not a pass');
+  process.exit(2);
+}
+
 const pages = []; // pages that declare at least one alternate (the "cluster" pages)
 const byUrl = new Map(); // normalized canonical url -> page-like record (cluster page OR headless page)
 
@@ -302,6 +307,18 @@ for (const record of pages) {
   }
 }
 
+// ─── Identical entries declared twice ────────────────────────────────────────
+// The same code -> the same URL, twice in one block. It sends no conflicting
+// signal, so every walk above reads it as one entry and stayed green while 553
+// pages carried 586 of them. --fix keeps the first and removes the rest; a code
+// repeated with a DIFFERENT href is the conflicted-block case, never auto-fixed.
+const duplicated = []; // { page, count }
+for (const record of byUrl.values()) {
+  const distinct = new Set(record.alternates.map((a) => `${a.hreflang.toLowerCase()} ${a.href}`));
+  const count = record.alternates.length - distinct.size;
+  if (count) duplicated.push({ page: record, count });
+}
+
 console.log(`  Non-reciprocal pairs:            ${nonReciprocal.length}`);
 console.log(`  Placeholder EN-homepage claims:  ${placeholderEnFallback.length} (informational)`);
 console.log(`  Headless targets (no hreflang):  ${headless.size}`);
@@ -310,6 +327,13 @@ console.log(`  Broken hreflang targets:         ${brokenList.length}`);
 console.log(`  x-default not the expected one:  ${badXDefault.length}`);
 console.log(`  x-default missing entirely:      ${missingXDefault.length}`);
 console.log(`  Code language ≠ target language: ${langMismatch.length}`);
+console.log(`  Identical entries repeated:      ${duplicated.reduce((n, d) => n + d.count, 0)}`);
+if (duplicated.length) {
+  console.log('');
+  console.log('Identical hreflang entries declared more than once (--fix keeps the first):');
+  for (const d of duplicated.slice(0, 40)) console.log(`  ✗ ${d.page.rel}  (${d.count} repeat(s))`);
+  if (duplicated.length > 40) console.log(`  ... and ${duplicated.length - 40} more page(s)`);
+}
 if (langMismatch.length) {
   console.log('');
   console.log('hreflang codes pointing at a page in another language (fix by hand: name that language\'s own page, or drop the code):');
@@ -419,6 +443,34 @@ if (FIX) {
     console.log('');
     console.log(`  fix scope: ${scopeFiles.length} named file(s) -> ${allowedFiles.size} writable file(s) (named files + their cluster members)`);
   }
+
+  // 0. Identical repeats — drop every copy after the first. Runs before the
+  // passes below so they read the deduplicated file.
+  let repeatsRemoved = 0;
+  for (const { page } of duplicated) {
+    if (allowedFiles && !allowedFiles.has(page.filePath)) {
+      skippedOutOfScope++;
+      continue;
+    }
+    const seenEntries = new Set();
+    const html = fs.readFileSync(page.filePath, 'utf8');
+    // One whole line per match, so removing a copy leaves no blank line.
+    const patched = html.replace(/^[ \t]*(<link\b[^>]*>)[ \t]*\r?\n/gim, (line, tag) => {
+      if ((getAttr(tag, 'rel') || '').toLowerCase() !== 'alternate') return line;
+      const lang = getAttr(tag, 'hreflang');
+      const href = getAttr(tag, 'href');
+      if (!lang || !href) return line;
+      const key = `${lang.toLowerCase()} ${normalize(href)}`;
+      if (!seenEntries.has(key)) {
+        seenEntries.add(key);
+        return line;
+      }
+      repeatsRemoved++;
+      return '';
+    });
+    if (patched !== html) fs.writeFileSync(page.filePath, patched, 'utf8');
+  }
+  if (repeatsRemoved) console.log(`🔧 Removed ${repeatsRemoved} repeated hreflang entr${repeatsRemoved === 1 ? 'y' : 'ies'}.`);
 
   // 1. Non-reciprocal — append into an existing alternate block. Pairs where a
   // SUBPAGE claims a homepage as its "EN version" never reach here: they are
@@ -648,6 +700,10 @@ if (langMismatch.length) {
   // checked first: --fix cannot repair it, so the generic "run with --fix" advice would mislead
   console.log('');
   console.log(`❌ ${langMismatch.length} hreflang code(s) point at a page in another language (never auto-fixed; see the list above).`);
+  process.exit(1);
+} else if (duplicated.length && !FIX) {
+  console.log('');
+  console.log(`❌ ${duplicated.length} page(s) declare an identical hreflang entry twice${totalIssues ? `, plus ${totalIssues} other hreflang issue(s)` : ''}. Run with --fix.`);
   process.exit(1);
 } else if (totalIssues && !FIX) {
   console.log('');

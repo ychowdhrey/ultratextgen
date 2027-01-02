@@ -67,6 +67,10 @@ function isHomepage(url) {
 
 const discovered = discoverClusters(ROOT);
 const { byUrl, clusters } = discovered;
+if (!byUrl.size) {
+  console.error('UNKNOWN: no page with a canonical tag found, so nothing was checked; this is not a pass');
+  process.exit(2);
+}
 // Language-neutral clusters (2026-11-14): clusters with no English member are
 // checked for N-way coverage too. They used to be invisible here, because
 // membership was reconstructed only from each page's own hreflang="en".

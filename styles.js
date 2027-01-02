@@ -1078,7 +1078,7 @@ const textStyles = {
 
 'Ultra Small Superscript Style': {
   upper: 'ᴬᴮᶜᴰᴱᶠᴳᴴᴵᴶᴷᴸᴹᴺᴼᴾQᴿˢᵀᵁⱽᵂˣʸᶻ',
-  lower: 'ᵃᵇᶜᵈᵉᶠᵍʰᶦʲᵏˡᵐⁿᵒᵖqʳˢᵗᵘᵛʷˣʸᶻ',
+  lower: 'ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖqʳˢᵗᵘᵛʷˣʸᶻ',
   nums: '⁰¹²³⁴⁵⁶⁷⁸⁹',
   // Formula signs, so x2+1 and Ca2+ raise the sign with the digit. Optional
   // field, keyed by character; renderMap reads it only for styles that set it.
@@ -1099,6 +1099,7 @@ const textStyles = {
   // Formula signs, so SO4 2- and H2O(l) lower the sign with the digit.
   signs: { '+': '₊', '-': '₋', '\u2212': '₋', '=': '₌', '(': '₍', ')': '₎' },
   type: 'map',
+  keepUnstyledLetters: true,
   category: 'small-text',
   familySlug: ['small-text', 'subscript'],
   groupSlug: 'tiny',
@@ -1115,7 +1116,7 @@ const textStyles = {
   familySlug: ['small-text', 'aesthetic-fonts', 'small-caps'],
   groupSlug: 'small-caps',
   slug: 'ultra-small-caps',
-  note: 'Small caps · Q and X keep their normal shape (Unicode has no small-cap glyph for either)',
+  note: 'Small caps · Q and X keep their normal shape',
   platforms: ['all', 'instagram', 'tiktok', 'x', 'whatsapp', 'discord']
 },
 
@@ -1499,6 +1500,7 @@ const textStyles = {
     nums: ["0️⃣", "1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣"],
     type: 'map',
     note: 'Keycap digits (0-9)',
+    keepUnstyledLetters: true,
     category: 'novelty',
     familySlug: ['novelty'],
     groupSlug: 'novelty',

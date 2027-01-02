@@ -1217,6 +1217,16 @@
       padding-bottom: 32px;
     }
 
+    /* The cards are rendered by script.js, so the grid is short at first paint
+       and the text under it would show where the results belong, then jump.
+       Hold a viewport of room until real cards are in (skeletons do not count:
+       eight of them can be shorter than the screen). */
+    @media (scripting: enabled) {
+      .results-grid--reserve:not(:has(.style-card)) {
+        min-height: 100vh;
+      }
+    }
+
     /* Skeleton loading shimmer */
     @keyframes shimmer {
       0%   { background-position: -600px 0; }
@@ -1695,6 +1705,19 @@
       .footer-columns {
         grid-template-columns: repeat(2, 1fr);
         gap: 24px;
+      }
+    }
+
+    /* At 320px two German columns ("Beliebte Kategorien",
+       "Datenschutzerklärung") need more than the default padding leaves. */
+    @media (max-width: 360px) {
+      .footer {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .footer-columns {
+        column-gap: 12px;
       }
     }
 
@@ -2187,6 +2210,8 @@
 .mood-explainer,
 .editorial-block {
   margin-bottom: 2.5rem;
+  /* Bare URLs used as link text must wrap on a phone. */
+  overflow-wrap: break-word;
 }
 
 .mood-explainer h3,
@@ -2347,6 +2372,8 @@
   .mood-explainers h2,
   .editorial-section > h2 {
     font-size: 1.5rem;
+    overflow-wrap: break-word;
+    hyphens: auto;
   }
 
   .steps-grid,
@@ -2365,8 +2392,14 @@
     font-size: 1.05rem;
   }
 
+  /* minmax(0, …) so one long compound word cannot widen the column. */
   .editorial-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .editorial-grid .style-card {
+    overflow-wrap: break-word;
+    hyphens: auto;
   }
 
   .editorial-grid .editorial-block {
@@ -2420,12 +2453,17 @@
 }
 .glance-card-count {
   font-size: 12px;
-  color: #555;
+  color: var(--text-muted);
 }
 .glance-card-preview {
   font-size: 13px;
   font-family: 'Space Mono', monospace;
   margin-top: 8px;
+}
+/* The bio-font pages colour each preview inline; the Edgy / Dark near-black
+   (#4A4A4A) disappears on the dark page, and only !important beats it. */
+body.dark-mode .glance-card[data-glance-cat="edgy"] .glance-card-preview {
+  color: var(--text-secondary) !important;
 }
 
 /* -----------------------------------------------
@@ -2638,6 +2676,11 @@ button.compare-card.is-toggle {
 }
 button.compare-card.is-toggle:hover:not(:disabled) {
   border-color: var(--accent-purple);
+}
+/* all: unset above strips the native focus ring. */
+button.compare-card.is-toggle:focus-visible {
+  outline: 2px solid var(--accent-purple);
+  outline-offset: 2px;
 }
 button.compare-card.is-toggle.active {
   border-color: var(--accent-purple);
@@ -3282,6 +3325,20 @@ button.cta-btn { border: 0; cursor: pointer; }
   color: var(--text-muted);
   line-height: 1.6;
 }
+/* Sites embed a widget at a fixed height that its results can outgrow, and
+   already-installed snippets never change: the backlink stays at the bottom of
+   the frame instead of below its fold. The scroll padding keeps a focused
+   control from hiding behind it. */
+.embed-widget-body .embed-attribution {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  padding-bottom: 0.5rem;
+  background: var(--bg-base);
+}
+html:has(> .embed-widget-body) {
+  scroll-padding-bottom: 4rem;
+}
 .embed-attribution a {
   color: var(--accent-purple);
   text-decoration: none;
@@ -3887,6 +3944,9 @@ h3 + .section-subline {
   background: var(--bg-white);
   border: 1px solid var(--border-light);
   border-radius: var(--radius);
+  /* A button does not inherit colour: without this, text symbols stay black on
+     the dark-mode tile. */
+  color: var(--text-primary);
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, transform 0.15s, box-shadow 0.15s;
   user-select: none;
@@ -4519,6 +4579,18 @@ button.clear-decoration {
   color: inherit;
   appearance: none;
   -webkit-appearance: none;
+}
+
+/* script.js fills the decoration chips after first paint, which pushed the
+   results down the page (0.164 layout shift on the Pinterest hub at 390px).
+   Reserve the filled grid's height while it is empty: 120px (its max-height)
+   on phones, 79px from 481px, the smallest filled height measured there. The
+   child selector leaves out the one page that fills the grid elsewhere. */
+@media (scripting: enabled) {
+  .decoration-section > #decorationGrid:empty { min-height: 120px; }
+}
+@media (scripting: enabled) and (min-width: 481px) {
+  .decoration-section > #decorationGrid:empty { min-height: 79px; }
 }
 
 /* The generator's own chips (#decorationGrid, built by script.js) are
@@ -5215,6 +5287,7 @@ button.clear-decoration {
 
 .ts-game-select {
   flex: 1 1 220px;
+  min-width: 0;
   padding: 0.55rem 0.75rem;
   font: inherit;
   font-size: 0.95rem;
@@ -5432,6 +5505,7 @@ button.clear-decoration {
   font-weight: 700;
   color: var(--text-primary);
   margin: 0 0 0.5rem;
+  overflow-wrap: break-word;
 }
 .bubble-az-intro {
   color: var(--text-secondary);
@@ -5530,6 +5604,10 @@ button.clear-decoration {
   padding: 1.25rem;
   box-shadow: var(--shadow-soft);
 }
+/* The card stays white paper in dark mode, so text on it keeps the light-mode
+   colours (as .pt-paper-caption does). */
+body.dark-mode .bubble-outline-card > .cursive-letter-big { color: #1a1a2e; }
+body.dark-mode .bubble-outline-card > .bubble-az-intro { color: #64748b; }
 
 /* The preview as a sheet of paper (printablesEngine.js paperPreview).
    --pt-paper-aspect is the chosen paper's width/height, set per repaint, so
@@ -6612,6 +6690,12 @@ body.theme-gothic .category-section { position: static; background: transparent;
 .accent-notice[hidden] {
   display: none;
 }
+/* The text column must be able to shrink: a long translated link or a run of
+   combining marks would otherwise widen the whole page on a phone. */
+.accent-notice-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .accent-notice-icon {
   font-size: 1rem;
   line-height: 1.4;
@@ -6625,7 +6709,6 @@ body.theme-gothic .category-section { position: static; background: transparent;
   color: var(--accent-purple);
   font-weight: 600;
   text-decoration: none;
-  white-space: nowrap;
 }
 .accent-notice-text a:hover {
   text-decoration: underline;
@@ -7697,6 +7780,23 @@ html[dir="rtl"] .symbol-cell {
   unicode-bidi: plaintext;
 }
 
+/* Copy tiles and decoration samples: without this a lone bracket, angle or
+   maths sign is drawn mirrored (the "<" tile showed ">" while copying "<"),
+   and a symbol row reads back to front. Each takes its direction from its own
+   first strong character, so Arabic values stay right-to-left. */
+html[dir="rtl"] .symbol-tile,
+html[dir="rtl"] .symbol-hero-tile,
+html[dir="rtl"] .flag-grid-display,
+html[dir="rtl"] .aesthetic-card-symbols,
+html[dir="rtl"] .lib-entry-preview,
+html[dir="rtl"] .format-preview,
+html[dir="rtl"] .glance-card-preview,
+html[dir="rtl"] .decoration-item,
+html[dir="rtl"] .tip-icon,
+html[dir="rtl"] .gr-char {
+  unicode-bidi: plaintext;
+}
+
 /* Keyboard hints and copy chips carry Latin glyphs / punctuation — keep LTR. */
 html[dir="rtl"] .copy-kbd { direction: ltr; }
 
@@ -8729,6 +8829,10 @@ body.dark-mode .pt-design-preview { background: #1c2030; }
    the paper's width, which is what the row was always measured against. */
 .pt-paper .pt-gen-sheet { gap: 0.35rem; align-self: stretch; }
 .pt-paper .pt-gen-row .pt-trace-svg { max-height: 92px; }
+/* Same reason for the crossword: shrink-to-fit made it 440px inside a 310px
+   phone card, and a centred child overflows to the left, where no scroll
+   position can reach it. */
+.pt-paper .pt-cw-sheet { align-self: stretch; }
 .pt-preview-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.9rem; }
 .pt-preview-actions .bubble-btn { padding: 0.72rem 1rem; font-size: 0.95rem; }
 .pt-preview-note { margin: 0.6rem 0 0; font-size: 0.78rem; color: var(--text-muted); }
@@ -9000,6 +9104,9 @@ body.dark-mode .pt-banner-index { color: var(--text-secondary); }
   border-right: 3px dashed #94a3b8;
 }
 .pt-puzzle-piece:last-child { border-right: none; }
+/* A right-to-left name puts the cut line on the other edge. */
+.pt-puzzle-row[dir="rtl"] .pt-puzzle-piece { border-right: none; border-left: 3px dashed #94a3b8; }
+.pt-puzzle-row[dir="rtl"] .pt-puzzle-piece:last-child { border-left: none; }
 .pt-puzzle-piece .bubble-outline { width: 100%; height: auto; }
 .pt-puzzle-gap { min-width: 0.75rem; }
 
@@ -9156,12 +9263,16 @@ body.dark-mode .pt-banner-index { color: var(--text-secondary); }
   color: #1a1a2e;
   font-size: calc(17rem / var(--pt-cw-cols, 12));
 }
+/* The spelling answer key prints the same numbered lists. */
+.pt-sp-answer-cols { text-align: start; }
 .pt-cw-clue-cols {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
   gap: 1rem 1.5rem;
   width: 100%;
   max-width: 34rem;
+  /* The print holder centres its sheet; a clue stays beside its number. */
+  text-align: start;
 }
 .pt-cw-clues-title {
   margin: 0 0 0.35rem;
@@ -10739,7 +10850,11 @@ body.dark-mode .kana-cell-empty { opacity: 0.35; }
 }
 .counter-field-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+.counter-field-head.ctw-picks {
+  flex-wrap: wrap;
 }
 /* The unscoped mobile ".copy-btn { width: 100% }" rule is written for
    full-width result cards; in this row it pushed Clear 70px past a 320px
@@ -10909,6 +11024,15 @@ body.dark-mode .kana-cell-empty { opacity: 0.35; }
 .counter-textarea.is-over-limit { border-color: var(--ts-fail); }
 
 .counter-field { display: block; }
+
+/* The target picker is built by the counter script, above the text box. Hold
+   its height so the box does not move under a reader's thumb as it arrives. */
+@media (scripting: enabled) {
+  #platformChecker:empty { min-height: 164px; }
+}
+@media (scripting: enabled) and (max-width: 640px) {
+  #platformChecker:empty { min-height: 214px; }
+}
 .counter-inspect {
   margin: 0.5rem 0 0;
   font-size: 0.82rem;
@@ -13125,6 +13249,17 @@ img.pt-sheet-preview {
 }
 @media (scripting: enabled) {
   img.pt-sheet-preview { display: none; }
+
+  /* The box is empty until the engine draws, so without a reserved size every
+     control under it jumps as the sheet lands. `:has` stops matching once the
+     engine has replaced the placeholder. Sizes are the drawn preview's. */
+  .pt-design-preview:has(> img.pt-sheet-preview) { aspect-ratio: 3 / 4; max-height: 66vh; }
+  .pt-paper:has(> img.pt-sheet-preview) { min-height: 66vh; }
+  .pt-paper.lb-paper:has(> img.pt-sheet-preview) { min-height: 376px; }
+  .bubble-letter-panel:has(> img.pt-sheet-preview) { min-height: 496px; }
+}
+@media (scripting: enabled) and (min-width: 901px) {
+  .pt-paper.lb-paper:has(> img.pt-sheet-preview) { min-height: 445px; }
 }
 
 .pt-print-tools { margin: 0.9rem 0 0.4rem; }
@@ -15125,6 +15260,7 @@ body.pt-pdf-rendering.pt-high-contrast #pt-print-root .pt-name-glyph {
 .nr-btn:disabled { opacity: 0.6; cursor: default; }
 .nr-btn:focus-visible { outline: 2px solid var(--accent-purple); outline-offset: 1px; }
 .nr-copy { flex: none; }
+.nr-copy.copy-error { border-color: var(--ts-fail); color: var(--ts-fail); }
 .nr-state { font-size: 0.75rem; color: var(--text-muted); }
 .gr-outcome-note { flex-basis: 100%; font-size: 0.78rem; color: var(--text-secondary); }
 .gr-outcome-error { margin: 0; font-size: 0.85rem; color: var(--ts-fail); }

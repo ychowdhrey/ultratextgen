@@ -16,10 +16,6 @@
 - [Printables (Imprimibles)](https://ultratextgen.com/es/imprimibles/llms.txt): Letras y alfabetos para imprimir gratis: letras burbuja, fichas de caligrafía en cursiva, abecedario para colorear y fichas para trazar el nombre. 56 pages.
 - [Answers](https://ultratextgen.com/es/answers/llms.txt): Respuestas directas sobre nombres con estilo: nombre en blanco, dónde funcionan las fuentes, por qué el juego rechaza tu nombre y qué escribir en cada tarjeta. 10 pages.
 
-## Main generator
-
-- [Letra Ñ para imprimir y colorear](https://ultratextgen.com/es/imprimibles/abecedario-para-colorear/letra-enye/): Ñ de Ñu.
-
 ## Font styles
 
 - [Categorías de Fuentes Unicode](https://ultratextgen.com/es/category/): Cada estilo de letra transmite un mensaje diferente.
@@ -87,8 +83,9 @@
 - [Unicode 18.0 salió el 16 de septiembre de 2026, y una escritura quedó fuera](https://ultratextgen.com/es/updates/unicode-18-fecha-lanzamiento-confirmada/): En la reunión UTC #188 del 30 de julio de 2026, el Comité Técnico de Unicode autorizó la publicación de Unicode 18.0 con fecha del 16 de…
 - [Los Nuevos Emojis de Unicode 18.0: Cara Agrietada Gana la Votación Pública](https://ultratextgen.com/es/updates/unicode-18-nuevos-emojis-votacion/): Hay 9 emojis nuevos aprobados en Emoji 18.0, la actualización de emojis complementaria a Unicode 18.0, publicada el 16 de septiembre de…
 
-## Language-specific pages (Fuentes de letras)
+## Language-specific pages
 
 - [Fuentes de letras — todos los tipos](https://ultratextgen.com/es/fuentes-de-letras/): Todas las fuentes de letras y tipos de letras Unicode en un solo lugar: cursivas, negritas, góticas, aesthetic, burbuja, pequeñas y…
+- [Letra Ñ para imprimir y colorear](https://ultratextgen.com/es/imprimibles/abecedario-para-colorear/letra-enye/): Ñ de Ñu.
 - [Letras en otros idiomas para copiar y pegar](https://ultratextgen.com/es/letras-en-otros-idiomas/): Alfabetos y letras de otros idiomas del mundo listos para copiar y pegar: griego, cirílico estilo ruso, runas vikingas, letras con acentos…
 - [Letras raras](https://ultratextgen.com/es/letras-raras/): Genera letras raras y símbolos Unicode para copiar y pegar en Instagram, TikTok, WhatsApp, Discord y nombres de usuario.

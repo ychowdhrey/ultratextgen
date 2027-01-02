@@ -30,6 +30,26 @@
   const ADMIN_KEY = "utgReportsAdmin";
   const VOTED_KEY = "utgReportsVoted";
 
+  // The word a report's Copy button shows when nothing reached the
+  // clipboard. A page may pass its own as text.failed. English lives here;
+  // every other language is copied from locales/<lang>.json
+  // (ui.copyButtons.failed) by `npm run sync:explorer-strings`, and
+  // `check:explorer-strings` fails when they drift. One entry per language
+  // whose pages mount the board. Never hand-author an entry.
+  const UI_STRINGS = {
+    en: {
+      failed: "✗ Failed"
+    },
+    kk: {
+      failed: "✗ Қате"
+    }
+  };
+
+  function failedWord() {
+    const lang = (document.documentElement.lang || "en").slice(0, 2).toLowerCase();
+    return (UI_STRINGS[lang] || {}).failed || "✗";
+  }
+
   const cache = {};
   const boards = [];
   // Reports this visitor added during this page view. The board's first read
@@ -246,8 +266,24 @@
       head.appendChild(name);
       const copy = el("button", "nr-btn nr-copy", text.copy);
       copy.type = "button";
+      let failTimer = 0;
       copy.addEventListener("click", function () {
-        if (navigator.clipboard) navigator.clipboard.writeText(report.name).then(function () { copy.textContent = text.copied; });
+        const written = navigator.clipboard && navigator.clipboard.writeText
+          ? navigator.clipboard.writeText(report.name)
+          : Promise.reject(new Error("no clipboard"));
+        written.then(function () {
+          clearTimeout(failTimer);
+          copy.classList.remove("copy-error");
+          copy.textContent = text.copied;
+        }, function () {
+          clearTimeout(failTimer);
+          copy.classList.add("copy-error");
+          copy.textContent = text.failed || failedWord();
+          failTimer = setTimeout(function () {
+            copy.classList.remove("copy-error");
+            copy.textContent = text.copy;
+          }, 1500);
+        });
       });
       head.appendChild(copy);
       li.appendChild(head);

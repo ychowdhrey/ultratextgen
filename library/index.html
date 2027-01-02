@@ -128,6 +128,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 </script>
 
 <!-- Browse-UI CSS for this hub lives in style.css (.lib-* block). It was inline here, which kept it out of the locale hubs and pinned three panel colours to hardcoded light values that never flipped for dark mode. Do not re-inline it. -->
+<noscript><style>#libControls .lib-pill{display:none}</style></noscript>
 </head>
 <body>
   <script>try{if(localStorage.getItem("darkMode")==="true")document.body.classList.add("dark-mode")}catch(e){}</script>
@@ -162,21 +163,57 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <!-- Subject filter -->
   <div class="lib-filter-row" id="subjectRow">
     <span class="lib-filter-label">Subject</span>
+<button type="button" class="lib-pill" data-value="Emotions &amp; Expressions" aria-pressed="false">Emotions &amp; Expressions <span class="pill-count">(92)</span></button>
+<button type="button" class="lib-pill" data-value="People &amp; Body" aria-pressed="false">People &amp; Body <span class="pill-count">(10)</span></button>
+<button type="button" class="lib-pill" data-value="Nature &amp; Animals" aria-pressed="false">Nature &amp; Animals <span class="pill-count">(23)</span></button>
+<button type="button" class="lib-pill" data-value="Food &amp; Travel" aria-pressed="false">Food &amp; Travel <span class="pill-count">(7)</span></button>
+<button type="button" class="lib-pill" data-value="Activities &amp; Games" aria-pressed="false">Activities &amp; Games <span class="pill-count">(125)</span></button>
+<button type="button" class="lib-pill" data-value="Arts &amp; Culture" aria-pressed="false">Arts &amp; Culture <span class="pill-count">(22)</span></button>
+<button type="button" class="lib-pill" data-value="Shapes &amp; Geometry" aria-pressed="false">Shapes &amp; Geometry <span class="pill-count">(4)</span></button>
+<button type="button" class="lib-pill" data-value="Marks &amp; Indicators" aria-pressed="false">Marks &amp; Indicators <span class="pill-count">(17)</span></button>
+<button type="button" class="lib-pill" data-value="Decorative &amp; Aesthetic" aria-pressed="false">Decorative &amp; Aesthetic <span class="pill-count">(31)</span></button>
+<button type="button" class="lib-pill" data-value="Science &amp; Technical" aria-pressed="false">Science &amp; Technical <span class="pill-count">(20)</span></button>
+<button type="button" class="lib-pill" data-value="Social &amp; Awareness" aria-pressed="false">Social &amp; Awareness <span class="pill-count">(9)</span></button>
+<button type="button" class="lib-pill" data-value="Platform Guides" aria-pressed="false">Platform Guides <span class="pill-count">(15)</span></button>
   </div>
 
   <!-- Use Case filter -->
   <div class="lib-filter-row" id="useCaseRow">
     <span class="lib-filter-label">Use case</span>
+<button type="button" class="lib-pill" data-value="Bios" aria-pressed="false">Bios <span class="pill-count">(227)</span></button>
+<button type="button" class="lib-pill" data-value="Captions" aria-pressed="false">Captions <span class="pill-count">(307)</span></button>
+<button type="button" class="lib-pill" data-value="Comments" aria-pressed="false">Comments <span class="pill-count">(108)</span></button>
+<button type="button" class="lib-pill" data-value="Bullet Points" aria-pressed="false">Bullet Points <span class="pill-count">(14)</span></button>
+<button type="button" class="lib-pill" data-value="Dividers" aria-pressed="false">Dividers <span class="pill-count">(7)</span></button>
+<button type="button" class="lib-pill" data-value="Professional Posts" aria-pressed="false">Professional Posts <span class="pill-count">(37)</span></button>
+<button type="button" class="lib-pill" data-value="Reactions" aria-pressed="false">Reactions <span class="pill-count">(157)</span></button>
+<button type="button" class="lib-pill" data-value="Celebration" aria-pressed="false">Celebration <span class="pill-count">(24)</span></button>
+<button type="button" class="lib-pill" data-value="Email Formatting" aria-pressed="false">Email Formatting <span class="pill-count">(10)</span></button>
+<button type="button" class="lib-pill" data-value="Travel" aria-pressed="false">Travel <span class="pill-count">(4)</span></button>
   </div>
 
   <!-- Platform filter -->
   <div class="lib-filter-row" id="platformRow">
     <span class="lib-filter-label">Platform</span>
+<button type="button" class="lib-pill" data-value="LinkedIn" aria-pressed="false">LinkedIn <span class="pill-count">(37)</span></button>
+<button type="button" class="lib-pill" data-value="Instagram" aria-pressed="false">Instagram <span class="pill-count">(257)</span></button>
+<button type="button" class="lib-pill" data-value="TikTok" aria-pressed="false">TikTok <span class="pill-count">(221)</span></button>
+<button type="button" class="lib-pill" data-value="X" aria-pressed="false">X <span class="pill-count">(72)</span></button>
+<button type="button" class="lib-pill" data-value="WhatsApp" aria-pressed="false">WhatsApp <span class="pill-count">(42)</span></button>
+<button type="button" class="lib-pill" data-value="Facebook" aria-pressed="false">Facebook <span class="pill-count">(2)</span></button>
+<button type="button" class="lib-pill" data-value="Email" aria-pressed="false">Email <span class="pill-count">(22)</span></button>
+<button type="button" class="lib-pill" data-value="Universal" aria-pressed="false">Universal <span class="pill-count">(363)</span></button>
   </div>
 
   <!-- Type filter -->
   <div class="lib-filter-row" id="typeRow">
     <span class="lib-filter-label">Type</span>
+<button type="button" class="lib-pill" data-value="Symbols" aria-pressed="false">Symbols <span class="pill-count">(69)</span></button>
+<button type="button" class="lib-pill" data-value="Emojis" aria-pressed="false">Emojis <span class="pill-count">(200)</span></button>
+<button type="button" class="lib-pill" data-value="Kaomoji" aria-pressed="false">Kaomoji <span class="pill-count">(65)</span></button>
+<button type="button" class="lib-pill" data-value="Decorative" aria-pressed="false">Decorative <span class="pill-count">(28)</span></button>
+<button type="button" class="lib-pill" data-value="Reference" aria-pressed="false">Reference <span class="pill-count">(11)</span></button>
+<button type="button" class="lib-pill" data-value="Guide" aria-pressed="false">Guide <span class="pill-count">(2)</span></button>
   </div>
 
   <!-- Clear filters -->
@@ -5170,26 +5207,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   }
 
   /* ── Helpers ── */
-  function countBy(data, key, value) {
-    return data.filter(function (item) {
-      if (key === "useCases") return item.useCases.indexOf(value) !== -1;
-      if (key === "platforms") return item.platforms.indexOf(value) !== -1;
-      if (key === "type") return item.type === value;
-      if (key === "subject") return item.subject === value;
-      return false;
-    }).length;
-  }
-
-  function buildPills(containerId, vocab, key, getActive, setActive) {
-    var row = document.getElementById(containerId);
-    vocab.forEach(function (val) {
-      var total = countBy(LIBRARY, key, val);
-      if (total === 0) return;
-      var btn = document.createElement("button");
-      btn.className = "lib-pill";
-      btn.dataset.value = val;
-      btn.setAttribute("aria-pressed", "false");
-      btn.innerHTML = val + ' <span class="pill-count">(' + total + ')</span>';
+  /* The pill buttons are static HTML, written by
+     scripts/build-library-directory.js through pillsHtml() below: a row built
+     here grew after first paint and pushed the directory down the page. */
+  function wirePills(containerId, key, getActive, setActive) {
+    document.querySelectorAll("#" + containerId + " .lib-pill").forEach(function (btn) {
+      var val = btn.dataset.value;
       btn.addEventListener("click", function () {
         if (getActive() === val) {
           setActive(null);
@@ -5199,7 +5222,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         render();
         noteFilter(key, getActive());
       });
-      row.appendChild(btn);
     });
   }
 
@@ -5336,6 +5358,18 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     });
     return html;
   }
+  function pillsHtml(items, vocab, key) {
+    return vocab.map(function (val) {
+      var total = items.filter(function (item) {
+        var field = item[key];
+        return Array.isArray(field) ? field.indexOf(val) !== -1 : field === val;
+      }).length;
+      if (total === 0) return "";
+      return '<button type="button" class="lib-pill" data-value="' + escHtml(val) +
+        '" aria-pressed="false">' + escHtml(val) +
+        ' <span class="pill-count">(' + total + ')</span></button>';
+    }).join("");
+  }
   /* library-directory-markup:end */
 
   /* ── Directory render ── */
@@ -5458,19 +5492,19 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   }
 
   /* ── Init ── */
-  buildPills("subjectRow", SUBJECTS, "subject",
+  wirePills("subjectRow", "subject",
     function () { return activeSubject; },
     function (v) { activeSubject = v; });
 
-  buildPills("useCaseRow", USE_CASES, "useCases",
+  wirePills("useCaseRow", "useCases",
     function () { return activeUseCase; },
     function (v) { activeUseCase = v; });
 
-  buildPills("platformRow", PLATFORMS, "platforms",
+  wirePills("platformRow", "platforms",
     function () { return activePlatform; },
     function (v) { activePlatform = v; });
 
-  buildPills("typeRow", TYPES, "type",
+  wirePills("typeRow", "type",
     function () { return activeType; },
     function (v) { activeType = v; });
 
@@ -5509,6 +5543,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
     render();
     noteFilter(key, now);
+    // render() rebuilt the directory, so move focus to the matching filter
+    // pill. A pointer press does not scroll the page.
+    var rowId = { type: "typeRow", useCases: "useCaseRow", platforms: "platformRow" }[key];
+    var pill = Array.prototype.find.call(document.querySelectorAll("#" + rowId + " .lib-pill"),
+      function (p) { return p.dataset.value === val; });
+    if (pill) pill.focus({ preventScroll: e.detail > 0 });
   });
 
   /* ── Back-to-top ── */

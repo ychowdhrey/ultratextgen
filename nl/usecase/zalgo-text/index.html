@@ -139,7 +139,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       "name": "Kan ik een specifieke Zalgo-tekstconfiguratie als link delen?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ja, en precies. Het paginaadres wordt bijgewerkt terwijl je typt, met je tekst, je instellingen en de willekeurige seed achter de tekens. Kopieer het uit de adresbalk: wie het opent, krijgt dezelfde zalgo, teken voor teken. Druk op Opnieuw genereren voor een nieuwe seed en een nieuwe look."
+        "text": "Ja, en precies. Druk onder het resultaat op Delen (heeft je browser geen deelmenu, dan heet de knop Link kopiëren): de link bevat je tekst, je instellingen en de willekeurige seed achter de tekens, en wie hem opent, krijgt dezelfde zalgo, teken voor teken. In de adresbalk staan alleen de instellingen en de seed, niet je tekst. Druk op Opnieuw genereren voor een nieuwe seed en een nieuwe look."
       }
     }
   ]
@@ -222,12 +222,6 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
         <div class="char-counter"><span id="charCount">12</span>/500</div>
       </div>
 
-      <!-- Accent-aware hint: shows only when the input contains diacritics -->
-      <div class="accent-notice" id="accentNotice" role="note" hidden>
-        <span class="accent-notice-icon" aria-hidden="true">◌̈</span>
-        <span class="accent-notice-text">Je tekst bevat accenten of een trema. Vet, sierlijk, gotisch en bijna alle andere stijlen behouden nu <b>ë</b>, <b>é</b> en <b>ï</b> mét het teken. Een enkele (omgekeerde tekst, en letters zonder accentvorm zoals <b>ł đ ø</b>) valt terug op gewone letters. <a href="/guide/fancy-fonts-and-accents/">Welke stijlen accenten houden →</a></span>
-        <button type="button" class="accent-notice-close" id="accentNoticeClose" aria-label="Sluiten">✕</button>
-      </div>
 
       <!-- Output (populated by zalgo-text.js) -->
       <div id="zalgoOutputSection"></div>
@@ -374,7 +368,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   </details>
   <details class="faq-item">
     <summary class="faq-question">Kan ik een specifieke Zalgo-tekstconfiguratie als link delen?</summary>
-    <p class="faq-answer">Ja, en precies. Het paginaadres wordt bijgewerkt terwijl je typt, met je tekst, je instellingen en de willekeurige seed achter de tekens. Kopieer het uit de adresbalk: wie het opent, krijgt dezelfde zalgo, teken voor teken. Druk op Opnieuw genereren voor een nieuwe seed en een nieuwe look.</p>
+    <p class="faq-answer">Ja, en precies. Druk onder het resultaat op Delen (heeft je browser geen deelmenu, dan heet de knop Link kopiëren): de link bevat je tekst, je instellingen en de willekeurige seed achter de tekens, en wie hem opent, krijgt dezelfde zalgo, teken voor teken. In de adresbalk staan alleen de instellingen en de seed, niet je tekst. Druk op Opnieuw genereren voor een nieuwe seed en een nieuwe look.</p>
   </details>
 </section>
 
@@ -500,7 +494,6 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   <script src="/js/share/share-core.js" defer></script>
   <script src="/js/saved/saved-items.js" defer></script>
   <script src="/script.js" defer></script>
-  <script src="/accent-notice.js" defer></script>
   <script src="/usecase/zalgo-text/zalgo-text.js"></script>
 
 <script src="/footer.js" defer></script>

@@ -208,6 +208,19 @@ t("mobile legends: Hangul still warns and is too short", G.analyze("민준", "ml
 t("roblox display name: unchanged, strict", G.analyze("민준", "robloxDisplay").issues, ["too-short", "unknown-chars", "strict-symbols"]);
 t("classifyChar is untouched (script.js reads it): Hangul is still unknown", G.classifyChar("민"), "unknown");
 
+// --- Thai, kana and Han letters: no box warning, 1 each on Free Fire ---
+const nat = (s, id) => { const r = G.analyze(s, id); return [r.level, r.effective, r.issues]; };
+t("lien quan: Chinese is not a box risk", nat("小明", "lienquan"), ["ok", 2, []]);
+t("pubg: Chinese is not a box risk", nat("小明", "pubg"), ["ok", 2, []]);
+t("free fire: Chinese counts 1 each, the 王 ornament 2", nat("小明王者天下無敵", "ff"), ["ok", 9, []]);
+t("free fire: Thai letters and marks count 1 each", nat("สมชายใจดี", "ff"), ["ok", 9, []]);
+t("free fire: kana counts 1 each", nat("たろう", "ff"), ["ok", 3, []]);
+t("free fire: a decorative kana stays at 2", nat("メツ", "ff"), ["ok", 4, []]);
+t("free fire: Chinese characters pass the glyph panel", G.analyze("小明", "ff").perChar.map((p) => p.verdict), ["pass", "pass"]);
+t("strict games keep their warning for Chinese", G.analyze("小明王", "coc").issues, ["unknown-chars", "strict-symbols"]);
+t("strict games keep their warning for kana", G.analyze("たろう", "robloxDisplay").issues, ["strict-symbols"]);
+t("classifyChar is untouched for Chinese", G.classifyChar("小"), "unknown");
+
 // --- a failure says why: English fallback, username fields only ---
 t("fallback: Roblox username space has a reason", G.defaultReason("space", G.RULES.roblox).length > 0, true);
 t("fallback: Roblox charset uses the validator's wording", G.defaultReason("charset", G.RULES.roblox), "Roblox usernames take only letters A to Z, numbers 0 to 9 and one underscore.");

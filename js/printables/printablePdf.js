@@ -111,8 +111,11 @@
   function loadFaces() {
     if (facesPromise) return facesPromise;
     const links = Array.from(document.querySelectorAll('link[rel="stylesheet"][href*="fonts.googleapis.com"]'));
+    // A stylesheet that did not arrive still lets this export go ahead, but the
+    // list is not kept, so the next export asks for it again.
+    const missed = () => { facesPromise = null; return ""; };
     facesPromise = Promise.all(links.map((l) => fetch(l.href, { mode: "cors" })
-      .then((r) => (r.ok ? r.text() : "")).catch(() => "")
+      .then((r) => (r.ok ? r.text() : missed())).catch(missed)
       .then((css) => parseFaces(css, l.href))))
       .then((lists) => ownSheetFaces().concat(lists.reduce((a, b) => a.concat(b), [])));
     return facesPromise;
@@ -120,12 +123,16 @@
 
   function faceData(face) {
     if (!faceCache.has(face.url)) {
-      faceCache.set(face.url, fetch(face.url, { mode: "cors" }).then((r) => r.blob()).then((blob) => new Promise((res, rej) => {
+      // As above: an error page is not a font, and a failure is not remembered.
+      faceCache.set(face.url, fetch(face.url, { mode: "cors" }).then((r) => {
+        if (!r.ok) throw new Error("font fetch failed: " + r.status);
+        return r.blob();
+      }).then((blob) => new Promise((res, rej) => {
         const fr = new FileReader();
         fr.onload = () => res(fr.result);
         fr.onerror = rej;
         fr.readAsDataURL(blob);
-      })));
+      })).catch((err) => { faceCache.delete(face.url); throw err; }));
     }
     return faceCache.get(face.url);
   }

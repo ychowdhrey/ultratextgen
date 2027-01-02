@@ -142,7 +142,7 @@
 
     // ── Char count ─────────────────────────────────────────────────────────────
     function updateCharCount() {
-      const len = mainInput.value.length;
+      const len = Array.from(mainInput.value).length; // code points: a styled letter is one
       charCount.textContent = len;
       if (len > MAX) {
         charCount.parentElement.classList.add('char-warning');
@@ -165,7 +165,7 @@
 
     // ── Build a single variation card ──────────────────────────────────────────
     function makeCard(label, result, featured) {
-      const len = result.length;
+      const len = Array.from(result).length;
       const isOver = len > MAX;
 
       const card = document.createElement('div');

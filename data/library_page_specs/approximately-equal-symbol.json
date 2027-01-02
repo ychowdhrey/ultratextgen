@@ -1,0 +1,112 @@
+{
+  "slug": "approximately-equal-symbol",
+  "page_type": "symbol",
+  "canonical": "https://ultratextgen.com/symbol/approximately-equal-symbol/",
+  "date_published": "2027-01-01",
+  "date_modified": "2027-01-01",
+  "copy_pattern": "single",
+  "title": "Approximately Equal Symbol: Copy & Paste ≈",
+  "meta_description": "Copy and paste the approximately equal symbol ≈ (U+2248), with its Mac shortcut, HTML and LaTeX input, and when to use ≈, ~, ≃ or ≅ instead.",
+  "breadcrumb": "Approximately Equal Symbol",
+  "hero_h1": "Approximately Equal Symbol (≈)",
+  "hero_tagline": "Two wavy lines for a value that is close but not exact. Tap ≈ to copy it.",
+  "hero_symbol": {
+    "char": "≈",
+    "label": "Copy the approximately equal symbol",
+    "caption": "Click to copy · U+2248"
+  },
+  "intro": "The approximately equal symbol (≈) is used when two values are close enough for the purpose but not identical, as in π ≈ 3.14. Its official Unicode name is ALMOST EQUAL TO, code point U+2248. That name matters when you search a character list, because a different character, ≅, carries the name APPROXIMATELY EQUAL TO.",
+  "sections": [
+    {
+      "id": "choose",
+      "label": "Which One",
+      "h2": "Choosing Between ≈, ~, ≃ and ≅",
+      "intro": "If you mean ‘roughly this number’, use ≈. The others have narrower jobs in mathematics.",
+      "symbols": [
+        {
+          "char": "≈",
+          "label": "Almost Equal To (U+2248): rounded or estimated values"
+        },
+        {
+          "char": "~",
+          "label": "Tilde (U+007E): the informal ‘about’ typed from the keyboard, as in ~20"
+        },
+        {
+          "char": "∼",
+          "label": "Tilde Operator (U+223C): similarity and other ‘behaves like’ relations"
+        },
+        {
+          "char": "≃",
+          "label": "Asymptotically Equal To (U+2243): limits, and some texts use it for ‘is equivalent to’"
+        },
+        {
+          "char": "≅",
+          "label": "Approximately Equal To (U+2245): usually read as congruent in geometry"
+        }
+      ]
+    },
+    {
+      "id": "regional",
+      "label": "Also Seen",
+      "h2": "Related Signs for Approximation",
+      "intro": "≒ is a form you may meet in Japanese and Korean textbooks.",
+      "symbols": [
+        {
+          "char": "≒",
+          "label": "Approximately Equal To or the Image Of (U+2252)"
+        },
+        {
+          "char": "≉",
+          "label": "Not Almost Equal To (U+2249)"
+        }
+      ]
+    }
+  ],
+  "editorial_sections": [
+    {
+      "id": "shortcuts",
+      "label": "Keyboard",
+      "h2": "Typing ≈ on Mac, Windows and in LaTeX",
+      "paragraphs": [
+        "The Mac shortcut on the U.S. layout is <code>Option + X</code>.",
+        "In Word for Windows, enter <code>2248</code> followed by <code>Alt+X</code>. Alt+247 is left off this page because it produces ≈ under code page 437 but not under code page 850, so it depends on how the PC is set up.",
+        "LaTeX writes it as <code>\\approx</code>. The neighbours are <code>\\sim</code> for ∼, <code>\\simeq</code> for ≃ and <code>\\cong</code> for ≅."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "What is the difference between ≈ and =?",
+      "a": "The equals sign states that both sides have exactly the same value. ≈ states only that they are close, which is the honest choice after rounding: 1 ÷ 3 ≈ 0.333."
+    },
+    {
+      "q": "Can I just type ~ instead?",
+      "a": "In chat and casual notes ~20 is widely understood as ‘about 20’. In a formula or a report, ≈ is clearer because ~ also marks ranges, home folders and statistical distributions."
+    },
+    {
+      "q": "What is the HTML code for ≈?",
+      "a": "&asymp; and &approx; are both named references for U+2248. The numeric form is &#8776;."
+    },
+    {
+      "q": "Is ≅ the same as ≈?",
+      "a": "No. They are separate characters. ≅ is the sign geometry books use for congruent figures, and ≈ is for numerical approximation."
+    }
+  ],
+  "related": [
+    {
+      "href": "/library/math-symbols/",
+      "title": "Math Symbols",
+      "desc": "Equality and approximation signs alongside the rest of the operators."
+    },
+    {
+      "href": "/symbol/tilde-symbol/",
+      "title": "Tilde Symbol (~)",
+      "desc": "The keyboard tilde and the accent that sits over ñ."
+    },
+    {
+      "href": "/symbol/congruent-symbol/",
+      "title": "Congruent Symbol (≅)",
+      "desc": "What ≅ means in geometry and modular arithmetic."
+    }
+  ]
+}

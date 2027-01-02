@@ -665,6 +665,7 @@
       wrap: wordBreakMode,
       divider: wordDividerMode !== 'none' ? wordDividerMode : '',
       deco: selectedDecorator && selectedDecorator.id !== 'custom' ? selectedDecorator.id : '',
+      sep: selectedDecorator && selectedDecorator.id === 'custom' ? selectedDecorator.symbol : '',
       safe: platformSafe ? '' : 'off'
     };
   }
@@ -754,8 +755,9 @@
 
   /* Restore the arrangement a shared link encodes. Every value is validated
      against this page's own vocabulary — an unknown layout, wrap or decorator
-     is ignored and the page opens normally, and nothing read here is ever
-     rendered into the DOM. Runs after the persisted prefs so an explicit link
+     is ignored and the page opens normally. The one free value is the custom
+     separator (?sep=), held to the box's own 8 characters and only ever used
+     as text. Runs after the persisted prefs so an explicit link
      wins over this device's last session. */
   function readUrlState() {
     try {
@@ -772,7 +774,10 @@
       var divider = params.get('divider');
       if (divider === 'blank-line' || divider === 'divider-line') wordDividerMode = divider;
 
+      // A share link names safe only when it is off; its absence there means
+      // on, whatever this device last chose.
       if (params.get('safe') === 'off') platformSafe = false;
+      else if (params.has('layout') && params.has('wrap')) platformSafe = true;
 
       var deco = params.get('deco');
       if (deco) {
@@ -784,6 +789,10 @@
             }
           });
         });
+      }
+      var sep = (params.get('sep') || '').slice(0, 8);
+      if (sep.trim() && !selectedDecorator) {
+        selectedDecorator = { id: 'custom', label: sep, symbol: sep, mode: 'divider' };
       }
     } catch (e) { /* malformed query — open with the defaults */ }
   }
@@ -809,6 +818,10 @@
     }
 
     buildControlPanel();
+    var customSep = document.getElementById('vertCustomSep');
+    if (customSep && selectedDecorator && selectedDecorator.id === 'custom') {
+      customSep.value = selectedDecorator.symbol;
+    }
     bindMainInput();
     bindHeaderSearch();
     renderVerticalResults();

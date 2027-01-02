@@ -112,6 +112,14 @@
     templateGrid: $("#bfTemplateGrid")
   };
 
+  // The empty-state preview text ships in each page's HTML, already in the page
+  // language. Keep it, so clearing the input restores it rather than English.
+  const emptyPreview = {
+    bio: el.previewBio ? el.previewBio.textContent : "",
+    name: el.previewName ? el.previewName.textContent : "",
+    avatar: el.previewAvatar ? el.previewAvatar.textContent : ""
+  };
+
   function inputValue() {
     return el.mainInput ? el.mainInput.value : "";
   }
@@ -153,12 +161,12 @@
   function syncPreview() {
     const v = inputValue();
     if (el.previewBio) {
-      el.previewBio.textContent = v || "Your styled bio will appear here as you type…";
+      el.previewBio.textContent = v || emptyPreview.bio;
       el.previewBio.classList.toggle("placeholder", !v);
     }
     const name = firstName();
-    if (el.previewName) el.previewName.textContent = name || "your_handle";
-    if (el.previewAvatar) el.previewAvatar.textContent = (name || "U").charAt(0).toUpperCase();
+    if (el.previewName) el.previewName.textContent = name || emptyPreview.name;
+    if (el.previewAvatar) el.previewAvatar.textContent = name ? name.charAt(0).toUpperCase() : emptyPreview.avatar;
   }
 
   /* ----------------------------------------------------------------------
@@ -199,7 +207,8 @@
      ---------------------------------------------------------------------- */
   async function copyText(text) {
     try {
-      await navigator.clipboard.writeText(text);
+      // Every page that runs this file loads script.js first.
+      await window.UltraTextGen.writeClipboard(text);
       if (window.UltraTextGen && window.UltraTextGen.trackCopy) {
         window.UltraTextGen.trackCopy("button", text);
       } else {

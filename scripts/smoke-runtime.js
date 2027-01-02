@@ -106,7 +106,9 @@ async function main() {
       ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
       : device === 'narrow'
         ? { viewport: { width: 390, height: 844 } }
-        : { viewport: { width: 1280, height: 900 } };
+        : device === 'small'
+          ? { viewport: { width: 320, height: 700 } }
+          : { viewport: { width: 1280, height: 900 } };
     const ctx = await browser.newContext({ ...opts, acceptDownloads: true });
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
@@ -1263,6 +1265,32 @@ async function main() {
     await ctx.close();
   }
 
+  // 12a. Nothing pushes a 320px page sideways either. One page per shared
+  // thing that did (2026-12-31): each names the element that was too wide, and
+  // that element has to be on screen, so a missing page or an empty render
+  // cannot pass as "fits".
+  console.log('\n320px layouts (overflow)');
+  for (const [url, part, typed] of [
+    ['/', '#resultsGrid .copy-btn', 'Luna'],
+    ['/pl/', '#accentNotice a', 'Jos\u00e9 M\u00fcller'],
+    ['/de/', '.footer-columns'],
+    ['/usecase/clan-tag-generator/', '.ts-game-select'],
+    ['/character-counter/characters-to-words/', '.ctw-picks button'],
+    ['/fi/goottilaiset-kirjaimet/', '.editorial-grid .style-card'],
+    ['/library/religious-symbols/', '.flag-rows .flag-emoji']
+  ]) {
+    const { ctx, page, errors } = await open(url, 'small');
+    if (typed) { await page.fill('#mainInput', typed); await page.waitForTimeout(500); }
+    const got = await page.evaluate((sel) => ({
+      part: [...document.querySelectorAll(sel)].some((el) => el.getClientRects().length),
+      width: document.documentElement.scrollWidth, window: window.innerWidth
+    }), part);
+    check(`${url} fits 320px${typed ? ' after typing' : ''}`, got.part && got.width <= got.window,
+      got.part ? `scrollWidth ${got.width} > ${got.window}` : `${part} is not rendered`);
+    check(`${url} no page errors at 320px`, !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
   // 12b. The header lands without moving the page. header.js is deferred and
   // replaces #shared-header, whose min-height bands in style.css hold the
   // header's place until it arrives. The header's wrap points moved and the
@@ -1843,7 +1871,7 @@ async function main() {
     // The printables share row where the browser has no share sheet.
     const noShare = `Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });`;
     const shareRow = (name, url, fail) => ({
-      name, url, method: null, init: noShare, fail, ok: /^idle · [^·]+ ·/, modes: ['both refused', 'granted'],
+      name, url, method: null, init: noShare, fail, ok: /^idle · [^·]+ ·/, modes: ['both refused', 'API refused', 'granted'],
       restores: true, restoreWait: 3000, press: click('.pt-share-row button'),
       label: (p) => p.evaluate(() => {
         const b = document.querySelector('.pt-share-row button');
@@ -1866,7 +1894,7 @@ async function main() {
       tiles('glyph tile, page with a toast', '/events/christmas/', '.glyph-copy', 'glyph', /^failed · ✗ Failed$/),
       tiles('glyph tile, page with a toast (de)', '/de/schriftarten-fuer-instagram/', '.glyph-copy', 'glyph', /^failed · ✗ Fehlgeschlagen$/),
       tiles('glyph tile, page with no toast', '/fancy-letters/', '.glyph-copy', 'glyph', /^failed · ✗ Failed$/),
-      tiles('bio-font chip', '/usecase/bio-font/', '.bf-chip', 'button', /^failed · ✗ Failed$/, { modes: ['both refused', 'granted'] }),
+      tiles('bio-font chip', '/usecase/bio-font/', '.bf-chip', 'button', /^failed · ✗ Failed$/, { modes: ['both refused', 'API refused', 'granted'] }),
       tiles('censor bar chip', '/category/classified/', '.censor-bar-chip', 'censor_bar', /^failed · ✗ Failed$/,
         { modes: ['both refused', 'granted'], ok: /^idle ·|^copied ·/ }),
       button('character counter Copy', '/character-counter/', '#counterCopyBtn', 'counter', /^Copied!$/, /^✗ Failed$/,
@@ -1878,23 +1906,26 @@ async function main() {
       button('frequency table Copy', '/character-counter/frequency/', '#freqCopyBtn', null, /^Copied$/, /^✗ Failed$/,
         { setup: fill('#freqInput', 'Hello there') }),
       button('emoji tool Copy', '/usecase/text-to-emoji/', '#copyOutputBtn', 'emoji_tool', /^Copied!$/, /^✗ Failed$/,
-        { setup: fill('#mainInput', 'I love pizza') }),
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: fill('#mainInput', 'I love pizza') }),
       button('emoji tool Copy (ar)', '/ar/usecase/mutarjim-emoji/', '#copyOutputBtn', 'emoji_tool', /^تم النسخ!$/, /^✗ فشل/,
-        { setup: fill('#mainInput', 'حب') }),
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: fill('#mainInput', 'حب') }),
       button('width converter Copy', '/category/fullwidth-fonts/', '.wc-copy', 'button', /^Copied!$/, /^✗ Failed$/,
-        { setup: fill('.wc-input', 'Hello 123') }),
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: fill('.wc-input', 'Hello 123') }),
       button('width converter Copy (ko)', '/ko/jeongak-bangak/', '.wc-copy', 'button', /./, /^✗ 실패$/,
-        { setup: fill('.wc-input', 'Hello 123') }),
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: fill('.wc-input', 'Hello 123') }),
       button('runic Copy', '/library/norse-viking-runes/', '#runicCopy', 'runic_converter', /^Copied$/, /^✗ Failed$/,
-        { setup: fill('#runicInput', 'Hello') }),
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: fill('#runicInput', 'Hello') }),
       button('runic Copy (es)', '/es/library/runas-vikingas/', '#runicCopy', 'runic_converter', /./, /^✗ Falló$/,
-        { setup: fill('#runicInput', 'Hola') }),
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: fill('#runicInput', 'Hola') }),
       button('TikTok name Copy', '/tiktok/name-generator/', '#tngResults .copy-btn', 'button', /^Copied$/, /^✗ Failed$/,
-        { setup: async (p) => { await p.fill('#tngKeyword', 'luna'); await p.locator('#tngGenerate').click(); await p.waitForTimeout(500); } }),
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: async (p) => { await p.fill('#tngKeyword', 'luna'); await p.locator('#tngGenerate').click(); await p.waitForTimeout(500); } }),
       button('YouTube name Copy', '/youtube/name-generator/', '#tngResults button.copy-btn', 'button', /^Copied!$/, /^✗ Failed$/,
-        { setup: async (p) => { await p.fill('#tngKeyword', 'luna'); await p.locator('#tngGenerate').click(); await p.waitForTimeout(500); } }),
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: async (p) => { await p.fill('#tngKeyword', 'luna'); await p.locator('#tngGenerate').click(); await p.waitForTimeout(500); } }),
       button('Roblox name Copy', '/roblox/name-generator/', '#rngResults button.copy-btn', 'button', /^Copied$/, /^✗ Failed$/,
         { setup: async (p) => { await p.fill('#rngKeyword', 'luna'); await p.locator('#rngGenerate').click(); await p.waitForTimeout(500); } }),
+      button('comment bar Copy', '/usecase/comment-font/', '#copyMainBtn', 'main_bar', /^Copied!$/, /^Copy failed$/,
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused'], restores: false,
+          setup: fill('#mainInput', 'Hello'), label: (p) => p.locator('#copyToast').textContent() }),
       button('before and after emoji card', '/usecase/before-after-emoji/', '.etg-copy-btn', 'button', /^Copied ✓$/, /^Copy failed$/,
         { modes: ['both refused', 'API refused', 'no API, refused'] }),
       button('LinkedIn headline Copy', '/usecase/linkedin-headline/', '#variationsGrid .copy-btn', 'linkedin_headline', /^Copied!$/, /^✗ Failed$/,
@@ -2393,7 +2424,8 @@ async function main() {
       if (!localStorage.getItem('utg_saved_items')) {
         localStorage.setItem('utg_saved_items', JSON.stringify([
           { type: 'symbol', value: '★', label: '★', href: '', t: 2 },
-          { type: 'symbol', value: '♥', label: '♥', href: '', t: 1 }
+          { type: 'symbol', value: '♥', label: '♥', href: '', t: 1 },
+          { type: 'symbol', value: '©', label: '©', href: '', t: 0 }
         ]));
       }
     });
@@ -2407,7 +2439,10 @@ async function main() {
       await btn.click();
       await page.waitForTimeout(300);
       const copied = await clip(page);
-      check('strip Share with two saved items copies the items, not a URL', copied === '★ ♥', JSON.stringify(copied));
+      // Which selector the heart takes depends on the fonts of the machine, so
+      // the expectation is read from its own tile. © has no colour form.
+      check('strip Share with saved items copies the items, not a URL',
+        copied.replace(/[\uFE0E\uFE0F]/g, '') === '★ ♥ ©', JSON.stringify(copied));
       const label = (await btn.locator('.share-result-label').textContent()) || '';
       check('strip Share confirms in the page language', /[가-힣]/.test(label) && !/Link copied|Copied|Failed/.test(label), label);
       // Share rows are read by their share_method key: the event name is a
@@ -2416,6 +2451,11 @@ async function main() {
       check('the strip copy records one clipboard share row, format text',
         rows.length === 1 && rows[0].share_method === 'link_copy' && rows[0].share_destination === 'clipboard'
           && rows[0].share_surface === 'library_saved' && rows[0].share_format === 'text', JSON.stringify(rows));
+      await page.locator('.symbol-saved-strip .symbol-tile[data-symbol="♥"]').click();
+      await page.waitForTimeout(300);
+      const heart = await clip(page);
+      check('strip Share copies the heart as its tile does, and © as text',
+        copied === `★ ${heart} ©`, JSON.stringify({ copied, heart }));
     } catch (e) {
       check('saved strip Share: every step ran', false, e.message.split('\n')[0]);
     }
@@ -2544,6 +2584,73 @@ async function main() {
       check(`/ storage ${blocked ? 'blocked' : 'allowed'}: no page errors`, !errors.length, errors.join(' | '));
       await ctx.close();
     }
+  }
+
+  // 25c. A share made from the saved list reaches the thing that was shared,
+  // even when the page it was shared from does not list it.
+  console.log('\nshare-back from the saved list');
+  {
+    const seedStyle = () => { localStorage.setItem('utg_saved_styles', '["Ultra Gothic"]'); };
+    const { ctx, page, errors } = await open('/ko/pilgichae-byeonhwan/?q=Luna&style=ultra-gothic', 'mobile', seedStyle);
+    await page.waitForTimeout(900);
+    const shared = await page.evaluate(() => [...document.querySelectorAll('#resultsGrid .style-card.is-shared .save-btn')].map((b) => b.dataset.style));
+    check('a ?style= link outside the page family still shows that style', shared.join() === 'Ultra Gothic', shared.join());
+    check('share-back (generator): no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    const { ctx, page, errors } = await open('/facebook/?q=Luna&style=ultra-gothic', 'mobile');
+    await page.waitForTimeout(900);
+    const listed = () => page.evaluate(() => !!document.querySelector('#resultsGrid .save-btn[data-style="Ultra Gothic"]'));
+    const pick = async (context) => {
+      await page.locator(`.facebook-context-tab[data-context="${context}"]`).click();
+      await page.waitForTimeout(300);
+    };
+    check('/facebook/ ?style= link shows the named style on the opening view', await listed());
+    await pick('profile-name');
+    check('/facebook/ profile name mode keeps the linked style out', !(await listed()) && (await page.locator('#resultsGrid .save-btn').count()) > 0);
+    await pick('post');
+    check('/facebook/ back on Post the linked style is listed again', await listed());
+    check('share-back (facebook): no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    const record = () => {
+      localStorage.setItem('utg_saved_items', JSON.stringify([{ type: 'symbol', value: '\u2764\uFE0F', label: 'Red Heart', href: '/library/heart-symbols/', t: 1 }]));
+      window.__copied = [];
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (v) => { window.__copied.push(v); return Promise.resolve(); } } });
+      Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+    };
+    const { ctx, page, errors } = await open('/library/music-symbols/', 'desktop', record);
+    await page.locator('#symbolSavedStrip .share-result-btn').click();
+    await page.waitForTimeout(300);
+    const link = await page.evaluate(() => window.__copied[window.__copied.length - 1] || '');
+    check('one saved symbol shared from another page links to its own page', new URL(link, 'http://x').pathname === '/library/heart-symbols/', link);
+    check('share-back (saved strip): no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    const { ctx, page, errors } = await open('/library/thumbs-up-emoji/?symbol=' + encodeURIComponent('\u261D\u{1F3FD}'), 'mobile');
+    await page.waitForTimeout(400);
+    const marked = await page.evaluate(() => { const t = document.querySelector('.is-shared-symbol .symbol-tile'); return t ? t.getAttribute('data-symbol') : ''; });
+    check('a shared toned emoji marks its untoned tile', marked.replace(/\uFE0F/g, '') === '\u261D', marked);
+    check('share-back (toned): no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
+  {
+    const blockStorage = () => {
+      Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
+    };
+    const { ctx, page, errors } = await open('/ko/', 'desktop', blockStorage);
+    await page.fill('#mainInput', 'Luna');
+    await page.waitForTimeout(300);
+    await page.locator('#resultsGrid .save-btn').first().click();
+    await page.waitForTimeout(300);
+    const state = await page.evaluate(() => { const h = document.querySelector('#savedSection .saved-hint'); return h ? [h.hidden, h.offsetParent === null] : null; });
+    check('/ko/ storage blocked: the hint that promises a next visit is not shown', !!state && state[0] && state[1], JSON.stringify(state));
+    check('/ko/ storage blocked: no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
   }
 
   // 25b. The saved strip sits in the page's column. savedHost() inserts it as
@@ -3414,6 +3521,29 @@ async function main() {
     await r.ctx.close();
   }
 
+  // 36b. Share as image on a sheet with no canvas builder (the PNG comes from
+  // the printed DOM) hands the file to the share sheet. It saved a download
+  // and recorded download_png until 2026-12-31.
+  console.log('\n/printables/word-search-maker/ (Share as image shares, Download PNG still downloads)');
+  {
+    const { ctx, page, errors } = await open('/printables/word-search-maker/', 'desktop', () => {
+      window.__shared = [];
+      navigator.canShare = () => true;
+      navigator.share = (d) => { window.__shared.push(!!(d.files && d.files.length)); return Promise.resolve(); };
+    });
+    const rows = async () => (await dl(page)).filter((e) => e.share_method || e.printable_action === 'download_png');
+    await page.locator('.pt-share-row button', { hasText: 'Share as image' }).click();
+    await page.waitForFunction(() => window.__shared.length || (window.dataLayer || []).some((e) => e.printable_action === 'download_png'), null, { timeout: 15000 });
+    const shared = await rows();
+    check('Share as image hands a file to the share sheet', (await page.evaluate(() => window.__shared.join())) === 'true');
+    check('and records one image share, no download', shared.length === 1 && shared[0].share_method === 'image' && shared[0].share_surface === 'printables', JSON.stringify(shared));
+    const [file] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('#pt-search-png')]);
+    check('Download PNG afterwards still downloads', /\.png$/.test(file.suggestedFilename()), file.suggestedFilename());
+    check('the PNG name does not repeat the slug', file.suggestedFilename() === 'word-search.png', file.suggestedFilename());
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
   // 36. The YouTube hub's destination tabs. The results grid's MutationObserver
   // re-ran on its own writes, so after typing, Video title and @Handle froze the
   // tab in a microtask loop: no long task, no error, the page just stops
@@ -3637,6 +3767,100 @@ async function main() {
   // Reversible interactions are only tested once they have come back: every
   // case runs A->B->A->B and reads the state after each press.
   await require('./lib/interaction-round-trips').runInteractionRoundTrips({ open, check, dl });
+
+  // Typed letters are pieces. A decomposed name (a macOS file name, some PDF
+  // copies) has to print like the composed one, not as loose accents and jamo.
+  console.log('\nPrintables split typed text by letter');
+  {
+    const NAME = 'Zo\u00eb \ubbfc\uc900 Jos\u00e9';
+    const typed = async (url, input, value, read) => {
+      const { ctx, page, errors } = await open(url);
+      // Set, not typed: maxlength would cut the decomposed spelling short.
+      await page.locator(input).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, value);
+      await page.waitForTimeout(900);
+      const got = await page.evaluate(read);
+      check(`${url}: no page errors (${value === NAME ? 'composed' : 'other'} input)`, !errors.length, errors.join(' | '));
+      await ctx.close();
+      return got;
+    };
+    const flags = () => [...document.querySelectorAll('.pt-banner-flag')].map((f) => f.getAttribute('aria-label').replace(/^\S+ /, ''));
+    const pieces = () => [...document.querySelectorAll('.pt-puzzle-piece')].map((p) => p.textContent);
+    const dots = () => document.querySelectorAll('svg circle').length;
+    const trace = () => [...document.querySelectorAll('.pt-trace-svg')].map((s) => s.innerHTML).join('');
+    // Raw, not normalised: what <text> is handed is what the face has to shape.
+    const drawn = () => [...document.querySelectorAll('svg text')].map((t) => t.textContent).join('|');
+    for (const [label, url, input, read] of [
+      ['banner flags', '/printables/banner-maker/', '#pt-banner-input', flags],
+      ['name puzzle pieces', '/printables/name-puzzle-maker/', '#pt-puzzle-input', pieces],
+      ['dot-to-dot dots', '/printables/dot-to-dot-name/', '#pt-design-input', dots],
+      ['handwriting trace rows', '/printables/handwriting-worksheet-generator/', '#pt-gen-input', trace],
+      ['name tracing text', '/printables/name-tracing/', '#pt-name-input', drawn]
+    ]) {
+      const composed = JSON.stringify(await typed(url, input, NAME, read));
+      const decomposed = JSON.stringify(await typed(url, input, NAME.normalize('NFD'), read));
+      check(`${label}: decomposed input prints like composed`, composed === decomposed,
+        `${composed.slice(0, 120)} vs ${decomposed.slice(0, 120)}`);
+    }
+    // Headings, lists and clues are drawn as typed too: each has to reach the
+    // sheet composed. Raw text and labels, never normalised.
+    const shown = () => [document.body.textContent,
+      ...[...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label'))].join('|');
+    const HEAD = 'Zo\u00eb \ubbfc\uc900';
+    const WORD = 'Jos\u00e9';
+    for (const [label, url, fields] of [
+      ['coloring page design and heading', '/printables/coloring-page-maker/', { '#pt-design-input': WORD, '#pt-design-heading': HEAD }],
+      ['dot-to-dot heading', '/printables/dot-to-dot-name/', { '#pt-design-heading': HEAD }],
+      ['word search heading and list', '/printables/word-search-maker/', { '#pt-search-input': `${WORD}\nmam\u00e1`, '#pt-search-heading': HEAD }],
+      ['crossword heading and clues', '/printables/crossword-maker/', { '#pt-cw-input': `mam\u00e1 = ${WORD}\nni\u00f1o = ${HEAD}`, '#pt-cw-heading': 'Pi\u00f1ata' }],
+      ['word scramble heading', '/printables/word-scramble-maker/', { '#pt-sc-input': `${WORD}\nmam\u00e1`, '#pt-sc-heading': HEAD }],
+      ['spelling heading and list', '/printables/spelling-worksheet-generator/', { '#pt-sp-input': `${WORD}\nmam\u00e1`, '#pt-sp-heading': HEAD }],
+      ['name puzzle heading', '/printables/name-puzzle-maker/', { '#pt-puzzle-heading': HEAD }],
+      ['name labels', '/printables/name-labels/', { '#lb-name': HEAD }]
+    ]) {
+      const { ctx, page, errors } = await open(url);
+      for (const [input, value] of Object.entries(fields)) {
+        await page.locator(input).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, value.normalize('NFD'));
+      }
+      await page.waitForTimeout(1500);
+      const got = await page.evaluate(shown);
+      // Each typed line, split at a clue's "=": the pieces a sheet prints.
+      const bits = Object.values(fields).flatMap((v) => v.split(/\n| = /));
+      const loose = bits.filter((b) => b !== b.normalize('NFD') && got.includes(b.normalize('NFD')));
+      const missing = Object.entries(fields).filter(([id]) => /-heading$|design-input|^#lb-/.test(id)).map(([, v]) => v).filter((v) => !got.includes(v));
+      check(`${label}: decomposed input prints composed`, !errors.length && !loose.length && !missing.length,
+        `decomposed: ${loose.join(', ')}; missing: ${missing.join(', ')}; ${errors.join(' | ')}`);
+      await ctx.close();
+    }
+    // One emoji is one piece: a family, a flag and a skin tone stay whole.
+    const EMOJI = ['\u{1F468}\u200d\u{1F469}\u200d\u{1F467}', '\u{1F1F0}\u{1F1F7}', '\u{1F44D}\u{1F3FD}'];
+    const emojiFlags = await typed('/printables/banner-maker/', '#pt-banner-input', EMOJI.join(' '), flags);
+    check('banner flags: one flag per emoji', JSON.stringify(emojiFlags.map((f) => f.replace(/^\S+ /, ''))) === JSON.stringify(EMOJI), JSON.stringify(emojiFlags));
+    const emojiPieces = await typed('/printables/name-puzzle-maker/', '#pt-puzzle-input', EMOJI.join(' '), pieces);
+    check('name puzzle: one piece per emoji', JSON.stringify(emojiPieces) === JSON.stringify(EMOJI), JSON.stringify(emojiPieces));
+  }
+
+  // A list with no letters places no word. It used to print a grid of random
+  // letters headed "Find all 0 words".
+  console.log('\nWord search with no usable words');
+  {
+    const { ctx, page, errors } = await open('/printables/word-search-maker/');
+    const downloads = [];
+    page.on('download', (d) => downloads.push(d.suggestedFilename()));
+    await page.fill('#pt-search-input', '\u{1F600}\n\u2764\ufe0f\n!!!');
+    await page.waitForTimeout(900);
+    const got = await page.evaluate(() => ({
+      cells: document.querySelectorAll('.pt-search-cell').length,
+      text: document.body.innerText
+    }));
+    check('no grid is drawn', got.cells === 0, `${got.cells} cells`);
+    check('the page asks for words and names what it skipped',
+      /Type a few words/.test(got.text) && /Skipped \(no letters\)/.test(got.text) && !/Find all 0/.test(got.text), '');
+    for (const id of ['#pt-search-print', '#pt-search-ladder', '#pt-search-png']) await page.click(id);
+    await page.waitForTimeout(2500);
+    check('nothing is downloaded', !downloads.length, downloads.join(', '));
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
 
   await browser.close();
   server.close();

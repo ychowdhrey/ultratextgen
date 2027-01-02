@@ -585,6 +585,27 @@
   function isAnyScriptLetter(ch) {
     return !!(anyScriptLetter && anyScriptLetter.test(ch));
   }
+  /* A Thai, kana or Han letter or mark: the player's own name, which draws
+     without a box warning and counts 1 where symbols count 2. Only for a rule
+     that is not `strict`, so a game's doubts about non-Latin names stand. How
+     Free Fire counts these scripts is unsourced. SAFE_SYMBOLS (メ, ツ, 王) are
+     matched first and stay decoration, and classifyChar is unchanged because
+     script.js reads it. */
+  let nativeLetter = null;
+  try {
+    nativeLetter = new RegExp("^(?=[\\p{L}\\p{M}\\p{N}])[\\u0E00-\\u0E7F\\u3005\\u3040-\\u30FF\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF\\u{20000}-\\u{3FFFF}]$", "u");
+  } catch (e) { nativeLetter = null; }
+
+  // classifyChar as one game's rule reads it: the player's own letters are
+  // "ascii" (plain) where the field allows every script, or for the native
+  // letters above.
+  function classForRule(ch, rule) {
+    const cls = classifyChar(ch);
+    if (cls === "unknown" && rule.anyScript && isAnyScriptLetter(ch)) return "ascii";
+    if ((cls === "unknown" || cls === "styled") && !rule.strict && nativeLetter && nativeLetter.test(ch)) return "ascii";
+    return cls;
+  }
+
   function outcomeSymbols(str) {
     if (!letterLike) return [];
     const out = [];
@@ -630,9 +651,8 @@
     // "this may be refused" is the honest claim. Saying nothing is not: a
     // rename is paid, so a false all-clear costs the player real money.
     if (rule.reportedBlocked && rule.reportedBlocked.indexOf(base) !== -1) return "warn";
-    const cls = classifyChar(base);
+    const cls = classForRule(base, rule);
     if (cls === "ascii" || cls === "space") return "pass";
-    if (cls === "unknown" && rule.anyScript && isAnyScriptLetter(base)) return "pass";
     if (cls === "unknown") return "warn"; // may render as a box, client-dependent
     // safe / styled / emoji: fine almost everywhere, but strict-mode games
     // (Fortnite, Valorant) are known to strip decorative Unicode from names.
@@ -689,9 +709,7 @@
     const badChars = [];
 
     chars.forEach(function (ch) {
-      let cls = classifyChar(ch);
-      // A field that allows every script: the player's own letters are plain.
-      if (cls === "unknown" && rule.anyScript && isAnyScriptLetter(ch)) cls = "ascii";
+      const cls = classForRule(ch, rule);
       if (cls === "ascii") { plain++; weightedLen += 1; }
       else if (cls === "space") { spaces++; weightedLen += 1; }
       else { // safe / styled / emoji / unknown all count double where weighted
@@ -868,6 +886,10 @@
     const games = (cfg.games || ["ff"]).filter(function (g) { return RULES[g]; });
     if (!games.length) return;
 
+    // A rule's label can carry an English word ("Roblox (username)"); a page in
+    // another language overrides it with text.gameLabels.<gameId>.
+    const gameLabel = function (g) { return (text.gameLabels || {})[g] || RULES[g].label; };
+
     const state = { game: games[0], dirty: false, lastLevel: null, typed: false, touched: false };
 
     mount.innerHTML = "";
@@ -878,7 +900,7 @@
     if (games.length > 1) {
       tabsWrap = el("div", "gr-tabs");
       games.forEach(function (g) {
-        const tab = el("button", "gr-tab", RULES[g].label);
+        const tab = el("button", "gr-tab", gameLabel(g));
         tab.type = "button";
         tab.setAttribute("data-game", g);
         tabsWrap.appendChild(tab);
@@ -1062,7 +1084,7 @@
         }
         return;
       }
-      const game = report.rule.label;
+      const game = gameLabel(state.game);
       const fill = function (s) { return String(s || "").replace("{game}", game); };
 
       if (outcomeState.step === "done") {

@@ -185,6 +185,13 @@ body.dark-mode {
   cursor: pointer;
 }
 
+/* Keyboard focus: the track drops the native outline above. The offset
+   clears the 18px thumb. */
+.slider-track:focus-visible {
+  outline: 2px solid var(--accent-purple);
+  outline-offset: 9px;
+}
+
 .slider-track::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 18px;
@@ -455,6 +462,7 @@ body.dark-mode {
 
 .decode-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
@@ -463,6 +471,8 @@ body.dark-mode {
 
 .decode-meta {
   display: flex;
+  flex-wrap: wrap;
+  margin-left: auto;
   align-items: center;
   gap: 10px;
 }
@@ -602,6 +612,38 @@ body.dark-mode {
   text-transform: none;
   pointer-events: none;
   box-shadow: var(--shadow-soft);
+}
+
+/* A hidden tooltip still has a box, and one centred on a "?" near the right
+   edge of a phone widened the whole page. Give it a box only when shown. */
+@media (max-width: 600px) {
+  .tooltip-trigger .tooltip-text { display: none; }
+  .tooltip-trigger:hover .tooltip-text,
+  .tooltip-trigger:focus-visible .tooltip-text,
+  .tooltip-trigger.open .tooltip-text { display: block; }
+}
+
+/* A bubble centred on its "?" runs past the screen edge when opened, and above
+   600px it still widens the page while hidden. Anchor it to the label row. */
+@media (max-width: 720px) {
+  .control-label {
+    position: relative;
+  }
+
+  .control-label .tooltip-trigger {
+    position: static;
+  }
+
+  .control-label .tooltip-text {
+    left: 0;
+    transform: translateY(4px);
+  }
+
+  .control-label .tooltip-trigger:hover .tooltip-text,
+  .control-label .tooltip-trigger:focus-visible .tooltip-text,
+  .control-label .tooltip-trigger.open .tooltip-text {
+    transform: translateY(0);
+  }
 }
 
 /* ── Presets ────────────────────────────────────────── */
@@ -773,7 +815,9 @@ body.dark-mode {
   color: #fff;
 }
 
-@media (max-width: 600px) {
+/* 760px, not 600: with its two share buttons the row is wider than a
+   landscape phone and the whole page scrolled sideways. */
+@media (max-width: 760px) {
   .variant-row {
     flex-wrap: wrap;
     gap: 6px 14px;
@@ -1095,17 +1139,20 @@ button.fit-badge.fit-no:focus-visible {
 /* The generator is the answer: on a narrow screen the heading block is
    tightened so the text box starts inside the first screen. */
 @media (max-width: 640px) {
-  .hero:has(.zalgo-page-header) { padding-top: 16px; }
-  .zalgo-page-header { margin-bottom: 16px; }
+  .hero:has(.zalgo-page-header) { padding-top: 8px; }
+  .zalgo-page-header { margin-bottom: 8px; }
   .zalgo-page-header h1.hero-headline { font-size: 24px; line-height: 1.25; margin-bottom: 6px; }
   .zalgo-page-header p { font-size: 13.5px; }
   .input-section { margin-bottom: 16px; }
 }
 
-/* Phones: Regenerate, GIF and Copy wrap onto their own row instead of
-   pushing Copy out of the header. */
+/* Phones: the actions wrap onto their own row instead of pushing Copy out
+   of the header. Copy comes first in the markup, so when the row wraps
+   (Regenerate and "Animated GIF" no longer fit beside it at 390px) it is
+   GIF that drops to a second line and Copy stays in the first phone screen:
+   measured 2026-12-29, Copy had slipped to 670-698px of a 664px screen. */
 @media (max-width: 640px) {
-  .output-header { flex-wrap: wrap; row-gap: 10px; }
+  .output-header { flex-wrap: wrap; row-gap: 6px; }
   .output-actions { flex-wrap: wrap; width: 100%; justify-content: flex-end; }
 }
 

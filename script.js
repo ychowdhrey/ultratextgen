@@ -115,6 +115,12 @@
   };
   const PAGE_LANG = (document.documentElement.lang || "en").slice(0, 2).toLowerCase();
 
+  // The sample word inside the decoration chips ("★ text ★"), by page language.
+  // Preview only: what is applied to the visitor's text is prefix + suffix.
+  const PREVIEW_WORDS = { es: "texto", pt: "texto", fr: "texte", de: "Text", it: "testo", nl: "tekst", pl: "tekst", da: "tekst", sv: "text", no: "tekst", bs: "tekst", hr: "tekst", sr: "tekst", cs: "text", sk: "text", ro: "text", hu: "szöveg", fi: "teksti", id: "teks", ms: "teks", tr: "metin", tl: "teksto", vi: "chữ", ru: "текст", uk: "текст", kk: "мәтін", ar: "نص", hi: "टेक्स्ट", ja: "テキスト", ko: "텍스트", th: "ข้อความ", zh: "文字" };
+  // Pages still ship aria-label="Clear input" in their markup.
+  const CLEAR_INPUT_LABELS = { ar: "مسح النص", de: "Eingabe löschen", hr: "Obriši unos", id: "Hapus teks", it: "Cancella testo", ja: "入力をクリア", ko: "입력 지우기", nl: "Invoer wissen", no: "Tøm feltet", pl: "Wyczyść pole", sr: "Obriši unos", sv: "Rensa fältet", th: "ล้างข้อความ", tr: "Metni temizle", vi: "Xóa nội dung" };
+
   // Read a nested window.UTG_I18N.ui.<dot.path> value, falling back to the
   // given English default when the locale fetch hasn't resolved yet (or
   // doesn't cover this key). Same shape as i18n.js's own nested-value lookup
@@ -342,6 +348,13 @@ const DEFAULT_DECORATIONS = {
 // up 1:1 with their own buttons, so the added default keys are simply
 // unreachable, and any key they redefine (frames, dividers, minimal…) still
 // wins because it is applied last.
+if (PREVIEW_WORDS[PAGE_LANG]) {
+  Object.keys(DEFAULT_DECORATIONS).forEach((tab) => {
+    DEFAULT_DECORATIONS[tab].forEach((d) => {
+      if (d.text === d.prefix + "text" + d.suffix) d.text = d.prefix + PREVIEW_WORDS[PAGE_LANG] + d.suffix;
+    });
+  });
+}
 const decorations = window.UTG_DECORATIONS
   ? Object.assign({}, DEFAULT_DECORATIONS, window.UTG_DECORATIONS)
   : DEFAULT_DECORATIONS;
@@ -362,6 +375,14 @@ const decorations = window.UTG_DECORATIONS
   // start unfiltered there so the family's styles render immediately.
   let currentCategory = categoryMatch ? categoryMatch[1] : (currentFamily !== "all" ? null : "popular");
   
+  // The tab the page opened on, set at init (after a ?style= link may have
+  // cleared "popular").
+  let initialCategory = currentCategory;
+  // The page's curated slug list, read at init (page scripts that set one run
+  // first). A page filter (context tab, mood tab, preset) puts another list in
+  // window.UTG_FONT_SLUGS. Not read at first render: that can be a tab press.
+  let initialSlugs = null;
+
   let currentDecoTab = window.UTG_DEFAULT_DECO_TAB || "symbols";
   let selectedDecoration = null;
   let searchQuery = "";
@@ -451,6 +472,51 @@ const decorations = window.UTG_DECORATIONS
   // holds the registry key of that style so its card can be emphasized.
   const SHARE_STYLE_PARAM = "style";
   let sharedStyleName = null;
+
+  /* What a shared link must carry besides ?q= and ?style= for the recipient to
+     see the same text: the frame, the underline / strikethrough layer and the
+     first-line scope. Only settings that change the result are named; a link
+     without one means the sender had it off. */
+  function shareStateParams() {
+    const state = {};
+    if (selectedDecoration) state.frame = selectedDecoration.text;
+    const marks = (formatMarks.underline ? "u" : "") + (formatMarks.strike ? "s" : "");
+    if (marks) state.marks = marks;
+    if (currentScope === "first-line" && el.mainInput && el.mainInput.value.indexOf("\n") !== -1) {
+      state.scope = currentScope;
+    }
+    return state;
+  }
+
+  /* The read side, for a shared result (?q= with ?style=) only: the link
+     decides these three, over whatever this device last used. Nothing is
+     saved to the recipient's preferences here. */
+  function restoreSharedState() {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.get("q") || !params.get("style")) return;
+
+    currentScope = params.get("scope") === "first-line" ? "first-line" : "whole";
+    const marks = params.get("marks") || "";
+    formatMarks = { underline: marks.indexOf("u") !== -1, strike: marks.indexOf("s") !== -1 };
+
+    // A frame is accepted only when this page offers it; the raw value is
+    // never rendered.
+    const frame = params.get("frame");
+    if (!frame) return;
+    const buttons = $$(".decoration-tab");
+    const tabs = [currentDecoTab].concat(buttons.map((b) => b.dataset.decoTab), Object.keys(decorations));
+    for (const tab of tabs) {
+      // Links shared before the preview word was localized carry "text".
+      const match = (decorations[tab] || []).find((d) => d.text === frame || d.prefix + "text" + d.suffix === frame);
+      if (!match) continue;
+      selectedDecoration = match;
+      currentDecoTab = tab;
+      if (buttons.some((b) => b.dataset.decoTab === tab)) {
+        buttons.forEach((b) => b.classList.toggle("active", b.dataset.decoTab === tab));
+      }
+      return;
+    }
+  }
 
   /* ===================
      ELEMENTS
@@ -648,6 +714,35 @@ const decorations = window.UTG_DECORATIONS
     return flairSeg ? Array.from(flairSeg.segment(str), (s) => s.segment) : Array.from(str);
   }
 
+  // Kashida (tatweel, U+0640) is not a free separator: it lengthens the stroke
+  // between two Arabic letters that already connect. Anywhere else (after alef,
+  // dal, reh or waw, at a space, in Latin text or digits) it prints as a stray
+  // dash. So it goes only where the letter before joins forward and the letter
+  // after joins backward, and never between lam and alef, which form one shape.
+  // The block between the markers is evaluated by script.kashida.test.js.
+  /* @kashida:begin */
+  const KASHIDA = "\u0640";
+  // Arabic-script letters that connect to the following letter (dual-joining).
+  const JOINS_FORWARD_RE = /^[\u0626\u0628\u062A-\u062E\u0633-\u063F\u0641-\u0647\u0649\u064A\u066E\u066F\u0678-\u0687\u069A-\u06BF\u06C1\u06C2\u06CC\u06CE\u06D0\u06D1\u06FA-\u06FC\u06FF]/;
+  // Letters that connect to the preceding letter: every Arabic letter but hamza.
+  const JOINS_BACKWARD_RE = /^(?![\u0621\u0640\u0674])(?=\p{L})[\u0622-\u064A\u066E-\u06D3\u06D5\u06EE\u06EF\u06FA-\u06FF]/u;
+  const LAM_ALEF_RE = /^[\u0622\u0623\u0625\u0627\u0671]/;
+  function addKashida(clusters) {
+    return clusters
+      .map((c, i) => {
+        const next = clusters[i + 1];
+        const joins =
+          next !== undefined &&
+          JOINS_FORWARD_RE.test(c) &&
+          !c.includes("\u200C") && // a typed non-joiner stays a break
+          JOINS_BACKWARD_RE.test(next) &&
+          !(c.startsWith("\u0644") && LAM_ALEF_RE.test(next));
+        return joins ? c + KASHIDA : c;
+      })
+      .join("");
+  }
+  /* @kashida:end */
+
   // Apply the selected flair to a rendered string.
   //   mode "wrap"       (default): prefix + text + suffix
   //   mode "space"      : also replace ASCII spaces with `fill` (an invisible
@@ -663,7 +758,8 @@ const decorations = window.UTG_DECORATIONS
       body = body.replace(/ /g, d.fill || "ㅤ"); // U+3164 Hangul filler (invisible)
     } else if (d.mode === "interleave") {
       const sep = d.sep || "";
-      body = body.split("\n").map((line) => graphemes(line).join(sep)).join("\n");
+      const thread = sep === KASHIDA ? addKashida : (parts) => parts.join(sep);
+      body = body.split("\n").map((line) => thread(graphemes(line))).join("\n");
     }
     return (d.prefix || "") + body + (d.suffix || "");
   }
@@ -1194,6 +1290,8 @@ const decorations = window.UTG_DECORATIONS
         aria: uiText("shareResult.imageAriaLabel", "Share {style} result as an image").replace("{style}", name)
       };
     const shareId = (style && style.slug) || "";
+    const shareState = JSON.stringify(shareStateParams());
+    const shareStateAttr = shareState === "{}" ? "" : ` data-share-params="${safeAttr(shareState)}"`;
     // Preview's visible label is hidden below 640px, which left the 👁 as the
     // button's whole accessible name; the same label names it at every width.
     const previewLabel = uiText("stylePreview.title", "Preview");
@@ -1221,10 +1319,10 @@ const decorations = window.UTG_DECORATIONS
           <button class="save-btn ${saved ? "is-saved" : ""}" data-style="${safeName}" type="button" aria-pressed="${saved}" title="${saved ? STR.unsaveTitle : STR.saveTitle}"><span class="save-icon" aria-hidden="true">${saved ? "★" : "☆"}</span><span class="save-label">${saved ? STR.saved : STR.save}</span></button>
         </div>
         <div class="result-share-row">
-          <button class="share-result-btn" data-style="${safeName}" data-share-id="${safeAttr(shareId)}" data-share-name="${safeName}" data-share-surface="generator" data-share-action="${shareText.action}" type="button" ${!fullText ? "disabled" : ""} title="${safeAttr(shareTitle)}" aria-label="${safeAttr(shareAria)}">
+          <button class="share-result-btn" data-style="${safeName}" data-share-id="${safeAttr(shareId)}" data-share-name="${safeName}" data-share-surface="generator"${shareStateAttr} data-share-action="${shareText.action}" type="button" ${!fullText ? "disabled" : ""} title="${safeAttr(shareTitle)}" aria-label="${safeAttr(shareAria)}">
             ${shareText.action === "copy_link" ? ICONS.link : ICONS.share}<span class="share-result-label">${escapeHtml(shareLabel)}</span>
           </button>
-          <button class="share-image-btn" data-share-id="${safeAttr(shareId)}" data-share-name="${safeName}" data-share-surface="generator" data-share-action="${imageText.action}" type="button" ${!fullText ? "disabled" : ""} title="${safeAttr(imageText.title)}" aria-label="${safeAttr(imageText.aria)}">${ICONS.image}</button>
+          <button class="share-image-btn" data-share-id="${safeAttr(shareId)}" data-share-name="${safeName}" data-share-surface="generator"${shareStateAttr} data-share-action="${imageText.action}" type="button" ${!fullText ? "disabled" : ""} title="${safeAttr(imageText.title)}" aria-label="${safeAttr(imageText.aria)}">${ICONS.image}</button>
         </div>
       </div>
     `;
@@ -1331,8 +1429,9 @@ const decorations = window.UTG_DECORATIONS
           tab.classList.add("active");
           // Active tab should not be clickable - don't set href
         } else {
-          // Other tabs navigate to their category pages
-          tab.href = `/category/${key}/`;
+          // Other tabs navigate to their category pages. "popular" has no page
+          // of its own: its view is the homepage, which opens on that tab.
+          tab.href = key === "popular" ? "/" : `/category/${key}/`;
         }
 
         tab.dataset.categoryId = key;
@@ -1602,7 +1701,9 @@ const decorations = window.UTG_DECORATIONS
       const isSelected = !!(selectedDecoration && selectedDecoration.text === deco.text);
       if (isSelected) item.classList.add("selected");
       item.setAttribute("aria-pressed", String(isSelected));
-      item.textContent = deco.text;
+      // Only the label shows the sample word in the page's language; deco.text
+      // stays the key that share links and the selection compare against.
+      item.textContent = deco.text.replace(/\btext\b/, () => uiText("decorationSample", "text"));
       item.addEventListener("click", () => {
         const isSame = selectedDecoration && selectedDecoration.text === deco.text;
 
@@ -1888,10 +1989,14 @@ const decorations = window.UTG_DECORATIONS
 
     const clearBtn = $("#savedClearBtn", section);
     if (clearBtn) {
-      clearBtn.addEventListener("click", () => {
+      clearBtn.addEventListener("click", (e) => {
         if (UTG.saved) UTG.saved.clear("style");
         renderSavedStyles();
         renderResults();
+        // Clearing hides the panel that holds this button. A keyboard press
+        // (detail 0) goes back to the text box; a tap stays put, so a phone
+        // does not open its keyboard.
+        if (e.detail === 0 && section.hidden && el.mainInput) el.mainInput.focus();
       });
     }
     return section;
@@ -1917,8 +2022,9 @@ const decorations = window.UTG_DECORATIONS
     const names = savedStyleNames();
     const valid = names.filter((name) => stylesRegistry[name]);
 
-    // Drop any saved names that no longer exist in the registry.
-    if (valid.length !== names.length && UTG.saved) {
+    // Drop any saved names that no longer exist in the registry. An empty
+    // registry means styles.js did not load, not that every style is gone.
+    if (valid.length !== names.length && UTG.saved && Object.keys(stylesRegistry).length) {
       names.forEach((name) => {
         if (!stylesRegistry[name]) UTG.saved.set({ type: "style", value: name, label: name }, false);
       });
@@ -1932,7 +2038,12 @@ const decorations = window.UTG_DECORATIONS
 
     section.hidden = false;
     const hint = $(".saved-hint", section);
-    if (hint) hint.textContent = savedHintText();
+    if (hint) {
+      hint.textContent = savedHintText();
+      // No locale ships the "blocked storage" sentence, and the locale hint
+      // promises the list will be here next visit, which is then untrue.
+      hint.hidden = PAGE_LANG !== "en" && !!(UTG.saved && UTG.saved.unsaved && UTG.saved.unsaved());
+    }
     const keptAds = clearGridKeepingAds(grid);
 
     const inputText = el.mainInput ? el.mainInput.value : "";
@@ -2119,6 +2230,17 @@ const decorations = window.UTG_DECORATIONS
       }
     }
 
+    // A ?style= link must show the style it names. A saved card can be shared
+    // from a page whose family or slug list leaves that style out, and the
+    // recipient then opened the link to a grid without it. Only on the view
+    // the page opened with: a tab, a search or a page filter is the visitor's
+    // own choice, and Facebook's name mode must keep the style out.
+    if (sharedStyleName && currentCategory === initialCategory && !searchQuery &&
+        allowedSlugs === initialSlugs &&
+        !ordered.some(([name]) => name === sharedStyleName)) {
+      ordered = [[sharedStyleName, stylesRegistry[sharedStyleName]]].concat(ordered);
+    }
+
     const isDemo = !inputText;
     const asTyped = applyFormatMarks(inputText || DEMO_TEXT);
     let count = 0;
@@ -2133,7 +2255,7 @@ const decorations = window.UTG_DECORATIONS
     });
     appendAroundAds(grid, keptAds, cards);
 
-    if (filtered.length === 0) {
+    if (ordered.length === 0) {
       const empty = document.createElement("div");
       empty.className = "style-card";
       empty.innerHTML = `
@@ -2574,6 +2696,11 @@ const decorations = window.UTG_DECORATIONS
       });
     }
 
+    if (el.inputClearBtn && CLEAR_INPUT_LABELS[PAGE_LANG] &&
+        el.inputClearBtn.getAttribute("aria-label") === "Clear input") {
+      el.inputClearBtn.setAttribute("aria-label", CLEAR_INPUT_LABELS[PAGE_LANG]);
+    }
+
     if (el.inputClearBtn && el.mainInput) {
       el.inputClearBtn.addEventListener("click", () => {
         el.mainInput.value = "";
@@ -2935,6 +3062,11 @@ document.addEventListener("copy", () => {
       }
     }
 
+    initialCategory = currentCategory;
+    initialSlugs = window.UTG_FONT_SLUGS || null;
+
+    restoreSharedState();
+
     ensureTextStats();
     bindEvents();
 
@@ -2948,6 +3080,7 @@ document.addEventListener("copy", () => {
     }
 
     renderDecorations();
+    if (selectedDecoration) notifyFlairChange();
     ensureScopeControl();
     ensureFormatControl();
     ensureSafeModeControl();
@@ -3079,6 +3212,9 @@ document.addEventListener("copy", () => {
   }
 
   UTG.showCopyFailed = showCopyFailed;
+  // The page's own "Copied", for a tile that confirms by colour alone. The
+  // toast's markup is the localized word where a page has one.
+  UTG.copiedWord = copyToastText || STR.copied;
   UTG.clearCopyFailed = clearCopyFailed;
 
 // Update a copy button's visible label. Decorated buttons keep their icon and

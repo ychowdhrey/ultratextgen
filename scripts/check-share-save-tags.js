@@ -33,6 +33,11 @@ if (!L.modulesExist()) {
 
 const files = globSync('**/*.html', { cwd: L.ROOT, absolute: true });
 
+if (!files.length) {
+  console.error('UNKNOWN: no .html page found, so nothing was checked; this is not a pass');
+  process.exit(2);
+}
+
 const missing = [];
 const misordered = [];
 

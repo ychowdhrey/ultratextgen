@@ -75,5 +75,37 @@ eq('김 common spelling', R.romanizeName('김민준').surnameCommon, ['Kim']);
 eq('older given spelling', R.romanizeName('박영선').givenOlder, 'Youngsun');
 eq('non-Hangul passes through', R.romanizeText('ABC 123', 'word'), 'ABC 123');
 
+eq('NFD name', R.romanizeName('홍길동'.normalize('NFD')).standard, 'Hong Gildong');
+eq('NFD word', w('서울'.normalize('NFD')), 'seoul');
+
+eq('밟다', w('밟다'), 'bapda');
+eq('맑게', w('맑게'), 'malge');
+eq('읽고', w('읽고'), 'ilgo');
+eq('닭고기 noun keeps ㄱ', w('닭고기'), 'dakgogi');
+eq('맑다 keeps ㄱ', w('맑다'), 'makda');
+eq('여덟 unchanged', w('여덟'), 'yeodeol');
+
+eq('Latin surname kept', R.romanizeName('Kim 민수').standard, 'Kim Minsu');
+eq('Latin surname passport', R.romanizeName('Kim 민수').passport, 'KIM MINSU');
+eq('unspaced Latin letter is not made a surname', R.romanizeName('Kim민수').standard, 'Minsu');
+eq('all-Latin name is not romanized', R.romanizeName('John Smith').standard, '');
+
+// Glosses and brackets around a name.
+for (const s of ['김민수 (金民秀)', '김민수(金民秀)', '(김민수)', '（김민수）', '김민수 （金民秀）', '[김민수]',
+  '金民秀 (김민수)', '김(金)민수', '(김)민수', '김(민수)', '김민수 (Minsu Kim)']) {
+  const r = R.romanizeName(s);
+  eq('bracketed ' + s, [r.standard, r.surnameCommon], ['Gim Minsu', ['Kim']]);
+}
+eq('Latin surname, bracketed given', R.romanizeName('Kim (민수)').standard, 'Kim Minsu');
+eq('bracketed Latin surname', R.romanizeName('(Kim) 민수').standard, 'Kim Minsu');
+
+// Several names on one line.
+eq('comma separates two names', R.splitNames('홍길동, 김영희'), ['홍길동', '김영희']);
+eq('ideographic comma too', R.splitNames('홍길동、김영희'), ['홍길동', '김영희']);
+eq('surname, given stays one name', R.splitNames('김, 민수'), ['김, 민수']);
+eq('two-syllable surname, given stays one name', R.splitNames('남궁, 민수'), ['남궁, 민수']);
+eq('Latin surname, given stays one name', R.splitNames('Kim, 민수'), ['Kim, 민수']);
+eq('comma inside a gloss', R.splitNames('김민수 (金民秀, Kim)'), ['김민수 (金民秀, Kim)']);
+
 console.log(fail ? `\n${fail} failure(s)` : '\nAll romanizer assertions pass.');
 process.exit(fail ? 1 : 0);

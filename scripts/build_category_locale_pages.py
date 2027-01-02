@@ -539,6 +539,13 @@ def html_case_policy(batch):
     return ' data-case-policy="locale"' if batch["family"] == "case-converter" else ""
 
 
+def grid_class(batch):
+    """Case-converter pages keep the FAQ below the fold until the cards arrive
+    (style.css, .results-grid--reserve)."""
+    base = "results-grid"
+    return base + " results-grid--reserve" if batch["family"] == "case-converter" else base
+
+
 def build(code, spec, all_codes, batch, specs):
     parent = batch["parent"]
     siblings = batch["siblings"]
@@ -717,7 +724,7 @@ def build(code, spec, all_codes, batch, specs):
 
 <main class="container">
   <div class="category-section"><div class="category-tabs" id="categoryTabs"></div></div>
-  <div class="results-grid" id="resultsGrid"></div>
+  <div class="{grid_class(batch)}" id="resultsGrid"></div>
 
   <section class="editorial-section">
     <h2>{spec["s1_h2"]}</h2>

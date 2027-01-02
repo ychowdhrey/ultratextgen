@@ -802,6 +802,7 @@ const STYLE_MAP = {
               window.dataLayer.push({ event: "copy_text", copy_method: "censor_bar" });
             }
             chip.classList.add("copied");
+            if (window.UltraTextGen && window.UltraTextGen.announce) window.UltraTextGen.announce("Copied");
             setTimeout(() => chip.classList.remove("copied"), 1200);
           } catch (err) {
             console.error("Copy failed:", err);

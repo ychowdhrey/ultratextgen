@@ -14,12 +14,15 @@
   margin: 0.75rem 0;
 }
 
+/* minmax(0, …) below desktop: a long text tile must wrap, not widen the grid. */
 @media (max-width: 1024px) {
-  .flag-rows { grid-template-columns: repeat(4, 1fr); }
+  .flag-rows { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .flag-emoji { max-width: 100%; overflow-wrap: anywhere; }
+  .flag-label { max-width: 100%; overflow-wrap: break-word; }
 }
 
 @media (max-width: 600px) {
-  .flag-rows { grid-template-columns: repeat(2, 1fr); }
+  .flag-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .flag-row {
@@ -165,6 +168,18 @@
   border-radius: var(--radius, 8px);
 }
 
+/* A card can hold a second tile (a clan name and its member tag). Only the
+   first stretches over the card: a second overlay would cover the first tile,
+   so that a tap on the name copied the tag. The later tile sits above the
+   first one's overlay and is its own target. */
+.flag-rows--text .flag-emoji ~ .flag-emoji {
+  position: relative;
+}
+
+.flag-rows--text .flag-emoji ~ .flag-emoji::after {
+  content: none;
+}
+
 /* Phones: a little less padding and size, so a 15-column border or table flip
    stays on one line at 375px. Measured on the 539 text tiles of the twelve
    longest-item pages: wrapped tiles at 320px fell from 26 to 11, at 375px
@@ -259,6 +274,7 @@
   letter-spacing: 3px;
   padding: 12px 0;
   word-break: break-all;
+  overflow-x: auto;
 }
 
 /* ---- Format selector (segmented control) ---- */
@@ -286,7 +302,7 @@
   border: 1px solid var(--border-light, #e0e0e0);
   border-radius: 8px;
   overflow: hidden;
-  background: var(--bg-secondary, #f5f5f5);
+  background: var(--bg-base, #f5f5f5);
   padding: 3px;
   gap: 2px;
 }
@@ -326,7 +342,7 @@
   font-size: 1.35rem;
   line-height: 1.8;
   letter-spacing: 1px;
-  background: var(--bg-secondary, #fafafa);
+  background: var(--bg-base, #fafafa);
   white-space: pre-wrap;
   word-break: break-word;
   transition: opacity 0.15s ease;

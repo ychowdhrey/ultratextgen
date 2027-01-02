@@ -139,7 +139,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       "name": "Posso compartilhar uma configuração específica de texto Zalgo como link?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Sim, e ele é exato. O endereço da página é atualizado enquanto você digita, com seu texto, seus ajustes e a semente aleatória que define as marcas. Copie o endereço da barra do navegador, e quem abrir verá o mesmo zalgo, marca por marca. Clique em Regenerar para ter uma nova semente e um novo visual."
+        "text": "Sim, e ele é exato. Clique em Compartilhar abaixo do resultado (se o navegador não tiver menu de compartilhamento, o botão mostra Copiar link): o link leva seu texto, seus ajustes e a semente aleatória que define as marcas, e quem abrir verá o mesmo zalgo, marca por marca. A barra de endereço guarda apenas os ajustes e a semente, não o seu texto. Clique em Regenerar para ter uma nova semente e um novo visual."
       }
     }
   ]
@@ -222,12 +222,6 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
         <div class="char-counter"><span id="charCount">9</span>/500</div>
       </div>
 
-      <!-- Accent-aware hint: shows only when the input contains diacritics -->
-      <div class="accent-notice" id="accentNotice" role="note" hidden>
-        <span class="accent-notice-icon" aria-hidden="true">◌́</span>
-        <span class="accent-notice-text">O seu texto tem acentos. Negrito, cursiva, gótico e quase todos os outros estilos mantêm agora <b>ã</b>, <b>ç</b> e <b>é</b> com o acento. A exceção é o texto ao contrário: aí as letras acentuadas passam sem virar e ficam direitas. <a href="/guide/fancy-fonts-and-accents/">Que estilos mantêm os acentos →</a></span>
-        <button type="button" class="accent-notice-close" id="accentNoticeClose" aria-label="Fechar">✕</button>
-      </div>
 
       <!-- Output (populated by zalgo-text.js) -->
       <div id="zalgoOutputSection"></div>
@@ -374,7 +368,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   </details>
   <details class="faq-item">
     <summary class="faq-question">Posso compartilhar uma configuração específica de texto Zalgo como link?</summary>
-    <p class="faq-answer">Sim, e ele é exato. O endereço da página é atualizado enquanto você digita, com seu texto, seus ajustes e a semente aleatória que define as marcas. Copie o endereço da barra do navegador, e quem abrir verá o mesmo zalgo, marca por marca. Clique em Regenerar para ter uma nova semente e um novo visual.</p>
+    <p class="faq-answer">Sim, e ele é exato. Clique em Compartilhar abaixo do resultado (se o navegador não tiver menu de compartilhamento, o botão mostra Copiar link): o link leva seu texto, seus ajustes e a semente aleatória que define as marcas, e quem abrir verá o mesmo zalgo, marca por marca. A barra de endereço guarda apenas os ajustes e a semente, não o seu texto. Clique em Regenerar para ter uma nova semente e um novo visual.</p>
   </details>
 </section>
 
@@ -500,7 +494,6 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   <script src="/js/share/share-core.js" defer></script>
   <script src="/js/saved/saved-items.js" defer></script>
   <script src="/script.js" defer></script>
-  <script src="/accent-notice.js" defer></script>
   <script src="/usecase/zalgo-text/zalgo-text.js"></script>
 
 <script src="/footer.js" defer></script>

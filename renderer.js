@@ -12,7 +12,7 @@
   // Flip character mapping
   const flipMap = {
     'a': 'ɐ', 'b': 'q', 'c': 'ɔ', 'd': 'p', 'e': 'ǝ', 'f': 'ɟ', 'g': 'ƃ', 'h': 'ɥ',
-    'i': 'ᴉ', 'j': 'ɾ', 'k': 'ʞ', 'l': 'ן', 'm': 'ɯ', 'n': 'u', 'o': 'o', 'r': 'ɹ', 's': 's', 't': 'ʇ',
+    'i': 'ᴉ', 'j': 'ɾ', 'k': 'ʞ', 'l': 'ן', 'm': 'ɯ', 'n': 'u', 'o': 'o', 'p': 'd', 'q': 'b', 'r': 'ɹ', 's': 's', 't': 'ʇ', 'u': 'n',
     'v': 'ʌ', 'w': 'ʍ', 'x': 'x', 'y': 'ʎ', 'z': 'z',
     'A': '∀', 'C': 'Ɔ', 'E': 'Ǝ', 'F': 'Ⅎ', 'G': 'פ', 'J': 'ſ', 'L': '˥', 'M': 'W',
     'N': 'N', 'O': 'O', 'P': 'Ԁ', 'R': 'ᴚ', 'S': 'S', 'T': '┴', 'U': '∩', 'V': 'Λ', 'W': 'M', 'X': 'X', 'Y': '⅄', 'Z': 'Z',
@@ -119,13 +119,16 @@
       
       if (hasMarkers) return result;
       
-      const words = text.split(' ');
-      if (words.length === 0) return text;
-      
-      const lastWord = words[words.length - 1];
-      words[words.length - 1] = applyFlipAndReverse(lastWord, 'fallback');
-      
-      return words.join(' ');
+      // The last word is the last run of non-space characters: trailing spaces
+      // and line breaks stay where they are. Scanned backwards, so it is linear.
+      const end = text.trimEnd().length;
+      let start = end;
+      while (start > 0 && !/\s/.test(text[start - 1])) start--;
+      if (start === end) return text;
+
+      return text.slice(0, start) +
+        applyFlipAndReverse(text.slice(start, end), 'fallback') +
+        text.slice(end);
     },
 
     // Flip each line separately (for multiline text)
@@ -401,7 +404,7 @@ function mapCodePoints(text, mapOne) {
 // plain-passthrough behaviour for marked accents. The base-letter-only
 // fallback (ł→l, đ→d, ø→o...) never carries a mark, so it's always safe and
 // still applies regardless of accentSafe.
-function mapChar(ch, normalUpper, normalLower, normalNums, upperArr, lowerArr, numsArr, accentSafe) {
+function mapChar(ch, normalUpper, normalLower, normalNums, upperArr, lowerArr, numsArr, accentSafe, keepUnstyled) {
   const u = normalUpper.indexOf(ch);
   if (u !== -1) return upperArr[u] || ch;
 
@@ -412,20 +415,32 @@ function mapChar(ch, normalUpper, normalLower, normalNums, upperArr, lowerArr, n
   if (n !== -1) return numsArr[n] || ch;
 
   const { base, marks } = resolveBaseAndMarks(ch);
+  // The BASE_LETTER_FALLBACK fold exists only so the letter picks up the style.
+  // A style that sets `keepUnstyledLetters` (Keycap Numbers, Tiny Subscript)
+  // keeps the letter as typed where the fold would get it no glyph and only
+  // change the word (Đường -> Dường).
+  const folded = keepUnstyled && Object.prototype.hasOwnProperty.call(BASE_LETTER_FALLBACK, ch);
   // Only a fallback that writes a letter out as several letters (ß -> ss) recurses.
   // A lone astral character (an emoji, a styled math letter) has .length 2 but is
   // its own base, and recursing on it never ends.
   if (base !== ch && base.length > 1 && !marks) {
-    return Array.from(base).map(function (letter) {
-      return mapChar(letter, normalUpper, normalLower, normalNums, upperArr, lowerArr, numsArr, accentSafe);
+    const spelled = Array.from(base).map(function (letter) {
+      return mapChar(letter, normalUpper, normalLower, normalNums, upperArr, lowerArr, numsArr, accentSafe, keepUnstyled);
     }).join('');
+    return folded && spelled === base ? ch : spelled;
   }
   if (base !== ch && (accentSafe || !marks)) {
     const bu = normalUpper.indexOf(base);
-    if (bu !== -1) return attachMarks(upperArr[bu] || base, base, marks);
+    if (bu !== -1) {
+      const glyph = upperArr[bu] || base;
+      return folded && glyph === base ? ch : attachMarks(glyph, base, marks);
+    }
 
     const bl = normalLower.indexOf(base);
-    if (bl !== -1) return attachMarks(lowerArr[bl] || base, base, marks);
+    if (bl !== -1) {
+      const glyph = lowerArr[bl] || base;
+      return folded && glyph === base ? ch : attachMarks(glyph, base, marks);
+    }
   }
 
   return ch;
@@ -458,6 +473,7 @@ function renderMap(text, style) {
     (style.slug || '').endsWith('-spaced');
 
   const accentSafe = style.accentSafe !== false;
+  const keepUnstyled = style.keepUnstyledLetters === true;
 
   // Optional per-style sign map (superscript and subscript only): + - = ( )
   // have real raised and lowered forms, and a formula with a bare + in it
@@ -465,8 +481,8 @@ function renderMap(text, style) {
   const signs = style.signs || null;
   const mapOne = signs
     ? (char) => (Object.prototype.hasOwnProperty.call(signs, char) ? signs[char]
-      : mapChar(char, normalUpper, normalLower, normalNums, upperArr, lowerArr, numsArr, accentSafe))
-    : (char) => mapChar(char, normalUpper, normalLower, normalNums, upperArr, lowerArr, numsArr, accentSafe);
+      : mapChar(char, normalUpper, normalLower, normalNums, upperArr, lowerArr, numsArr, accentSafe, keepUnstyled))
+    : (char) => mapChar(char, normalUpper, normalLower, normalNums, upperArr, lowerArr, numsArr, accentSafe, keepUnstyled);
 
   // Map integrity check — only warn when a debug flag is set, never in production
   if (window.UTG_DEBUG &&
@@ -646,10 +662,16 @@ function renderMap(text, style) {
     return caseHasIntentionalCasing(token) ? token : caseLower(token);
   }
 
+  // Two or more letters straight after a digit are a suffix or unit (21st,
+  // 2nd, 5km), not the start of a word. A single letter (3D, 2H2O) is not
+  // touched by this rule.
+  const CASE_DIGIT_SUFFIX_RE = /^\P{L}*\p{Nd}\p{L}\p{M}*\p{L}/u;
+
   function caseCapFirstAlpha(token) {
     const m = token.match(/\p{L}/u);
     if (!m) return token;
     const idx = token.indexOf(m[0]);
+    if (CASE_DIGIT_SUFFIX_RE.test(token)) return token;
     return token.slice(0, idx) + caseUpper(token[idx]) + token.slice(idx + 1);
   }
 
@@ -800,6 +822,7 @@ function renderMap(text, style) {
     const m = token.match(/\p{L}/u);
     if (!m) return token;
     const idx = m.index;
+    if (CASE_DIGIT_SUFFIX_RE.test(token)) return token;
     if (pol.ij && /^i[jJ]/.test(token.slice(idx, idx + 2))) {
       return token.slice(0, idx) + 'IJ' + token.slice(idx + 2);
     }

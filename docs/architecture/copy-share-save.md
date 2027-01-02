@@ -280,6 +280,16 @@ line under translated prose. With storage working, nothing rendered changes.
 `test:saved-items` asserts the accessor and `check:runtime-smoke` (case 25b) the
 strip and the hint with storage blocked and allowed, plus the Indonesian page.
 
+Revised 2026-12-31: on locale generator pages the hint is now hidden while
+writes are refused, because it promised a next visit that does not happen. No
+new sentence was added. The library strip is unchanged.
+
+Shares from the saved lists (2026-12-31): a `?style=` link shows the named style
+even where the page's family or slug list leaves it out; one saved symbol shared
+from a page that has no tile for it links to the page it was saved on; a
+`?symbol=` link marks the page tile, not the saved strip's copy, and a toned
+emoji marks its untoned tile.
+
 ## Typed text stays out of the URL (2026-11-07)
 
 Until 2026-11-07 `pushUrlState()` in `script.js` wrote the generator input into
@@ -533,8 +543,10 @@ worked. Pressing again no longer leaves "Copied" stuck on a YouTube name or an e
 the button's own label is now read once. `check:runtime-smoke` case 19b presses each
 one with the clipboard refused.
 
-**Still silent on a refusal.** The game-name reports (`js/gamename/name-reports.js`)
-and `ru/schetchik-slov-i-simvolov/counter-ru.js`, which no page loads.
+**Still silent on a refusal.** `ru/schetchik-slov-i-simvolov/counter-ru.js`, which no
+page loads. (Revised 2026-12-31: the game-name reports
+(`js/gamename/name-reports.js`) now show a failed state,
+`js/gamename/nameReports.test.js`.)
 
 **Three new `copy_method` values, none of them catalogue content.** The kaomoji
 generator's Copy passes `kaomoji_generator`, its Copy Link `kaomoji_link`, and the
@@ -752,6 +764,16 @@ its 10 assertions fail: no row for either selection copy on the first page, and
 `manual,symbol_tile` per fallback press on the second. Two plausible wrong versions fail it too:
 without the stand-down the second page records `manual,manual` per selection copy, and without the
 flag both pages record `manual,symbol_tile` per fallback press.
+
+**Share "Copy link" falls back like Copy does (2026-12-31).** `shareCreation()`
+called `writeText` alone, so where a browser refuses the API or has none, the
+card's Copy worked and Copy link beside it said Failed. It now copies on the same
+terms as `UltraTextGen.writeClipboard`. **Definition change on the merge date:** a
+`link_copy` share made through the fallback now happens and records its
+`share_text` row.
+The bio-font symbol chips, comment-font bar, TikTok and YouTube name generators,
+emoji tool, runic and width converters gained the same fallback that day, so their
+copies through it now record their `copy_text` (and `comment_copy`) rows too.
 
 ## Verification
 

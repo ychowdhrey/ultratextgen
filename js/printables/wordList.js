@@ -113,6 +113,13 @@
     return splitList(body).map((w) => ({ display: w, clue: "" }));
   }
 
+  /* The spelling that is printed: a decomposed paste is composed, and
+     compatibility ideographs stay as typed (NFC would swap the glyph). */
+  const COMPAT_IDEOGRAPH_RE = /([\uF900-\uFAFF\u{2F800}-\u{2FA1F}])/u;
+  function composed(s) {
+    return s.split(COMPAT_IDEOGRAPH_RE).map((run, i) => (i % 2 ? run : run.normalize("NFC"))).join("");
+  }
+
   /* The whole paste, as entries in typed order: [{ display, clue }].
      `clues` is true for the crossword. Display text is the word as typed,
      marks and numbering removed; de-duplication and the cap are the caller's,
@@ -153,8 +160,8 @@
       : String(input == null ? "" : input).split(/\r\n|[\r\n\u2028\u2029]/).map((line) => entriesFromLine(line, !!clues));
     for (const group of groups) {
       for (const e of group) {
-        const display = e.display.replace(/\s+/g, " ").trim();
-        if (display) out.push({ display: display, clue: e.clue.replace(/\s+/g, " ").trim() });
+        const display = composed(e.display).replace(/\s+/g, " ").trim();
+        if (display) out.push({ display: display, clue: composed(e.clue).replace(/\s+/g, " ").trim() });
       }
     }
     return out;
@@ -178,7 +185,8 @@
     const over = [];
     const seen = new Set();
     parse(input, false).forEach((e) => {
-      const entry = e.display;
+      // Composed first: a decomposed é is e plus a mark, which is not a letter.
+      const entry = e.display.normalize("NFC");
       const m = entry.match(SPELLING_BRACKET_RE);
       const word = m ? m[1] + m[2] + m[3] : entry;
       if (!wordRe.test(word)) { skipped.push(entry); return; }

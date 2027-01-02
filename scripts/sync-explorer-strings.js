@@ -123,9 +123,10 @@ const TARGETS = [
   // one entry per language with a page that mounts the module.
   { file: path.join(ROOT, 'js', 'share', 'share-core.js'), keys: { failed: 'copyButtons.failed' } },
   { file: path.join(ROOT, 'js', 'counter', 'counterController.js'), keys: { failed: 'copyButtons.failed' } },
-  { file: path.join(ROOT, 'js', 'emoji', 'emoji-tool.js'), keys: { failed: 'copyButtons.failed' } },
+  { file: path.join(ROOT, 'js', 'emoji', 'emoji-tool.js'), keys: { copy: 'copyButtons.copy', copied: 'copyButtons.copied', failed: 'copyButtons.failed' } },
   { file: path.join(ROOT, 'js', 'width', 'width-converter.js'), keys: { failed: 'copyButtons.failed' } },
   { file: path.join(ROOT, 'js', 'runic', 'runicConverter.js'), keys: { failed: 'copyButtons.failed' } },
+  { file: path.join(ROOT, 'js', 'gamename', 'name-reports.js'), keys: { failed: 'copyButtons.failed' } },
   // The "Return to UTG" card (2026-12-08): one entry per language whose
   // locale file carries ui.returnCta (en plus the five pilot locales).
   { file: path.join(ROOT, 'js', 'return', 'return-ui.js'), keys: RETURN_KEYS, createMissing: true }

@@ -139,7 +139,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       "name": "¿Puedo compartir una configuración específica de texto Zalgo como enlace?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Sí, y es exacto. La dirección de la página se actualiza mientras escribes con tu texto, tus ajustes y la semilla aleatoria que decide las marcas. Cópiala desde la barra de direcciones y quien la abra verá el mismo zalgo, marca por marca. Pulsa Regenerar para tener una semilla nueva y un aspecto nuevo."
+        "text": "Sí, y es exacto. Pulsa Compartir bajo el resultado (si tu navegador no tiene menú para compartir, el botón dice Copiar enlace): el enlace lleva tu texto, tus ajustes y la semilla aleatoria que decide las marcas, y quien lo abra verá el mismo zalgo, marca por marca. La barra de direcciones solo guarda los ajustes y la semilla, no tu texto. Pulsa Regenerar para tener una semilla nueva y un aspecto nuevo."
       }
     }
   ]
@@ -222,12 +222,6 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
         <div class="char-counter"><span id="charCount">10</span>/500</div>
       </div>
 
-      <!-- Accent-aware hint: shows only when the input contains diacritics -->
-      <div class="accent-notice" id="accentNotice" role="note" hidden>
-        <span class="accent-notice-icon" aria-hidden="true">◌́</span>
-        <span class="accent-notice-text">Tu texto lleva tildes. Negrita, cursiva, gótica y casi todos los demás estilos conservan ahora <b>á</b>, <b>é</b> y <b>ñ</b> con su tilde. La excepción es el texto al revés: ahí las letras con tilde pasan sin voltearse y quedan derechas. <a href="/guide/fancy-fonts-and-accents/">Qué estilos conservan las tildes →</a></span>
-        <button type="button" class="accent-notice-close" id="accentNoticeClose" aria-label="Cerrar">✕</button>
-      </div>
 
       <!-- Output (populated by zalgo-text.js) -->
       <div id="zalgoOutputSection"></div>
@@ -374,7 +368,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   </details>
   <details class="faq-item">
     <summary class="faq-question">¿Puedo compartir una configuración específica de texto Zalgo como enlace?</summary>
-    <p class="faq-answer">Sí, y es exacto. La dirección de la página se actualiza mientras escribes con tu texto, tus ajustes y la semilla aleatoria que decide las marcas. Cópiala desde la barra de direcciones y quien la abra verá el mismo zalgo, marca por marca. Pulsa Regenerar para tener una semilla nueva y un aspecto nuevo.</p>
+    <p class="faq-answer">Sí, y es exacto. Pulsa Compartir bajo el resultado (si tu navegador no tiene menú para compartir, el botón dice Copiar enlace): el enlace lleva tu texto, tus ajustes y la semilla aleatoria que decide las marcas, y quien lo abra verá el mismo zalgo, marca por marca. La barra de direcciones solo guarda los ajustes y la semilla, no tu texto. Pulsa Regenerar para tener una semilla nueva y un aspecto nuevo.</p>
   </details>
 </section>
 
@@ -500,7 +494,6 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   <script src="/js/share/share-core.js" defer></script>
   <script src="/js/saved/saved-items.js" defer></script>
   <script src="/script.js" defer></script>
-  <script src="/accent-notice.js" defer></script>
   <script src="/usecase/zalgo-text/zalgo-text.js"></script>
 
 <script src="/footer.js" defer></script>

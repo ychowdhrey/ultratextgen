@@ -42,7 +42,7 @@
         { "char": "✧", "label": "Biała Gwiazdka Czteroramienna (U+2727)" },
         { "char": "✩", "label": "Gwiazdka z Konturem Akcentowanym (U+2729)" },
         { "char": "✪", "label": "Gwiazdka w Okręgu (U+272A)" },
-        { "char": "✭", "label": "Gwiazdka z Czarnym Środkiem (U+272D)" },
+        { "char": "✬", "label": "Gwiazdka z Czarnym Środkiem (U+272C)" },
         { "char": "✴", "label": "Czarna Gwiazdka Ośmioramienna (U+2734)" }
       ]
     },
