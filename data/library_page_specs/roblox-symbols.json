@@ -151,7 +151,7 @@
     "id": "roblox-collections",
     "label": "Roblox Collections",
     "h2": "Roblox Display Name & Bio Combos",
-    "intro": "Ready-made decoration strings you can paste straight into a Roblox display name, bio, or group description: copy the whole combo in one click."
+    "intro": "Ready-made decoration strings you can paste into a Roblox bio or group description: copy the whole combo in one click."
   },
   "collection_container_id": "robloxCollectionsContainer",
   "collections": [
@@ -211,7 +211,7 @@
     {
       "h2": "Roblox Display Name & Bio Combos",
       "paragraphs": [
-        "Ready-made decoration strings you can paste straight into a Roblox display name, bio, or group description: copy the whole combo in one click."
+        "Ready-made decoration strings you can paste into a Roblox bio or group description: copy the whole combo in one click."
       ]
     }
   ],
