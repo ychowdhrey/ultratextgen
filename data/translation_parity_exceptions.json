@@ -1928,10 +1928,26 @@
     {
       "enUrl": "https://ultratextgen.com/library/number-symbols/",
       "localeUrl": "https://ultratextgen.com/ko/library/sutja-giho/",
-      "reason": "ko/library/sutja-giho gained one FAQ item (and a matching alternateName entry + H2 parenthetical) explaining that colloquial 동그라미 숫자 (~6,600/mo) and the formal 원문자 name the same circled-number characters, per lab-repo lexicon gap KO-069. This is a genuine Korean formal/colloquial vocabulary split with no English equivalent -- \"circled numbers\" is already the one natural English term on the EN parent (library/number-symbols), so there is no synonym gap to translate there. Discussed and agreed with the user 2026-09-27 rather than inventing an unneeded EN-side FAQ just to keep structure in sync.",
-      "agreed": "2026-09-27",
+      "reason": "Two Korean-only differences from library/number-symbols. (1) Agreed 2026-09-27: one FAQ item, with a matching alternateName entry and H2 parenthetical, says that colloquial 동그라미 숫자 and formal 원문자 name the same circled digits; English has only the term \"circled numbers\", so there is no synonym gap to explain there. (2) Agreed 2027-01-02: circled and parenthesised Hangul, a set only the Korean page carries.",
+      "agreed": "2027-01-02",
+      "canonicalIntentId": "legacy:library/number-symbols",
+      "difference": "The Korean page has two more H2 sections (circled Hangul, U+3260-326D and U+326E-327B; parenthesised Hangul, U+3200-320D and U+320E-321B), 56 more symbol tiles, and two more FAQ items in total (the circled-Hangul question and the 2026-09-27 synonym question).",
+      "userImpact": "Korean readers can copy enclosed Hangul used as list and option markers from the same page as circled numbers. English readers lose nothing they would use: the characters are Korean letters.",
+      "alternativesConsidered": "Adding the Hangul sets to the English page, which would put Korean letters on a page about numerals; a separate Korean URL, which would split one copy-an-enclosed-character job across two pages; leaving the sets off, so that no Korean page carries them.",
+      "evidence": [
+        "The 56 characters are CIRCLED HANGUL and PARENTHESIZED HANGUL code points by their Unicode Character Database names, pinned with their Korean labels in scripts/test-unicode-reference-sets.py (cluster circled-hangul).",
+        "The existing Korean page already uses the term 원문자 for its circled characters, so the Hangul sets extend the same job in the same vocabulary."
+      ],
+      "decision": {
+        "by": "owner",
+        "date": "2027-01-02",
+        "ref": "Owner reply in chat, 2027-01-02, to the request to approve this Korean-only difference on PR #1450"
+      },
+      "reviewDate": "2027-04-02",
       "suppress": {
-        "faqDelta": true
+        "h2Delta": true,
+        "faqDelta": true,
+        "symbolTilesDelta": true
       }
     },
     {
