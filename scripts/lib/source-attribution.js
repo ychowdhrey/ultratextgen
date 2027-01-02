@@ -350,9 +350,12 @@ function citationsFromSection(sectionHtml) {
   const out = [];
   const seen = new Set();
   for (const c of citationLinks(sectionHtml)) {
-    if (seen.has(c.url)) continue;
-    seen.add(c.url);
-    out.push({ '@type': 'WebPage', name: decodeEntities(c.anchor).trim(), url: c.url });
+    // An href is an attribute, so `&amp;` there is `&`. JSON in a script element
+    // is never entity-decoded, so the URL is written decoded.
+    const url = decodeEntities(c.url);
+    if (seen.has(url)) continue;
+    seen.add(url);
+    out.push({ '@type': 'WebPage', name: decodeEntities(c.anchor).trim(), url });
   }
   return out;
 }
