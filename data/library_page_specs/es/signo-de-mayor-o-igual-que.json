@@ -1,0 +1,135 @@
+{
+  "lang": "es",
+  "slug": "signo-de-mayor-o-igual-que",
+  "page_type": "symbol",
+  "title": "Signo de Mayor o Igual Que ≥: Símbolo para Copiar",
+  "meta_description": "Copia el símbolo de mayor o igual que ≥ (U+2265) y pégalo donde quieras. Cómo escribirlo en Mac, Word, HTML y LaTeX, y en qué se distingue de >= y ≧.",
+  "canonical": "https://ultratextgen.com/es/symbol/signo-de-mayor-o-igual-que/",
+  "breadcrumb": "Signo de Mayor o Igual Que",
+  "hero_h1": "Signo de Mayor o Igual Que (≥)",
+  "hero_tagline": "El ≥ marca un mínimo: esa cantidad o cualquiera por encima. Haz clic en el símbolo para copiarlo y pégalo en tu tarea, documento o chat.",
+  "hero_symbol": {
+    "char": "≥",
+    "label": "Copiar el símbolo de mayor o igual que",
+    "caption": "Clic para copiar · U+2265"
+  },
+  "intro": "El signo de mayor o igual que (≥, U+2265) es el signo > con una barra debajo. La expresión x ≥ 18 se lee «x es mayor o igual que 18»: 18 cumple, 25 también y 17 no. Sirve para escribir edades mínimas, notas de aprobado o el límite inferior de un intervalo.",
+  "date_published": "2027-01-02",
+  "date_modified": "2027-01-02",
+  "copy_pattern": "single",
+  "hreflang": [
+    {
+      "lang": "en",
+      "href": "https://ultratextgen.com/symbol/greater-than-or-equal-to-symbol/"
+    },
+    {
+      "lang": "es",
+      "href": "https://ultratextgen.com/es/symbol/signo-de-mayor-o-igual-que/"
+    },
+    {
+      "lang": "it",
+      "href": "https://ultratextgen.com/it/symbol/simbolo-maggiore-o-uguale/"
+    },
+    {
+      "lang": "pt",
+      "href": "https://ultratextgen.com/pt/symbol/simbolo-de-maior-ou-igual/"
+    },
+    {
+      "lang": "x-default",
+      "href": "https://ultratextgen.com/symbol/greater-than-or-equal-to-symbol/"
+    }
+  ],
+  "sections": [
+    {
+      "id": "comparar",
+      "label": "Cuál Usar",
+      "h2": "Diferencia entre ≥, > y >=",
+      "intro": "Se parecen, pero no sirven para lo mismo.",
+      "symbols": [
+        {
+          "char": "≥",
+          "label": "Mayor o igual que (U+2265): el valor límite cuenta"
+        },
+        {
+          "char": ">",
+          "label": "Mayor que (U+003E): el valor límite queda fuera"
+        },
+        {
+          "char": ">=",
+          "label": "Dos caracteres: lo que entienden las fórmulas y el código"
+        }
+      ]
+    },
+    {
+      "id": "variantes",
+      "label": "Parecidos",
+      "h2": "Otros Símbolos Parecidos a ≥",
+      "intro": "Cada uno es un carácter Unicode distinto. Úsalos solo si tu libro o tu guía de estilo pide esa forma.",
+      "symbols": [
+        {
+          "char": "≧",
+          "label": "Mayor que sobre igual (U+2267): con dos barras"
+        },
+        {
+          "char": "⩾",
+          "label": "Mayor o igual inclinado (U+2A7E)"
+        },
+        {
+          "char": "≳",
+          "label": "Mayor o equivalente (U+2273)"
+        },
+        {
+          "char": "≫",
+          "label": "Mucho mayor que (U+226B)"
+        }
+      ]
+    }
+  ],
+  "editorial_sections": [
+    {
+      "id": "teclado",
+      "label": "Teclado",
+      "h2": "Cómo Escribir ≥ con el Teclado",
+      "paragraphs": [
+        "En Mac con la distribución de teclado de Estados Unidos, pulsa <code>Option + .</code> (la tecla del punto). Con otra distribución la combinación puede cambiar.",
+        "En Microsoft Word para Windows, escribe <code>2265</code> y pulsa <code>Alt+X</code>. Fuera de Word, lo más corto es copiarlo de esta página. No te damos un código Alt: el que suele citarse, Alt+242, produce ≥ con la página de códigos 437, pero otro carácter con la 850, habitual en Windows en español.",
+        "En el modo matemático de LaTeX se escribe <code>\\geq</code> o <code>\\ge</code>. La versión inclinada ⩾ es <code>\\geqslant</code>, del paquete <code>amssymb</code>."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "¿Qué significa el símbolo ≥?",
+      "a": "Que lo que está a la izquierda es más grande que lo que está a la derecha, o vale exactamente lo mismo. Por eso 7 ≥ 7 es verdadero y 7 > 7 es falso."
+    },
+    {
+      "q": "¿Cómo se pone mayor o igual en Excel?",
+      "a": "Con dos caracteres seguidos, >=, primero el signo mayor que y después el igual. Por ejemplo, =SI(A1>=6; \"Aprobado\"; \"Reprobado\"). Según la configuración regional, los argumentos se separan con coma en lugar de punto y coma. El símbolo ≥ pegado en una fórmula no funciona como operador."
+    },
+    {
+      "q": "¿Hacia qué lado se abre el signo?",
+      "a": "La parte abierta mira hacia la cantidad mayor y la punta hacia la menor. En «total ≥ 100», el total es el lado grande: 100 o más."
+    },
+    {
+      "q": "¿Cómo se escribe ≥ en HTML?",
+      "a": "Con la entidad &ge; o con la referencia numérica &#8805;. Las dos muestran el carácter U+2265."
+    }
+  ],
+  "related": [
+    {
+      "href": "/es/library/simbolos-matematicos/",
+      "title": "Símbolos Matemáticos",
+      "desc": "Comparación, igualdad y otros operadores listos para copiar."
+    },
+    {
+      "href": "/es/symbol/signo-de-menor-o-igual-que/",
+      "title": "Menor o Igual Que (≤)",
+      "desc": "La relación inversa, para indicar un máximo en vez de un mínimo."
+    },
+    {
+      "href": "/es/symbol/signos-de-menor-y-mayor/",
+      "title": "Menor Que y Mayor Que",
+      "desc": "Los signos estrictos, que dejan fuera el valor límite."
+    }
+  ]
+}

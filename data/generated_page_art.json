@@ -1871,6 +1871,19 @@
       ],
       "kicker": "SYM",
       "added": "2027-01-02"
+    },
+    "es-symbol-signo-de-mayor-o-igual-que": {
+      "title": "Signo de Mayor o Igual Que (≥)",
+      "sub": "El ≥ marca un mínimo",
+      "glyphs": [
+        "≥",
+        "≥",
+        ">",
+        ">=",
+        "≧"
+      ],
+      "kicker": "SYM",
+      "added": "2027-01-02"
     }
   }
 }
