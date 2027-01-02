@@ -22,9 +22,22 @@
   "crumb_library": "Simboli",
   "library_url": "https://ultratextgen.com/it/symbol/",
   "hreflang": [
-    {"lang": "en", "href": "https://ultratextgen.com/symbol/greater-than-or-equal-to-symbol/"},
-    {"lang": "it", "href": "https://ultratextgen.com/it/symbol/simbolo-maggiore-o-uguale/"},
-    {"lang": "x-default", "href": "https://ultratextgen.com/symbol/greater-than-or-equal-to-symbol/"}
+    {
+      "lang": "en",
+      "href": "https://ultratextgen.com/symbol/greater-than-or-equal-to-symbol/"
+    },
+    {
+      "lang": "it",
+      "href": "https://ultratextgen.com/it/symbol/simbolo-maggiore-o-uguale/"
+    },
+    {
+      "lang": "pt",
+      "href": "https://ultratextgen.com/pt/symbol/simbolo-de-maior-ou-igual/"
+    },
+    {
+      "lang": "x-default",
+      "href": "https://ultratextgen.com/symbol/greater-than-or-equal-to-symbol/"
+    }
   ],
   "sections": [
     {
@@ -33,9 +46,18 @@
       "h2": "≥, > e >= a Confronto",
       "intro": "Si somigliano, ma non tutti includono il valore di soglia e non si usano negli stessi posti.",
       "symbols": [
-        {"char": "≥", "label": "Maggiore o uguale (U+2265): la soglia è compresa"},
-        {"char": ">", "label": "Maggiore (U+003E): la soglia è esclusa"},
-        {"char": ">=", "label": ">= in due caratteri: per il codice e le formule dei fogli di calcolo"}
+        {
+          "char": "≥",
+          "label": "Maggiore o uguale (U+2265): la soglia è compresa"
+        },
+        {
+          "char": ">",
+          "label": "Maggiore (U+003E): la soglia è esclusa"
+        },
+        {
+          "char": ">=",
+          "label": ">= in due caratteri: per il codice e le formule dei fogli di calcolo"
+        }
       ]
     },
     {
@@ -44,10 +66,22 @@
       "h2": "Segni Simili a ≥",
       "intro": "Sono caratteri Unicode distinti: conviene usarli solo se un libro di testo o un editore chiede proprio quella forma.",
       "symbols": [
-        {"char": "≧", "label": "Maggiore sopra uguale (U+2267): con due barre sotto il segno"},
-        {"char": "⩾", "label": "Maggiore o uguale inclinato (U+2A7E): la barra segue il tratto inferiore"},
-        {"char": "≳", "label": "Maggiore o equivalente (U+2273)"},
-        {"char": "≫", "label": "Molto maggiore (U+226B): un'altra relazione, non una variante"}
+        {
+          "char": "≧",
+          "label": "Maggiore sopra uguale (U+2267): con due barre sotto il segno"
+        },
+        {
+          "char": "⩾",
+          "label": "Maggiore o uguale inclinato (U+2A7E): la barra segue il tratto inferiore"
+        },
+        {
+          "char": "≳",
+          "label": "Maggiore o equivalente (U+2273)"
+        },
+        {
+          "char": "≫",
+          "label": "Molto maggiore (U+226B): un'altra relazione, non una variante"
+        }
       ]
     }
   ],
@@ -64,14 +98,38 @@
     }
   ],
   "faq": [
-    {"q": "Come si legge il simbolo ≥?", "a": "Si legge «maggiore o uguale a», spesso abbreviato in «maggiore uguale». Vale quando il numero a sinistra è più grande di quello a destra oppure identico: 8 ≥ 8 è vero, 8 > 8 è falso."},
-    {"q": "Da che parte va il segno maggiore o uguale?", "a": "La parte aperta guarda il valore più grande e la punta quello più piccolo. In «punteggio ≥ 60» il lato grande è il punteggio, che deve essere 60 o più."},
-    {"q": "Posso scrivere ≥ in una formula di Excel?", "a": "No, nelle formule servono i due caratteri >=, per esempio =SE(A1>=60;\"promosso\";\"respinto\"). Il segno ≥ va bene nelle intestazioni, nelle note e nel testo delle celle."},
-    {"q": "Qual è il codice HTML di ≥?", "a": "Puoi usare l'entità &ge; oppure il riferimento numerico &#8805;: entrambi producono il carattere U+2265."}
+    {
+      "q": "Come si legge il simbolo ≥?",
+      "a": "Si legge «maggiore o uguale a», spesso abbreviato in «maggiore uguale». Vale quando il numero a sinistra è più grande di quello a destra oppure identico: 8 ≥ 8 è vero, 8 > 8 è falso."
+    },
+    {
+      "q": "Da che parte va il segno maggiore o uguale?",
+      "a": "La parte aperta guarda il valore più grande e la punta quello più piccolo. In «punteggio ≥ 60» il lato grande è il punteggio, che deve essere 60 o più."
+    },
+    {
+      "q": "Posso scrivere ≥ in una formula di Excel?",
+      "a": "No, nelle formule servono i due caratteri >=, per esempio =SE(A1>=60;\"promosso\";\"respinto\"). Il segno ≥ va bene nelle intestazioni, nelle note e nel testo delle celle."
+    },
+    {
+      "q": "Qual è il codice HTML di ≥?",
+      "a": "Puoi usare l'entità &ge; oppure il riferimento numerico &#8805;: entrambi producono il carattere U+2265."
+    }
   ],
   "related": [
-    {"href": "/it/symbol/simbolo-minore-o-uguale/", "title": "Simbolo Minore o Uguale (≤)", "desc": "La relazione speculare, per indicare un limite massimo."},
-    {"href": "/it/symbol/simboli-minore-maggiore/", "title": "Minore e Maggiore", "desc": "I segni stretti, che lasciano fuori il valore di soglia."},
-    {"href": "/it/library/simboli-matematici/", "title": "Simboli Matematici", "desc": "Operatori, relazioni e costanti da copiare."}
+    {
+      "href": "/it/symbol/simbolo-minore-o-uguale/",
+      "title": "Simbolo Minore o Uguale (≤)",
+      "desc": "La relazione speculare, per indicare un limite massimo."
+    },
+    {
+      "href": "/it/symbol/simboli-minore-maggiore/",
+      "title": "Minore e Maggiore",
+      "desc": "I segni stretti, che lasciano fuori il valore di soglia."
+    },
+    {
+      "href": "/it/library/simboli-matematici/",
+      "title": "Simboli Matematici",
+      "desc": "Operatori, relazioni e costanti da copiare."
+    }
   ]
 }
