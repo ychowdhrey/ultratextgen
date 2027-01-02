@@ -22,8 +22,8 @@
  * pulls out
  *
  *   1. the page's own `LIBRARY` array, and
- *   2. the page's own `directoryHtml()` / `escHtml()` source, delimited by
- *      `library-directory-markup:begin` / `:end`
+ *   2. the page's own `directoryHtml()` / `escHtml()` / `pillsHtml()` source,
+ *      delimited by `library-directory-markup:begin` / `:end`
  *
  * runs (2) over (1), and writes the result into the `#libDirectory` element.
  * The static markup and the runtime markup therefore cannot drift: they are
@@ -144,6 +144,37 @@ function extractMarkupFn(html) {
   return fn;
 }
 
+// [row id, the page's vocabulary variable, the LIBRARY field it filters]
+const PILL_ROWS = [
+  ['subjectRow', 'SUBJECTS', 'subject'],
+  ['useCaseRow', 'USE_CASES', 'useCases'],
+  ['platformRow', 'PLATFORMS', 'platforms'],
+  ['typeRow', 'TYPES', 'type']
+];
+
+/** Write each filter row's pills after its label, from the page's own data. */
+function buildPillRows(html) {
+  const begin = html.indexOf(BEGIN_MARKER);
+  const end = html.indexOf(END_MARKER);
+  const pillsHtml = vm.runInNewContext(
+    '(function () { "use strict";\n' + html.slice(begin + BEGIN_MARKER.length, end) +
+    '\nreturn pillsHtml; })', Object.create(null), { timeout: 5000 })();
+  const items = extractLibrary(html);
+
+  return PILL_ROWS.reduce((out, [id, vocabName, key]) => {
+    const at = out.indexOf('var ' + vocabName);
+    if (at === -1) throw new Error('could not find `var ' + vocabName + '` in ' + PAGE);
+    const vocab = vm.runInNewContext(
+      '(' + sliceBalanced(out, out.indexOf('[', at)) + ')', Object.create(null));
+    const row = new RegExp(
+      '(<div class="lib-filter-row" id="' + id + '">\\s*<span class="lib-filter-label">[^<]*</span>)' +
+      '[\\s\\S]*?(\\n  </div>)');
+    if (!row.test(out)) throw new Error('could not find the #' + id + ' filter row in ' + PAGE);
+    const pills = pillsHtml(items, vocab, key).split('</button>').join('</button>\n').trim();
+    return out.replace(row, (m, open, close) => open + '\n' + pills + close);
+  }, html);
+}
+
 /**
  * Break the single-line runtime string onto one line per entry so the
  * generated block stays reviewable in a diff. Only whitespace between
@@ -183,7 +214,7 @@ function main() {
   }
 
   const built = buildMain(html);
-  const next = html.replace(MAIN_RE, () => built.markup);
+  const next = buildPillRows(html.replace(MAIN_RE, () => built.markup));
 
   const rel = path.relative(ROOT, PAGE);
 
