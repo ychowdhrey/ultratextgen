@@ -497,6 +497,17 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
   t("accepted post has a null reason", posted[1].reason, null);
   t("plain name has no symbols to tally", posted[1].symbols, []);
 
+  // Page copy must not contradict the platform's own help page. Each
+  // phrase was live on the page named.
+  [
+    ["facebook/index.html", "rejection-safe"],
+    ["updates/whatsapp-usernames-rollout/index.html", "lowercase letters and numbers only"],
+    ["usecase/playstation-name-generator/index.html", "for 30 days after you move off it"]
+  ].forEach(([file, phrase]) => {
+    const html = fs.readFileSync(require("path").join(__dirname, "../..", file), "utf8");
+    t("no disproved claim in " + file + ": " + phrase, html.includes(phrase), false);
+  });
+
   console.log(fail ? "\n" + fail + " assertion(s) failed" : "\nall assertions passed");
   process.exit(fail ? 1 : 0);
 })();
