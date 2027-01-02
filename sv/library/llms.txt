@@ -12,7 +12,7 @@
 
 - [Aesthetic symboler](https://ultratextgen.com/sv/library/aesthetic-symboler/): Ett handplockat urval dekorativa Unicode-tecken för bio, användarnamn, bildtexter och textdekoration.
 - [Discord-symboler](https://ultratextgen.com/sv/library/discord-symboler/): Kopiera och klistra in estetiska symboler för Discord-användarnamn, bios och servernamn.
-- [Roblox-symboler](https://ultratextgen.com/sv/library/roblox-symboler/): Estetiska symboler för Roblox-visningsnamn, bio och grupper.
+- [Roblox-symboler](https://ultratextgen.com/sv/library/roblox-symboler/): Estetiska symboler för Roblox-bio och gruppbeskrivningar.
 - [Stjärnsymboler (att kopiera)](https://ultratextgen.com/sv/library/stjarna-symboler/): En samling stjärnsymboler, gnistertecken och asterisk-varianter i Unicode.
 - [Y2K-symboler](https://ultratextgen.com/sv/library/y2k-symboler/): Y2K-estetiken är cyber-nostalgi från tidigt 2000-tal: glittrande stjärnor, gotiska kors, fjärilar och cd-glans.
 

@@ -19,7 +19,7 @@
 - [İsim Sembolleri](https://ultratextgen.com/tr/library/isim-sembolleri/): Kanat çerçeveleri, katakana süsleri, taç ve yıldızlar — oyun ve sosyal medya isimlerini süslemek için.
 - [Kawaii & Sevimli Semboller](https://ultratextgen.com/tr/library/kawaii-cute-sembolleri/): Yumuşak kalpler, minik yüzler, parıltılar ve pastel kawaii süslemeler.
 - [PUBG ve BGMI Sembolleri ★](https://ultratextgen.com/tr/library/pubg-sembolleri/): PUBG Mobile ve BGMI'nin kendi fontunda gerçekten görünen semboller — rastgele bir Unicode listesi değil.
-- [Roblox Sembolleri](https://ultratextgen.com/tr/library/roblox-sembolleri/): Roblox görünen adı, bio ve grupları için estetik semboller.
+- [Roblox Sembolleri](https://ultratextgen.com/tr/library/roblox-sembolleri/): Roblox bio ve grup açıklamaları için estetik semboller.
 - [Witchy & Okült Sembolleri](https://ultratextgen.com/tr/library/witchy-occult-sembolleri/): Pentagramlar, ay evreleri, gezegen sembolleri, simya işaretleri ve diğer ezoterik Unicode karakterlerinden özenle seçilmiş bir koleksiyon.
 - [Y2K Sembolleri](https://ultratextgen.com/tr/library/y2k-sembolleri/): Y2K estetiği, 2000'lerin başından gelen cyber nostaljisidir — parıltılı yıldızlar, gotik haçlar, kelebekler ve CD parlaklığı.
 - [Yazı Sanatı](https://ultratextgen.com/tr/library/yazi-sanati/): Hazır bir ASCII ya da Unicode sanat parçasını tek tıkla kopyala.
