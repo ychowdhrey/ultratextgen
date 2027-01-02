@@ -37,10 +37,42 @@ import json
 import os
 import sys
 
-# Product events worth tracking over time. `unsave_style` is listed because the
-# saved-items module pushes it and its own test asserts it fires -- keeping it
-# here makes its absence from GA4 visible instead of silently assumed.
-PRODUCT_EVENTS = ["copy_text", "save_style", "share_text", "unsave_style"]
+# Every dataLayer event the site's code emits. GA4's own events (page_view,
+# scroll, ...) are not listed. scripts/test_product_events.py fails when this
+# list and the code disagree. Being listed is not a claim that GTM forwards the
+# event: one GA4 has never received shows as "no data", and
+# scripts/check-ga4-events.py fails only when one that arrived regularly stops.
+PRODUCT_EVENTS = [
+    # copy, save, share, download
+    "comment_copy", "copy_text", "image_selection", "output_download",
+    "save_style", "share_text", "unsave_style",
+    # generator controls and output
+    "generate_text", "preview_open", "set_format_mark", "set_safe_mode",
+    "set_scope",
+    # search, browse, links
+    "cta_click", "kaomoji_mood_index_click", "library_filter", "library_nav",
+    "library_search", "site_search", "site_search_no_results",
+    # printables
+    "printable_engage", "printable_font_fallback", "printable_generate",
+    "printable_nav", "printable_output",
+    # single tools
+    "counter_fit_reached", "counter_fix_applied", "counter_limit_chosen",
+    "kaomoji_generator_step", "name_check", "zalgo_gif", "zalgo_preset",
+    "writing_analysis_completed", "writing_analysis_reset",
+    "writing_analysis_started", "writing_flag_feedback",
+    "writing_pattern_expanded", "writing_result_copied",
+    "writing_suggestion_applied", "writing_suggestion_undone",
+    # return visits
+    "return_action", "return_activate", "return_engage", "return_exposure",
+    "return_offer", "return_unsubscribe", "return_visit",
+    # embed widgets
+    "bio_font_embed_copy", "bio_font_widget_interaction",
+    "character_counter_embed_copy", "character_counter_widget_interaction",
+    "linkedin_headline_embed_copy", "linkedin_headline_widget_interaction",
+    "name_checker_embed_copy", "name_checker_widget_interaction",
+    "nickname_embed_copy", "nickname_widget_interaction",
+    "zalgo_embed_copy", "zalgo_widget_interaction", "other_embed_click",
+]
 
 PAGE_METRICS = ["screenPageViews", "sessions", "activeUsers", "userEngagementDuration"]
 
@@ -167,7 +199,7 @@ def build_bundle(client, types, property_id, since, until, history_start,
     reports["monthly_events"] = run(
         client, types, property_id, ["yearMonth", "eventName"],
         ["eventCount"], history, dimension_filter=event_filter,
-        order_bys=by_dim("yearMonth"), limit=500)
+        order_bys=by_dim("yearMonth"), paged=True)
 
     # --- Daily series: one row per day per dimension ---
     reports["daily_totals"] = run(

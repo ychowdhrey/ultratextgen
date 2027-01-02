@@ -149,3 +149,9 @@ jobs:
           done
           echo "::error::could not push the GA4 snapshot after 3 attempts"
           exit 1
+
+      # After the commit on purpose: a red run must not cost the week's evidence.
+      - name: Check that product events are still arriving
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_product_events.py'
+          python3 scripts/check-ga4-events.py --ga4-dir data/ga4
