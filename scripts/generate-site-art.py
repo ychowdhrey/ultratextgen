@@ -4863,6 +4863,8 @@ LOCALE_MOTIFS["pl-estetyczne-czcionki"] = (
     ("category-aesthetic-fonts", "e s t"), dict(label="e s t e t y c z n e", slug="pl-estetyczne-czcionki"))
 LOCALE_MOTIFS["ru-podcherknutyy-tekst"] = (
     ("category-underline-text", "подчёркнутый"), dict(slug="ru-podcherknutyy-tekst"))
+LOCALE_MOTIFS["kk-asty-syzylgan-matin"] = (
+    ("category-underline-text", "асты сызылған"), dict(slug="kk-asty-syzylgan-matin"))
 # Neutral samples ("Aa", "123", "ab", "𝔄𝔞") stay; only the English caption goes.
 for _en, _slugs in {
     "category-case-converter": ["id-huruf-besar-kecil", "ms-huruf-besar-kecil", "pt-maiusculas-e-minusculas",
