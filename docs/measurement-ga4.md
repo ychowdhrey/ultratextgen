@@ -199,8 +199,7 @@ and that the English hub sends none.
 Like every new dataLayer event here, they reach GA4 only once the GTM container has
 a tag and trigger for each name; until then they are visible in the dataLayer only,
 and an empty GA4 report is not evidence of no use. Once forwarded they land in
-`daily/<YYYY-MM>-events.csv` with every other event; they are not in
-`PRODUCT_EVENTS`, so `monthly_events.csv` does not carry them.
+`daily/<YYYY-MM>-events.csv` with every other event, and in `monthly_events.csv`.
 
 **The frequency counter (`/character-counter/frequency/`, 2026-11-28) sends no counter
 event.** Its two buttons use the site's existing writers in `header.js`: Copy table is a
@@ -209,6 +208,23 @@ event.** Its two buttons use the site's existing writers in `header.js`: Copy ta
 always cleared and `copy_item_group` is read from the table's header row), and Download
 CSV is an `output_download` row with `download_surface` set to the same tab id and
 `download_format` `csv`. The text, the table and its length never reach either row.
+
+## Stopped events
+
+`PRODUCT_EVENTS` in `scripts/fetch_ga4_reports.py` lists every dataLayer event the
+code emits; `scripts/test_product_events.py` fails when the two disagree. After the
+weekly snapshot is committed, `scripts/check-ga4-events.py` reads `daily/*-events.csv`
+and fails the run when a listed event has **stopped**: it arrived on at least 14 of the
+28 days up to the last day it was seen, and has not arrived in the 7 days up to the
+end of the snapshot window.
+
+- It stays red until the event returns. An event removed on purpose leaves
+  `PRODUCT_EVENTS` in the same change.
+- Events that arrive less often than that, or never (GTM forwards only what it has a
+  tag for), are not judged. A green run says nothing about them.
+- No daily data, or no window, is `UNKNOWN` (exit 2), never a pass.
+
+---
 
 ## Comparability — read this before trending anything
 

@@ -683,8 +683,9 @@ def render_markdown(snapshot):
         missing = ", ".join("`" + name + "`"
                             for name in snapshot["missing_product_events"])
         lines += ["",
-                  "**No data received for:** {} - either not instrumented or "
-                  "not firing. Fix the code or the doc.".format(missing)]
+                  "**No data received in this window for:** {} - not used, not "
+                  "forwarded to GA4, or stopped. scripts/check-ga4-events.py "
+                  "says which ones stopped.".format(missing)]
     lines += ["", "## Comparability", "",
               "Definition changes recorded for this property. Do not compare a "
               "figure across one of these dates -- the count changed, not the "
