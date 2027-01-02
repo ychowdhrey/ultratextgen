@@ -15,6 +15,9 @@
  *     as "car", "used" as "us", "rated" as "rat".
  *   - A word that is only an object property ("constructor") is left alone; it
  *     used to print "function Object() { [native code] }".
+ *   - A lexicon entry of several words ("ulang tahun", "sinh nhật") is found.
+ *     The input was split on whitespace, so no such entry could ever match.
+ *     It is not joined across punctuation or a line break.
  *
  * English words the fallback now refuses and the inflections it must keep are
  * both listed, so tightening one cannot silently lose the other.
@@ -113,6 +116,34 @@ function boot(lang, mode) {
     equal(en.run(word), `${word} ${emoji}`, `"${word}" reads as its base word`);
   }
   equal(en.run('Buses, boxes!'), 'Buses, 🚌 boxes! 📦', 'a sentence keeps its punctuation');
+}
+
+// ── Entries of several words ──────────────────────────────────────────────
+{
+  const id = boot('id');
+  equal(id.run('ulang tahun'), 'ulang tahun 🎂', 'id: a two-word entry matches');
+  equal(id.run('Selamat Malam!'), 'Selamat Malam! 🌙', 'id: capitals and closing punctuation');
+  equal(id.run('ulang\ntahun').includes('🎂'), false, 'id: not joined across a line break');
+  equal(id.run('ulang, tahun').includes('🎂'), false, 'id: not joined across a comma');
+  equal(boot('id', 'replace').run('ulang tahun!'), '🎂!', 'id: replace mode swaps the whole entry');
+  const vi = boot('vi');
+  equal(vi.run('bóng đá'), 'bóng đá ⚽', 'vi: the entry wins over its single words');
+  equal(vi.run('sinh nhật'), 'sinh nhật 🎂', 'vi: a two-word entry matches');
+}
+
+// ── Every shipped entry is reachable ──────────────────────────────────────
+for (const file of fs.readdirSync(I18N_DIR).filter((f) => f.endsWith('.js')).sort()) {
+  const lang = file.replace(/\.js$/, '');
+  const page = boot(lang, 'replace');
+  const lexicon = page.config.lexicon;
+  const stop = new Set(page.config.stopWords || []);
+  // A key that is not one letter/number run per word cannot be typed as a word
+  // the tool reads (punctuation is split off before the lookup), and a single
+  // stop word is skipped on purpose. Every other entry must resolve.
+  const typeable = /^[\p{L}\p{N}\p{M}'’-]+( [\p{L}\p{N}\p{M}'’-]+)*$/u;
+  const dead = Object.keys(lexicon).filter((key) =>
+    typeable.test(key) && key === key.toLowerCase() && !stop.has(key) && page.run(key) !== lexicon[key]);
+  equal(dead.join(', '), '', `${lang}: entries that no input can match`);
 }
 
 if (failures.length) {
