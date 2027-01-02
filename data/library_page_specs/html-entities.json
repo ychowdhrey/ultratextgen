@@ -30,7 +30,7 @@
       "h2": "Punctuation & Typography Entities",
       "intro": "Smart quotes, dashes, and typographic marks for clean web copy.",
       "symbols": [
-        { "char": " ", "label": "&nbsp; — Non-Breaking Space (Renders Blank)" },
+        { "char": "\u00a0", "label": "&nbsp; — Non-Breaking Space (Renders Blank)" },
         { "char": "–", "label": "&ndash; — En Dash" },
         { "char": "—", "label": "&mdash; — Em Dash" },
         { "char": "…", "label": "&hellip; — Horizontal Ellipsis" },
