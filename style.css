@@ -9000,12 +9000,6 @@ body.dark-mode .pt-paper { background: #fff; border-color: var(--border-light); 
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-.pt-banner-page-foot {
-  margin: 0.75rem 0 0;
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  text-align: right;
-}
 
 /* Keep the banner pages light in dark mode so the printed look reads true */
 body.dark-mode .pt-banner-page-title,

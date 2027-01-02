@@ -59,8 +59,13 @@ function boot(src, opts) {
               const data = new Uint8ClampedArray(w * h * 4);
               cv.fills.forEach((f) => {
                 const size = fontPx(f.font), n = Array.from(f.str).length;
-                const x0 = Math.max(0, Math.round(f.x)), x1 = Math.min(w, Math.round(f.x + 0.6 * size * n));
-                const y0 = Math.max(0, Math.round(f.y - 0.7 * size)), y1 = Math.min(h, Math.round(f.y + 0.05 * size));
+                // `shapes` gives lowercase an x-height and "y" a descender;
+                // `wide` is a face whose width the test changes mid-run.
+                const em = o.wide ? o.wide() : 0.6;
+                const up = o.shapes && /^[a-z]+$/.test(f.str) ? 0.5 : 0.7;
+                const down = o.shapes && f.str === "y" ? 0.25 : 0.05;
+                const x0 = Math.max(0, Math.round(f.x)), x1 = Math.min(w, Math.round(f.x + em * size * n));
+                const y0 = Math.max(0, Math.round(f.y - up * size)), y1 = Math.min(h, Math.round(f.y + down * size));
                 for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) data[(yy * w + xx) * 4 + 3] = 255;
               });
               return { data: data };
@@ -268,6 +273,42 @@ async function main() {
     assert.ok(/<p[^>]*id="bb-trim"[^>]*role="status"/.test(html) || /<p[^>]*role="status"[^>]*id="bb-trim"/.test(html), "bb-trim is a role=status element");
     const input = /<input[^>]*id="bb-text"[^>]*>/.exec(html);
     assert.ok(input && !/maxlength/i.test(input[0]), "bb-text has no maxlength, which would cut the text before the notice can see it");
+  });
+
+  await check("a letter measured before its font subset loads is measured again", () => {
+    let loaded = false;
+    const b = boot(src, { wide: () => (loaded ? 0.6 : 0.3) });
+    // As a browser answers: with no text, only basic Latin is asked about.
+    global.document.fonts = { check: (_font, str) => loaded || !/Ł/.test(str || " "), load: () => Promise.resolve([]) };
+    b.T.state.text = "Ł";
+    const before = b.T.plan().pieces[0].inkW;
+    loaded = true;
+    assert.ok(b.T.plan().pieces[0].inkW > before * 1.5, "the fallback measurement was cached");
+  });
+
+  await check("the PNG stands every letter on one baseline and keeps the word space", async () => {
+    const b = boot(src, { shapes: true });
+    // Where makePng places each glyph: the scaled transforms it sets.
+    const place = async (text) => {
+      global.document.body = { appendChild() {}, removeChild() {} };
+      const make = global.document.createElement;
+      global.document.createElement = (tag) => {
+        const el = make(tag);
+        if (tag === "canvas") el.toBlob = (cb) => cb(null);
+        return el;
+      };
+      b.T.state.text = text;
+      b.log.length = 0;
+      await b.T.makePng();
+      global.document.createElement = make;
+      return b.log.filter((e) => e[1] === "setTransform" && e[2][0] !== 1).map((e) => e[2]);
+    };
+    const spaced = await place("Boy o");
+    assert.strictEqual(spaced.length, 4);
+    spaced.forEach((m) => assert.ok(Math.abs(m[5] - spaced[0][5]) < 1e-6, "one baseline: " + spaced.map((x) => x[5].toFixed(1))));
+    const step = (ms) => (ms[3][4] - ms[2][4]) / ms[0][0];      // from "y" to "o", design units
+    const joined = await place("Boyo");
+    assert.ok(step(spaced) > step(joined) + 100, "a word gap: " + step(spaced).toFixed(0) + " vs " + step(joined).toFixed(0));
   });
 
   // Short NFC text: identical to the module as it was.
