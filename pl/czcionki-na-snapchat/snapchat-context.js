@@ -23,7 +23,7 @@
       previewType: "name",
       presets: [
         { label: "Kaligrafia", category: "cursive-fonts" },
-        { label: "Małe kapitaliki", category: "small-caps" },
+        { label: "Małe kapitaliki", category: "small-text" },
         { label: "Gotyckie", category: "gothic-fonts" },
         { label: "Bąbelkowe", category: "bubble-fonts" }
       ],
@@ -48,7 +48,7 @@
       previewType: "caption",
       presets: [
         { label: "Pogrubione", category: "bold-fonts" },
-        { label: "Małe kapitaliki", category: "small-caps" },
+        { label: "Małe kapitaliki", category: "small-text" },
         { label: "Bąbelkowe", category: "bubble-fonts" },
         { label: "Kaligrafia", category: "cursive-fonts" }
       ],
@@ -77,7 +77,7 @@
         "Twoja nazwa i bio Profilu Publicznego, widoczne dla każdego, kto trafi na twój Profil Publiczny. Snapchat zaleca tu <strong>czysty, czytelny</strong> styl zamiast mocnej dekoracji.",
       previewType: "bio",
       presets: [
-        { label: "Małe kapitaliki", category: "small-caps" },
+        { label: "Małe kapitaliki", category: "small-text" },
         { label: "Kursywa", category: "italic-fonts" }
       ],
       showUsernameNote: false,

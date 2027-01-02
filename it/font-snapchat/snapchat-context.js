@@ -21,7 +21,7 @@
       previewType: "name",
       presets: [
         { label: "Corsivo", category: "cursive-fonts" },
-        { label: "Maiuscoletto", category: "small-caps" },
+        { label: "Maiuscoletto", category: "small-text" },
         { label: "Gotico", category: "gothic-fonts" },
         { label: "Bolle", category: "bubble-fonts" }
       ],
@@ -46,7 +46,7 @@
       previewType: "caption",
       presets: [
         { label: "Grassetto", category: "bold-fonts" },
-        { label: "Maiuscoletto", category: "small-caps" },
+        { label: "Maiuscoletto", category: "small-text" },
         { label: "Bolle", category: "bubble-fonts" },
         { label: "Corsivo", category: "cursive-fonts" }
       ],
@@ -75,7 +75,7 @@
         "Il nome e la bio del tuo Profilo pubblico, visibili a chiunque trovi il tuo Profilo pubblico. Snapchat consiglia uno stile <strong>chiaro e leggibile</strong> qui, invece di decorazioni pesanti.",
       previewType: "bio",
       presets: [
-        { label: "Maiuscoletto", category: "small-caps" },
+        { label: "Maiuscoletto", category: "small-text" },
         { label: "Italico", category: "italic-fonts" }
       ],
       showUsernameNote: false,

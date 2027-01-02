@@ -21,7 +21,7 @@
       previewType: "name",
       presets: [
         { label: "Kursif", category: "cursive-fonts" },
-        { label: "Small Caps", category: "small-caps" },
+        { label: "Small Caps", category: "small-text" },
         { label: "Gotik", category: "gothic-fonts" },
         { label: "Bubble", category: "bubble-fonts" }
       ],
@@ -46,7 +46,7 @@
       previewType: "caption",
       presets: [
         { label: "Bold", category: "bold-fonts" },
-        { label: "Small Caps", category: "small-caps" },
+        { label: "Small Caps", category: "small-text" },
         { label: "Bubble", category: "bubble-fonts" },
         { label: "Kursif", category: "cursive-fonts" }
       ],
@@ -75,7 +75,7 @@
         "Nama dan bio Profil Publikmu, keliatan buat siapa aja yang nemuin Profil Publikmu. Snapchat nyaranin gaya yang <strong>jelas dan gampang dibaca</strong> di sini, bukan dekorasi berat.",
       previewType: "bio",
       presets: [
-        { label: "Small Caps", category: "small-caps" },
+        { label: "Small Caps", category: "small-text" },
         { label: "Miring", category: "italic-fonts" }
       ],
       showUsernameNote: false,

@@ -21,7 +21,7 @@
       previewType: "name",
       presets: [
         { label: "Schreibschrift", category: "cursive-fonts" },
-        { label: "Kapitälchen", category: "small-caps" },
+        { label: "Kapitälchen", category: "small-text" },
         { label: "Gotisch", category: "gothic-fonts" },
         { label: "Bubble", category: "bubble-fonts" }
       ],
@@ -46,7 +46,7 @@
       previewType: "caption",
       presets: [
         { label: "Fett", category: "bold-fonts" },
-        { label: "Kapitälchen", category: "small-caps" },
+        { label: "Kapitälchen", category: "small-text" },
         { label: "Bubble", category: "bubble-fonts" },
         { label: "Schreibschrift", category: "cursive-fonts" }
       ],
@@ -75,7 +75,7 @@
         "Dein Public-Profile-Name und deine Bio, sichtbar für alle, die dein Public Profile finden. Snapchat empfiehlt hier <strong>klare, gut lesbare</strong> Stylisierung statt starker Verzierung.",
       previewType: "bio",
       presets: [
-        { label: "Kapitälchen", category: "small-caps" },
+        { label: "Kapitälchen", category: "small-text" },
         { label: "Kursiv", category: "italic-fonts" }
       ],
       showUsernameNote: false,
