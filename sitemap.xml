@@ -22860,7 +22860,7 @@
 
   <url>
     <loc>https://ultratextgen.com/kk/</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -22935,6 +22935,16 @@
     <priority>0.7</priority>
     <image:image>
       <image:loc>https://ultratextgen.com/assets/og/kk-library-emodzi-magynalary.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://ultratextgen.com/kk/matin-qaitalau/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/kk-matin-qaitalau.png</image:loc>
     </image:image>
   </url>
 

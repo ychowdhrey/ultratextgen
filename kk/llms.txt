@@ -2,7 +2,7 @@
 
 > Instagram, TikTok және лақап атқа арналған 100-ден астам әдемі қаріп стилі. Сызу мен асты сызу қазақ әріптерінде де жұмыс істейді.
 
-10 pages under https://ultratextgen.com/kk/, written in kk. Site index: https://ultratextgen.com/llms.txt. Complete canonical URL list for the whole site: https://ultratextgen.com/sitemap.xml
+11 pages under https://ultratextgen.com/kk/, written in kk. Site index: https://ultratextgen.com/llms.txt. Complete canonical URL list for the whole site: https://ultratextgen.com/sitemap.xml
 
 ## Main generator
 
@@ -15,6 +15,7 @@
 ## Use-case generators
 
 - [Лақап ат генераторы](https://ultratextgen.com/kk/laqap-at-generatory/): Ойынға не әлеуметтік желіге әдемі лақап атты бірнеше секундта жасаңыз: атыңызды енгізіп, стиль таңдаңыз, ꧁꧂ жақтауын не ★彡 белгілерін…
+- [Мәтінді қайталау генераторы](https://ultratextgen.com/kk/matin-qaitalau/): Кез келген сөзді не сөйлемді қайталап, бір түртумен көшіріңіз.
 
 ## Text tools
 
