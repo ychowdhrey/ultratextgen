@@ -22939,6 +22939,16 @@
   </url>
 
   <url>
+    <loc>https://ultratextgen.com/kk/matin-bezendiru/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://ultratextgen.com/assets/og/kk-matin-bezendiru.png</image:loc>
+    </image:image>
+  </url>
+
+  <url>
     <loc>https://ultratextgen.com/kk/soz-sanau/</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
@@ -47548,7 +47558,7 @@
 
   <url>
     <loc>https://ultratextgen.com/tr/metin-susleme/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2027-01-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>

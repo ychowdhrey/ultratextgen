@@ -3071,6 +3071,19 @@
       "recordedBy": "claude-session-2027-01-01-rule-b-pages",
       "experimentCohort": "EXP-20261126",
       "recheckDate": "2027-04-01"
+    },
+    {
+      "pattern": "category/text-decorator/*",
+      "locale": "kk",
+      "checkedDate": "2027-01-02",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "mirror",
+      "evidence": "Applies the owner decision of 2026-11-18 already recorded on the other kk entries: a canonical intent qualifies for Kazakh when it is an established core product offering (Rule A). The text decorator was added to the core offerings by the 2026-11-19 reconciliation (footer and core_parent_set core tool, script-independent). Kazakh keyword volume was not measured and is not a gate. Measured in the browser on 2027-01-02: the decorations copy around Kazakh letters and leave them unchanged. Scope: kk/matin-bezendiru/ only. No native reader reviewed the Kazakh copy.",
+      "recordedBy": "claude-session-011zoJG497FAtg7dRKV7dgF4"
     }
   ]
 }
