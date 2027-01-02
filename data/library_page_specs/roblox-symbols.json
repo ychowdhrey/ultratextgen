@@ -205,7 +205,7 @@
     {
       "h2": "About the Roblox Content Filter",
       "paragraphs": [
-        "Roblox's sign-up check rejected every decorated name we tried (25 September 2026), so preview in Settings before you rely on it. Plain letters, numbers, one inner underscore and single spaces passed. Roblox publishes no allow-list. We have not tested the signed-in Settings path."
+        "Roblox's sign-up check rejected every decorated name we tried (25 September 2026), so preview in Settings before you rely on it. Plain letters, numbers and one inner underscore passed. Roblox publishes no allow-list. We have not tested the signed-in Settings path."
       ]
     },
     {
@@ -223,7 +223,7 @@
     },
     {
       "q": "Why does Roblox block some symbols?",
-      "a": "Roblox runs an automatic content/name filter to keep names readable and safe. It rejects characters it can't validate: many decorative or rare Unicode characters, invisible characters, and some combos. If a symbol won't save in your display name, swap it for a simpler single-character alternative."
+      "a": "Roblox runs an automatic content/name filter to keep names readable and safe. It rejects characters it can't validate: many decorative or rare Unicode characters, invisible characters, and some combos. If a symbol won't save in your display name, use plain letters and numbers there instead."
     },
     {
       "q": "How do I add symbols to my Roblox display name?",
@@ -243,7 +243,7 @@
     },
     {
       "q": "What characters does Roblox actually support in display names?",
-      "a": "Roblox publishes no allow-list. We have not tested the signed-in Settings path. Plain letters, numbers, one inner underscore and single spaces passed."
+      "a": "Roblox publishes no allow-list. We have not tested the signed-in Settings path. Plain letters, numbers and one inner underscore passed."
     },
     {
       "q": "Do Japanese, Chinese, or Korean characters work in a Roblox display name?",

@@ -507,7 +507,14 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
     ["roblox/name-generator/index.html", "display name supports Unicode"],
     ["pt/usecase/nomes-para-roblox/index.html", "aceita a maioria deles"],
     ["ja/library/roblox-symbols/index.html", "フィルターを通りやすい"],
-    ["ko/library/roblox-giho/index.html", "필터에 안 걸리는"]
+    ["ko/library/roblox-giho/index.html", "필터에 안 걸리는"],
+    // A plain space was not accepted for every account, so pages do not say
+    // spaces pass.
+    ["library/roblox-symbols/index.html", "single spaces passed"],
+    ["roblox/index.html", "single spaces passed"],
+    // The same pages must not send a refused symbol back to the display name.
+    ["library/roblox-symbols/index.html", "simpler single-character alternative"],
+    ["roblox/index.html", "decorations that actually save"]
   ].forEach(([file, phrase]) => {
     const html = fs.readFileSync(require("path").join(__dirname, "../..", file), "utf8");
     t("no disproved claim in " + file + ": " + phrase, html.includes(phrase), false);
