@@ -497,6 +497,22 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
   t("accepted post has a null reason", posted[1].reason, null);
   t("plain name has no symbols to tally", posted[1].symbols, []);
 
+  // Page copy must not promise what the display-name rule above denies. Each
+  // phrase was live on the page named and is contradicted by the sign-up check
+  // (robloxDisplay).
+  [
+    ["library/roblox-symbols/index.html", "All characters tested to work"],
+    ["library/roblox-symbols/index.html", "supports a wide range of Unicode"],
+    ["roblox/index.html", "Roblox built to accept"],
+    ["roblox/name-generator/index.html", "display name supports Unicode"],
+    ["pt/usecase/nomes-para-roblox/index.html", "aceita a maioria deles"],
+    ["ja/library/roblox-symbols/index.html", "フィルターを通りやすい"],
+    ["ko/library/roblox-giho/index.html", "필터에 안 걸리는"]
+  ].forEach(([file, phrase]) => {
+    const html = fs.readFileSync(require("path").join(__dirname, "../..", file), "utf8");
+    t("no disproved claim in " + file + ": " + phrase, html.includes(phrase), false);
+  });
+
   console.log(fail ? "\n" + fail + " assertion(s) failed" : "\nall assertions passed");
   process.exit(fail ? 1 : 0);
 })();

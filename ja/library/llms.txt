@@ -14,7 +14,7 @@
 - [Discordの記号](https://ultratextgen.com/ja/library/discord-symbols/): Discordのユーザー名・自己紹介・サーバー名用のおしゃれな記号をコピペ。すべての文字がDiscordのテキストエンジンできれいに表示されます — 記号をクリックすればすぐにコピーできます。
 - [かわいい記号](https://ultratextgen.com/ja/library/kawaii-cute-symbols/): やわらかいハート、ちいさな顔、キラキラ記号、パステル系のかわいい装飾。記号をクリックすると、プロフィールや名前、メッセージ用にすぐコピーできます。
 - [リボン・蝶結びの記号](https://ultratextgen.com/ja/library/ribon-kigou/): コケット系・プレッピー系・girly なプロフィールに合う、リボンの絵文字とリボンの形をした Unicode 記号。クリックするとすぐにコピーできます。
-- [Roblox 記号（コピペ一覧）](https://ultratextgen.com/ja/library/roblox-symbols/): Robloxの表示名・プロフィール・グループを飾る記号を集めました。名前フィルターを通りやすい文字だけを厳選 — クリックするだけでコピーできます。
+- [Roblox 記号（コピペ一覧）](https://ultratextgen.com/ja/library/roblox-symbols/): Robloxのプロフィールやグループ説明を飾る記号を集めました。クリックでコピーできます。表示名に使う前は設定画面で確認してください。
 - [キラキラ記号 一覧（コピペ）](https://ultratextgen.com/ja/library/sparkle-symbols/): キラキラ記号・星・グリッター系の飾り文字をジャンル別にまとめました。絵文字のキラキラからUnicodeの星記号、量産型の飾りパーツまで — クリックするだけでコピーできて、インスタのプロフィールや名前にそのまま使えます。
 - [星の記号 一覧（コピペ）](https://ultratextgen.com/ja/library/star-symbols/): 星の記号・星の絵文字・Unicodeの星文字・キラキラにまつわる記号を、形とスタイル別にまとめました。基本の星から多角星、アスタリスク、星評価（★★★★★）まで — クリックするだけでコピーできて、インスタのプロフィールや名前にそのまま使えます。
 - [Y2K 記号（コピペ一覧）](https://ultratextgen.com/ja/library/y2k-symbols/): Y2Kは2000年代前半のサイバーでノスタルジックな雰囲気。星のきらめき、地雷系の十字、蝶、CDの光沢まで — 下の記号をタップするだけでコピーできます。

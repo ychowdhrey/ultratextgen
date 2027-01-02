@@ -20,7 +20,7 @@
 - [카와이 귀여운 기호](https://ultratextgen.com/ko/library/kawaii-gwiyeoun-gihou/): 말랑한 하트, 작은 얼굴, 반짝이는 기호, 파스텔 장식.
 - [닉네임 특수문자](https://ultratextgen.com/ko/library/nickname-giho/): ꧁ ꧂ ༺ ༻ ♛ ★ ツ ϟ ⚔ — 이름 양옆에 두는 날개와 왕관.
 - [리본 특수 문자](https://ultratextgen.com/ko/library/ribon-teuksu-munja/): 🎀 리본 이모지와 ୨୧ ʚɞ 같은 리본 모양 문자.
-- [로블록스 특수문자 (복사 붙여넣기)](https://ultratextgen.com/ko/library/roblox-giho/): 로블록스 닉네임·프로필·그룹 소개를 꾸밀 별·하트·꽃·반짝이 기호 모음입니다.
+- [로블록스 특수문자 (복사 붙여넣기)](https://ultratextgen.com/ko/library/roblox-giho/): 로블록스 프로필과 그룹 소개를 꾸밀 별·하트·꽃·반짝이 기호 모음입니다.
 - [로블록스 텍스트 아트](https://ultratextgen.com/ko/library/roblox-text-art/): █ ░ ▓ ⣿ ⠿ ツ ಠ ⚔ ★ — 채팅창에 그리는 문자 그림.
 - [Y2K 특수문자 (감성 프로필용)](https://ultratextgen.com/ko/library/y2k-giho/): Y2K 감성은 2000년대 초반의 사이버 향수 — 반짝이 별, 고딕 십자가, 나비, CD 광택이에요.
 - [예쁜 테두리와 프레임](https://ultratextgen.com/ko/library/yeppeun-teduri/): 프로필과 소개글을 꾸미는 장식 테두리, 프레임, 구분선.
