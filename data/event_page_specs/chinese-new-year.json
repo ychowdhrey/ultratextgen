@@ -59,6 +59,17 @@
       "defaultFormat": "inline"
     },
     {
+      "name": "Year of the Goat, Sheep or Ram (from February 6, 2027)",
+      "presentation_class": "emoji",
+      "copy_pattern": "collection",
+      "flags": [
+        "🐐",
+        "🐑",
+        "🐏"
+      ],
+      "defaultFormat": "inline"
+    },
+    {
       "name": "Luck & Fortune Characters",
       "presentation_class": "symbol",
       "copy_pattern": "collection",
