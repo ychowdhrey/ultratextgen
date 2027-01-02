@@ -7,7 +7,7 @@
   "canonical": "https://ultratextgen.com/pl/symbol/znak-mniejsze-lub-rowne/",
   "breadcrumb": "Znak Mniejsze lub Równe",
   "hero_h1": "Znak Mniejsze lub Równe (≤)",
-  "hero_tagline": "≤, po które sięgasz, gdy jedna wartość może być mniejsza od drugiej albo dokładnie jej równa — \\leq w LaTeX i &le; w HTML. Kliknij, aby skopiować go od razu.",
+  "hero_tagline": "≤, po które sięgasz, gdy jedna wartość może być mniejsza od drugiej albo dokładnie jej równa — w Wordzie wpisz 2264 i naciśnij Alt+X (Alt+243 na polskim Windows nie wpisuje ≤), \\leq w LaTeX i &le; w HTML. Kliknij, aby skopiować go od razu.",
   "intro": "Znak mniejsze-lub-równe (≤, U+2264) łączy znak mniejszości z poziomą kreską pod spodem, pokazując, że wartość może być mniejsza od innej wartości albo dokładnie jej równa — relacja stojąca za wszystkim, od prostych nierówności po przedziały domknięte w rachunku różniczkowym. W przeciwieństwie do ścisłych znaków < i >, które angielski matematyk Thomas Harriot wprowadził w 1631 roku, połączona para ≤/≥ to późniejsze udoskonalenie: za jej wprowadzenie w 1734 roku, w eseju o gradacji światła, powszechnie uznaje się francuskiego matematyka Pierre'a Bouguera. ASCII nigdy nie przydzielił ≤ własnego miejsca, dlatego niemal każdy język programowania sięga zamiast tego po dwuznakowe <=, a nie po pojedynczy glif Unicode.",
   "date_published": "2026-07-25",
   "date_modified": "2026-07-25",
