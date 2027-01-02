@@ -59,6 +59,10 @@ def display_name(cmd):
     m = re.search(r'npm run ([\w:-]+)', cmd)
     if m:
         return m.group(1)
+    # A test file run directly, with no npm alias.
+    m = re.search(r'\bnode ([\w./-]+\.test\.m?js)\b', cmd)
+    if m:
+        return m.group(1)
     m = re.search(r'(scripts/[\w./-]+)', cmd)
     if m:
         return m.group(1)
@@ -81,7 +85,8 @@ def render():
     tests, checks = [], []
     for _sid, cmd in gates:
         name = display_name(cmd)
-        (tests if name.startswith('test:') else checks).append(name)
+        is_test = name.startswith('test:') or name.endswith(('.test.js', '.test.mjs'))
+        (tests if is_test else checks).append(name)
 
     # Stable, readable order; dedupe defensively (two ids could share a command).
     checks = sorted(dict.fromkeys(checks))
