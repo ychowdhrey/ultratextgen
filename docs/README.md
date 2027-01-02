@@ -218,6 +218,9 @@ Required, blocking checks:
 
 Gating unit-test steps (no backlog to be red against):
 
+- `category/upside-down-text/upside-down.test.js`
+- `js/emoji/emojiTool.test.js`
+- `scripts/snapchat-presets.test.js`
 - `test:calibration-bar`
 - `test:case-converter`
 - `test:case-policy`

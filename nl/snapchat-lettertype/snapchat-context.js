@@ -21,7 +21,7 @@
       previewType: "name",
       presets: [
         { label: "Cursief", category: "cursive-fonts" },
-        { label: "Kleine kapitalen", category: "small-caps" },
+        { label: "Kleine kapitalen", category: "small-text" },
         { label: "Gotisch", category: "gothic-fonts" },
         { label: "Bubbel", category: "bubble-fonts" }
       ],
@@ -46,7 +46,7 @@
       previewType: "caption",
       presets: [
         { label: "Vet", category: "bold-fonts" },
-        { label: "Kleine kapitalen", category: "small-caps" },
+        { label: "Kleine kapitalen", category: "small-text" },
         { label: "Bubbel", category: "bubble-fonts" },
         { label: "Cursief", category: "cursive-fonts" }
       ],
@@ -75,7 +75,7 @@
         "De naam en bio van je Openbaar profiel, zichtbaar voor iedereen die je openbare profiel vindt. Snapchat raadt hier <strong>duidelijke, leesbare</strong> styling aan, in plaats van zware decoratie.",
       previewType: "bio",
       presets: [
-        { label: "Kleine kapitalen", category: "small-caps" },
+        { label: "Kleine kapitalen", category: "small-text" },
         { label: "Cursief (italic)", category: "italic-fonts" }
       ],
       showUsernameNote: false,

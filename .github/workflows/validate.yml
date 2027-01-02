@@ -891,6 +891,29 @@ jobs:
         continue-on-error: true
         run: npm run test:skin-tone | tee skin-tone-tests.log
 
+      # Gating, no backlog: what the text-to-emoji tools print. The English
+      # plural and verb-form fallback must not read a word as a shorter one
+      # ("his" is not "hi"), and every lexicon entry, several-word ones
+      # included, must be reachable by typing it.
+      - name: Run emoji tool tests
+        id: emoji_tool_tests
+        continue-on-error: true
+        run: node js/emoji/emojiTool.test.js | tee emoji-tool-tests.log
+
+      # Gating, no backlog: Mirror is a left-to-right reflection and stays
+      # distinct from Upside Down, which it once matched for every input.
+      - name: Run upside-down tool tests
+        id: upside_down_tests
+        continue-on-error: true
+        run: node category/upside-down-text/upside-down.test.js | tee upside-down-tests.log
+
+      # Gating: a Snapchat preset that names a missing style tab sends the
+      # visitor to another page and loses the typed text.
+      - name: Run Snapchat preset tests
+        id: snapchat_preset_tests
+        continue-on-error: true
+        run: node scripts/snapchat-presets.test.js | tee snapchat-preset-tests.log
+
       # Gating, no backlog: the Japanese worksheet engine's facts. Kana sets
       # and the MEXT grade presets (80/160/200/202/193/191), normalisation that
       # composes ｶﾀｶﾅ and か+゛ but never alters 髙, 﨑 or a compatibility
@@ -1825,6 +1848,9 @@ jobs:
             echo "- Moon phase tests — \`${{ steps.moon_phase_tests.outcome }}\`"
             echo "- Unicode reference set tests — \`${{ steps.unicode_reference_sets.outcome }}\`"
             echo "- Skin tone tests — \`${{ steps.skin_tone_tests.outcome }}\`"
+            echo "- Emoji tool tests — \`${{ steps.emoji_tool_tests.outcome }}\`"
+            echo "- Upside-down tool tests — \`${{ steps.upside_down_tests.outcome }}\`"
+            echo "- Snapchat preset tests — \`${{ steps.snapchat_preset_tests.outcome }}\`"
             echo "- Case policy tests — \`${{ steps.case_policy_tests.outcome }}\` · gate — \`${{ steps.case_policy.outcome }}\` · browser — \`${{ steps.case_policy_browser.outcome }}\`"
             echo "- Numeric parity check — \`${{ steps.numeric_parity.outcome }}\`"
             echo "- Updates verification-date check — \`${{ steps.updates_verification.outcome }}\`"
@@ -1985,6 +2011,9 @@ jobs:
           steps.moon_phase_tests.outcome == 'failure' ||
           steps.unicode_reference_sets.outcome == 'failure' ||
           steps.skin_tone_tests.outcome == 'failure' ||
+          steps.emoji_tool_tests.outcome == 'failure' ||
+          steps.upside_down_tests.outcome == 'failure' ||
+          steps.snapchat_preset_tests.outcome == 'failure' ||
           steps.ja_sheets_tests.outcome == 'failure' ||
           steps.ja_printables.outcome == 'failure' ||
           steps.label_geometry_tests.outcome == 'failure' ||

@@ -832,20 +832,49 @@
     }
 
     // ── Word lookup with plural/tense fallback ──────────────────────────────────
+    // Own keys only: "constructor" is a property of every object, not a word.
+    function lexiconEntry(key) {
+      return Object.prototype.hasOwnProperty.call(EMOJI_LEXICON, key) ? EMOJI_LEXICON[key] : null;
+    }
+
+    // One vowel then one consonant ("car", "hat", "rat"): English doubles that
+    // consonant before -ing and -ed, so "caring" comes from "care", not "car".
+    const DOUBLES_RE = /^[^aeiou]*[aeiou][^aeiouwxy]$/;
+    const SHORT_PLURALS = new Set(['tv', 'dj', 'ok', 'up']);
+
+    // The words an English plural or verb form can come from, likeliest first.
+    // A stem under three letters is not tried ("his" is not "hi" + s), apart
+    // from the short words people do pluralise.
+    function englishStems(w) {
+      const stems = [];
+      const add = (s) => { if (s.length > 2) stems.push(s); };
+      if (w.endsWith('ies') && w.length > 4) add(w.slice(0, -3) + 'y');
+      if (w.endsWith('s')) {
+        const stem = w.slice(0, -1);                              // "wines" → "wine"
+        if (SHORT_PLURALS.has(stem)) stems.push(stem); else add(stem);
+        if (/(?:s|x|z|ch|sh|o)es$/.test(w)) add(w.slice(0, -2));  // "boxes" → "box"
+      }
+      const verb = w.match(/^(.+?)(?:ing|ed)$/);
+      if (verb) {
+        if (!DOUBLES_RE.test(verb[1])) add(verb[1]);              // "walked" → "walk"
+        add(verb[1] + 'e');                                       // "staring" → "stare"
+        if (verb[1] === 'dj') stems.push('dj');                   // "djing", "djed"
+      }
+      return stems;
+    }
+
     function lookupWord(raw) {
       const w = raw.toLowerCase();
-      if (EMOJI_LEXICON[w]) return EMOJI_LEXICON[w];
+      const exact = lexiconEntry(w);
+      if (exact) return exact;
       // Plural/tense fallback is English-specific. Localized lexicons carry their
       // own inflections, so we skip suffix-stripping for non-English pages to
       // avoid producing wrong matches.
       if (LANG !== 'en') return null;
-      const tries = [];
-      if (w.endsWith('ies') && w.length > 4) tries.push(w.slice(0, -3) + 'y');
-      if (w.endsWith('es') && w.length > 3) tries.push(w.slice(0, -2));
-      if (w.endsWith('s') && w.length > 2) tries.push(w.slice(0, -1));
-      if (w.endsWith('ing') && w.length > 4) { tries.push(w.slice(0, -3)); tries.push(w.slice(0, -3) + 'e'); }
-      if (w.endsWith('ed') && w.length > 3) { tries.push(w.slice(0, -2)); tries.push(w.slice(0, -1)); tries.push(w.slice(0, -2) + 'e'); }
-      for (const t of tries) if (EMOJI_LEXICON[t]) return EMOJI_LEXICON[t];
+      for (const stem of englishStems(w)) {
+        const emoji = lexiconEntry(stem);
+        if (emoji) return emoji;
+      }
       return null;
     }
 
@@ -861,40 +890,87 @@
       return { lead: m[1], core: m[2], trail: m[3] };
     }
 
+    // ── Multi-word entries ──────────────────────────────────────────────────────
+    // Several lexicons key an entry on two or more words ("ulang tahun", "sinh
+    // nhật"). Looked up word by word those never match, so at each word the
+    // longest run of words that is an entry is taken first. Only spaces may sit
+    // between its words: no punctuation and no line break.
+    const PHRASES = new Map();
+    let phraseMaxWords = 1;
+    for (const key of Object.keys(EMOJI_LEXICON)) {
+      const words = key.toLowerCase().split(/\s+/).filter(Boolean);
+      if (words.length < 2) continue;
+      PHRASES.set(words.join(' '), EMOJI_LEXICON[key]);
+      phraseMaxWords = Math.max(phraseMaxWords, words.length);
+    }
+
+    // parts is the text split on whitespace with the separators kept, so the
+    // word after parts[i] is parts[i + 2].
+    function matchPhrase(parts, i) {
+      const first = splitToken(parts[i]);
+      if (!first.core) return null;
+      const words = [first.core];
+      const ends = [{ index: i, trail: first.trail }];
+      for (let j = i + 2; words.length < phraseMaxWords && j < parts.length; j += 2) {
+        if (ends[ends.length - 1].trail || /[\r\n]/.test(parts[j - 1])) break;
+        const next = splitToken(parts[j]);
+        if (next.lead || !next.core) break;
+        words.push(next.core);
+        ends.push({ index: j, trail: next.trail });
+      }
+      for (let n = words.length; n > 1; n--) {
+        const word = words.slice(0, n).join(' ');
+        const emoji = PHRASES.get(word.toLowerCase());
+        if (!emoji) continue;
+        const end = ends[n - 1];
+        return { text: parts.slice(i, end.index + 1).join(''), lead: first.lead, word, trail: end.trail, emoji, end: end.index };
+      }
+      return null;
+    }
+
+    // The text as a run of pieces: spaces and unmatched words as typed, and
+    // matches (a word or a phrase) carrying their emoji.
+    function matchPieces(text) {
+      const parts = text.split(/(\s+)/);
+      const pieces = [];
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        if (/^\s+$/.test(p) || p === '') { pieces.push({ text: p }); continue; }
+        const phrase = PHRASES.size ? matchPhrase(parts, i) : null;
+        if (phrase) { pieces.push(phrase); i = phrase.end; continue; }
+        const { lead, core, trail } = splitToken(p);
+        const emoji = core && !STOP_WORDS.has(core.toLowerCase()) ? lookupWord(core) : null;
+        pieces.push({ text: p, lead, word: core, trail, emoji });
+      }
+      return pieces;
+    }
+
     // ── Conversion modes ────────────────────────────────────────────────────────
     // Returns { output: string, breakdown: [{word, emoji}] }
 
     function convertEmojify(text) {
-      const parts = text.split(/(\s+)/);
       const out = [];
       const breakdown = [];
-      for (const p of parts) {
-        if (/^\s+$/.test(p) || p === '') { out.push(p); continue; }
-        const { lead, core, trail } = splitToken(p);
-        const emoji = core && !STOP_WORDS.has(core.toLowerCase()) ? lookupWord(core) : null;
-        if (emoji) {
-          out.push(lead + core + trail + ' ' + emoji);
-          breakdown.push({ word: core, emoji });
+      for (const piece of matchPieces(text)) {
+        if (piece.emoji) {
+          out.push(piece.text + ' ' + piece.emoji);
+          breakdown.push({ word: piece.word, emoji: piece.emoji });
         } else {
-          out.push(p);
+          out.push(piece.text);
         }
       }
       return { output: out.join('').replace(/[ ]{2,}/g, ' ').trim(), breakdown };
     }
 
     function convertReplace(text) {
-      const parts = text.split(/(\s+)/);
       const out = [];
       const breakdown = [];
-      for (const p of parts) {
-        if (/^\s+$/.test(p) || p === '') { out.push(p); continue; }
-        const { lead, core, trail } = splitToken(p);
-        const emoji = core && !STOP_WORDS.has(core.toLowerCase()) ? lookupWord(core) : null;
-        if (emoji) {
-          out.push(lead + emoji + trail);
-          breakdown.push({ word: core, emoji });
+      for (const piece of matchPieces(text)) {
+        if (piece.emoji) {
+          out.push(piece.lead + piece.emoji + piece.trail);
+          breakdown.push({ word: piece.word, emoji: piece.emoji });
         } else {
-          out.push(p);
+          out.push(piece.text);
         }
       }
       return { output: out.join('').trim(), breakdown };

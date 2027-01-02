@@ -29,6 +29,7 @@
     btnCopyFailed:      'Copy failed',
     outputPlaceholder:  'Start typing to flip your text…',
     coveragePrefix:     'No upside-down twin for:',
+    mirrorCoveragePrefix: 'No mirror twin for:',
     modeFlipDesc:       'Flipped and reversed — reads right-side up when the phone is rotated 180° (the classic "flip your phone" trick).',
     modeBackwardsDesc:  'Character order reversed only, not flipped — a mirror-writing / backwards effect.',
     modeMirrorDesc:     'Left-to-right mirror illusion using look-alike characters.',
@@ -52,8 +53,20 @@
     '&': '⅋', ';': '؛', '∴': '∵', '‿': '⁀', '⁅': '⁆'
   };
 
-  // Look-alike map for the mirror illusion (chars with no true flip)
-  const ILLUSION = { b: 'd', d: 'b', p: 'q', q: 'p', n: 'u', u: 'n' };
+  // ── Mirror map: left-to-right reflections ──────────────────────
+  // Unicode has no mirrored alphabet, so only characters with a reflected
+  // look-alike are swapped. Each pair works both ways, so mirroring the
+  // result again gives the text back.
+  const MIRROR = {};
+  [
+    ['a', 'ɒ'], ['b', 'd'], ['c', 'ɔ'], ['e', 'ɘ'], ['p', 'q'], ['r', 'ɿ'], ['s', 'ƨ'],
+    ['C', 'Ɔ'], ['D', 'ᗡ'], ['E', 'Ǝ'], ['F', 'ꟻ'], ['L', '⅃'], ['N', 'И'], ['P', 'ꟼ'],
+    ['R', 'Я'], ['S', 'Ƨ'], ['3', 'Ɛ'], ['?', '⸮'],
+    ['(', ')'], ['[', ']'], ['{', '}'], ['<', '>'], ['«', '»'], ['‹', '›'], ['/', '\\']
+  ].forEach(([a, b]) => { MIRROR[a] = b; MIRROR[b] = a; });
+
+  // Letters and digits that already look the same in a mirror.
+  const SELF_MIRRORED = 'AHIMOTUVWXYilmnouvwx08';
 
   // ── Core transforms ─────────────────────────────────────────────
   function flipChar(ch) {
@@ -94,10 +107,19 @@
     return clusters(str).reverse().join('');
   }
 
+  // Combining marks stay on the swapped base; a keycap emoji (ending U+20E3)
+  // stays whole.
+  function mirrorCluster(cl) {
+    const base = Array.from(cl)[0];
+    const twin = MIRROR[base];
+    return twin && !cl.includes('\u20E3') ? twin + cl.slice(base.length) : cl;
+  }
+
+  // A mirror swaps left and right only: each line keeps its place.
   function mirror(str) {
-    return clusters(str).reverse()
-      .map(ch => flipCluster(ch) || ILLUSION[ch] || ILLUSION[ch.toLowerCase()] || ch)
-      .join('');
+    return str.split('\n')
+      .map(line => clusters(line).reverse().map(mirrorCluster).join(''))
+      .join('\n');
   }
 
   function perLine(str) {
@@ -119,7 +141,7 @@
   const MODES = {
     flip:      { fn: flipReverse, desc: i18n.modeFlipDesc,      flips: true  },
     backwards: { fn: reverseOnly, desc: i18n.modeBackwardsDesc, flips: false },
-    mirror:    { fn: mirror,      desc: i18n.modeMirrorDesc,    flips: true  },
+    mirror:    { fn: mirror,      desc: i18n.modeMirrorDesc,    flips: false, mirrors: true },
     perline:   { fn: perLine,     desc: i18n.modePerlineDesc,   flips: true  },
     emphasis:  { fn: emphasis,    desc: i18n.modeEmphasisDesc,  flips: true  }
   };
@@ -297,21 +319,27 @@
     if (btn)   btn.disabled = !state.output;
     syncShareState();
 
-    // Honesty / coverage note: which alphanumerics had no upside-down twin.
+    // Honesty / coverage note: which alphanumerics had no twin in this mode.
     if (cov) {
+      const mirroring = !!MODES[state.mode].mirrors;
       let missing = [];
-      if (rawText && MODES[state.mode].flips) {
+      if (rawText && (MODES[state.mode].flips || mirroring)) {
         const seen = new Set();
         for (const ch of rawText) {
-          if (/[a-z0-9]/i.test(ch) && !flipChar(ch) && !seen.has(ch.toLowerCase())) {
-            seen.add(ch.toLowerCase());
+          const covered = mirroring ? !!MIRROR[ch] || SELF_MIRRORED.includes(ch) : !!flipChar(ch);
+          // Mirror twins are case-specific (b has one, B does not).
+          const key = mirroring ? ch : ch.toLowerCase();
+          if (/[a-z0-9]/i.test(ch) && !covered && !seen.has(key)) {
+            seen.add(key);
             missing.push(ch);
           }
         }
       }
       if (missing.length) {
-        cov.textContent = i18n.coveragePrefix + ' ' + missing.join(' ') +
-          ' — these stay upright (no Unicode flip exists).';
+        cov.textContent = mirroring
+          ? i18n.mirrorCoveragePrefix + ' ' + missing.join(' ') + '. These stay as typed.'
+          : i18n.coveragePrefix + ' ' + missing.join(' ') +
+            ' — these stay upright (no Unicode flip exists).';
         cov.hidden = false;
       } else {
         cov.hidden = true;
