@@ -7,8 +7,8 @@
   "canonical": "https://ultratextgen.com/library/discord-symbols/",
   "breadcrumb": "Discord Symbols",
   "hero_h1": "Discord Symbols",
-  "hero_tagline": "Copy and paste aesthetic symbols for Discord usernames, bios, and server names. All characters render cleanly in Discord's text engine. Click any symbol to copy instantly.",
-  "intro": "Discord supports most Unicode characters in usernames, bios, and server names, but rendering varies by platform and emoji version. These symbols cover the most popular aesthetic decorations used in Discord communities, from sparkle accents and dividers to Japanese brackets and heart combos. All tiles copy a single symbol or ready-to-paste combo.",
+  "hero_tagline": "Copy and paste aesthetic symbols for Discord display names, bios, and server names. All characters render cleanly in Discord's text engine. Click any symbol to copy instantly.",
+  "intro": "Discord supports most Unicode characters in display names, bios, and server names, but rendering varies by platform and emoji version. These symbols cover the most popular aesthetic decorations used in Discord communities, from sparkle accents and dividers to Japanese brackets and heart combos. All tiles copy a single symbol or ready-to-paste combo.",
   "date_published": "2026-04-26",
   "date_modified": "2026-07-11",
   "hreflang": [
@@ -165,7 +165,7 @@
     "id": "discord-collections",
     "label": "Discord Collections",
     "h2": "Discord Bio & Channel Combo Templates",
-    "intro": "Ready-made Discord strings you can paste straight into a username, bio, server name, or channel: copy the whole combo in one click."
+    "intro": "Ready-made Discord strings you can paste straight into a display name, bio, server name, or channel: copy the whole combo in one click."
   },
   "collection_container_id": "discordCollectionsContainer",
   "collections": [
@@ -204,7 +204,7 @@
     {
       "h2": "Discord Bio & Channel Combo Templates",
       "paragraphs": [
-        "Ready-made Discord strings you can paste straight into a username, bio, server name, or channel: copy the whole combo in one click."
+        "Ready-made Discord strings you can paste straight into a display name, bio, server name, or channel: copy the whole combo in one click."
       ]
     }
   ],
@@ -231,7 +231,7 @@
     {
       "href": "/library/aesthetic-symbols/",
       "title": "Aesthetic Symbols",
-      "desc": "Curated aesthetic Unicode characters for bios and usernames."
+      "desc": "Curated aesthetic Unicode characters for bios and display names."
     },
     {
       "href": "/library/text-faces-kaomoji/",
