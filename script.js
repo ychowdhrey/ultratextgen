@@ -1671,7 +1671,9 @@ const decorations = window.UTG_DECORATIONS
       const isSelected = !!(selectedDecoration && selectedDecoration.text === deco.text);
       if (isSelected) item.classList.add("selected");
       item.setAttribute("aria-pressed", String(isSelected));
-      item.textContent = deco.text;
+      // Only the label shows the sample word in the page's language; deco.text
+      // stays the key that share links and the selection compare against.
+      item.textContent = deco.text.replace(/\btext\b/, () => uiText("decorationSample", "text"));
       item.addEventListener("click", () => {
         const isSame = selectedDecoration && selectedDecoration.text === deco.text;
 
