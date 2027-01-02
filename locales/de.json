@@ -251,13 +251,13 @@
       "ultra-bold-italic": "Modern · serifenlos",
       "ultra-bold-italic-serif": "Klassisch · mit Serifen",
       "ultra-fullwidth": "Vaporwave · breite Ästhetik",
-      "ultra-small-caps": "Kapitälchen · Q und X behalten ihre normale Form (Unicode hat dafür kein Kapitälchen-Zeichen)",
+      "ultra-small-caps": "Kapitälchen · Q und X behalten ihre normale Form",
       "ultra-double-strike": "Zum Prüfen kopieren und einfügen",
       "ultra-heavy-strike": "Zum Prüfen kopieren und einfügen",
       "ultra-wavy-strike": "Zum Prüfen kopieren und einfügen",
       "ultra-wavy-underline": "Zum Prüfen kopieren und einfügen",
       "ultra-double-overline": "Zum Prüfen kopieren und einfügen",
-      "case-title": "Schreibt Hauptwörter groß, lässt kurze englische Artikel, Konjunktionen und Präpositionen klein und behält Akronyme bei"
+      "case-title": "Schreibt die wichtigen Wörter groß, lässt kurze Artikel, Konjunktionen und Präpositionen klein und behält Abkürzungen bei"
     },
     "skinTone": {
       "label": "Hautfarbe",

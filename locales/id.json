@@ -289,7 +289,7 @@
       "ultra-bold-italic": "Modern · sans-serif",
       "ultra-bold-italic-serif": "Klasik · serif",
       "ultra-fullwidth": "Vaporwave · estetika lebar",
-      "ultra-small-caps": "Huruf kapital kecil · Q dan X tetap berbentuk biasa (Unicode tidak punya kapital kecil untuk keduanya)",
+      "ultra-small-caps": "Huruf kapital kecil · Q dan X tetap berbentuk biasa",
       "ultra-double-strike": "Salin dan tempel untuk memeriksa",
       "ultra-heavy-strike": "Salin dan tempel untuk memeriksa",
       "ultra-wavy-strike": "Salin dan tempel untuk memeriksa",
@@ -298,7 +298,7 @@
       "case-upper": "Mengubah teks menjadi huruf kapital semua",
       "case-lower": "Mengubah teks menjadi huruf kecil semua",
       "case-capitalized": "Huruf pertama setiap kata dibuat kapital",
-      "case-title": "Kata utama diberi huruf kapital, artikel, konjungsi, dan preposisi pendek bahasa Inggris dibiarkan kecil, singkatan dipertahankan",
+      "case-title": "Kata utama diberi huruf kapital, artikel, konjungsi, dan preposisi pendek dibiarkan kecil, singkatan dipertahankan",
       "case-sentence": "Huruf pertama setiap kalimat kapital, sisanya huruf kecil",
       "case-alternating": "Huruf besar dan kecil berselang-seling, gaya meme ejekan SpongeBob",
       "case-toggle": "Membalik huruf besar dan kecil pada setiap karakter"
