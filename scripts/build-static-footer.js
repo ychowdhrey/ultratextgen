@@ -225,6 +225,10 @@ function main() {
   const write = argv.includes("--write");
   const files = argv.filter((a) => !a.startsWith("--"));
   const pages = findPages(files);
+  if (!pages.length) {
+    console.error("UNKNOWN: no page found, so nothing was checked; this is not a pass");
+    return 2;
+  }
 
   let changed = 0;
   let ok = 0;

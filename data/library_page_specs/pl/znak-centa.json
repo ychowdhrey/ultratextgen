@@ -8,7 +8,7 @@
   "breadcrumb": "Znak Centa",
   "hero_h1": "Znak Centa ¢",
   "hero_tagline": "¢ oznacza ułamek dolara — i to jeden z popularnych symboli walut, który nie ma własnego klawisza niemal na żadnej klawiaturze. Kliknij dowolny symbol, aby skopiować go od razu.",
-  "intro": "Znak centa (¢, Unicode U+00A2) oznacza podjednostkę waluty — jedną setną dolara, jak w zapisie 99¢. To jeden z najstarszych symboli walut w bloku Unicode Latin-1 Supplement, odziedziczony po starszych kodowaniach 8-bitowych — dlatego tak łatwo wpisać go kodem Alt, mimo że niemal żadna klawiatura nie daje mu własnego klawisza, tak jak ma to $.",
+  "intro": "Znak centa (¢, Unicode U+00A2) oznacza podjednostkę waluty — jedną setną dolara, jak w zapisie 99¢. To jeden z najstarszych symboli walut w bloku Unicode Latin-1 Supplement, odziedziczony po starszych kodowaniach 8-bitowych, choć niemal żadna klawiatura nie daje mu własnego klawisza, tak jak ma to $. W Wordzie na Windows wpisz 00A2 i naciśnij Alt+X (Alt+0162 na polskim Windows wpisuje ˘, nie ¢).",
   "date_published": "2026-07-25",
   "date_modified": "2026-07-25",
   "copy_pattern": "single",

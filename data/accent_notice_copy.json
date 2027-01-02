@@ -5,7 +5,8 @@
     "**/embed/**": "Embed widgets render inside other people's pages; an inline hint linking back to our guide belongs on our own page. None of the notice's original placements is an embed.",
     "usecase/emoji-letters/**": "js/emoji/emoji-tool.js is a word-to-emoji lexicon and never calls renderAny(), so the notice's claim about styles keeping accents describes a surface this page does not have.",
     "usecase/emoji-to-text/**": "Same tool as usecase/emoji-letters; see above.",
-    "usecase/text-to-emoji/**": "Same tool as usecase/emoji-letters; see above."
+    "usecase/text-to-emoji/**": "Same tool as usecase/emoji-letters; see above.",
+    "**/usecase/zalgo-text/**": "The zalgo generator adds combining marks with its own engine and never calls renderAny(), so the notice's claim about styles keeping or folding accents describes a surface this page does not have. Its locale samples (Witaj Świecie, Olá Mundo, Merhaba Dünya, Xin chào Thế giới) also showed the notice on load, about 200px between the text box and the output, pushing Copy below a 390 x 664 phone screen (owner decision 2027-01-01)."
   },
   "locales": {
     "ar": {

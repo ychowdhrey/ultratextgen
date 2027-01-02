@@ -28,8 +28,10 @@
      handoffs?: [{ id, target, title, desc, text, params, ..., targetDef }],
      ui: { copyButton, copyAriaPrefix, shareLabel, linkCopied, styleWords, ... }
 
-   Privacy: the visitor's text and the second name never enter analytics.
-   Composition copies send copy_method "event_composition" with
+   Privacy: neither the visitor's text nor the second name is put in an event
+   parameter. A link shared on purpose does carry both (?q=, ?partner=), so a
+   recipient's page address, which analytics can read, holds them until that
+   box is edited. Composition copies send copy_method "event_composition" with
    copy_item_group "<occasion>:<recipe>:<intensity>" (header.js trackCopy
    drops copy_item for every non-catalogue method); hand-off clicks send the
    destination PATH only (header.js, data-cta-path-only).
@@ -57,6 +59,7 @@
   let seed = 1;
   let intensity = COMP ? COMP.intensity.default : 2;
   let multiLineNoted = false;
+  let linkedPartner = null;
 
   function t(key, fallback) {
     return UI[key] != null ? UI[key] : fallback;
@@ -94,9 +97,17 @@
     if (hint) hint.hidden = !!raw;
   }
 
+  /* A composition is more than the text: the second name, the decoration
+     level and how often "Another one" was pressed all change it, so a link
+     that shares one names whichever of them differ from the page's defaults. */
   function pageShareUrl(text) {
-    return window.location.origin + window.location.pathname +
-      (text ? "?q=" + encodeURIComponent(text) : "");
+    const params = new URLSearchParams();
+    if (text) params.set("q", text);
+    if (partnerText()) params.set("partner", partnerText());
+    if (COMP && intensity !== COMP.intensity.default) params.set("level", String(intensity));
+    if (seed !== 1) params.set("mix", String(seed));
+    const qs = params.toString();
+    return window.location.origin + window.location.pathname + (qs ? "?" + qs : "");
   }
 
   /* --------------------------------------------------------------------------
@@ -275,7 +286,38 @@
       const text = params.get("text") || params.get("q");
       const input = $("#mainInput");
       if (text && input && !input.value) input.value = text;
+
+      const level = parseInt(params.get("level"), 10);
+      if (level >= 1 && level <= 3) {
+        intensity = level;
+        $$('input[name="eventIntensity"]').forEach(function (radio) {
+          radio.checked = radio.value === String(level);
+        });
+      }
+      const mix = parseInt(params.get("mix"), 10);
+      if (mix > 1 && mix < 100000) seed = mix;
+
+      const partner = $("#eventPartnerInput");
+      const name = params.get("partner");
+      if (name && partner && !partner.value) {
+        partner.value = name.slice(0, partner.maxLength > 0 ? partner.maxLength : 60);
+        linkedPartner = partner.value;
+        const wrap = $("#eventPartnerWrap");
+        if (wrap) wrap.open = true;
+      }
     } catch (e) {}
+  }
+
+  /* The same rule script.js applies to ?q=: once the box no longer holds the
+     linked name, the parameter leaves the address bar. */
+  function dropStalePartner() {
+    if (linkedPartner === null || partnerText() === linkedPartner.trim()) return;
+    linkedPartner = null;
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("partner");
+      history.replaceState(history.state, "", url.toString());
+    } catch (e) { /* no history API: nothing to tidy */ }
   }
 
   function init() {
@@ -285,7 +327,7 @@
     const input = $("#mainInput");
     if (input) input.addEventListener("input", triggerRender);
     const partner = $("#eventPartnerInput");
-    if (partner) partner.addEventListener("input", triggerRender);
+    if (partner) partner.addEventListener("input", function () { dropStalePartner(); triggerRender(); });
 
     $$('input[name="eventIntensity"]').forEach(function (radio) {
       radio.addEventListener("change", function () {

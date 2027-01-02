@@ -1139,17 +1139,20 @@ button.fit-badge.fit-no:focus-visible {
 /* The generator is the answer: on a narrow screen the heading block is
    tightened so the text box starts inside the first screen. */
 @media (max-width: 640px) {
-  .hero:has(.zalgo-page-header) { padding-top: 16px; }
-  .zalgo-page-header { margin-bottom: 16px; }
+  .hero:has(.zalgo-page-header) { padding-top: 8px; }
+  .zalgo-page-header { margin-bottom: 8px; }
   .zalgo-page-header h1.hero-headline { font-size: 24px; line-height: 1.25; margin-bottom: 6px; }
   .zalgo-page-header p { font-size: 13.5px; }
   .input-section { margin-bottom: 16px; }
 }
 
-/* Phones: Regenerate, GIF and Copy wrap onto their own row instead of
-   pushing Copy out of the header. */
+/* Phones: the actions wrap onto their own row instead of pushing Copy out
+   of the header. Copy comes first in the markup, so when the row wraps
+   (Regenerate and "Animated GIF" no longer fit beside it at 390px) it is
+   GIF that drops to a second line and Copy stays in the first phone screen:
+   measured 2026-12-29, Copy had slipped to 670-698px of a 664px screen. */
 @media (max-width: 640px) {
-  .output-header { flex-wrap: wrap; row-gap: 10px; }
+  .output-header { flex-wrap: wrap; row-gap: 6px; }
   .output-actions { flex-wrap: wrap; width: 100%; justify-content: flex-end; }
 }
 
