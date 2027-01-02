@@ -2,7 +2,7 @@
 
 > Busca un símbolo concreto — su significado, historia, cómo escribirlo y dónde funciona. Cada página cubre un único carácter Unicode.
 
-110 pages under https://ultratextgen.com/es/symbol/, in es. Site index: https://ultratextgen.com/llms.txt — es index: https://ultratextgen.com/es/llms.txt. Complete canonical URL list: https://ultratextgen.com/sitemap.xml
+111 pages under https://ultratextgen.com/es/symbol/, in es. Site index: https://ultratextgen.com/llms.txt — es index: https://ultratextgen.com/es/llms.txt. Complete canonical URL list: https://ultratextgen.com/sitemap.xml
 
 ## Individual symbols
 
@@ -47,6 +47,7 @@
 - [Signo de euro](https://ultratextgen.com/es/symbol/signo-de-euro/): El signo de euro (€) y los símbolos de moneda más consultados junto a él.
 - [Signo de libra](https://ultratextgen.com/es/symbol/signo-de-libra/): Qué significa el £, su origen latino y cómo escribirlo — haz clic para copiarlo al instante.
 - [Signo Más-Menos (±)](https://ultratextgen.com/es/symbol/signo-de-mas-menos/): Qué significa ±, cómo escribirlo, y en qué se diferencia de ∓ — haz clic para copiarlo.
+- [Signo de Mayor o Igual Que (≥)](https://ultratextgen.com/es/symbol/signo-de-mayor-o-igual-que/): El ≥ marca un mínimo: esa cantidad o cualquiera por encima.
 - [Signo de Menor o Igual Que (≤)](https://ultratextgen.com/es/symbol/signo-de-menor-o-igual-que/): El ≤ al que recurres cuando un valor puede ser menor que otro o exactamente igual a él — Alt+243 en Windows, \leq en LaTeX y &le; en HTML.
 - [Signo Micro (µ)](https://ultratextgen.com/es/symbol/signo-de-micro/): El signo micro (µ) usado para micras, microgramos y microsegundos — y por qué es un carácter completamente distinto de la letra griega mu…
 - [Signo de multiplicación (×)](https://ultratextgen.com/es/symbol/signo-de-multiplicacion/): El × que significa «por» — no la letra x — más el punto y las equis con las que se confunde.
