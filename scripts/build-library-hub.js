@@ -160,7 +160,11 @@ function main() {
   for (const locale of localesToBuild()) {
     const rel = `${locale}/library/index.html`;
     const abs = path.join(ROOT, rel);
-    if (!fs.existsSync(abs)) { console.log(`  skip  ${rel} — no such hub`); skipped++; continue; }
+    if (!fs.existsSync(abs)) {
+      // Every locale in the i18n file has a hub, so under --check a missing one is drift, not a skip.
+      if (CHECK) { console.error(`DRIFT ${rel} — hub page is missing`); drift++; continue; }
+      console.log(`  skip  ${rel} — no such hub`); skipped++; continue;
+    }
 
     const conf = I18N[locale];
     if (!conf) { console.error(`ERROR ${rel} — no entry in data/library_hub_i18n.json`); failed++; continue; }

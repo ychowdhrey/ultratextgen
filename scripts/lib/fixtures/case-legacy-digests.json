@@ -1,6 +1,6 @@
 {
  "note": "Legacy (no data-case-policy) case outputs. See scripts/build-case-legacy-snapshot.js.",
- "source_ref": "f3c1ed76aa6d14d29ae8d2de8bd0231368f12d41",
+ "source_ref": "d8cd38564df16c9f07670b47b04a5fd47ef28e80",
  "corpus_sha256": "9eb6565080ec5a90364ba930e187b669e47e0814e5eb645893c51f33bcff0ac6",
  "by_lang_style": {
   "(none)|UPPERCASE": "86d84da54522fc5a60c7506728bff7bf29e4d0df353f209ffb0e9af07e52f101",
@@ -258,7 +258,7 @@
   "Line Level Upside Down": "19ebcc277e1829dcf354a2f478698c3cbd1a2b941428c698734bbdb853522673",
   "Mirror Illusion": "9aa42cf388dda6df3a7a46bb4fc0d06fdbc4d3e83356dc988e4e5215772fcd22",
   "Mixed Flip Fallback": "9aa42cf388dda6df3a7a46bb4fc0d06fdbc4d3e83356dc988e4e5215772fcd22",
-  "Partial Upside Emphasis": "7f8a9246686897cbf00ad38ff6dde9cd352fb4b2eb44091a07291967f06e0eaf",
+  "Partial Upside Emphasis": "7dc447732e8d1525aa2efa66bbcc63f72db3d19f9381d9a323f5d549f503ae92",
   "Reverse + Flip Combo": "9aa42cf388dda6df3a7a46bb4fc0d06fdbc4d3e83356dc988e4e5215772fcd22",
   "Reverse Order Only": "35de83030bbffdfea468cccc645af23c620f7434eed8c75e120c45a423199012",
   "Sentence case": "4a4558fefc26e50559d0c91e873655a66c561267c7fe8e86ec2695b972d08029",

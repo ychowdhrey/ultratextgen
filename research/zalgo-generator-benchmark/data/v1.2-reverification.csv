@@ -1,0 +1,34 @@
+tool,item,before,2026-12-29,status,evidence_type
+Zalgo.org,site reachable,"yes, tested 2026-09-29","no: zalgo.org and www.zalgo.org redirect to the web host's account-suspended page",unavailable,directly_observed
+Zalgo.org,all capability and output results,as measured 2026-09-29,could not be re-checked; kept as dated history,unverifiable,untested
+Creative Fabrica,testable,"no: HTTP 403 / security check","no: same security check on desktop and phone",unchanged,directly_observed
+Coddy,generator output,209 captured outputs,209 of 209 byte-identical (seeded generator),unchanged,output_measured
+Coddy,generator controls in the first phone screen (390 x 664),"no (tool started at about 722 px)","yes: text box at 387 px, all 11 settings by 571 px, output button starts at 642 px",changed,directly_observed
+Glyphy,generator code,chunk as downloaded 2026-09-29,byte-identical,unchanged,code_verified
+Glyphy,default outputs with an injected underscore,8 of 44,6 of 44 (unseeded random marks; same code),sampling_variation,output_measured
+Zalgo.io,generator code,script as downloaded 2026-09-29,byte-identical (presets; Platform-Safe cap; Consistent seed; cleaner range),unchanged,code_verified
+Zalgo.io,most marks on one letter in the captured samples,49,46 (code caps a letter at 50),sampling_variation,output_measured
+LingoJam,generator code,script as downloaded 2026-09-29,byte-identical,unchanged,code_verified
+LingoJam,marks per letter with the slider at 50,about 55 (54.94),about 51 (51.26; range 26.2 to 66.6),sampling_variation,output_measured
+PSD-Dude,generator code,main.js as downloaded 2026-09-29,byte-identical (same sha256),unchanged,code_verified
+PSD-Dude,default marks per letter on hello,16.05 +/- 1.23,16.55 +/- 1.34,sampling_variation,output_measured
+SymbolDB,zalgo library,module as downloaded 2026-09-29,byte-identical; page component redeployed under a new file name with the same code,unchanged,code_verified
+SymbolDB,highest classic ceiling that holds,105 marks on one letter,105 marks on one letter (exact),unchanged,output_measured
+FontCraft,generator output,118 captured outputs,118 of 118 byte-identical,unchanged,output_measured
+FontCraft,styles after loading all,400,400,unchanged,directly_observed
+Pixelied,generator output,340 captured outputs,340 of 340 byte-identical,unchanged,output_measured
+Textavia,generator code,function as read 2026-09-29,byte-identical in a renamed file,unchanged,code_verified
+Textavia Glitch Text Generator,transform code and styles,55 styles; 11 shape presets,byte-identical code; 55 styles in the same order,unchanged,code_verified
+Textavia Glitch Text Generator,"shape fit, average of 20 outputs (Progressive, Decay, Center Focus)",r 0.94 to 0.95,r 0.95 to 0.96 (new random sample; same code),sampling_variation,output_measured
+UltraTextGen,site tested,"branch build served locally (2026-09-30)",live site; code identical to the published repository,changed,code_verified
+UltraTextGen,interactions to a copied result (desktop),2,2,unchanged,directly_observed
+UltraTextGen,output in the first desktop screen (1280 x 800),yes (starts at 551 px),yes (starts at 535 px),unchanged,directly_observed
+UltraTextGen,text box and Copy in the first phone screen (390 x 664),yes,"text box yes (467 to 543 px); Copy no, just below (670 px) because the action buttons wrap to two rows; with an ad served above the tool the text box also moves below the first screen",changed,directly_observed
+UltraTextGen,same output from a shared link,exact (seed travels in the link),"exact through the Copy link button; since 2026-11-08 the address bar keeps settings and seed but no longer the text",changed,directly_observed
+UltraTextGen,"fit badge, X",5736 to 276 characters,5736 to 276 characters,unchanged,output_measured
+UltraTextGen,most classic marks on one letter,300 one position; 272 all,300 one position; 272 all,unchanged,output_measured
+UltraTextGen,Thai Cascade and Post Invader outputs,22 fixed outputs,22 of 22 byte-identical,unchanged,output_measured
+UltraTextGen,"shape fit at 100% frequency, single output",r 0.85 to 0.91,r 0.85 to 0.91 (identical to three decimals),unchanged,output_measured
+UltraTextGen,decoder on all usable captured outputs,no mark left in 3726 of 3726,no mark left in 3726 of 3726,unchanged,output_measured
+UltraTextGen,animated GIF,decodes,decodes (10 and 8 frames),unchanged,directly_observed
+UltraTextGen,"multi-part emoji (flags, families, skin tones)",kept whole,kept whole,unchanged,directly_observed

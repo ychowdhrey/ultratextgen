@@ -95,7 +95,7 @@ module.exports = [
       bodyHtml: `<div class="editorial-block">
     <p>The decorative styles (fraktur, double-struck, obscure symbols) are where the gap shows most. Modern Android usually draws them via Noto; a strict iPhone may box them; and an <strong>old Android</strong> that never received the newer Noto coverage will box them too. So “it’s broken for some people” almost always means those people are on a device without a glyph for that character — not that you did anything wrong.</p>
     <div class="mood-explainer">
-      <div class="mood-example">You see: <strong>𝕬𝖊𝖘𝖙𝖟𝖊𝖙𝖒𝖈</strong> &nbsp;·&nbsp; an old Android sees: ▯▯▯▯▯▯▯▯▯</div>
+      <div class="mood-example">You see: <strong>𝕬𝖊𝖘𝖙𝖍𝖊𝖙𝖎𝖈</strong> &nbsp;·&nbsp; an old Android sees: ▯▯▯▯▯▯▯▯▯</div>
     </div>
   </div>`
     },
@@ -246,7 +246,7 @@ module.exports = [
   metaDesc: "As decoration, no. But styling the words you want to rank for can hurt: search normalizes fancy Unicode to plain, so styled keywords may not match queries.",
   h1: 'Is Fancy Text Bad for SEO?',
   tagline: 'Fancy Unicode won’t get you penalised — but styling the wrong text can quietly make you harder to find. Here’s the honest line.',
-  shortAnswer: 'For <strong>decoration</strong>, no. For <strong>content you want to rank</strong>, yes. Search engines normalize styled Unicode toward plain text for indexing, and a styled letter (𝟲𝗼𝗹𝗱) is a different character from a plain one — so styling a keyword can stop it matching a normal search, and styling body text or headings hurts both crawlability and accessibility. The safe rule: <strong>keep keywords, headings and body copy plain; use fancy text only for a name or tagline accent.</strong>',
+  shortAnswer: 'For <strong>decoration</strong>, no. For <strong>content you want to rank</strong>, yes. Search engines normalize styled Unicode toward plain text for indexing, and a styled letter (𝗯𝗼𝗹𝗱) is a different character from a plain one — so styling a keyword can stop it matching a normal search, and styling body text or headings hurts both crawlability and accessibility. The safe rule: <strong>keep keywords, headings and body copy plain; use fancy text only for a name or tagline accent.</strong>',
   oneLiner: '<strong>Rule:</strong> decorate with it · never encode keywords, headings or body copy in it.',
   sections: [
     {
@@ -742,7 +742,7 @@ module.exports = [
       <li><strong>Keep:</strong> bold, italic, bold-italic, small caps, script — these use characters nearly every font covers.</li>
       <li><strong>Drop:</strong> fraktur/blackletter, double-struck, zalgo (stacked marks) and long runs of rare symbols — these are the usual culprits.</li>
     </ul>
-    <p class="mood-example">𝗕𝗼𝗹𝗱 · 𝘐𝘵𝘢𝘭𝘪𝘤 · ꜱᴍᴀʟʟ ᴄᴀᴘꜱ — safe · 𝕯𝖔𝖚𝖇𝖑𝖊 — risky</p>
+    <p class="mood-example">𝗕𝗼𝗹𝗱 · 𝘐𝘵𝘢𝘭𝘪𝘤 · ꜱᴍᴀʟʟ ᴄᴀᴘꜱ — safe · 𝔻𝕠𝕦𝕓𝕝𝕖 — risky</p>
   </div>`
     },
     {
@@ -925,7 +925,7 @@ module.exports = [
     <ul>
       <li><strong>Facebook</strong> — the real-name field blocks symbols, unusual capitalization and mixed scripts by policy (bio and posts are fine).</li>
       <li><strong>Twitch</strong> — the Latin display name can only change capitalization, not font.</li>
-      <li><strong>LinkedIn</strong> — the headline stopped accepting stylized Unicode, and a styled name can make you invisible to recruiter search. See <a href="/answers/is-linkedin-bold-text-safe/">is LinkedIn bold text safe</a>.</li>
+      <li><strong>LinkedIn</strong> — headlines display styled Unicode, but keep keywords plain for search, because a styled name or keyword can be missed by recruiter search. See <a href="/answers/is-linkedin-bold-text-safe/">is LinkedIn bold text safe</a>.</li>
     </ul>
   </div>`
     }
@@ -941,7 +941,7 @@ module.exports = [
     { q: 'Why do I get “invalid characters” when I paste a fancy font?', a: 'Because you pasted it into the @username / handle field, which only allows letters, numbers, dots and underscores. Put the styled text in the display name, nickname or bio instead — those accept Unicode.' },
     { q: 'What is the difference between a username and a display name?', a: 'The username (handle) is your unique address, used in your URL and @-mentions, and is restricted to plain ASCII. The display name is a human-readable label shown above your posts, and it accepts styled Unicode, emoji and spaces.' },
     { q: 'Can I put a fancy font in my Instagram or TikTok @username?', a: 'No. Handles on Instagram and TikTok are limited to lowercase letters, numbers, periods and underscores. Style the Name / Nickname field and the bio instead, which do accept fancy Unicode.' },
-    { q: 'Which platforms don’t allow fancy display names at all?', a: 'Facebook blocks symbols and unusual formatting in the real-name field by policy, Twitch only lets a Latin display name change capitalization, and LinkedIn no longer accepts stylized Unicode in the headline. Bios and posts on those platforms are usually fine.' },
+    { q: 'Which platforms don’t allow fancy display names at all?', a: 'Facebook blocks symbols and unusual formatting in the real-name field by policy, and Twitch only lets a Latin display name change capitalization. LinkedIn headlines display styled Unicode, but keep keywords plain for search.' },
     { q: 'Will a fancy display name hurt search or mentions?', a: 'Your handle drives search and @-mentions and stays plain, so those are unaffected. A heavily-styled display name can be harder for screen readers and name search, so keep it readable if discoverability matters.' }
   ]
 },
@@ -951,17 +951,17 @@ module.exports = [
   slug: 'do-fancy-fonts-work-with-arabic',
   crumb: 'Fancy Fonts with Arabic',
   pageTitle: 'Do Fancy Fonts Work With Arabic?',
-  metaDesc: "You can't bold or italicize Arabic letters like English: Arabic has no styled-letter Unicode block. How Arabic name decoration works, plus RTL gotchas.",
+  metaDesc: "You can't bold or italicize Arabic letters like English: Unicode has no bold, italic or cursive Arabic set. How Arabic name decoration works, plus RTL gotchas.",
   h1: 'Do Fancy Fonts Work With Arabic?',
   tagline: 'You run an Arabic name through a font generator and nothing changes — or it breaks. Arabic decoration works differently from English, and it’s worth knowing why.',
-  shortAnswer: 'Not the same way as English. The “fancy fonts” you see for Latin text come from Unicode’s <strong>Mathematical Alphanumeric</strong> block — bold, italic, script versions of A–Z. <strong>Arabic has no equivalent block</strong>, so there’s no way to turn Arabic letters into bold or cursive Unicode. Arabic decoration (<em>zakhrafa</em>) instead works by wrapping the name in <strong>symbols and frames</strong>, adding decorative marks, and styling any <strong>Latin/transliterated</strong> part of the name. Mixed Arabic-and-Latin text also has right-to-left quirks that can flip the order or show boxes.',
-  oneLiner: '<strong>Arabic:</strong> can’t bold the letters (no Unicode block) — decorate with frames &amp; symbols instead.',
+  shortAnswer: 'Not the same way as English. The “fancy fonts” you see for Latin text come from Unicode’s <strong>Mathematical Alphanumeric</strong> block — bold, italic, script versions of A–Z. <strong>Arabic has no bold, italic or cursive set</strong>. The only styled Arabic letters are maths symbols that do not join into words. Arabic decoration (<em>zakhrafa</em>) instead works by wrapping the name in <strong>symbols and frames</strong>, adding decorative marks, and styling any <strong>Latin/transliterated</strong> part of the name. Mixed Arabic-and-Latin text also has right-to-left quirks that can flip the order or show boxes.',
+  oneLiner: '<strong>Arabic:</strong> can’t bold the letters (no bold set in Unicode) — decorate with frames &amp; symbols instead.',
   sections: [
     {
       label: 'Why not',
-      h2: 'There’s no styled-letter block for Arabic',
+      h2: 'There’s no bold or cursive set for Arabic',
       bodyHtml: `<div class="editorial-block">
-    <p>A “bold” Latin letter like <strong>𝗔</strong> is a separate Unicode character that font generators swap in. Unicode only ships those styled alphabets for <strong>Latin, and partly Greek and digits</strong> — not for Arabic script. So a generator can’t make ب into a “bold ب”; the letter simply stays as it is. This is a limit of Unicode, not of any one app.</p>
+    <p>A “bold” Latin letter like <strong>𝗔</strong> is a separate Unicode character that font generators swap in. Unicode ships bold, italic and cursive alphabets for <strong>Latin, and partly Greek and digits</strong>, not for Arabic script. Its Arabic Mathematical Alphabetic Symbols are maths symbols that do not join into words. So a generator can’t make ب into a “bold ب”; the letter simply stays as it is. This is a limit of Unicode, not of any one app.</p>
   </div>`
     },
     {
@@ -994,7 +994,7 @@ module.exports = [
   },
   related: 'Related: <a href="/answers/why-fancy-text-removes-accents/">why fancy text removes accents</a>, <a href="/answers/do-fancy-fonts-work-with-vietnamese/">do fancy fonts work with Vietnamese</a>, and <a href="/answers/why-is-my-name-showing-as-boxes/">why is my name showing as boxes</a>.',
   faq: [
-    { q: 'Can you make Arabic text bold or italic with a font generator?', a: 'No. The bold and italic “fonts” come from Unicode’s Mathematical Alphanumeric block, which only covers Latin (and some Greek and digits). Arabic has no such block, so Arabic letters cannot be converted to bold or cursive Unicode.' },
+    { q: 'Can you make Arabic text bold or italic with a font generator?', a: 'No. The bold and italic “fonts” come from Unicode’s Mathematical Alphanumeric block, which covers Latin (and some Greek and digits). Arabic has no bold, italic or cursive set: the only styled Arabic letters are maths symbols that do not join into words.' },
     { q: 'How do you make a fancy Arabic name then?', a: 'By decorating around the letters: wrapping the name in frames and symbols (like ꧁ ꧂ or stars), adding ornamental or cultural glyphs, and styling any Latin or transliterated part of the name, which can take normal fancy fonts.' },
     { q: 'Why does my mixed Arabic and English name appear in the wrong order?', a: 'Arabic is right-to-left and Latin is left-to-right, so mixing them can reorder parts of the name on some apps. Keeping the Arabic and Latin sections separate, and using fewer symbols between them, usually fixes the direction.' },
     { q: 'Why does my decorated Arabic name show as boxes?', a: 'Because the viewing device lacks a glyph for one of the decorative characters, so it draws a box. It is the same missing-font issue as any other script — use simpler, widely-supported symbols and it renders reliably.' },

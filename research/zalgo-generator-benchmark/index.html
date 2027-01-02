@@ -114,8 +114,8 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   "image": "https://ultratextgen.com/assets/og/research-zalgo-generator-benchmark.png",
   "mainEntityOfPage": "https://ultratextgen.com/research/zalgo-generator-benchmark/",
   "datePublished": "2026-09-29T00:00:00+00:00",
-  "dateModified": "2026-09-30T00:00:00+00:00",
-  "version": "1.1",
+  "dateModified": "2026-12-29T00:00:00+00:00",
+  "version": "1.2",
   "about": {
     "@type": "Thing",
     "name": "Zalgo text generators"
@@ -131,16 +131,16 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   "@type": "Dataset",
   "@id": "https://ultratextgen.com/research/zalgo-generator-benchmark/#dataset",
   "name": "Zalgo generator benchmark data, September 2026",
-  "description": "Data behind the UltraTextGen study “Zalgo Generator Benchmark 2026: Testing Creative Control Across 13 Tools”. We ran 13 Zalgo generators through the same procedure on September 29, 2026 and could test 12 (one blocked every request): placement, mark control, presets, decoders and 3,774 measured outputs. Files: capabilities.csv: One row per generator and capability, with the result, value, evidence type and evidence; creative-tasks.csv: The 15 creative tasks for every generator, with how each was produced and the measured check; output-measurements.csv: Measured output per generator, input and setting: marks per letter, zones, unique marks, length; shape-fidelity.csv: Shape fit and wave test for the two generators with progression shapes; samples.json: All 3,774 captured outputs plus the 20-per-shape samples, exactly as each page produced them (split emoji halves stored as U+FFFD); tools.csv: The 13 generators, the address tested, why each was included and whether it could be tested; serp-sample.csv: Every search result used to choose the sample: phrase, index, position, address, date; inputs.json: The ten standard inputs; v1.1-ultratextgen-changes.csv: Version 1.1: every UltraTextGen capability that changed, before and after, with its evidence; v1.1-ultratextgen-samples.json: Version 1.1: 474 UltraTextGen outputs captured on September 30, 2026 with the same procedure; v1.1-shape-fidelity-ultratextgen.csv: Version 1.1: UltraTextGen shape fit at the default and at 100% frequency; v1.1-cross-decode.csv: Version 1.1: every tool's outputs through each decoder.",
+  "description": "Data behind the UltraTextGen study “Zalgo Generator Benchmark 2026: Testing Creative Control Across 13 Tools”. We ran 13 Zalgo generators through the same procedure on September 29, 2026 and could test 12 (one blocked every request): placement, mark control, presets, decoders and 3,774 measured outputs. Files: capabilities.csv: One row per generator and capability, with the result, value, evidence type and evidence; creative-tasks.csv: The 15 creative tasks for every generator, with how each was produced and the measured check; output-measurements.csv: Measured output per generator, input and setting: marks per letter, zones, unique marks, length; shape-fidelity.csv: Shape fit and wave test for the two generators with progression shapes; samples.json: All 3,774 captured outputs plus the 20-per-shape samples, exactly as each page produced them (split emoji halves stored as U+FFFD); tools.csv: The 13 generators, the address tested, why each was included and whether it could be tested; serp-sample.csv: Every search result used to choose the sample: phrase, index, position, address, date; inputs.json: The ten standard inputs; v1.1-ultratextgen-changes.csv: Version 1.1: every UltraTextGen capability that changed, before and after, with its evidence; v1.1-ultratextgen-samples.json: Version 1.1: 474 UltraTextGen outputs captured on September 30, 2026 with the same procedure; v1.1-shape-fidelity-ultratextgen.csv: Version 1.1: UltraTextGen shape fit at the default and at 100% frequency; v1.1-cross-decode.csv: Version 1.1: every tool's outputs through each decoder; v1.2-reverification.csv: Version 1.2: every item re-checked on December 29, 2026, before and after, with its evidence.",
   "url": "https://ultratextgen.com/research/zalgo-generator-benchmark/#data",
   "creator": {
     "@type": "Organization",
     "name": "UltraTextGen",
     "url": "https://ultratextgen.com/"
   },
-  "version": "1.1",
+  "version": "1.2",
   "isAccessibleForFree": true,
-  "temporalCoverage": "2026-09-29",
+  "temporalCoverage": "2026-09-29/2026-12-29",
   "distribution": [
     {
       "@type": "DataDownload",
@@ -201,6 +201,11 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       "@type": "DataDownload",
       "encodingFormat": "text/csv",
       "contentUrl": "https://ultratextgen.com/research/zalgo-generator-benchmark/data/v1.1-cross-decode.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/zalgo-generator-benchmark/data/v1.2-reverification.csv"
     }
   ]
 }
@@ -232,12 +237,13 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       <ul class="study-status" aria-label="Validation status">
         <li class="study-status-item is-done">Benchmark complete: 12 of 13 generators tested</li>
         <li class="study-status-item is-done">UltraTextGen re-tested after its update (version 1.1)</li>
+        <li class="study-status-item is-done">Every tool re-checked on December 29, 2026 (version 1.2)</li>
         <li class="study-status-item is-pending">Pasting into Discord, X and other apps not tested</li>
       </ul>
       <dl class="research-meta">
         <div><dt>Published</dt><dd><time datetime="2026-09-29">September 29, 2026</time></dd></div>
         <div><dt>Benchmark date</dt><dd><time datetime="2026-09-29">September 29, 2026</time></dd></div>
-        <div><dt>Version</dt><dd>1.1, updated <time datetime="2026-09-30">September 30, 2026</time></dd></div>
+        <div><dt>Version</dt><dd>1.2, updated <time datetime="2026-12-29">December 29, 2026</time></dd></div>
         <div><dt>Evidence</dt><dd>Operated controls, read page code, measured outputs</dd></div>
       </dl>
       <div class="research-actions">
@@ -247,7 +253,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
         <a class="research-secondary-link" href="#data">Data files</a>
         <a class="research-secondary-link" href="#method">Method</a>
       </div>
-      <p class="research-print-only">Canonical URL: https://ultratextgen.com/research/zalgo-generator-benchmark/<br>UltraTextGen Research · Version 1.1 · Published September 29, 2026 · Updated September 30, 2026</p>
+      <p class="research-print-only">Canonical URL: https://ultratextgen.com/research/zalgo-generator-benchmark/<br>UltraTextGen Research · Version 1.2 · Published September 29, 2026 · Updated December 29, 2026</p>
     </div>
   </section>
 
@@ -259,6 +265,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       <li><a href="#summary">Summary</a></li>
       <li><a href="#strengths">Who is strongest where</a></li>
       <li><a href="#version-1-1">Version 1.1: UltraTextGen updated</a></li>
+      <li><a href="#version-1-2">Version 1.2: every tool re-checked</a></li>
     </ol>
     <p class="study-toc-group">Full study</p>
     <ol class="study-toc-list">
@@ -321,7 +328,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
     <section class="study-section" id="strengths" aria-labelledby="strengths-title">
       <span class="article-section-label">Results</span>
       <h2 id="strengths-title">Who is strongest where</h2>
-      <p class="study-lede">Each row names the tested generator or generators the evidence supports, and nothing is summed into an overall score. These are the results as tested on September 29, 2026; <a href="#version-1-1">version 1.1</a> shows what changed after UltraTextGen's update.</p>
+      <p class="study-lede">Each row names the tested generator or generators the evidence supports, and nothing is summed into an overall score. These are the results as tested on September 29, 2026; <a href="#version-1-1">version 1.1</a> shows what changed after UltraTextGen's update, and <a href="#version-1-2">version 1.2</a> what a re-check of every tool found on December 29, 2026.</p>
       <div class="data-table-wrap">
         <table class="data-table">
           <thead><tr><th scope="col">Dimension</th><th scope="col">Strongest in the tested sample</th><th scope="col">Basis</th></tr></thead>
@@ -330,7 +337,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
             <tr><th scope="row">Shape across the text</th><td>UltraTextGen and Textavia Glitch Text Generator</td><td>Only two with shapes; Textavia fits slopes and peak more closely, UltraTextGen's shapes combine with its other settings and its graded Valley fits better</td></tr>
             <tr><th scope="row">Placement</th><td>PSD-Dude; UltraTextGen for middle-only</td><td>PSD-Dude alone sets a separate amount above, through and below; UltraTextGen alone has an amount-adjustable middle-only setting that measured 100% overlay marks</td></tr>
             <tr><th scope="row">Mark type and coverage</th><td>UltraTextGen</td><td>Only tested tool with a mark-family choice and a frequency control separate from the amount</td></tr>
-            <tr><th scope="row">Removing Zalgo</th><td>UltraTextGen, Zalgo.io, LingoJam, Zalgo.org</td><td>All four behaved the same on every accent test</td></tr>
+            <tr><th scope="row">Removing Zalgo</th><td>UltraTextGen, Zalgo.io, LingoJam, Zalgo.org</td><td>All four behaved the same on every accent test. Zalgo.org's site was offline on December 29, 2026</td></tr>
             <tr><th scope="row">Same result every time</th><td>Zalgo.io; Coddy, FontCraft, Pixelied</td><td>Zalgo.io has a user toggle; the other three always repeat</td></tr>
             <tr><th scope="row">Sharing a setup</th><td>UltraTextGen</td><td>Only tested tool that saves settings in the URL; the random marks still change</td></tr>
             <tr><th scope="row">Platform utility</th><td>UltraTextGen and Zalgo.io</td><td>UltraTextGen checks 4 platform limits live; Zalgo.io has a platform-safe intensity cap and output statistics</td></tr>
@@ -369,7 +376,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
           <tbody>
             <tr><th scope="row">Interactions to a copied result</th><td>4</td><td>2</td></tr>
             <tr><th scope="row">Output and Copy in the first desktop screen</th><td>No (output at about 1,400 px)</td><td>Yes (output starts at 551 px of 800)</td></tr>
-            <tr><th scope="row">Text box in the first phone screen</th><td>No</td><td>Yes, with the Copy button; the output starts just below it (English page)</td></tr>
+            <tr><th scope="row">Text box in the first phone screen</th><td>No</td><td>Yes, with the Copy button; the output starts just below it (English page). On December 29 the Copy button sat just below the first screen: see version 1.2</td></tr>
             <tr><th scope="row">Same output from a shared link</th><td>Settings only</td><td>Exact output (a seed travels in the link)</td></tr>
             <tr><th scope="row">Separate amount per zone</th><td>No</td><td>Yes: above, through and below</td></tr>
             <tr><th scope="row">Fit to a platform limit</th><td>Check only</td><td>Check, plus one tap to shrink the effect until it fits</td></tr>
@@ -394,6 +401,26 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       </ul>
       <p>The data behind this section is in the version 1.1 files under <a href="#data">Data</a>.</p>
     </section>
+    <section class="study-section" id="version-1-2" aria-labelledby="v12-title">
+      <span class="article-section-label">Update</span>
+      <h2 id="v12-title">Version 1.2: every tool re-checked on December 29, 2026</h2>
+      <p class="study-lede">Ninety days after the first run we repeated the capture scripts for every generator, and ran UltraTextGen's version 1.1 checks on the live site instead of a local build. Most generators had not changed at all: their code was byte-identical, or their seeded output matched September's character for character. The results above stay as measured in September; this table lists only what changed.</p>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead><tr><th scope="col">Generator</th><th scope="col">Before</th><th scope="col">December 29, 2026</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Zalgo.org</th><td>Tested September 29</td><td>Offline: both addresses lead to the web host's suspended-account page. Its September results are kept as measured</td></tr>
+            <tr><th scope="row">Coddy</th><td>Tool below the first phone screen</td><td>Text box and all 11 settings in the first phone screen; its output, unchanged, still repeats exactly</td></tr>
+            <tr><th scope="row">UltraTextGen, phone</th><td>Text box and Copy in the first phone screen</td><td>Text box yes; Copy just below it, because the action buttons now wrap to two rows. An ad shown above the tool can also push the text box below the first screen</td></tr>
+            <tr><th scope="row">UltraTextGen, sharing</th><td>Exact output from the link</td><td>Still exact from the Copy link button. Since November 8 the address bar keeps your settings and seed but not your text</td></tr>
+            <tr><th scope="row">UltraTextGen, desktop</th><td>Output starts at 551 px of 800</td><td>Output starts at 535 px of 800</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Unchanged: Zalgo.io, LingoJam, Glyphy, PSD-Dude, SymbolDB and Textavia (code byte-identical), and Coddy, FontCraft and Pixelied (every captured output identical). Creative Fabrica still blocked testing. Every UltraTextGen figure in version 1.1 held on the live site except the three rows above.</p>
+      <p>Generators that add marks at random gave slightly different averages from a fresh sample with the same code. For example, Glyphy put an underscore into 6 of 44 default outputs instead of 8, LingoJam's top slider setting averaged about 51 marks per letter instead of 55, and Textavia's slope and peak presets fit their profiles at r 0.95 to 0.96 instead of 0.94 to 0.95. These are sampling differences, not product changes, and the September figures stay in the tables.</p>
+      <p>The search sample that chose the 13 generators was not re-run as a new selection. A repeat of its seven searches would now pick a different set, which a future version would have to test from scratch. Every item checked is in <a href="/research/zalgo-generator-benchmark/data/v1.2-reverification.csv">v1.2-reverification.csv</a>.</p>
+    </section>
 
     <section class="study-section" id="question" aria-labelledby="question-title">
       <span class="article-section-label">Design</span>
@@ -415,7 +442,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
             <tr><th scope="row">LingoJam</th><td>lingojam.com ZalgoText</td><td>7 of 7</td><td>Tested</td></tr>
             <tr><th scope="row">Glyphy</th><td>glyphy.io zalgo text</td><td>7 of 7</td><td>Tested</td></tr>
             <tr><th scope="row">Creative Fabrica</th><td>creativefabrica.com zalgo text generator</td><td>7 of 7</td><td>Blocked: a bot check returned HTTP 403 to every browser and request</td></tr>
-            <tr><th scope="row">Zalgo.org</th><td>zalgo.org</td><td>5 of 7</td><td>Tested</td></tr>
+            <tr><th scope="row">Zalgo.org</th><td>zalgo.org</td><td>5 of 7</td><td>Tested; offline on December 29, 2026</td></tr>
             <tr><th scope="row">SymbolDB</th><td>symboldb.org zalgo generator</td><td>5 of 7</td><td>Tested</td></tr>
             <tr><th scope="row">PSD-Dude</th><td>psd-dude.com zalgo text</td><td>4 of 7</td><td>Tested</td></tr>
             <tr><th scope="row">FontCraft</th><td>fontcraft.com zalgo text</td><td>4 of 7</td><td>Tested</td></tr>
@@ -552,7 +579,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
 <div class="data-table-wrap"><table class="data-table"><thead><tr><th scope="col">Generator</th><th scope="col">To first Zalgo of your text</th><th scope="col">To copied output</th><th scope="col">Useful before you type</th><th scope="col">Generator controls in first screen, desktop</th><th scope="col">Same, phone</th></tr></thead><tbody>
 <tr><th scope="row">UltraTextGen</th><td>3</td><td>4</td><td>Yes</td><td>Partly</td><td>No</td></tr>
 <tr><th scope="row">Zalgo.io</th><td>1</td><td>2</td><td>No</td><td>Partly</td><td>Partly</td></tr>
-<tr><th scope="row">Coddy</th><td>2</td><td>3</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+<tr><th scope="row">Coddy</th><td>2</td><td>3</td><td>Yes</td><td>Yes</td><td>No; Yes on December 29</td></tr>
 <tr><th scope="row">PSD-Dude</th><td>2</td><td>3</td><td>Yes</td><td>Yes</td><td>Partly</td></tr>
 <tr><th scope="row">Textavia Glitch Text Generator</th><td>3</td><td>4</td><td>Yes</td><td>Partly</td><td>Untested</td></tr>
 <tr><th scope="row">LingoJam</th><td>1</td><td>3</td><td>No</td><td>Yes</td><td>Yes</td></tr>
@@ -636,7 +663,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
         <li><strong>The task list favours rich generators.</strong> Several tasks (tiny stack, roots, strikethrough) are effects UltraTextGen names as presets. Tasks were judged by their output, not by the name of a control, but a different task list could rank tools differently.</li>
         <li><strong>One day, one sample.</strong> Pages change. Every result is dated September 29, 2026. Search results were read from two indexes, logged out and in the US; Google's own results page could not be read by the test browser.</li>
         <li><strong>Creative Fabrica is untested.</strong> Any "only tested generator" statement here covers 12 generators, not 13.</li>
-        <li><strong>Version 1.1 re-tested only UltraTextGen.</strong> UltraTextGen fixed its own gaps after reading this study, and only its test was re-run, on its updated build served locally the day before release. Competitors may also have changed since September 29.</li>
+        <li><strong>Version 1.1 re-tested only UltraTextGen.</strong> UltraTextGen fixed its own gaps after reading this study, and only its test was re-run, on its updated build served locally the day before release. Version 1.2 repeated those checks on the live site and re-checked every competitor on December 29, 2026.</li>
         <li><strong>Deeper evidence for UltraTextGen.</strong> UltraTextGen's code was read from its source and run in a test harness as well as operated in the browser; competitors' code was read from their live pages. That surfaced UltraTextGen's own false claims, but it is an asymmetry.</li>
         <li><strong>Embed was not searched for off-page.</strong> UltraTextGen has an embed page; we did not look for embed options on other sites beyond each generator page, so no "only" claim is made about embedding.</li>
         <li><strong>One emoji.</strong> The emoji test used 👁, a single character. UltraTextGen's code also adds marks inside multi-part emoji such as flags and family sequences, which splits them; that was read in the code, not measured here.</li>
@@ -653,7 +680,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
         <table class="data-table data-files-table">
           <thead><tr><th scope="col">File</th><th scope="col">Contents</th><th scope="col">Size</th></tr></thead>
           <tbody>
-            <tr><td><a href="/research/zalgo-generator-benchmark.pdf" download>zalgo-generator-benchmark.pdf</a></td><td>The full study, version 1.1, printed from this page</td><td>243 KB</td></tr>
+            <tr><td><a href="/research/zalgo-generator-benchmark.pdf" download>zalgo-generator-benchmark.pdf</a></td><td>The full study, version 1.2, printed from this page</td><td>364 KB</td></tr>
             <tr><td><a href="/research/zalgo-generator-benchmark/data/capabilities.csv">capabilities.csv</a></td><td>Start here: one row per generator and capability, with the result, value, evidence type and evidence</td><td>134 KB</td></tr>
             <tr><td><a href="/research/zalgo-generator-benchmark/data/creative-tasks.csv">creative-tasks.csv</a></td><td>The 15 creative tasks for every generator, with how each was produced and the measured check</td><td>47 KB</td></tr>
             <tr><td><a href="/research/zalgo-generator-benchmark/data/output-measurements.csv">output-measurements.csv</a></td><td>Measured output per generator, input and setting: marks per letter, zones, unique marks, length</td><td>136 KB</td></tr>
@@ -667,6 +694,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
             <tr><td><a href="/research/zalgo-generator-benchmark/data/v1.1-ultratextgen-samples.json">v1.1-ultratextgen-samples.json</a></td><td>Version 1.1: 474 UltraTextGen outputs captured on September 30, 2026 with the same procedure</td><td>178 KB</td></tr>
             <tr><td><a href="/research/zalgo-generator-benchmark/data/v1.1-shape-fidelity-ultratextgen.csv">v1.1-shape-fidelity-ultratextgen.csv</a></td><td>Version 1.1: UltraTextGen shape fit at the default and at 100% frequency</td><td>1 KB</td></tr>
             <tr><td><a href="/research/zalgo-generator-benchmark/data/v1.1-cross-decode.csv">v1.1-cross-decode.csv</a></td><td>Version 1.1: every tool's outputs through each decoder</td><td>2 KB</td></tr>
+            <tr><td><a href="/research/zalgo-generator-benchmark/data/v1.2-reverification.csv">v1.2-reverification.csv</a></td><td>Version 1.2: every item re-checked on December 29, 2026, before and after, with its evidence</td><td>5 KB</td></tr>
           </tbody>
         </table>
       </div>
@@ -678,7 +706,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       <span class="article-section-label">Cite</span>
       <h2 id="citation-title">How to cite this study</h2>
       <p class="research-citation" id="citation-text">UltraTextGen Research. &ldquo;Zalgo Generator Benchmark 2026: Testing Creative Control Across 13 Tools.&rdquo; Version 1.1, September 30, 2026. https://ultratextgen.com/research/zalgo-generator-benchmark/</p>
-      <p>Please cite the version number. A later version will keep this address and state what changed. Version 1.1 (September 30, 2026) added UltraTextGen's re-test, the 100% frequency shape run and the cross-tool decoder test; nothing else changed. Last updated September 30, 2026.</p>
+      <p>Please cite the version number. A later version will keep this address and state what changed. Version 1.1 (September 30, 2026) added UltraTextGen's re-test, the 100% frequency shape run and the cross-tool decoder test; nothing else changed. Version 1.2 (December 29, 2026) re-checked every tool and records what changed in its own section and data file; the September results are unchanged above. Last updated December 29, 2026.</p>
     </section>
 
     <section class="related-pages">
