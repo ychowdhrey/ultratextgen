@@ -1846,6 +1846,32 @@
       "kicker": "SYM",
       "added": "2027-01-01"
     },
+    "it-symbol-simbolo-maggiore-o-uguale": {
+      "title": "Simbolo Maggiore o Uguale (≥)",
+      "sub": "Il segno ≥ per dire «almeno»",
+      "glyphs": [
+        "≥",
+        "≥",
+        ">",
+        ">=",
+        "≧"
+      ],
+      "kicker": "SYM",
+      "added": "2027-01-02"
+    },
+    "pt-symbol-simbolo-de-maior-ou-igual": {
+      "title": "Símbolo de Maior ou Igual (≥)",
+      "sub": "Copie o ≥ com um clique",
+      "glyphs": [
+        "≥",
+        "≥",
+        ">",
+        ">=",
+        "≧"
+      ],
+      "kicker": "SYM",
+      "added": "2027-01-02"
+    },
     "es-symbol-signo-de-mayor-o-igual-que": {
       "title": "Signo de Mayor o Igual Que (≥)",
       "sub": "El ≥ marca un mínimo",
