@@ -31,11 +31,11 @@
       "id": "quale-segno",
       "label": "Quale Usare",
       "h2": "≥, > e >= a Confronto",
-      "intro": "Si somigliano, ma il valore di soglia non lo trattano allo stesso modo e non si usano negli stessi posti.",
+      "intro": "Si somigliano, ma non tutti includono il valore di soglia e non si usano negli stessi posti.",
       "symbols": [
         {"char": "≥", "label": "Maggiore o uguale (U+2265): la soglia è compresa"},
         {"char": ">", "label": "Maggiore (U+003E): la soglia è esclusa"},
-        {"char": ">=", "label": "Due caratteri: la forma da usare nel codice e nelle formule dei fogli di calcolo"}
+        {"char": ">=", "label": ">= in due caratteri: per il codice e le formule dei fogli di calcolo"}
       ]
     },
     {
