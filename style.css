@@ -4581,6 +4581,18 @@ button.clear-decoration {
   -webkit-appearance: none;
 }
 
+/* script.js fills the decoration chips after first paint, which pushed the
+   results down the page (0.164 layout shift on the Pinterest hub at 390px).
+   Reserve the filled grid's height while it is empty: 120px (its max-height)
+   on phones, 79px from 481px, the smallest filled height measured there. The
+   child selector leaves out the one page that fills the grid elsewhere. */
+@media (scripting: enabled) {
+  .decoration-section > #decorationGrid:empty { min-height: 120px; }
+}
+@media (scripting: enabled) and (min-width: 481px) {
+  .decoration-section > #decorationGrid:empty { min-height: 79px; }
+}
+
 /* The generator's own chips (#decorationGrid, built by script.js) are
    buttons too, and two things the reset above leaves alone would change how
    they look: a button's line-height is the UA's "normal" rather than the
