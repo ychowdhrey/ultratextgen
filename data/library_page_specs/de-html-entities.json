@@ -43,8 +43,8 @@
       "intro": "Anführungszeichen, Striche, Leerraum.",
       "symbols": [
         {
-          "char": " ",
-          "label": ": Geschütztes Leerzeichen (erscheint leer)"
+          "char": "\u00a0",
+          "label": "&nbsp; — Geschütztes Leerzeichen (erscheint leer)"
         },
         {
           "char": "–",
