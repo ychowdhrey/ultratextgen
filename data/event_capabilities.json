@@ -361,6 +361,17 @@
       "fixed_params": [],
       "verified": "fixed phrase sheet"
     },
+    "text_decorator_es": {
+      "path": "/es/decorador-de-texto/",
+      "kind": "generator",
+      "text_param": "q",
+      "fixed_params": [
+        "vibe",
+        "dsym",
+        "dfont"
+      ],
+      "verified": "same decoratorPageController.js as /category/text-decorator/: ?q= prefills, ?vibe= selects a theme"
+    },
     "general_generator_es": {
       "path": "/es/",
       "kind": "generator",

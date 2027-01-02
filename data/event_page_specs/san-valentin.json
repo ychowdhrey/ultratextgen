@@ -388,10 +388,10 @@
     "handoffs": [
       {
         "id": "more_designs",
-        "target": "text_decorator",
+        "target": "text_decorator_es",
         "icon": "✦",
         "title": "Más diseños de corazones",
-        "desc": "Muchos más marcos de corazones para el mismo texto en el decorador de texto (en inglés).",
+        "desc": "Muchos más marcos de corazones para el mismo texto en el decorador de texto.",
         "text": "input",
         "params": {
           "vibe": "hearts"
