@@ -107,7 +107,7 @@
 - [스페이드 기호](https://ultratextgen.com/ko/symbol/speideu-giho/): 유니코드의 두 형태 모두로 만나는 스페이드 무늬 — 채워진 ♠(U+2660)와 빈 ♤(U+2664) — 칼 무늬에서 이름을 물려받았고, 스페이드 에이스가 한때 영국의 공식 세금 도장을 달고 있었던 카드 기호입니다.
 - [쌍둥이자리 기호](https://ultratextgen.com/ko/symbol/ssangdungi-jari-giho/): 쌍둥이자리 글리프(♊)는 '쌍둥이'를 나타내는 단순한 두 줄 모양이지만, 그 뒤에 숨은 카스토르와 폴룩스 신화는 사실 똑같지 않았던 쌍둥이 이야기입니다 — 한쪽은 불멸이었고, 한쪽은 그렇지 않았습니다.
 - [수직선 기호 (|)](https://ultratextgen.com/ko/symbol/sujik-seon-giho/): |가 뜻하는 것, 유닉스 파이프의 역사, 입력 방법까지 — 클릭하면 복사됩니다.
-- [틸드 기호 (~)](https://ultratextgen.com/ko/symbol/tildeu-giho/): 유닉스 홈 폴더를 표시하고 “대략”을 뜻하는 키보드 틸드(~), 작은 틸드 ˜, ñ·ã·õ 위에 얹히는 결합 기호, 그리고 끊임없이 헷갈리는 수학 틸드 ∼·≈까지.
+- [틸드 기호 (~)](https://ultratextgen.com/ko/symbol/tildeu-giho/): 유닉스 홈 폴더를 표시하고 “대략”을 뜻하는 키보드 틸드(~, 물결표), 작은 틸드 ˜, ñ·ã·õ 위에 얹히는 결합 기호, 그리고 끊임없이 헷갈리는 수학 틸드 ∼·≈까지.
 - [따옴표 기호](https://ultratextgen.com/ko/symbol/ttaompyo-giho/): 모든 키보드가 입력하는 직선형 따옴표와 아포스트로피, 그리고 소프트웨어와 언어에 따라 이를 대신하는 곡선형·기메·낮은 따옴표 변형들까지.
 - [점자 빈칸 (⠀)](https://ultratextgen.com/ko/symbol/tumyeong-munja-giho/): U+2800, 대부분의 이름 칸이 받아 주는 빈칸입니다.
 - [위쪽 화살표 기호 (↑)](https://ultratextgen.com/ko/symbol/wijjok-hwasalpyo-giho/): ↑가 의미하는 것과 입력 방법 — 클릭하면 복사됩니다.
