@@ -196,7 +196,7 @@
     "test:spec-sentence-reuse": "python3 scripts/check-spec-sentence-reuse.test.py",
     "test:header-analytics": "node header.test.js",
     "test:case-converter": "node renderer.case.test.js",
-    "test:format-marks": "node script.format-marks.test.js",
+    "test:format-marks": "node script.format-marks.test.js && node script.kashida.test.js",
     "test:coverage-line": "node script.coverage-line.test.js",
     "test:ui-language": "node scripts/lib/ui-language.test.js",
     "test:counter": "node js/counter/counterRules.test.js && node js/counter/counterFrequency.test.js",

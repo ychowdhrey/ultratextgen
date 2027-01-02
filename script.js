@@ -714,6 +714,35 @@ const decorations = window.UTG_DECORATIONS
     return flairSeg ? Array.from(flairSeg.segment(str), (s) => s.segment) : Array.from(str);
   }
 
+  // Kashida (tatweel, U+0640) is not a free separator: it lengthens the stroke
+  // between two Arabic letters that already connect. Anywhere else (after alef,
+  // dal, reh or waw, at a space, in Latin text or digits) it prints as a stray
+  // dash. So it goes only where the letter before joins forward and the letter
+  // after joins backward, and never between lam and alef, which form one shape.
+  // The block between the markers is evaluated by script.kashida.test.js.
+  /* @kashida:begin */
+  const KASHIDA = "\u0640";
+  // Arabic-script letters that connect to the following letter (dual-joining).
+  const JOINS_FORWARD_RE = /^[\u0626\u0628\u062A-\u062E\u0633-\u063F\u0641-\u0647\u0649\u064A\u066E\u066F\u0678-\u0687\u069A-\u06BF\u06C1\u06C2\u06CC\u06CE\u06D0\u06D1\u06FA-\u06FC\u06FF]/;
+  // Letters that connect to the preceding letter: every Arabic letter but hamza.
+  const JOINS_BACKWARD_RE = /^(?![\u0621\u0640\u0674])(?=\p{L})[\u0622-\u064A\u066E-\u06D3\u06D5\u06EE\u06EF\u06FA-\u06FF]/u;
+  const LAM_ALEF_RE = /^[\u0622\u0623\u0625\u0627\u0671]/;
+  function addKashida(clusters) {
+    return clusters
+      .map((c, i) => {
+        const next = clusters[i + 1];
+        const joins =
+          next !== undefined &&
+          JOINS_FORWARD_RE.test(c) &&
+          !c.includes("\u200C") && // a typed non-joiner stays a break
+          JOINS_BACKWARD_RE.test(next) &&
+          !(c.startsWith("\u0644") && LAM_ALEF_RE.test(next));
+        return joins ? c + KASHIDA : c;
+      })
+      .join("");
+  }
+  /* @kashida:end */
+
   // Apply the selected flair to a rendered string.
   //   mode "wrap"       (default): prefix + text + suffix
   //   mode "space"      : also replace ASCII spaces with `fill` (an invisible
@@ -729,7 +758,8 @@ const decorations = window.UTG_DECORATIONS
       body = body.replace(/ /g, d.fill || "ㅤ"); // U+3164 Hangul filler (invisible)
     } else if (d.mode === "interleave") {
       const sep = d.sep || "";
-      body = body.split("\n").map((line) => graphemes(line).join(sep)).join("\n");
+      const thread = sep === KASHIDA ? addKashida : (parts) => parts.join(sep);
+      body = body.split("\n").map((line) => thread(graphemes(line))).join("\n");
     }
     return (d.prefix || "") + body + (d.suffix || "");
   }

@@ -1116,7 +1116,7 @@ const textStyles = {
   familySlug: ['small-text', 'aesthetic-fonts', 'small-caps'],
   groupSlug: 'small-caps',
   slug: 'ultra-small-caps',
-  note: 'Small caps · Q and X keep their normal shape (Unicode has no small-cap glyph for either)',
+  note: 'Small caps · Q and X keep their normal shape',
   platforms: ['all', 'instagram', 'tiktok', 'x', 'whatsapp', 'discord']
 },
 

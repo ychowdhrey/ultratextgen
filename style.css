@@ -4628,6 +4628,18 @@ button.clear-decoration {
   -webkit-appearance: none;
 }
 
+/* script.js fills the decoration chips after first paint, which pushed the
+   results down the page (0.164 layout shift on the Pinterest hub at 390px).
+   Reserve the filled grid's height while it is empty: 120px (its max-height)
+   on phones, 79px from 481px, the smallest filled height measured there. The
+   child selector leaves out the one page that fills the grid elsewhere. */
+@media (scripting: enabled) {
+  .decoration-section > #decorationGrid:empty { min-height: 120px; }
+}
+@media (scripting: enabled) and (min-width: 481px) {
+  .decoration-section > #decorationGrid:empty { min-height: 79px; }
+}
+
 /* The generator's own chips (#decorationGrid, built by script.js) are
    buttons too, and two things the reset above leaves alone would change how
    they look: a button's line-height is the UA's "normal" rather than the
@@ -7812,6 +7824,23 @@ html[dir="rtl"] code,
 html[dir="rtl"] pre,
 html[dir="rtl"] .glyph,
 html[dir="rtl"] .symbol-cell {
+  unicode-bidi: plaintext;
+}
+
+/* Copy tiles and decoration samples: without this a lone bracket, angle or
+   maths sign is drawn mirrored (the "<" tile showed ">" while copying "<"),
+   and a symbol row reads back to front. Each takes its direction from its own
+   first strong character, so Arabic values stay right-to-left. */
+html[dir="rtl"] .symbol-tile,
+html[dir="rtl"] .symbol-hero-tile,
+html[dir="rtl"] .flag-grid-display,
+html[dir="rtl"] .aesthetic-card-symbols,
+html[dir="rtl"] .lib-entry-preview,
+html[dir="rtl"] .format-preview,
+html[dir="rtl"] .glance-card-preview,
+html[dir="rtl"] .decoration-item,
+html[dir="rtl"] .tip-icon,
+html[dir="rtl"] .gr-char {
   unicode-bidi: plaintext;
 }
 
