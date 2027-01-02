@@ -1093,6 +1093,11 @@ const noTextOrUrl = (events) => JSON.stringify(events).indexOf(SENTINEL) === -1 
 
   eq(drawn('\u0645\u0631\u062d\u0628\u0627!')[0].dir, 'rtl', 'image: Arabic is drawn right-to-left');
   eq(drawn('\u05e9\u05dc\u05d5\u05dd')[0].dir, 'rtl', 'image: Hebrew is drawn right-to-left');
+  eq(drawn('\u05e4\u05d4 Google')[0].dir, 'rtl', 'image: Hebrew opening with pe is right-to-left');
+  eq(drawn('\u05df\u05dfoo\u0254')[0].dir, 'ltr', 'image: upside-down "cool" stays left-to-right');
+  eq(drawn('\u061boll')[0].dir, 'ltr', 'image: a flipped semicolon does not set the direction');
+  eq(drawn('\ufd3e name \ufd3f')[0].dir, 'ltr', 'image: ornament frames do not set the direction');
+  eq(drawn('\u27e1 \u08ea name')[0].dir, 'ltr', 'image: a decoration mark does not set the direction');
 }
 
 /* ---- report ------------------------------------------------------------ */

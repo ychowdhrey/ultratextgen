@@ -575,7 +575,13 @@
     // Any indented line (spaces or the Braille blank) makes the layout a shape:
     // it is drawn as one block, not centred line by line.
     const shaped = /(^|\n)[ \t\u2800]/.test(text);
-    const rtl = /^[^\p{L}]*[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/u.test(text);
+    // The first letter sets the direction. Marks and ornaments in the RTL
+    // blocks do not, and neither do the Hebrew look-alikes (U+05DF, U+05E4)
+    // the upside-down styles put among letters of other scripts.
+    const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
+    const letters = text.match(/\p{L}/gu) || [];
+    const mixed = letters.some((l) => !RTL.test(l));
+    const rtl = RTL.test(letters.find((l) => !(mixed && /[\u05DF\u05E4]/.test(l))) || "");
 
     const SIZE = 1080;
     const PAD = 120;

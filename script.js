@@ -2143,9 +2143,7 @@ const decorations = window.UTG_DECORATIONS
     // Apply remaining filters
     const filtered = familyGroupFiltered.filter(([name, style]) => {
       if (!style) return false;
-      // A homepage search looks through every tab; a /category/ URL stays scoped.
-      const tabFilters = !allowedSlugs && (categoryMatch || !searchQuery);
-      if (tabFilters && !isStyleInCategory(name, currentCategory)) return false;
+      if (!allowedSlugs && !isStyleInCategory(name, currentCategory)) return false;
       if (!isStyleMatchingSearch(name, searchQuery)) return false;
       return true;
     });
