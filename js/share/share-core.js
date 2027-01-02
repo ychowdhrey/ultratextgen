@@ -651,7 +651,7 @@
     let lines = [];
     // A shape also shrinks until no line wraps, as long as that stays readable.
     const fitsWidth = () => text.split("\n").every((p) => ctx.measureText(p).width <= maxW);
-    ctx.font = "36px " + family;
+    ctx.font = "28px " + family;
     const keepLines = shaped && fitsWidth();
     for (;;) {
       ctx.font = fontSize + "px " + family;
