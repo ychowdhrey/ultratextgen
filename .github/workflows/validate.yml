@@ -193,6 +193,15 @@ jobs:
         continue-on-error: true
         run: npm run test:og-preview | tee og-preview-tests.log
 
+      # Their summary lines live here, beside the steps they report.
+      - name: Summarise width converter and share preview tests
+        if: always()
+        run: |
+          {
+            echo "- Width converter tests: \`${{ steps.width_converter_tests.outcome }}\`"
+            echo "- Share preview tests: \`${{ steps.og_preview_tests.outcome }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       # Gating. Structural validators cannot see a number written in prose or
       # in a <meta>, which is how "LinkedIn cuts at 210" survived the rule
       # changing and how "27 platform limits" stayed in the snippet text long
