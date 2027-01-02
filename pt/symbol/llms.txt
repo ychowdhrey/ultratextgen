@@ -2,7 +2,7 @@
 
 > Procurando um símbolo específico? Cada página aqui explica um único símbolo Unicode: o que significa, sua história, como digitá-lo e onde funciona.
 
-110 pages under https://ultratextgen.com/pt/symbol/, in pt. Site index: https://ultratextgen.com/llms.txt — pt index: https://ultratextgen.com/pt/llms.txt. Complete canonical URL list: https://ultratextgen.com/sitemap.xml
+111 pages under https://ultratextgen.com/pt/symbol/, in pt. Site index: https://ultratextgen.com/llms.txt — pt index: https://ultratextgen.com/pt/llms.txt. Complete canonical URL list: https://ultratextgen.com/sitemap.xml
 
 ## Individual symbols
 
@@ -67,6 +67,7 @@
 - [Símbolo de Leão (♌)](https://ultratextgen.com/pt/symbol/simbolo-de-leao/): O que significa ♌, o mito do Leão de Nemeia que o acompanha e como digitar.
 - [Símbolo de Libra Esterlina (£)](https://ultratextgen.com/pt/symbol/simbolo-de-libra-esterlina/): O que o £ significa, sua origem no latim e como digitar — clique para copiar.
 - [Símbolo de Libra (♎)](https://ultratextgen.com/pt/symbol/simbolo-de-libra/): O que significa ♎, por que a balança é o único signo que representa um objeto e como digitar.
+- [Símbolo de Maior ou Igual (≥)](https://ultratextgen.com/pt/symbol/simbolo-de-maior-ou-igual/): Copie o ≥ com um clique.
 - [Símbolo de Marca Registrada (™)](https://ultratextgen.com/pt/symbol/simbolo-de-marca-registrada/): O que significa o ™, como se diferencia do ® e como digitar — clique para copiar.
 - [Símbolo de Menor ou Igual (≤)](https://ultratextgen.com/pt/symbol/simbolo-de-menor-ou-igual/): O ≤ que você usa quando um valor pode ser menor que outro ou exatamente igual a ele — Alt+243 no Windows, \leq no LaTeX e &le; em HTML.
 - [Sinal de Parágrafo (¶)](https://ultratextgen.com/pt/symbol/simbolo-de-paragrafo/): O que significa o ¶, de onde vem o nome e como digitar — clique para copiar.
