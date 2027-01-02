@@ -419,6 +419,16 @@ def unit_abbr(cp):
     return 'pH' if raw == 'PH' else raw.replace('\u2113', 'l').replace('\u2215', '/')
 
 
+HANGUL_INITIALS = ('KIYEOK', 'NIEUN', 'TIKEUT', 'RIEUL', 'MIEUM', 'PIEUP', 'SIOS', 'IEUNG', 'CIEUC',
+                   'CHIEUCH', 'KHIEUKH', 'THIEUTH', 'PHIEUPH', 'HIEUH')
+
+
+def hangul_enclosed(form, word):
+    """(character, label) for the 14 consonants then the 14 'consonant + A' syllables, by UCD name."""
+    names = [f'{form} HANGUL {n}' for n in HANGUL_INITIALS] + [f'{form} HANGUL {n} A' for n in HANGUL_INITIALS]
+    return [(unicodedata.lookup(n), f'{word} {k}') for n, k in zip(names, 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ가나다라마바사아자차카타파하')]
+
+
 ALCHEMY_OVERRIDE = {0x1F70E: 'Philosophers’ Sulfur', 0x1F739: 'Sal Ammoniac', 0x1F741: 'Quicklime'}
 
 
@@ -579,6 +589,14 @@ CLUSTERS = {
             'circled-ideographs-documents': (lambda lc: [(c, enclosed_ideograph(c)) for c in CIRCLED_DOCS], 'circled'),
             'company-organization-marks': (lambda lc: [(c, enclosed_ideograph(c)) for c in CIRCLED_COMPANY], 'circled'),
             'weekday-circles': (lambda lc: [(c, enclosed_ideograph(c)) for c in CIRCLED_WEEK], 'circled'),
+        },
+    },
+    # Circled and parenthesized Hangul (U+3200-327B), Korean page only: 14 consonants, then 14 syllables.
+    'circled-hangul': {
+        'pages': {'ko': 'ko/library/sutja-giho'},
+        'sections': {
+            'hangul-wonmunja': (lambda lc: hangul_enclosed('CIRCLED', '원문자'), 'hangul'),
+            'hangul-gwalho': (lambda lc: hangul_enclosed('PARENTHESIZED', '괄호 문자'), 'hangul'),
         },
     },
     'units': {
@@ -836,6 +854,8 @@ def check_tiles(where, tiles, expected, kind, lc, en_tiles, errors, page_text=No
                     errors.append(f'{tag}: small kana label {label!r} does not carry its romaji {exp_label[1:]!r}')
             elif label != exp_label:
                 errors.append(f'{tag}: label {label!r} but the Hepburn reading is {exp_label!r}')
+        if kind == 'hangul' and label != exp_label:
+            errors.append(f'{tag}: label {label!r} but the character is {exp_label!r}')
         if kind == 'circled':
             if not exp_label:
                 errors.append(f'{tag}: not a circled or parenthesized ideograph from U+3200-32FF')
