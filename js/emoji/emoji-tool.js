@@ -7,47 +7,72 @@
 (function () {
   "use strict";
 
-  // The word the Copy button shows when nothing reached the clipboard.
+  // The Copy button's words: its label, and what it shows after a write or
+  // when nothing reached the clipboard.
   // English lives here; every other language is copied from
-  // locales/<lang>.json (ui.copyButtons.failed) by
+  // locales/<lang>.json (ui.copyButtons) by
   // `npm run sync:explorer-strings`, and `check:explorer-strings` fails when
   // they drift. One entry per language with a page. Never hand-author one.
   const UI_STRINGS = {
     en: {
+      copy: "Copy",
+      copied: "Copied!",
       failed: "✗ Failed"
     },
     ar: {
-      failed: "✗ فشل"
+      failed: "✗ فشل",
+      copy: "نسخ",
+      copied: "✓ تم النسخ"
     },
     de: {
-      failed: "✗ Fehlgeschlagen"
+      failed: "✗ Fehlgeschlagen",
+      copy: "Kopieren",
+      copied: "✓ Kopiert"
     },
     es: {
-      failed: "✗ Falló"
+      failed: "✗ Falló",
+      copy: "Copiar",
+      copied: "✓ Copiado"
     },
     fr: {
-      failed: "✗ Échec"
+      failed: "✗ Échec",
+      copy: "Copier",
+      copied: "✓ Copié"
     },
     hi: {
-      failed: "✗ विफल"
+      failed: "✗ विफल",
+      copy: "कॉपी",
+      copied: "✓ कॉपी हो गया"
     },
     id: {
-      failed: "✗ Gagal"
+      failed: "✗ Gagal",
+      copy: "Salin",
+      copied: "✓ Tersalin"
     },
     it: {
-      failed: "✗ Errore"
+      failed: "✗ Errore",
+      copy: "Copia",
+      copied: "✓ Copiato"
     },
     pl: {
-      failed: "✗ Błąd"
+      failed: "✗ Błąd",
+      copy: "Kopiuj",
+      copied: "✓ Skopiowano"
     },
     pt: {
-      failed: "✗ Falhou"
+      failed: "✗ Falhou",
+      copy: "Copiar",
+      copied: "✓ Copiado"
     },
     tr: {
-      failed: "✗ Başarısız"
+      failed: "✗ Başarısız",
+      copy: "Kopyala",
+      copied: "✓ Kopyalandı"
     },
     vi: {
-      failed: "✗ Thất bại"
+      failed: "✗ Thất bại",
+      copy: "Sao chép",
+      copied: "✓ Đã sao chép"
     }
   };
 
@@ -1191,13 +1216,17 @@
     }
 
     let copyOutputTimer = 0;
+    function copyWords() {
+      return UI_STRINGS[(document.documentElement.lang || 'en').slice(0, 2).toLowerCase()] || {};
+    }
+
     function flashCopyOutput(label, cls) {
       clearTimeout(copyOutputTimer);
       copyOutputBtn.textContent = label;
       copyOutputBtn.classList.remove('copied', 'copy-error');
       copyOutputBtn.classList.add(cls);
       copyOutputTimer = setTimeout(() => {
-        copyOutputBtn.textContent = STRINGS.copy || 'Copy';
+        copyOutputBtn.textContent = STRINGS.copy || copyWords().copy || 'Copy';
         copyOutputBtn.classList.remove('copied', 'copy-error');
       }, 1500);
     }
@@ -1209,10 +1238,9 @@
         // One copy_text row through header.js trackCopy; "emoji_tool" is not
         // a catalogue method, so the typed text never rides along (2026-11-08).
         if (window.UltraTextGen && window.UltraTextGen.trackCopy) window.UltraTextGen.trackCopy('emoji_tool', text);
-        flashCopyOutput(STRINGS.copied || 'Copied!', 'copied');
+        flashCopyOutput(STRINGS.copied || copyWords().copied || 'Copied!', 'copied');
       }, () => {
-        const lang = (document.documentElement.lang || 'en').slice(0, 2).toLowerCase();
-        flashCopyOutput(STRINGS.failed || (UI_STRINGS[lang] || {}).failed || '✗', 'copy-error');
+        flashCopyOutput(STRINGS.failed || copyWords().failed || '✗', 'copy-error');
       });
     });
 
