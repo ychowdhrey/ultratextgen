@@ -6,9 +6,41 @@
  "meta_description": "ASCII-Kunst selbst bauen: Rahmenzeichen, Blockelemente, Braille-Punkte und Formen zum Kopieren — plus fertige Bausteine für Bilder aus Zeichen.",
  "breadcrumb": "ASCII-Kunst",
  "hero_h1": "ASCII-Kunst",
- "hero_tagline": "Die Bausteine, aus denen Bilder aus Zeichen entstehen: Linien, Blöcke, Punkte und Formen.",
- "intro": "ASCII-Kunst entsteht nicht aus Buchstaben, sondern aus vier Zeichenfamilien: Rahmenzeichen für Linien, Blockelemente für Flächen, Braille-Punkte für feine Schattierungen und geometrische Formen für Akzente. Diese Seite sammelt sie alle zum Kopieren. Wer damit arbeitet, braucht keinen Generator. Die Zeichen sind das Werkzeug.",
+ "hero_tagline": "Kopiere ein fertiges Bild aus Zeichen mit einem Klick.",
+ "intro": "Unter den Bildern stehen Rahmenzeichen, Blockelemente, Braille-Punkte und Formen, damit du eigene baust.",
  "sections": [
+  {
+   "id": "art-pieces",
+   "label": "Fertige Bilder",
+   "h2": "Fertige ASCII-Bilder zum Kopieren",
+   "intro": "Kopiere ein mehrzeiliges Bild mit einem Klick. Die Zeilenumbrüche bleiben erhalten, die Zeilen stehen also untereinander.",
+   "art": [
+    {
+     "label": "ASCII-Katze",
+     "art": "  /\\_/\\\n ( o.o )\n (  v  )\n  |   |\n (__|__)"
+    },
+    {
+     "label": "Braille-Herz",
+     "art": "⠀⣠⣶⣶⣄⠀⣠⣶⣶⣄\n⣸⣿⣿⣿⣿⣶⣿⣿⣿⣿⣇\n⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿\n⠈⢿⣿⣿⣿⣿⣿⣿⣿⡿⠁\n⠀⠀⠙⢿⣿⣿⣿⡿⠋⠀\n⠀⠀⠀⠀⠙⠿⠋⠀⠀"
+    },
+    {
+     "label": "Rautenstapel",
+     "art": "  ◇\n ◇◆◇\n◇◆◆◆◇\n ◇◆◇\n  ◇"
+    },
+    {
+     "label": "Sternenrahmen",
+     "art": "✦─────────────✦\n│             │\n│  dein Text  │\n│             │\n✦─────────────✦"
+    },
+    {
+     "label": "Kaomoji-Klassiker",
+     "art": "¯\\_(ツ)_/¯\n(╯°□°）╯︵ ┻━┻\n( ͡° ͜ʖ ͡°)\n(ノ◕ヮ◕)ノ*:・゚✧\n(◕‿◕)\nʕ•ᴥ•ʔ"
+    },
+    {
+     "label": "Bergkette",
+     "art": "     ▲\n    ▲▲▲\n  ▲ ▲▲▲▲▲\n ▲▲▲▲▲▲▲▲▲\n▲▲▲▲▲▲▲▲▲▲▲"
+    }
+   ]
+  },
   {
    "id": "rahmen",
    "label": "Rahmenzeichen",
@@ -381,6 +413,13 @@
   }
  ],
  "editorial_sections": [
+  {
+   "id": "what-is-text-art",
+   "h2": "Was ist ASCII-Kunst?",
+   "paragraphs": [
+    "ASCII-Kunst entsteht nicht aus Buchstaben, sondern aus vier Zeichenfamilien: Rahmenzeichen für Linien, Blockelemente für Flächen, Braille-Punkte für feine Schattierungen und geometrische Formen für Akzente. Diese Seite sammelt sie alle zum Kopieren. Wer damit arbeitet, braucht keinen Generator. Die Zeichen sind das Werkzeug."
+   ]
+  },
   {
    "h2": "Warum Monospace alles entscheidet",
    "body": "Jede ASCII-Zeichnung beruht auf einer einzigen Annahme: dass ein Zeichen genauso breit ist wie jedes andere. In einer Proportionalschrift ist ein „i“ schmaler als ein „█“, und schon verschiebt sich jede Zeile gegen die darüber. Genau deshalb sieht dieselbe Zeichnung im Discord-Codeblock perfekt und in der Instagram-Bio zerrissen aus, nicht weil Zeichen fehlen, sondern weil sie unterschiedlich breit gesetzt werden. Wer ASCII-Kunst verschickt, sollte deshalb immer zuerst die Zielumgebung prüfen, nicht das Zeichenrepertoire."

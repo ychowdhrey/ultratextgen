@@ -212,12 +212,14 @@ CSV is an `output_download` row with `download_surface` set to the same tab id a
 
 ## Comparability — read this before trending anything
 
-Two recorded definition changes mean counts either side are **not** comparable.
+Four recorded definition changes mean counts either side are **not** comparable.
 They are encoded in `METRIC_BOUNDARIES` in the normalizer, emitted into each
 snapshot, and stamped onto every row of `weekly_totals.csv`:
 
 | Date | Affects | Why |
 |---|---|---|
+| **2026-12-20** | `site_search_no_results`, `site_search` | The header search box gained a second pass that lists pages holding some of the typed words, so no-result rows fall and opened results rise without any change in what people search for ([`architecture/copy-share-save.md`](./architecture/copy-share-save.md)). |
+| **2026-12-18** | `copy_text` | Selection copies (Ctrl+C, the context menu, a long-press) began counting on the library and symbol pages that load `symbol-explorer.js` without `script.js`, and a fallback tile copy on the pages with both scripts stopped adding a second `manual` row. Read copies on those lanes across this date as a definition change ([`architecture/copy-share-save.md`](./architecture/copy-share-save.md)). |
 | **2026-11-08** | `screenPageViews`, pages/session | Typed text left the address bar, so GA4 stopped counting history-rewrite page views ([`architecture/copy-share-save.md`](./architecture/copy-share-save.md)). |
 | **2026-09-13** | `share_text` | Began firing on success instead of intent ([`.claude/rules/copy-share-analytics.md`](../.claude/rules/copy-share-analytics.md)). |
 

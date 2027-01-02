@@ -311,12 +311,8 @@ def main():
 
         with open(os.path.join(gsa.HERO, f"{slug}.svg"), "w", encoding="utf-8") as f:
             f.write(gsa.hero_svg(slug, title, motif, kicker))
-        import cairosvg
-        cairosvg.svg2png(
-            bytestring=gsa.og_png_svg(slug, title, sub, motif, kicker,
-                                       native=native).encode(),
-            write_to=os.path.join(gsa.OG, f"{slug}.png"),
-            output_width=1200, output_height=630)
+        gsa.rasterize_card(gsa.og_png_svg(slug, title, sub, motif, kicker, native=native),
+                           os.path.join(gsa.OG, f"{slug}.png"))
 
         html = open(r["path"], encoding="utf-8").read()
         new_html = html

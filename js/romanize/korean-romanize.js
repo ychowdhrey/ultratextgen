@@ -55,6 +55,11 @@
     return { l: LJ[Math.floor(c / 588)], v: Math.floor((c % 588) / 28), t: T[c % 28] };
   }
 
+  // ㄺ is read ㄹ before ㄱ in verb and adjective stems (Standard Pronunciation
+  // Article 11: 맑게 [말께]) but ㄱ in nouns (닭고기 [닥꼬기]); the text does not
+  // mark which, so the common stems are listed.
+  const RIEUL_GIYEOK_STEMS = '맑밝읽늙붉긁낡묽얽옭굵갉';
+
   // Romanize one run of Hangul syllables (a "word": no spaces inside).
   function romanizeRun(chars, mode) {
     const s = chars.map(decompose);
@@ -78,6 +83,9 @@
         // ㄷ + 히 -> 치 (굳히다 guchida).
         if (a.t === 'ㄷ' && b.l === 'ㅎ' && b.v === 20) { b.l = 'ㅊ'; a.t = ''; continue; }
         let c = CODA[a.t];
+        if (a.t === 'ㄺ' && b.l === 'ㄱ' && RIEUL_GIYEOK_STEMS.includes(chars[i])) c = 'ㄹ';
+        // 밟- reads its ㄼ as ㅂ before a consonant (Article 10: 밟다 [밥따]).
+        if (a.t === 'ㄼ' && chars[i] === '밟' && b.l !== 'ㅎ') c = 'ㅂ';
         // ㄹ after a coda other than ㄹ/ㄴ is read ㄴ (종로 Jongno, 백리 baengni).
         if (b.l === 'ㄹ' && c !== 'ㄹ' && c !== 'ㄴ') b.l = 'ㄴ';
         // Obstruent before a nasal becomes nasal (백마 Baengma, 합니다 hamnida).
@@ -109,7 +117,8 @@
   function romanizeText(text, mode) {
     let out = '', run = [];
     const flush = () => { if (run.length) { out += romanizeRun(run, mode); run = []; } };
-    for (const ch of String(text || '')) {
+    // NFC: text copied from macOS file names arrives as conjoining jamo.
+    for (const ch of String(text || '').normalize('NFC')) {
       if (isHangul(ch)) run.push(ch); else { flush(); out += ch; }
     }
     flush();
@@ -152,14 +161,49 @@
     return { surname: s.slice(0, cut), given: s.slice(cut) };
   }
 
+  const BRACKET_GROUP = /[(（\[［【〔]([^()（）\[\]［］【】〔〕]*)[)）\]］】〕]/g;
+  const BRACKETS = /[()（）\[\]［］【】〔〕]/g;
+
+  // "김민수 (金民秀)" and "(김민수)": a bracketed part with no Hangul
+  // is a gloss and is dropped. When the only Hangul is inside brackets and no Latin name
+  // stands outside them, the bracketed text is the name. Any other bracket is
+  // just removed ("(김)민수").
+  function unbracket(name) {
+    const inside = [];
+    const kept = name.replace(BRACKET_GROUP, (group, body, at) => {
+      // A Latin bracket that opens the line stays, so "(Kim) 민수" keeps the surname.
+      if (![...body].some(isHangul)) return !at && /\p{Script=Latin}/u.test(body) ? group : '';
+      inside.push(body);
+      return group;
+    });
+    const outside = kept.replace(BRACKET_GROUP, '');
+    const onlyInside = inside.length && ![...outside].some(isHangul) && !/\p{Script=Latin}/u.test(outside);
+    return (onlyInside ? inside.join(' ') : kept).replace(BRACKETS, '').trim();
+  }
+
+  // The names on one input line. A comma separates two people only when every
+  // part reads as a whole name, so "김, 민수" and "Kim, 민수" stay one name.
+  function splitNames(line) {
+    const s = String(line || '').normalize('NFC').trim();
+    const parts = s.split(/[,，、](?![^(（]*[)）])/).map(p => p.trim()).filter(Boolean);
+    const whole = p => {
+      const name = unbracket(p).replace(/\s+/g, '');
+      return [...name].filter(isHangul).length > 1 && !TWO_SYLLABLE_SURNAMES.includes(name);
+    };
+    return parts.length > 1 && parts.every(whole) ? parts : [s].filter(Boolean);
+  }
+
   // Everything the page shows for one name.
   function romanizeName(name) {
-    const raw = String(name || '').trim();
+    const raw = unbracket(String(name || '').normalize('NFC').trim());
     let surname, given;
     if (/\s/.test(raw)) { const p = raw.split(/\s+/); surname = p[0]; given = p.slice(1).join(''); }
     else ({ surname, given } = splitName(raw));
-    const sr = cap(romanizeRun([...surname].filter(isHangul), 'name'));
     const givenSyl = [...given].filter(isHangul);
+    // A spaced-off surname already in Latin letters ("Kim 민수") is kept as typed.
+    const surnameSyl = [...surname].filter(isHangul);
+    const sr = !surnameSyl.length && givenSyl.length && /\s/.test(raw) && /\p{Script=Latin}/u.test(surname)
+      ? cap(surname) : cap(romanizeRun(surnameSyl, 'name'));
     const gr = cap(romanizeRun(givenSyl, 'name'));
     const grHyphen = cap(givenSyl.map(c => romanizeRun([c], 'name')).join('-'));
     const common = (SURNAME_COMMON[surname] || []).filter(x => x.toLowerCase() !== sr.toLowerCase());
@@ -176,7 +220,7 @@
     };
   }
 
-  const API = { romanizeText, romanizeName, romanizeRun, splitName, isHangul };
+  const API = { romanizeText, romanizeName, romanizeRun, splitName, splitNames, isHangul };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   root.UTGKoreanRomanize = API;
 
@@ -213,7 +257,7 @@
         setGrid(card(t('wordLabel', 'Standard romanization'), t('wordNote', ''), romanizeText(text, 'word')));
         return;
       }
-      const lines = text.split(/\n+/).map(s => s.trim()).filter(Boolean).slice(0, 20);
+      const lines = text.split(/\n+/).flatMap(splitNames).slice(0, 20);
       let html = '';
       lines.forEach(line => {
         const r = romanizeName(line);

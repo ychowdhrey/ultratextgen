@@ -31,6 +31,10 @@ Checks (all currently at zero site-wide, which is why this gates):
   * no rel=alternate / rel=canonical after </head>
   * at most one canonical per page
   * a <meta name=viewport> inside <head> (added 2026-10-03, see below)
+  * a page that defers header.js has a #shared-header placeholder
+    (added 2026-12-19, see below)
+  * every <meta> attribute is name="value": an unescaped " inside a value ends
+    it early and truncates the description, social title or image alt text
 
 Usage:  python3 scripts/check-document-head.py [paths...]
 Exit 0 when clean, 1 otherwise.
@@ -67,6 +71,45 @@ VIEWPORT_RE = re.compile(r'<meta[^>]*name=[\'"]viewport[\'"][^>]*>', re.I)
 TILE_ARIA_RE = re.compile(
     r'<button class="flag-emoji symbol-tile" data-symbol="[^"]*" aria-label="[^"]*"(?!>)')
 
+# header.js replaces #shared-header with the site header, and the placeholder's
+# min-height bands in style.css hold that space until it runs. A deferred (or
+# async) header.js runs after the page has painted, so a page that defers it
+# with no placeholder shows its content first and then pushes all of it down by
+# the header's full height (65-229px) when the header arrives. Six hand-built
+# pages did that; on a 390px phone four of them measured a layout shift of
+# 0.23-0.27 in a lab test (2026-12-19), around Google's 0.25 "poor" line from
+# one element. A classic header.js tag in the body inserts the header before
+# the content after it is parsed, so it needs no placeholder.
+HEADER_JS_RE = re.compile(r'<script\b[^>]*\bsrc=[\'"]/header\.js(?:\?[^\'"]*)?[\'"][^>]*>', re.I)
+ATTR_NAME_RE = re.compile(r'\s([^\s"\'>/=]+)(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'=<>`]+))?')
+PLACEHOLDER_RE = re.compile(r'<[a-z][a-z0-9-]*\b[^>]*\sid=[\'"]shared-header[\'"]', re.I)
+COMMENT_RE = re.compile(r'<!--.*?-->', re.S)
+
+# A raw '"' inside content="..." ends the value there; what follows parses as
+# extra attributes. <meta> has no boolean attributes, so anything left after the
+# name="value" pairs are removed is that garbage.
+META_OK_RE = re.compile(
+    r'<meta(?:\s+[a-zA-Z_:][\w:.-]*\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'=<>`]+?(?=\s|/?>)))*\s*/?>', re.I)
+META_START_RE = re.compile(r'<meta\b', re.I)
+SCRIPT_RE = re.compile(r'<(script|style)\b[^>]*>.*?</\1\s*>', re.I | re.S)
+
+
+def broken_meta_tags(src):
+    """Return the start of each <meta> tag that is not name="value" pairs only.
+
+    Tested from every "<meta" rather than on extracted tags: with one stray quote
+    the quotes no longer pair, so no tag can be cut out to inspect.
+    """
+    visible = SCRIPT_RE.sub('', COMMENT_RE.sub('', src))
+    return [visible[m.start():m.start() + 200] for m in META_START_RE.finditer(visible)
+            if not META_OK_RE.match(visible, m.start())]
+
+
+def runs_late(tag):
+    """True when a script tag carries a defer or async attribute (by name, not text)."""
+    names = {m.group(1).lower() for m in ATTR_NAME_RE.finditer(tag[len('<script'):])}
+    return bool(names & {'defer', 'async'})
+
 
 def check(path):
     """Return a list of problem strings for one file."""
@@ -101,10 +144,21 @@ def check(path):
     if len(canons) > 1:
         problems.append(f'{len(canons)} canonical tags in <head>')
 
+    for tag in broken_meta_tags(src):
+        problems.append(
+            'meta attribute contains an unescaped double quote, which truncates it '
+            f'(write &quot;): {tag[:110]}')
+
     for m in TILE_ARIA_RE.finditer(src):
         problems.append(
             'tile aria-label contains an unescaped double quote, which ends the '
             f'attribute early and breaks the button: …{m.group(0)[-70:]}')
+
+    late = [t for t in HEADER_JS_RE.findall(src) if runs_late(t)]
+    if late and not PLACEHOLDER_RE.search(COMMENT_RE.sub('', body)):
+        problems.append(
+            f'{late[0]} runs after the page paints, and there is no #shared-header '
+            'placeholder to hold its place: the content jumps down when the header lands')
 
     return problems
 
@@ -112,6 +166,10 @@ def check(path):
 def main():
     paths = sys.argv[1:] or sorted(
         p for p in glob.glob('**/index.html', recursive=True) if 'node_modules' not in p)
+
+    if not paths:
+        print('UNKNOWN: no page found, so nothing was checked; this is not a pass')
+        return 2
 
     bad = []
     for path in paths:
@@ -122,7 +180,8 @@ def main():
     print(f'  document-structure problems: {len(bad)}')
 
     if not bad:
-        print('\nEvery page declares its head metadata where a crawler will see it. ✓')
+        print('\nEvery page declares its head metadata where a crawler will see it,')
+        print('and every page that defers header.js holds the header\'s place. ✓')
         return 0
 
     print()
@@ -134,10 +193,15 @@ def main():
     if any('aria-label' in p for _, p in bad):
         print('  Fix (aria-label): HTML-escape the value — a literal " must be &quot;.')
         print('  Anything that copies a visible label into an attribute has to escape it.')
+    if any('meta attribute' in p for _, p in bad):
+        print('  Fix (meta): write a literal " inside a content attribute as &quot;.')
     if any('viewport' in p for _, p in bad):
         print('  Fix (viewport): add <meta name="viewport" content="width=device-width, initial-scale=1.0">')
         print('  inside <head>, after <meta charset>.')
-    if any('aria-label' not in p and 'viewport' not in p for _, p in bad):
+    if any('shared-header' in p for _, p in bad):
+        print('  Fix (header): put <div id="shared-header"></div> directly before the header.js')
+        print('  tag; header.js replaces it, and style.css reserves the header\'s height in it.')
+    if any('</head>' in p or 'DOCTYPE' in p or 'canonical tags' in p for _, p in bad):
         print('  Fix (placement): move the tag inside <head>, after the canonical.')
         print('  If a generator put it there, fix the generator too — see this file\'s')
         print('  header for the audit-hreflang.js insertion bug that caused the first two.')

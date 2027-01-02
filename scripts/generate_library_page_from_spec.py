@@ -9,7 +9,8 @@ data/library_page_specs/. The generated HTML follows the existing
 meta, Article + BreadcrumbList JSON-LD, shared header/footer injectors,
 the symbol-explorer runtime, and a #symbolToast region.
 
-Two copy patterns are supported:
+Three of the copy patterns are described here ("art" is a page of nothing but
+multi-line pieces, see render_art_section):
 
   single      Symbols are rendered as individual `.symbol-tile` buttons
               carrying `data-symbol` + `aria-label`. Clicking copies one
@@ -20,6 +21,11 @@ Two copy patterns are supported:
               `UltraTextGen.buildGrids(containerId, GROUPS)` so visitors can
               copy a whole set in a chosen format. Used for set-oriented
               pages (zodiac signs, chess sides, etc.).
+
+  mixed       Each section is either `art` (finished multi-line pieces, one
+              Copy button each) or `symbols` (single tiles). Used where a page
+              offers ready pieces and the characters to draw your own. A
+              collection page may carry `art` sections in the same way.
 
 Usage
 -----
@@ -37,6 +43,7 @@ import os
 import re
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -150,18 +157,43 @@ def esc_attr(text):
     return html.escape(str(text), quote=True)
 
 
+def ld_answer_text(text):
+    """FAQ answer for JSON-LD: the characters the visible answer shows.
+
+    The visible answer is esc(text), so a reference the spec stores ("&copy;")
+    is read as that reference; decoding it here published a different sentence.
+    A "<" that would open a tag stays escaped, or a reader that treats
+    Answer.text as HTML drops everything inside it.
+    """
+    return re.sub(r"<(?=[A-Za-z/!?])", "&lt;", str(text))
+
+
 # --------------------------------------------------------------------------
 # Validation
 # --------------------------------------------------------------------------
+def _section_is_art(pattern, sec):
+    """Whether this section renders as multi-line art cards rather than tiles."""
+    if pattern == "art":
+        return True
+    return pattern in ("mixed", "collection") and "art" in sec
+
+
 def validate_spec(spec):
     missing = [k for k in REQUIRED_TOP if k not in spec or spec[k] in (None, "")]
     if missing:
         raise SpecError(f"missing required field(s): {', '.join(missing)}")
 
+    hero_symbol = spec.get("hero_symbol")
+    if hero_symbol is not None:
+        for key in ("char", "label", "caption"):
+            if not hero_symbol.get(key):
+                raise SpecError(f"hero_symbol missing '{key}'")
+
     pattern = spec["copy_pattern"]
-    if pattern not in ("single", "collection", "art"):
+    if pattern not in ("single", "collection", "art", "mixed"):
         raise SpecError(
-            f"copy_pattern must be 'single', 'collection' or 'art', got {pattern!r}"
+            "copy_pattern must be 'single', 'collection', 'art' or 'mixed', "
+            f"got {pattern!r}"
         )
 
     sections = spec["sections"]
@@ -211,7 +243,11 @@ def validate_spec(spec):
                     f"sections[{i}] has combos but no 'mix_intro': a non-English page "
                     "must carry its own line introducing the single emojis, or the "
                     "English default would ship on it")
-        items_key = "art" if pattern == "art" else "symbols"
+        is_art = _section_is_art(pattern, sec)
+        if pattern == "mixed" and "art" in sec and "symbols" in sec:
+            raise SpecError(f"sections[{i}] has both 'art' and 'symbols'; "
+                            "a mixed section is one or the other")
+        items_key = "art" if is_art else "symbols"
         # A section may be combos only: a row of ready-made combos and no grid of
         # singles (the emoji-combos aesthetic sections). It renders no hand-off line.
         if items_key == "symbols" and "symbols" not in sec and sec.get("combos"):
@@ -221,7 +257,7 @@ def validate_spec(spec):
                 raise SpecError(f"sections[{i}] missing '{key}'")
         if not isinstance(sec[items_key], list) or not (sec[items_key] or sec.get("combos")):
             raise SpecError(f"sections[{i}].{items_key} must be a non-empty list")
-        if pattern == "art":
+        if is_art:
             for j, piece in enumerate(sec["art"]):
                 for key in ("label", "art"):
                     if key not in piece or piece[key] in (None, ""):
@@ -318,7 +354,7 @@ LOCALE_UI_STRINGS = {
     # ("Көшіру: Ақ жүрек"). cta_body names Latin letters on purpose: the
     # renderer's bold/script/gothic styles change only A-Z and 0-9, and
     # Kazakh Cyrillic letters pass through unchanged.
-    "kk": {"copy": "Көшіру", "copyAria": "{copy}: {label}", "related": "Ұқсас беттер", "cta_h3": "Мәтінді Unicode қаріптерімен өзгертіңіз", "cta_body": "UltraTextGen латын әріптері мен цифрларды жуан, курсив, жазба және 100-ден астам басқа Unicode стиліне айналдырады. Тегін әрі лезде.", "cta_btn": "Мәтін стильдерін ашу →", "home": "Басты бет", "symbols": "Белгілер", "library": "Кітапхана"},
+    "kk": {"copy": "Көшіру", "copyAria": "{copy}: {label}", "related": "Ұқсас беттер", "cta_h3": "Мәтінді Unicode қаріптерімен өзгертіңіз", "cta_body": "UltraTextGen латын әріптері мен цифрларды жуан, курсив, жазба және 100-ден астам басқа Unicode стиліне айналдырады. Тегін әрі лезде.", "cta_btn": "Қаріп генераторын ашу →", "home": "Басты бет", "symbols": "Белгілер", "library": "Кітапхана"},
     # Rule B exception cohort (2026-11-26): cs, sk, hu, ro, hr, uk, da, no, ms, hi, tl had no entry, so a generated
     # page there would fall back to English chrome. Every value is harvested from that locale's own live pages
     # (file:line kept with the batch record); none is authored here. sk cta_body and tl related are assembled from
@@ -741,6 +777,26 @@ def render_collection_section(spec):
     )
 
 
+def render_hero_symbol(hero_symbol):
+    """The one-glyph copy tile directly under the hero (`.symbol-hero`).
+
+    Optional spec key `hero_symbol`: {"char", "label" (the button's aria-label),
+    "caption"}. For a page whose whole job is one character: the tile sits above
+    the intro, so it is on the first screen of a phone. Absent key, no output.
+    """
+    if not hero_symbol:
+        return ""
+    char = esc_attr(hero_symbol["char"])
+    return (
+        '<!-- SYMBOL SHOWCASE -->\n'
+        '<section class="symbol-hero">\n'
+        f'  <button class="symbol-hero-tile symbol-tile" data-symbol="{char}" '
+        f'aria-label="{esc_attr(hero_symbol["label"])}">{esc(hero_symbol["char"])}</button>\n'
+        f'  <p class="symbol-hero-caption">{esc(hero_symbol["caption"])}</p>\n'
+        '</section>\n\n'
+    )
+
+
 def render_job_path(job_path, canonical):
     """The job path: one link per job, each to the page that owns it, the
     current page marked. Static HTML, so crawlers that run no script see it.
@@ -882,7 +938,8 @@ def render_page(spec):
     cta_button_href = _cta_field("cta_button_href", "href", home_url)
     hreflang_html = "".join(
         f'\n<link rel="alternate" hreflang="{esc_attr(h["lang"])}" href="{esc_attr(h["href"])}">'
-        for h in spec.get("hreflang", [])
+        # A spec may list one pair twice; check:hreflang fails on the repeat.
+        for h in {(e["lang"], e["href"]): e for e in spec.get("hreflang", [])}.values()
     )
     def _iso_datetime(d):
         # Google's structured-data validator flags a bare "YYYY-MM-DD" as an
@@ -1009,7 +1066,7 @@ def render_page(spec):
                         "name": html.unescape(entry["q"]),
                         "acceptedAnswer": {
                             "@type": "Answer",
-                            "text": html.unescape(entry["a"]),
+                            "text": ld_answer_text(entry["a"]),
                         },
                     }
                     for entry in faq
@@ -1021,15 +1078,15 @@ def render_page(spec):
         ld_faq_html = f'\n\n<script type="application/ld+json">\n{ld_faq}\n</script>'
 
     # Section bodies
-    if spec["copy_pattern"] == "art":
-        art_aria = spec.get("copy_aria_template") or ui.get("copyArt")
-        section_blocks = [render_art_section(s, copy_label, art_aria)
-                          for s in spec["sections"]]
-    else:
-        symbol_aria = spec.get("copy_aria_template") or ui.get("copyAria")
-        section_blocks = [render_symbol_section(s, copy_label, symbol_aria,
-                                                str(spec.get("lang", "en")).lower())
-                          for s in spec["sections"]]
+    art_aria = spec.get("copy_aria_template") or ui.get("copyArt")
+    symbol_aria = spec.get("copy_aria_template") or ui.get("copyAria")
+    section_blocks = [
+        render_art_section(s, copy_label, art_aria)
+        if _section_is_art(spec["copy_pattern"], s)
+        else render_symbol_section(s, copy_label, symbol_aria,
+                                   str(spec.get("lang", "en")).lower())
+        for s in spec["sections"]
+    ]
     if spec["copy_pattern"] == "collection":
         section_blocks.append(render_collection_section(spec))
     body_sections = "\n\n<div class=\"section-divider\"></div>\n\n".join(section_blocks)
@@ -1100,7 +1157,7 @@ def render_page(spec):
   </div>
 </section>
 
-<!-- INTRO -->
+{render_hero_symbol(spec.get("hero_symbol"))}<!-- INTRO -->
 <section class="editorial-section">
   <div class="editorial-block">
     <p>{esc_prose(spec["intro"])}</p>
@@ -1283,6 +1340,79 @@ def art_key_for(spec):
         spec.get("lang", "en"), spec.get("page_type", "library"), spec["slug"])
 
 
+# The card's subtitle is one unwrapped line beside the motif (og_png_svg in
+# generate-site-art.py). Measured in width units: a wide (CJK) character
+# counts 2, a combining mark 0, anything else 1. 46 is the Latin cap
+# generate-locale-art.py uses for the same line (a wide script gets 23); past
+# 55 that script found the line running under the motif, so 55 is tried only
+# when no phrase fits within 46.
+CARD_SUB_MAX = 46
+CARD_SUB_HARD_MAX = 55
+CARD_SUB_MIN_CLAUSE = 12
+_SENTENCE_END = re.compile(r"[.!?](?=\s|$)|[।॥。！？]")
+# An en dash only when spaced: unspaced it is a range ("33–126").
+_STRONG_MARK = re.compile(r"\s*[:;]\s|\s*—+\s*|\s–\s|[：；]")
+_WEAK_MARK = re.compile(r"[,、，]")
+_TRAILING = " \t,;:.、，：；。।॥–—"
+
+
+def _card_width(text):
+    w = 0
+    for ch in text:
+        if unicodedata.category(ch).startswith("M"):
+            continue
+        w += 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
+    return w
+
+
+def _without_dangling_word(phrase):
+    """A cut at a space can end on "and", "of", "do", "का": drop trailing
+    words of three code points or fewer while another word remains. Code
+    points, not letters: an abugida syllable carries its vowel as a mark, so
+    "सिंबल" has three letters and is not a function word."""
+    words = phrase.split(" ")
+    while len(words) > 1 and len(words[-1]) <= 3 \
+            and all(unicodedata.category(c)[0] in "LM" for c in words[-1]):
+        words.pop()
+    return " ".join(words).rstrip(_TRAILING)
+
+
+def card_sub(tagline, limit=CARD_SUB_MAX, hard_limit=CARD_SUB_HARD_MAX):
+    """The OG card subtitle for a page: a whole phrase from its tagline.
+
+    The registry used to store hero_tagline[:70], a code-point slice: 51 of
+    128 generated entries were cut there, mid-word on most cards ("...adun",
+    "...का एक रेफर"; measured 2026-12-20). Every cut here lands on a boundary
+    the tagline itself supplies, best first: the whole first sentence; the
+    clause before a colon, semicolon or dash; a run of the first clause's comma
+    list; the last space, less any dangling short word. A tagline with none of
+    those within the hard limit (a long CJK run with no punctuation) gives ""
+    rather than a cut that could split a word.
+    """
+    text = " ".join((tagline or "").split())
+    m = _SENTENCE_END.search(text)
+    first = text[:m.start()] if m else text
+    first = first.rstrip(_TRAILING)
+    if _card_width(first) <= limit:
+        return first
+
+    strong_at = [s.start() for s in _STRONG_MARK.finditer(first)]
+    first_strong = strong_at[0] if strong_at else len(first)
+    weak_at = [w.start() for w in _WEAK_MARK.finditer(first) if w.start() < first_strong]
+    space_at = [i for i, ch in enumerate(first) if ch.isspace()]
+
+    for cap in (limit, hard_limit):
+        for cuts, floor, tidy in ((strong_at, CARD_SUB_MIN_CLAUSE, None),
+                                  (weak_at, CARD_SUB_MIN_CLAUSE, None),
+                                  (space_at, 1, _without_dangling_word)):
+            fits = [c for c in cuts
+                    if floor <= _card_width(first[:c].rstrip(_TRAILING)) <= cap]
+            if fits:
+                phrase = first[:max(fits)].rstrip(_TRAILING)
+                return tidy(phrase) if tidy else phrase
+    return ""
+
+
 def _register_art(spec, key):
     """Add this page to data/generated_page_art.json so generate-site-art.py
     will draw it. Without this the art script refuses the slug outright
@@ -1302,9 +1432,12 @@ def _register_art(spec, key):
         return False
     tiles = [sym.get("char") for sec in spec.get("sections", [])
              for sym in (sec.get("symbols") or []) if sym.get("char")]
+    # A hero tile is the page's own glyph, so it leads the card's motif.
+    if spec.get("hero_symbol"):
+        tiles.insert(0, spec["hero_symbol"]["char"])
     entries[key] = {
         "title": spec.get("hero_h1") or spec["slug"],
-        "sub": spec.get("hero_tagline", "")[:70],
+        "sub": card_sub(spec.get("hero_tagline", "")),
         "glyphs": tiles[:5],
         "kicker": "SYM" if spec.get("page_type") == "symbol" else "LIB",
         "added": spec.get("date_published", ""),

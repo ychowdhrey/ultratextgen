@@ -223,6 +223,17 @@ for (const name of ['Ultra Regional Indicator', 'Ultra Bold', 'lowercase']) {
 check(R.renderAny('1', S['Ultra Bold']) === '\u{1D7ED}', 'Ultra Bold still styles a bare digit');
 check(R.renderAny('Ⓜ', S['lowercase']) === 'ⓜ', 'lowercase still lowers a text-style circled M');
 
+// A letter with no decomposition is folded to a plain letter only so it can pick
+// up the style. Where the style has nothing for that letter, it stays as typed.
+for (const [name, input, expected] of [
+  ['Ultra Keycap Numbers', 'Đường đi, ø ł Straße', 'Đường đi, ø ł Straße'],
+  ['Ultra Tiny Subscript', 'Đ đ', 'Đ đ'],
+  ['Ultra Bold', 'Đ', '\u{1D5D7}'],
+]) {
+  const out = R.renderAny(input, S[name]);
+  check(out.normalize('NFC') === expected, `${name}: ${cp(input)} -> ${cp(out)}, expected ${cp(expected)}`);
+}
+
 if (failures.length) {
   console.error(`renderer-unicode: ${failures.length} of ${n} checks failed`);
   failures.slice(0, 25).forEach((f) => console.error('  ' + f));

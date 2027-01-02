@@ -80,7 +80,11 @@
           "char": "( ˘ ³˘)♡",
           "label": "Soft Kiss"
         }
-      ]
+      ],
+      "more_link": {
+        "href": "/library/kiss-kaomoji/",
+        "text": "See every kiss kaomoji"
+      }
     },
     {
       "id": "hugging",
@@ -136,7 +140,11 @@
           "char": "(„ᵕᴗᵕ„)",
           "label": "Bashful"
         }
-      ]
+      ],
+      "more_link": {
+        "href": "/library/blushing-kaomoji/",
+        "text": "See every blushing kaomoji"
+      }
     }
   ],
   "related": [

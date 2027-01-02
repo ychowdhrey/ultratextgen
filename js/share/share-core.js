@@ -30,6 +30,45 @@
 
   const $ = (sel, ctx) => (ctx || document).querySelector(sel);
 
+  // The word a share row's Copy link shows when nothing reached the
+  // clipboard, on a page that loads no i18n.js. English lives here; every
+  // other language is copied from locales/<lang>.json
+  // (ui.copyButtons.failed) by `npm run sync:explorer-strings`, and
+  // `check:explorer-strings` fails when they drift. One entry per language
+  // whose pages mount a share row. Never hand-author an entry.
+  const UI_STRINGS = {
+    en: {
+      failed: "✗ Failed"
+    },
+    de: {
+      failed: "✗ Fehlgeschlagen"
+    },
+    es: {
+      failed: "✗ Falló"
+    },
+    fr: {
+      failed: "✗ Échec"
+    },
+    id: {
+      failed: "✗ Gagal"
+    },
+    it: {
+      failed: "✗ Errore"
+    },
+    nl: {
+      failed: "✗ Mislukt"
+    },
+    pl: {
+      failed: "✗ Błąd"
+    },
+    pt: {
+      failed: "✗ Falhou"
+    },
+    tr: {
+      failed: "✗ Başarısız"
+    }
+  };
+
   // The ?style= param name, shared by buildShareUrl and the incoming-link
   // reader below. Kept here because both halves must agree on it.
   const SHARE_STYLE_PARAM = "style";
@@ -178,6 +217,33 @@
     return String((el && el.lang) || "en").slice(0, 2).toLowerCase();
   }
 
+  /* Every other module learns about a share from one DOM event, utg:action
+     (the same signal header.js sends for a copy, a download or a print),
+     dispatched on document by pushShare AFTER its row and never instead of
+     it: the event name in that row keeps its one writer, here. The detail
+     is fixed vocabulary only: how the share left, where it went, and
+     whether it only opened another site (the methods recorded on intent,
+     whose dialog is composed off-site and never reports back). Never the
+     shared text, the URL or a label.
+
+     Guarded and caught: a page without CustomEvent (the vm sandbox in
+     shareCore.test.js has none), or a listener that throws, must never cost
+     the row or break the share that called this. */
+  const INTENT_METHODS = ["pinterest", "telegram", "vk"];
+  function announceShare(method, destination) {
+    try {
+      if (typeof document === "undefined" || typeof CustomEvent !== "function") return;
+      document.dispatchEvent(new CustomEvent("utg:action", {
+        detail: {
+          action: "share",
+          method: String(method || ""),
+          destination: String(destination || ""),
+          intent: INTENT_METHODS.indexOf(method) !== -1
+        }
+      }));
+    } catch (err) { /* a listener must never break a share */ }
+  }
+
   //   pushShare(method, destination, creation)
   //   pushShare(method, creation)            <- the 2026-09-13 shape, still valid
   function pushShare(method, destination, c) {
@@ -201,6 +267,7 @@
       share_item_type: (c && c.itemType) || "style",
       share_format: (c && c.format) || FORMAT_FOR_METHOD[method] || null
     });
+    announceShare(method, destination || DESTINATION_FOR_METHOD[method] || "");
   }
   UTG.pushShare = pushShare;
 
@@ -329,6 +396,36 @@
     btn.setAttribute("aria-label", tx.aria);
   }
 
+  // Resolves only when the text reached the clipboard, rejects when nothing
+  // did: script.js's UltraTextGen.writeClipboard where the page loads it,
+  // otherwise the same contract here (writeText, then a textarea fallback that
+  // reads execCommand's own answer).
+  function writeClipboard(text) {
+    const ns = (window.UltraTextGen = window.UltraTextGen || {});
+    if (typeof ns.writeClipboard === "function") return ns.writeClipboard(text);
+    const legacy = function () {
+      const focused = document.activeElement;
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "absolute";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      // The fallback fires a native "copy" event; the flag keeps a manual-copy
+      // listener from recording it as a second row.
+      ns.programmaticCopy = true;
+      try { ok = !!document.execCommand("copy"); } catch (e) { ok = false; }
+      ns.programmaticCopy = false;
+      document.body.removeChild(ta);
+      if (focused && typeof focused.focus === "function") focused.focus();
+      return ok ? Promise.resolve() : Promise.reject(new Error("copy refused"));
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(legacy);
+    return legacy();
+  }
+
   // creation: { input, output, styleId, title, url?, fallback? } — url wins
   // when given. Resolves to "native" | "aborted" | "copied" | "failed" so the
   // caller owns its own button feedback.
@@ -359,7 +456,7 @@
     }
     const copyText = c.fallback === "text" && c.output;
     try {
-      await navigator.clipboard.writeText(copyText ? c.output : url);
+      await writeClipboard(copyText ? c.output : url);
       pushShare("link_copy", SHARE_DESTINATIONS.CLIPBOARD, copyText ? Object.assign({}, c, { format: "text" }) : c);
       return "copied";
     } catch (err) {
@@ -1006,7 +1103,8 @@
        one silent toast between them. The button now says which one it is
        before it is pressed. (Audit 2026-09-13, question e.) */
     const canNativeShare = !!navigator.share;
-    row.appendChild(mk(
+    let failTimer = null;
+    const linkButton = mk(
       canNativeShare ? SHARE_ICON_SVG : COPY_ICON_SVG,
       canNativeShare
         ? (L.share || uiText("shareResult.label", "Share"))
@@ -1014,9 +1112,21 @@
       async () => {
         const r = await UTG.shareCreation({ url: urlOf(), title: titleOf(), surface, itemType });
         if (r === "copied" && L.linkCopied) UTG.showToast(L.linkCopied);
+        // A refused copy said nothing here until 2026-12-24.
+        if (r === "copied") {
+          clearTimeout(failTimer);
+          linkButton.classList.remove("share-error");
+        }
+        if (r === "failed") {
+          clearTimeout(failTimer);
+          linkButton.classList.add("share-error");
+          UTG.showToast(L.failed || uiText("copyButtons.failed", (UI_STRINGS[pageLocale()] || {}).failed || "✗"));
+          failTimer = setTimeout(() => linkButton.classList.remove("share-error"), 1500);
+        }
         if (o.onShared) o.onShared(r);
       }
-    ));
+    );
+    row.appendChild(linkButton);
 
     if (o.onShareImage) {
       row.appendChild(mk(

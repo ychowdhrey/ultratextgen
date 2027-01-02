@@ -1,0 +1,112 @@
+{
+  "slug": "integral-symbol",
+  "page_type": "symbol",
+  "canonical": "https://ultratextgen.com/symbol/integral-symbol/",
+  "date_published": "2027-01-01",
+  "date_modified": "2027-01-01",
+  "copy_pattern": "single",
+  "title": "Integral Symbol: Copy & Paste ∫ ∬ ∮",
+  "meta_description": "Copy and paste the integral symbol ∫ (U+222B) and the double, triple and contour integrals, with Mac, Word, HTML and LaTeX input for ∫.",
+  "breadcrumb": "Integral Symbol",
+  "hero_h1": "Integral Symbol (∫)",
+  "hero_tagline": "The long S of calculus. Click ∫ to copy it into notes, a message or an answer box.",
+  "hero_symbol": {
+    "char": "∫",
+    "label": "Copy the integral symbol",
+    "caption": "Click to copy · U+222B"
+  },
+  "intro": "The integral symbol (∫, U+222B) marks integration in calculus. Gottfried Wilhelm Leibniz introduced it in 1675 as a stretched letter s, for the Latin summa, because an integral can be understood as a sum of very many very thin slices.",
+  "sections": [
+    {
+      "id": "integrals",
+      "label": "The Family",
+      "h2": "Single, Double, Triple and Contour Integrals",
+      "intro": "One stroke per dimension of integration, and a loop for a closed path.",
+      "symbols": [
+        {
+          "char": "∫",
+          "label": "Integral (U+222B)"
+        },
+        {
+          "char": "∬",
+          "label": "Double Integral (U+222C)"
+        },
+        {
+          "char": "∭",
+          "label": "Triple Integral (U+222D)"
+        },
+        {
+          "char": "∮",
+          "label": "Contour Integral (U+222E): around a closed curve"
+        }
+      ]
+    },
+    {
+      "id": "plain-text",
+      "label": "Plain Text",
+      "h2": "Writing Limits Without an Equation Editor",
+      "intro": "Small raised and lowered digits can stand in for bounds in a single line of text.",
+      "symbols": [
+        {
+          "char": "∫₀¹",
+          "label": "Integral from 0 to 1"
+        },
+        {
+          "char": "⌠",
+          "label": "Top Half Integral (U+2320): upper piece of a tall sign"
+        },
+        {
+          "char": "⌡",
+          "label": "Bottom Half Integral (U+2321): lower piece"
+        }
+      ]
+    }
+  ],
+  "editorial_sections": [
+    {
+      "id": "shortcuts",
+      "label": "Keyboard",
+      "h2": "Typing ∫ on Mac, Windows and in LaTeX",
+      "paragraphs": [
+        "Mac users on the U.S. layout can press <code>Option + B</code>.",
+        "Word on Windows converts <code>222B</code> to ∫ with <code>Alt+X</code>; use <code>222E</code> the same way for ∮.",
+        "In LaTeX, <code>\\int_0^1 x^2 \\, dx</code> sets a definite integral with its limits in place. <code>\\iint</code> comes with the <code>amsmath</code> package and <code>\\oint</code> draws the contour form."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "How do I write a definite integral in plain text?",
+      "a": "Put the lower bound as a subscript and the upper bound as a superscript after the sign, for example ∫₀¹ x² dx. Letters and longer expressions have few raised or lowered forms, so use an equation editor or LaTeX for those."
+    },
+    {
+      "q": "Is ∫ the same as the phonetic letter ʃ?",
+      "a": "No. ʃ is the Latin small letter esh (U+0283), used for the ‘sh’ sound. It looks similar but is a letter, not a math operator."
+    },
+    {
+      "q": "What is the HTML code for the integral sign?",
+      "a": "&int; or &#8747;. The contour integral ∮ is &oint;."
+    },
+    {
+      "q": "Why is the pasted sign so small?",
+      "a": "∫ arrives as one ordinary text character at the size of the surrounding line. It does not stretch around a fraction the way an equation editor’s integral does."
+    }
+  ],
+  "related": [
+    {
+      "href": "/library/math-symbols/",
+      "title": "Math Symbols",
+      "desc": "Calculus, set and logic symbols in one place."
+    },
+    {
+      "href": "/symbol/sigma-symbol/",
+      "title": "Sigma Symbol (Σ)",
+      "desc": "The discrete sum that the integral is the continuous partner of."
+    },
+    {
+      "href": "/symbol/square-root/",
+      "title": "Square Root Symbol (√)",
+      "desc": "Another operator that needs care in plain text."
+    }
+  ]
+}

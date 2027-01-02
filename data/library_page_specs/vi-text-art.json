@@ -5,12 +5,44 @@
   "canonical": "https://ultratextgen.com/vi/library/text-art/",
   "breadcrumb": "Text Art",
   "hero_h1": "Text Art",
-  "hero_tagline": "Những tác phẩm ASCII và Unicode dán được ngay, kèm đầy đủ ký tự khung, khối và braille để bạn tự vẽ. Nhấn để sao chép.",
-  "intro": "Text art (còn gọi là ASCII art) là tranh vẽ hoàn toàn bằng ký tự — nét khung, khối đổ bóng, chấm braille và các ký hiệu bàn phím thông thường. Nó hiển thị ở bất cứ đâu có chữ: khung chat Discord, sảnh game, bài đăng trên X, bình luận YouTube và tiểu sử văn bản thuần. Trang này tập hợp những tác phẩm nhỏ dán được chỉ với một cú nhấn, cùng từng ký tự thành phần nếu bạn muốn tự vẽ.",
+  "hero_tagline": "Sao chép một tác phẩm ASCII hoặc Unicode có sẵn chỉ với một cú nhấn.",
+  "intro": "Bên dưới các tác phẩm là ký tự khung, khối và braille để bạn tự vẽ.",
   "date_published": "2026-08-15",
   "date_modified": "2026-08-15",
-  "copy_pattern": "collection",
+  "copy_pattern": "mixed",
   "sections": [
+    {
+      "id": "art-pieces",
+      "label": "Tác Phẩm",
+      "h2": "Tác Phẩm Text Art Dán Ngay",
+      "intro": "Sao chép cả tác phẩm nhiều dòng chỉ với một cú nhấn. Các dấu xuống dòng được giữ nguyên nên các dòng không bị lệch.",
+      "art": [
+        {
+          "label": "Mèo ASCII",
+          "art": "  /\\_/\\\n ( o.o )\n (  v  )\n  |   |\n (__|__)"
+        },
+        {
+          "label": "Trái Tim Braille",
+          "art": "⠀⣠⣶⣶⣄⠀⣠⣶⣶⣄\n⣸⣿⣿⣿⣿⣶⣿⣿⣿⣿⣇\n⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿\n⠈⢿⣿⣿⣿⣿⣿⣿⣿⡿⠁\n⠀⠀⠙⢿⣿⣿⣿⡿⠋⠀\n⠀⠀⠀⠀⠙⠿⠋⠀⠀"
+        },
+        {
+          "label": "Tháp Hình Thoi",
+          "art": "  ◇\n ◇◆◇\n◇◆◆◆◇\n ◇◆◇\n  ◇"
+        },
+        {
+          "label": "Khung Ngôi Sao",
+          "art": "✦─────────────✦\n│             │\n│  your text  │\n│             │\n✦─────────────✦"
+        },
+        {
+          "label": "Kaomoji Kinh Điển",
+          "art": "¯\\_(ツ)_/¯\n(╯°□°）╯︵ ┻━┻\n( ͡° ͜ʖ ͡°)\n(ノ◕ヮ◕)ノ*:・゚✧\n(◕‿◕)\nʕ•ᴥ•ʔ"
+        },
+        {
+          "label": "Dãy Núi",
+          "art": "     ▲\n    ▲▲▲\n  ▲ ▲▲▲▲▲\n ▲▲▲▲▲▲▲▲▲\n▲▲▲▲▲▲▲▲▲▲▲"
+        }
+      ]
+    },
     {
       "id": "box-drawing-basics",
       "label": "Đường Kẻ",
@@ -264,83 +296,6 @@
       ]
     }
   ],
-  "collection_section": {
-    "id": "art-pieces",
-    "label": "Tác Phẩm",
-    "h2": "Tác Phẩm Text Art Dán Ngay",
-    "intro": "Sao chép cả tác phẩm nhiều dòng chỉ với một cú nhấn — giữ nguyên định dạng dọc để các dòng không lệch."
-  },
-  "collection_container_id": "textArtContainer",
-  "collections": [
-    {
-      "name": "Mèo ASCII",
-      "flags": [
-        "⠀⠀/\\_/\\",
-        "⠀( o.o )",
-        "⠀(⠀⠀v⠀⠀)",
-        "⠀⠀|⠀⠀⠀|",
-        "⠀(__|__)"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Trái Tim Braille",
-      "flags": [
-        "⠀⣠⣶⣶⣄⠀⣠⣶⣶⣄",
-        "⣸⣿⣿⣿⣿⣶⣿⣿⣿⣿⣇",
-        "⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿",
-        "⠈⢿⣿⣿⣿⣿⣿⣿⣿⡿⠁",
-        "⠀⠀⠙⢿⣿⣿⣿⡿⠋⠀",
-        "⠀⠀⠀⠀⠙⠿⠋⠀⠀"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Tháp Hình Thoi",
-      "flags": [
-        "⠀⠀◇",
-        "⠀◇◆◇",
-        "◇◆◆◆◇",
-        "⠀◇◆◇",
-        "⠀⠀◇"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Khung Ngôi Sao",
-      "flags": [
-        "✦─────────────✦",
-        "│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│",
-        "│⠀⠀your text⠀⠀│",
-        "│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│",
-        "✦─────────────✦"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Kaomoji Kinh Điển",
-      "flags": [
-        "¯\\_(ツ)_/¯",
-        "(╯°□°）╯︵ ┻━┻",
-        "( ͡° ͜ʖ ͡°)",
-        "(ノ◕ヮ◕)ノ*:・゚✧",
-        "(◕‿◕)",
-        "ʕ•ᴥ•ʔ"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Dãy Núi",
-      "flags": [
-        "⠀⠀⠀⠀⠀▲",
-        "⠀⠀⠀⠀▲▲▲",
-        "⠀⠀▲⠀▲▲▲▲▲",
-        "⠀▲▲▲▲▲▲▲▲▲",
-        "▲▲▲▲▲▲▲▲▲▲▲"
-      ],
-      "defaultFormat": "vertical"
-    }
-  ],
   "related": [
     {
       "href": "/vi/library/ten-roblox-dep/",
@@ -384,6 +339,15 @@
     {
       "lang": "x-default",
       "href": "https://ultratextgen.com/library/text-art/"
+    }
+  ],
+  "editorial_sections": [
+    {
+      "id": "what-is-text-art",
+      "h2": "Text art là gì?",
+      "paragraphs": [
+        "Text art (còn gọi là ASCII art) là tranh vẽ hoàn toàn bằng ký tự — nét khung, khối đổ bóng, chấm braille và các ký hiệu bàn phím thông thường. Nó hiển thị ở bất cứ đâu có chữ: khung chat Discord, sảnh game, bài đăng trên X, bình luận YouTube và tiểu sử văn bản thuần. Trang này tập hợp những tác phẩm nhỏ dán được chỉ với một cú nhấn, cùng từng ký tự thành phần nếu bạn muốn tự vẽ."
+      ]
     }
   ]
 }

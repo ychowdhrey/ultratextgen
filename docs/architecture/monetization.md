@@ -80,6 +80,19 @@ Other controllers (`js/repeat`, `js/tattoo`, `js/decorator`, `js/events`) still
 rebuild grids with `innerHTML = ""`. Smaller surfaces, not measured, recorded here so
 the pattern is not rediscovered one controller at a time.
 
+*Correction (2026-12-19): no longer true since `de7292b4ea` (2026-10-11). Those four,
+and `js/cursive`, `js/scroll`, `js/vertical` and `js/romanize`, rebuild their result
+grids through `UltraTextGen.rebuildGridKeepingAds()` in `header.js`, which keeps each
+auto-placed unit where it is as `clearGridKeepingAds()` does; a plain clear runs only
+where that helper is missing. Read on `main` at `d68f5ac476`, smaller output lists
+still reset `innerHTML` on input, among them the cursive page's name list
+(`renderNames()` in `js/cursive/cursivePageController.js`), the character counter's
+fit list (`js/counter/counterController.js`), the kaomoji decoder's result
+(`js/kaomoji/kaomojiDecoderController.js`), the emoji tool's breakdown
+(`js/emoji/emoji-tool.js`) and the couple name generator's output
+(`js/gamename/couple-generator.js`). Whether Auto Ads places a unit inside any of them
+is not measured. The rule file carried the old sentence until this date.*
+
 ## The mobile anchor covered the copy toast
 
 The anchor is `position: fixed` at the viewport bottom with the maximum z-index; the
@@ -116,6 +129,19 @@ embed (`<tool>/embed/index.html`) used to ship the loader.
 `isAdFreePage()` in `scripts/lib/page-infra-targets.js` names both classes and
 `check-ads.js` fails if either carries the loader. Verified: re-adding it to
 `404.html` and to one iframe source exits 1 naming both; restored, exit 0.
+
+*(2026-12-19)* `npm run test:page-infra-targets` pins this rule and the page-selection
+rule the three tag checks share (`check:gtm`, `check:ads`, `check:funding-choices`).
+It shipped on 2026-08-25 and no workflow ran it until 2026-12-19; it now gates as
+`page_infra_targets_tests`. Wiring it showed a blind spot: an ad-free rule widened to
+every page under a `library` or `usecase` folder still passed all 38 assertions, and
+`check:ads` would then have demanded that every locale library or usecase page drop
+the AdSense loader. Two assertions now pin a locale library page and a locale usecase
+page as not ad-free. Proved with `run-ci-gates.py --only page_infra_targets_tests`: 1
+with verification stubs no longer recognised (seven failures: the regression that
+turned all three checks red on every PR when a search engine's stub landed in the
+root), 1 with the ad-free rule widened to `library` and again to `usecase`, 0 for a
+comment-only edit, 0 on the clean tree, and 2 for a misspelt id.
 
 GTM and the Funding Choices tag stay on all of them — **the Funding Choices message is
 also the consent signal GA4 runs under.** The `/embed/…` *documentation* pages are

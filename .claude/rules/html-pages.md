@@ -24,6 +24,8 @@ pre-rendering), `docs/architecture/page-art.md` (the art pipeline),
    updated to match the content when you edit the page. Every block must parse
    as JSON whose top level is an object or array: the other schema readers skip a
    block that does not, so `npm run check:jsonld-parse` gates any such block a PR adds.
+   It also fails an `@type` that is not one Latin-letter word or an IRI: a type is
+   the schema.org name (`FAQPage`) in every language, never a translation.
 5. **Script load order**, and it is load-bearing.** The contract is not a fixed
    list**: every share/save module tag must precede the **first host script** —
    `script.js`, `symbol-explorer.js`, `printablesEngine.js` and the other entries in
@@ -48,6 +50,12 @@ pre-rendering), `docs/architecture/page-art.md` (the art pipeline),
 
    **Never hand-place these tags.** `npm run inject:share-save-tags` positions them and
    `npm run check:share-save-tags` gates presence **and order**.
+
+   **A deferred `header.js` takes a placeholder**, `<div id="shared-header"></div>`
+   directly before its tag. `header.js` replaces it, and `style.css` reserves the
+   header's height in it, so nothing moves when the header lands; without one the
+   whole page jumps down by the header's height. `npm run check:document-head` gates
+   it. A classic `<script src="/header.js">` in the body needs none.
 6. **Dark mode** via a `dark` class on `<html>`, never a `prefers-color-scheme`
    media query.
 7. No inline `<style>` blocks and no inline styles — add to `style.css`.
@@ -84,6 +92,16 @@ every page a PR touches.
 
 **Never hand-write a schema.org `citation` array or hand-edit a Sources block's
 JSON-LD** — it is generated from the block so the two cannot drift.
+
+**A research study that shows its data files declares a schema.org `Dataset`**
+with a `name` and a `description` of 50 to 5,000 characters (the two properties
+Google's Dataset documentation requires before it lists a dataset), plus one
+`DataDownload` per data file its data table shows, each naming a tracked file with
+the format of its extension. Write the description from the study's own data
+table, in plain characters. Anything under `data/scripts/` is code, not data. Add
+a `license` only once the owner has chosen one: no study states a data licence
+today. `npm run check:research-datasets` gates the whole tree; reasoning in
+`docs/architecture/validation-system.md`.
 
 ## The payload must exist in static HTML
 

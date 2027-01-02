@@ -201,12 +201,84 @@
           "label": "67 / 0x43 / 0b1000011 / 0o103: Lateinischer Großbuchstabe C"
         },
         {
+          "char": "D",
+          "label": "68 / 0x44 / 0b1000100 / 0o104: Lateinischer Großbuchstabe D"
+        },
+        {
+          "char": "E",
+          "label": "69 / 0x45 / 0b1000101 / 0o105: Lateinischer Großbuchstabe E"
+        },
+        {
+          "char": "F",
+          "label": "70 / 0x46 / 0b1000110 / 0o106: Lateinischer Großbuchstabe F"
+        },
+        {
+          "char": "G",
+          "label": "71 / 0x47 / 0b1000111 / 0o107: Lateinischer Großbuchstabe G"
+        },
+        {
+          "char": "H",
+          "label": "72 / 0x48 / 0b1001000 / 0o110: Lateinischer Großbuchstabe H"
+        },
+        {
+          "char": "I",
+          "label": "73 / 0x49 / 0b1001001 / 0o111: Lateinischer Großbuchstabe I"
+        },
+        {
+          "char": "J",
+          "label": "74 / 0x4A / 0b1001010 / 0o112: Lateinischer Großbuchstabe J"
+        },
+        {
+          "char": "K",
+          "label": "75 / 0x4B / 0b1001011 / 0o113: Lateinischer Großbuchstabe K"
+        },
+        {
+          "char": "L",
+          "label": "76 / 0x4C / 0b1001100 / 0o114: Lateinischer Großbuchstabe L"
+        },
+        {
           "char": "M",
           "label": "77 / 0x4D / 0b1001101 / 0o115: Lateinischer Großbuchstabe M"
         },
         {
           "char": "N",
           "label": "78 / 0x4E / 0b1001110 / 0o116: Lateinischer Großbuchstabe N"
+        },
+        {
+          "char": "O",
+          "label": "79 / 0x4F / 0b1001111 / 0o117: Lateinischer Großbuchstabe O"
+        },
+        {
+          "char": "P",
+          "label": "80 / 0x50 / 0b1010000 / 0o120: Lateinischer Großbuchstabe P"
+        },
+        {
+          "char": "Q",
+          "label": "81 / 0x51 / 0b1010001 / 0o121: Lateinischer Großbuchstabe Q"
+        },
+        {
+          "char": "R",
+          "label": "82 / 0x52 / 0b1010010 / 0o122: Lateinischer Großbuchstabe R"
+        },
+        {
+          "char": "S",
+          "label": "83 / 0x53 / 0b1010011 / 0o123: Lateinischer Großbuchstabe S"
+        },
+        {
+          "char": "T",
+          "label": "84 / 0x54 / 0b1010100 / 0o124: Lateinischer Großbuchstabe T"
+        },
+        {
+          "char": "U",
+          "label": "85 / 0x55 / 0b1010101 / 0o125: Lateinischer Großbuchstabe U"
+        },
+        {
+          "char": "V",
+          "label": "86 / 0x56 / 0b1010110 / 0o126: Lateinischer Großbuchstabe V"
+        },
+        {
+          "char": "W",
+          "label": "87 / 0x57 / 0b1010111 / 0o127: Lateinischer Großbuchstabe W"
         },
         {
           "char": "X",
@@ -229,6 +301,46 @@
           "label": "98 / 0x62 / 0b1100010 / 0o142: Lateinischer Kleinbuchstabe b"
         },
         {
+          "char": "c",
+          "label": "99 / 0x63 / 0b1100011 / 0o143: Lateinischer Kleinbuchstabe c"
+        },
+        {
+          "char": "d",
+          "label": "100 / 0x64 / 0b1100100 / 0o144: Lateinischer Kleinbuchstabe d"
+        },
+        {
+          "char": "e",
+          "label": "101 / 0x65 / 0b1100101 / 0o145: Lateinischer Kleinbuchstabe e"
+        },
+        {
+          "char": "f",
+          "label": "102 / 0x66 / 0b1100110 / 0o146: Lateinischer Kleinbuchstabe f"
+        },
+        {
+          "char": "g",
+          "label": "103 / 0x67 / 0b1100111 / 0o147: Lateinischer Kleinbuchstabe g"
+        },
+        {
+          "char": "h",
+          "label": "104 / 0x68 / 0b1101000 / 0o150: Lateinischer Kleinbuchstabe h"
+        },
+        {
+          "char": "i",
+          "label": "105 / 0x69 / 0b1101001 / 0o151: Lateinischer Kleinbuchstabe i"
+        },
+        {
+          "char": "j",
+          "label": "106 / 0x6A / 0b1101010 / 0o152: Lateinischer Kleinbuchstabe j"
+        },
+        {
+          "char": "k",
+          "label": "107 / 0x6B / 0b1101011 / 0o153: Lateinischer Kleinbuchstabe k"
+        },
+        {
+          "char": "l",
+          "label": "108 / 0x6C / 0b1101100 / 0o154: Lateinischer Kleinbuchstabe l"
+        },
+        {
           "char": "m",
           "label": "109 / 0x6D / 0b1101101 / 0o155: Lateinischer Kleinbuchstabe m"
         },
@@ -237,8 +349,48 @@
           "label": "110 / 0x6E / 0b1101110 / 0o156: Lateinischer Kleinbuchstabe n"
         },
         {
+          "char": "o",
+          "label": "111 / 0x6F / 0b1101111 / 0o157: Lateinischer Kleinbuchstabe o"
+        },
+        {
+          "char": "p",
+          "label": "112 / 0x70 / 0b1110000 / 0o160: Lateinischer Kleinbuchstabe p"
+        },
+        {
+          "char": "q",
+          "label": "113 / 0x71 / 0b1110001 / 0o161: Lateinischer Kleinbuchstabe q"
+        },
+        {
+          "char": "r",
+          "label": "114 / 0x72 / 0b1110010 / 0o162: Lateinischer Kleinbuchstabe r"
+        },
+        {
+          "char": "s",
+          "label": "115 / 0x73 / 0b1110011 / 0o163: Lateinischer Kleinbuchstabe s"
+        },
+        {
+          "char": "t",
+          "label": "116 / 0x74 / 0b1110100 / 0o164: Lateinischer Kleinbuchstabe t"
+        },
+        {
+          "char": "u",
+          "label": "117 / 0x75 / 0b1110101 / 0o165: Lateinischer Kleinbuchstabe u"
+        },
+        {
+          "char": "v",
+          "label": "118 / 0x76 / 0b1110110 / 0o166: Lateinischer Kleinbuchstabe v"
+        },
+        {
+          "char": "w",
+          "label": "119 / 0x77 / 0b1110111 / 0o167: Lateinischer Kleinbuchstabe w"
+        },
+        {
           "char": "x",
           "label": "120 / 0x78 / 0b1111000 / 0o170: Lateinischer Kleinbuchstabe x"
+        },
+        {
+          "char": "y",
+          "label": "121 / 0x79 / 0b1111001 / 0o171: Lateinischer Kleinbuchstabe y"
         },
         {
           "char": "z",

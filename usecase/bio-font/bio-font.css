@@ -204,6 +204,10 @@
   background: var(--accent-purple);
   border-color: var(--accent-purple);
 }
+.bf-chip.copy-error {
+  background: color-mix(in srgb, var(--ts-fail) 16%, var(--bg-white));
+  border-color: var(--ts-fail);
+}
 
 /* ---- Bio templates: ready-made copy-paste blocks ---- */
 .bf-template-grid {

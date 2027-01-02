@@ -163,33 +163,98 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
     "name": "Perceived AI authorship of written text"
   },
   "isBasedOn": {
-    "@type": "Dataset",
-    "name": "AI Writing Footprint Study data, October 2026",
-    "url": "https://ultratextgen.com/research/ai-writing-footprint-study/#data",
-    "temporalCoverage": "2023-01/2026-10",
-    "distribution": [
-      {
-        "@type": "DataDownload",
-        "encodingFormat": "text/csv",
-        "contentUrl": "https://ultratextgen.com/research/ai-writing-footprint-study/data/accusation-cases-deidentified.csv"
-      },
-      {
-        "@type": "DataDownload",
-        "encodingFormat": "text/csv",
-        "contentUrl": "https://ultratextgen.com/research/ai-writing-footprint-study/data/text-features.csv"
-      },
-      {
-        "@type": "DataDownload",
-        "encodingFormat": "text/csv",
-        "contentUrl": "https://ultratextgen.com/research/ai-writing-footprint-study/data/pattern-associations.csv"
-      },
-      {
-        "@type": "DataDownload",
-        "encodingFormat": "text/csv",
-        "contentUrl": "https://ultratextgen.com/research/ai-writing-footprint-study/data/traceability-matrix.csv"
-      }
-    ]
+    "@id": "https://ultratextgen.com/research/ai-writing-footprint-study/#dataset"
   }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  "@id": "https://ultratextgen.com/research/ai-writing-footprint-study/#dataset",
+  "name": "AI Writing Footprint Study data, October 2026",
+  "description": "Data behind the UltraTextGen study “What Makes Writing Sound AI Generated? A Study of Public Accusations, Writing Patterns and False Alarms”. We read 787 public accusations that a text was AI-written, compared them with 967 unchallenged texts and ran the AI Writing Footprint Checker on all of it. No single writing cue is proof. Files: accusation-cases-deidentified.csv: One row per analysed accusation (787), with year, kind of text, what the accuser named, other readers’ replies and the author’s reply. No text, no link, no name; text-features.csv: One row per analysed text (1,754): whether each pattern is present and what each checker rule rated it, and whether the text is a linked page or a post submitted to the site directly. The input to reproduce.py; pattern-associations.csv: Every pattern, in comments and articles: counts, matched odds ratio, intervals, adjusted ratios, tests and the evidence status; named-cues.csv: What accusers named, by pattern and kind of text, with 95% intervals; pattern-definitions.csv: The 30 patterns: definition, exact matching rule and where it misfires; traceability-matrix.csv: Each of the checker’s 22 rules: what the data show, how often it fired on unchallenged text and on books before 1910, and the action we would take; checker-trigger-rates.csv: How often each rule fired, by kind of text, length band and year; genre-adjustment.csv: Odds ratios before and after holding the kind of article fixed; ordinary-comments-features.csv: One row per ordinary comment (4,934) drawn at random from 2019 to 2021, 2023 to mid 2024 and 2025 to 2026: dash character, pattern flags and checker rule levels; hn-period-baseline-summary.csv: Pattern shares and checker flags in those comments, by period and length, with intervals; the no-ai-vocab copy leaves out comments that mention AI; hn-period-baseline-summary-no-ai-vocab.csv: The same without comments that mention AI; dash-variants.json: Odds ratios for the em dash character, the typed double hyphen and either, by period; edit-ratings.csv: The blind ratings of the checker’s edit suggestions, one row per rater and edit, with the option and which version was preferred. No text; recoding-comparison.csv: The second and third blind codings of the 787 accusations, and the matched odds ratios with contested cases dropped. Counts only.",
+  "url": "https://ultratextgen.com/research/ai-writing-footprint-study/#data",
+  "creator": {
+    "@type": "Organization",
+    "name": "UltraTextGen",
+    "url": "https://ultratextgen.com/"
+  },
+  "version": "1.1",
+  "isAccessibleForFree": true,
+  "temporalCoverage": "2023-01/2026-10",
+  "distribution": [
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ai-writing-footprint-study/data/accusation-cases-deidentified.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ai-writing-footprint-study/data/text-features.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ai-writing-footprint-study/data/pattern-associations.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ai-writing-footprint-study/data/traceability-matrix.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ai-writing-footprint-study/data/named-cues.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ai-writing-footprint-study/data/pattern-definitions.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ai-writing-footprint-study/data/checker-trigger-rates.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ai-writing-footprint-study/data/genre-adjustment.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ai-writing-footprint-study/data/ordinary-comments-features.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ai-writing-footprint-study/data/hn-period-baseline-summary.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ai-writing-footprint-study/data/hn-period-baseline-summary-no-ai-vocab.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "application/json",
+      "contentUrl": "https://ultratextgen.com/research/ai-writing-footprint-study/data/dash-variants.json"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ai-writing-footprint-study/data/edit-ratings.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ai-writing-footprint-study/data/recoding-comparison.csv"
+    }
+  ]
 }
 </script>
 </head>

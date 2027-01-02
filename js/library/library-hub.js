@@ -143,6 +143,22 @@
     return g.toLocaleUpperCase(locale);
   }
 
+  const PLAIN_LETTERS = { 'ł': 'l', 'ø': 'o', 'đ': 'd', 'ı': 'i', 'æ': 'ae', 'œ': 'oe', 'ß': 'ss' };
+
+  /**
+   * The form the search box compares, applied to the query and the entry alike,
+   * so "fleche" finds "flèche" and "coeur" finds "cœur". Only Latin, Greek and
+   * Cyrillic combining accents are dropped (the range js/search/site-search.js
+   * uses); NFC puts Hangul and kana back together. й and ї are letters of
+   * their own, so their marks stay. Search only: buckets and
+   * collation keep the letters as written.
+   */
+  function foldForSearch(text, locale) {
+    return String(text).toLocaleLowerCase(locale)
+      .normalize('NFD').replace(/(?!(?<=и)\u0306|(?<=і)\u0308)[\u0300-\u036f]/g, '').normalize('NFC')
+      .replace(/[łøđıæœß]/g, function (c) { return PLAIN_LETTERS[c]; });
+  }
+
   /**
    * A DOM-id-safe token for a bucket.
    *
@@ -300,7 +316,7 @@
       const box = $('libSearch');
       if (box && typeof kept.raw === 'string') {
         box.value = kept.raw;
-        state.q = kept.raw.trim().toLocaleLowerCase(cfg.locale);
+        state.q = foldForSearch(kept.raw.trim(), cfg.locale);
       }
       // A filter the inventory no longer has would open on an empty page.
       if (!items.some(matches)) {
@@ -323,8 +339,8 @@
       if (state.useCases && (item.useCases || []).indexOf(state.useCases) === -1) return false;
       if (state.platforms && (item.platforms || []).indexOf(state.platforms) === -1) return false;
       if (state.q) {
-        const hay = (item.title + ' ' + (item.description || '') + ' ' +
-          (item.useCases || []).join(' ') + ' ' + (item.type || '')).toLocaleLowerCase(cfg.locale);
+        const hay = foldForSearch(item.title + ' ' + (item.description || '') + ' ' +
+          (item.useCases || []).join(' ') + ' ' + (item.type || ''), cfg.locale);
         if (hay.indexOf(state.q) === -1) return false;
       }
       return true;
@@ -374,6 +390,18 @@
       });
     }
 
+    // The visible count is hidden until a filter is on, and a live region that is
+    // unhidden in the same step as it gets its text can be missed. So the count
+    // is announced through a second region that is always rendered.
+    let countStatus = null;
+    if ($('libResultCount')) {
+      countStatus = document.createElement('div');
+      countStatus.className = 'lib-sr-only';
+      countStatus.setAttribute('role', 'status');
+      countStatus.setAttribute('aria-live', 'polite');
+      $('libResultCount').insertAdjacentElement('afterend', countStatus);
+    }
+
     function render() {
       const list = filtered();
       syncPills();
@@ -387,6 +415,7 @@
           ? String(i18n.resultCount || '{shown}/{total}')
               .replace('{shown}', list.length).replace('{total}', items.length)
           : '';
+        countStatus.textContent = countEl.textContent;
       }
 
       const empty = $('libEmpty');
@@ -407,7 +436,7 @@
     const search = $('libSearch');
     if (search) {
       search.addEventListener('input', function () {
-        state.q = search.value.trim().toLocaleLowerCase(cfg.locale);
+        state.q = foldForSearch(search.value.trim(), cfg.locale);
         render();
       });
     }
@@ -421,8 +450,28 @@
       const val = btn.dataset.value;
       if (!key) return;
       state[key] = state[key] === val ? null : val;
+      const isTag = btn.classList.contains('lib-entry-tag');
+      const entry = isTag && btn.closest('.lib-entry');
+      const href = entry && entry.querySelector('a').getAttribute('href');
       render();
+      // render() rebuilt the directory, so the pressed tag no longer exists.
+      if (isTag) refocusTag(key, val, href, e.detail > 0);
     });
+
+    // Move focus to the matching filter pill, which persists and shows the
+    // pressed state. A facet with no pill row falls back to the same tag in the
+    // rebuilt directory. A pointer press does not scroll the page.
+    function refocusTag(key, val, href, pointer) {
+      const same = function (el) { return el.dataset.filter === key && el.dataset.value === val; };
+      let target = Array.prototype.find.call(document.querySelectorAll('.lib-pill'), same);
+      if (!target) {
+        const tags = Array.prototype.filter.call(dir.querySelectorAll('.lib-entry-tag'), same);
+        target = tags.find(function (t) {
+          return t.closest('.lib-entry').querySelector('a').getAttribute('href') === href;
+        }) || tags[0];
+      }
+      if (target) target.focus({ preventScroll: pointer });
+    }
 
     const clearBtn = $('libClearFilters');
     if (clearBtn) clearBtn.addEventListener('click', clearAll);
@@ -474,6 +523,7 @@
     firstGrapheme: firstGrapheme,
     bucketId: bucketId,
     bucketize: bucketize,
+    foldForSearch: foldForSearch,
     vocabulary: vocabulary,
     renderDirectory: renderDirectory,
     mount: mount,

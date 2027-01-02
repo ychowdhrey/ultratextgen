@@ -25,6 +25,14 @@ paths:
 - **A fixed element at the viewport bottom must add `--utg-anchor-h` to its offset**,
   or it sits behind the mobile anchor ad. See `.claude/rules/ads-and-monetization.md`.
 
+## The header's reserved height follows the header
+
+`#shared-header`'s `min-height` bands in `style.css` hold the deferred header's place
+and must equal the header's rendered height at every width. Change what the header
+wraps (nav labels, gaps, the search box) and re-derive them; `check:runtime-smoke`
+case 12b fails when the page moves as the header lands. Method and measurements:
+`docs/architecture/frontend-runtime.md`.
+
 ## The `@font-face` block in `style.css` is generated
 
 Never hand-write one — see `.claude/rules/fonts.md`.

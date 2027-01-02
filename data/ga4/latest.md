@@ -1,51 +1,58 @@
-# GA4 snapshot - 2026-12-07 to 2026-12-13
+# GA4 snapshot - 2026-12-21 to 2026-12-27
 
-Property `522553010` - fetched `2026-12-14T07:24:22Z`
+Property `522553010` - fetched `2026-12-28T07:13:35Z`
 
 | Metric | Value |
 |---|---|
-| Page views | 16,915 |
-| Sessions | 15,329 |
-| Active users | 13,673 |
-| Returning share | 9.4% (1,240 of 13,165) |
-| Save rate (saves / copies) | 2.25% |
-| Ad impressions | 26,169 |
-| Pages with traffic | 2,944 |
+| Page views | 14,991 |
+| Sessions | 13,814 |
+| Active users | 12,570 |
+| Returning share | 6.9% (849 of 12,346) |
+| Save rate (saves / copies) | 2.02% |
+| Ad impressions | 18,135 |
+| Pages with traffic | 3,394 |
 
 ## Product events
 
 | Event | Count |
 |---|---|
-| `ad_impression` | 26,169 |
-| `page_view` | 16,915 |
-| `session_start` | 14,328 |
-| `first_visit` | 12,050 |
-| `copy_text` | 7,460 |
-| `user_engagement` | 6,982 |
-| `scroll` | 2,623 |
-| `generate_text` | 1,680 |
-| `site_search_no_results` | 856 |
-| `printable_engage` | 730 |
-| `name_check` | 439 |
-| `printable_output` | 438 |
-| `ad_click` | 330 |
-| `printable_font_fallback` | 233 |
-| `site_search` | 185 |
-| `preview_open` | 174 |
-| `save_style` | 168 |
-| `library_nav` | 97 |
-| `printable_generate` | 97 |
-| `click` | 63 |
-| `image_selection` | 57 |
-| `share_text` | 52 |
-| `unsave_style` | 39 |
-| `kaomoji_mood_index_click` | 32 |
-| `cta_click` | 31 |
-| `view_search_results` | 29 |
-| `printable_nav` | 28 |
+| `ad_impression` | 18,135 |
+| `page_view` | 14,991 |
+| `session_start` | 13,235 |
+| `first_visit` | 11,540 |
+| `copy_text` | 5,347 |
+| `user_engagement` | 4,464 |
+| `scroll` | 1,823 |
+| `generate_text` | 1,523 |
+| `site_search_no_results` | 478 |
+| `printable_engage` | 403 |
+| `name_check` | 396 |
+| `return_exposure` | 341 |
+| `printable_font_fallback` | 260 |
+| `ad_click` | 201 |
+| `site_search` | 160 |
+| `preview_open` | 158 |
+| `printable_output` | 137 |
+| `save_style` | 108 |
+| `library_nav` | 80 |
+| `return_offer` | 77 |
+| `click` | 53 |
+| `image_selection` | 34 |
+| `share_text` | 33 |
+| `printable_generate` | 25 |
+| `unsave_style` | 24 |
+| `zalgo_preset` | 20 |
+| `printable_nav` | 17 |
+| `cta_click` | 16 |
+| `kaomoji_mood_index_click` | 16 |
+| `return_engage` | 13 |
+| `zalgo_gif` | 6 |
 | `library_filter` | 4 |
-| `zalgo_gif` | 4 |
-| `zalgo_preset` | 3 |
+| `return_visit` | 4 |
+| `view_search_results` | 4 |
+| `kaomoji_generator_step` | 3 |
+| `return_action` | 3 |
+| `return_activate` | 2 |
 
 ## Comparability
 
@@ -53,6 +60,9 @@ Definition changes recorded for this property. Do not compare a figure across on
 
 | Date | Affects | Why |
 |---|---|---|
+| 2026-12-24 | `name_check` | counted only for typed names, after typing pauses; before this, half-typed names counted as rejected and many accepted names were not counted at all |
+| 2026-12-20 | `site_search_no_results`, `site_search` | a second search pass lists pages that hold some of the words; no-result rows fall and opened results rise without a change in what visitors search for |
+| 2026-12-18 | `copy_text` | selection copies count on library and symbol pages without script.js; a fallback tile copy no longer adds a manual row |
 | 2026-11-08 | `screenPageViews`, `page_view`, `pages_per_session` | typed text left the address bar; history-rewrite page views are no longer counted |
 | 2026-09-13 | `share_text` | share_text fires on success, not on intent |
 
@@ -60,63 +70,63 @@ Definition changes recorded for this property. Do not compare a figure across on
 
 | Locale | Pages | Views | Sessions | Users |
 |---|---|---|---|---|
-| `id` | 189 | 4,726 | 3,991 | 3,388 |
-| `en` | 783 | 3,516 | 3,174 | 2,969 |
-| `ko` | 204 | 2,699 | 2,480 | 2,174 |
-| `ru` | 123 | 1,200 | 1,145 | 1,047 |
-| `es` | 303 | 1,173 | 1,087 | 977 |
-| `pt` | 148 | 512 | 460 | 423 |
-| `fr` | 146 | 462 | 454 | 402 |
-| `it` | 124 | 338 | 341 | 293 |
-| `tr` | 121 | 312 | 296 | 268 |
-| `vi` | 92 | 301 | 294 | 252 |
-| `de` | 141 | 269 | 249 | 222 |
-| `ar` | 93 | 251 | 237 | 225 |
-| `zh-tw` | 28 | 210 | 181 | 166 |
-| `ja` | 90 | 210 | 208 | 201 |
-| `pl` | 86 | 191 | 188 | 162 |
+| `en` | 887 | 4,023 | 3,597 | 3,412 |
+| `ko` | 203 | 2,567 | 2,418 | 2,097 |
+| `id` | 223 | 2,538 | 2,189 | 1,825 |
+| `ru` | 136 | 1,094 | 1,051 | 959 |
+| `es` | 387 | 1,064 | 1,006 | 958 |
+| `pt` | 185 | 492 | 471 | 462 |
+| `fr` | 160 | 391 | 379 | 351 |
+| `it` | 148 | 351 | 347 | 305 |
+| `vi` | 117 | 328 | 316 | 273 |
+| `de` | 178 | 290 | 289 | 287 |
+| `tr` | 130 | 286 | 285 | 256 |
+| `ja` | 109 | 277 | 266 | 252 |
+| `ar` | 101 | 257 | 240 | 236 |
+| `zh-tw` | 24 | 213 | 173 | 160 |
+| `th` | 125 | 193 | 193 | 192 |
 
 ## Acquisition
 
 | Source / medium | Sessions | Users |
 |---|---|---|
-| `(direct) / (none)` | 5,281 | 4,977 |
-| `google / organic` | 3,769 | 3,079 |
-| `bing / organic` | 1,362 | 1,148 |
-| `m.search.naver.com / referral` | 1,274 | 1,150 |
-| `naver / organic` | 614 | 485 |
-| `yandex.ru / referral` | 546 | 472 |
-| `chatgpt.com / ai-assistant` | 412 | 323 |
-| `ya.ru / referral` | 221 | 218 |
-| `duckduckgo / organic` | 129 | 114 |
-| `yahoo / organic` | 99 | 79 |
+| `(direct) / (none)` | 7,021 | 6,890 |
+| `google / organic` | 1,770 | 1,396 |
+| `m.search.naver.com / referral` | 1,266 | 1,140 |
+| `bing / organic` | 816 | 691 |
+| `naver / organic` | 541 | 406 |
+| `yandex.ru / referral` | 449 | 386 |
+| `chatgpt.com / ai-assistant` | 317 | 256 |
+| `ya.ru / referral` | 217 | 209 |
+| `duckduckgo / organic` | 110 | 87 |
+| `yandex.com.tr / referral` | 109 | 85 |
 
 ## Top pages
 
 | Page | Views | Users | Avg engagement (s) |
 |---|---|---|---|
-| `/id/library/simbol-love/` | 1,330 | 974 | 16.3 |
-| `/id/usecase/nama-keren/` | 1,020 | 700 | 60.4 |
-| `/` | 475 | 273 | 33.3 |
-| `/id/usecase/nama-tiktok-keren/` | 322 | 217 | 93.3 |
-| `/id/library/simbol-ff/` | 305 | 248 | 32.6 |
-| `/id/font-wa/` | 281 | 169 | 91.5 |
-| `/id/usecase/nama-ig-aesthetic/` | 269 | 184 | 85.3 |
-| `/ru/library/serdechko-iz-simvolov/` | 229 | 182 | 10.7 |
-| `/es/letras-en-otros-idiomas/` | 202 | 151 | 38.6 |
-| `/ko/library/discord-giho/` | 201 | 133 | 45.7 |
-| `/ko/usecase/dantokbang-ireum/` | 185 | 153 | 17.0 |
-| `/id/` | 179 | 77 | 105.3 |
-| `/roblox/name-generator/` | 175 | 61 | 66.7 |
-| `/ko/` | 149 | 99 | 34.4 |
-| `/id/font-tiktok/` | 142 | 95 | 95.2 |
-| `/ko/library/imotikon/` | 113 | 72 | 21.5 |
-| `/ru/library/simvoly-discord/` | 100 | 74 | 21.1 |
-| `/zh-tw/usecase/youxi-mingzi-fuhao/` | 99 | 68 | 70.2 |
-| `/es/` | 93 | 27 | 60.6 |
-| `/library/roblox-symbols/` | 89 | 71 | 20.6 |
-| `/ko/library/aipon-imoji/` | 86 | 67 | 20.7 |
-| `/ko/symbol/maljurimpyo-giho/` | 86 | 72 | 7.5 |
-| `/pt/` | 86 | 57 | 50.7 |
-| `/ru/symbol/znak-anarkhii/` | 84 | 82 | 5.9 |
-| `/es/symbol/guion-bajo/` | 78 | 73 | 13.3 |
+| `/id/usecase/nama-keren/` | 670 | 433 | 57.3 |
+| `/id/library/simbol-love/` | 526 | 377 | 13.8 |
+| `/` | 499 | 298 | 34.8 |
+| `/usecase/zalgo-text/` | 200 | 15 | 84.7 |
+| `/id/font-wa/` | 171 | 104 | 87.0 |
+| `/ko/library/discord-giho/` | 164 | 104 | 41.8 |
+| `/es/letras-en-otros-idiomas/` | 153 | 114 | 42.5 |
+| `/ko/usecase/dantokbang-ireum/` | 144 | 121 | 15.3 |
+| `/id/` | 136 | 35 | 103.7 |
+| `/ru/symbol/znak-anarkhii/` | 130 | 126 | 6.7 |
+| `/hi/usecase/stylish-naam-generator/` | 125 | 84 | 32.4 |
+| `/ru/library/serdechko-iz-simvolov/` | 124 | 90 | 12.3 |
+| `/id/usecase/nama-ig-aesthetic/` | 115 | 86 | 51.1 |
+| `/ru/shrift-dlya-telegram/` | 115 | 76 | 64.5 |
+| `/zh-tw/usecase/youxi-mingzi-fuhao/` | 108 | 68 | 86.0 |
+| `/ko/library/christmas-giho/` | 103 | 92 | 8.7 |
+| `/ko/` | 102 | 69 | 44.5 |
+| `/ko/symbol/maljurimpyo-giho/` | 101 | 80 | 6.0 |
+| `/ko/library/imotikon/` | 91 | 44 | 28.9 |
+| `/ko/library/aipon-imoji/` | 85 | 64 | 14.3 |
+| `/roblox/name-generator/` | 83 | 54 | 48.4 |
+| `/ko/library/ribon-teuksu-munja/` | 77 | 57 | 22.0 |
+| `/id/library/simbol-ff/` | 75 | 66 | 28.2 |
+| `/id/usecase/nama-tiktok-keren/` | 70 | 55 | 70.7 |
+| `/ko/library/roblox-giho/` | 64 | 50 | 28.0 |

@@ -60,8 +60,9 @@ markup over racing it.
 
 A generator that rebuilds a list on input must not clear its container with
 `innerHTML = ""` — AdSense Auto Ads places units inside those containers. Clear
-through `clearGridKeepingAds()` / `appendAroundAds()` in `script.js`. Why, and the
-measurement: `.claude/rules/ads-and-monetization.md`.
+through `clearGridKeepingAds()` / `appendAroundAds()` in `script.js`, or through
+`UltraTextGen.rebuildGridKeepingAds()` in `header.js` on a page that does not load
+`script.js`. Why, and the measurement: `.claude/rules/ads-and-monetization.md`.
 
 ## Opt-in surfaces
 
@@ -103,9 +104,9 @@ or `execCommand("copy")` returned true. "Did not throw" is not success. Copy thr
 `UltraTextGen.writeClipboard` (`script.js`; it rejects when neither path wrote) or
 `UltraTextGen.copyText` (`symbol-explorer.js`; it resolves `true` or `false` and never
 rejects), and confirm in their answer, never on the press. A refusal shows a failed
-state. The 23 paths that still show nothing on a refusal are a backlog, listed in the
-doc, not a precedent. `check:runtime-smoke` case 19b presses each covered tool with
-the clipboard refused. Cases and history: `docs/architecture/copy-share-save.md`.
+state. A path the doc still lists as silent on a refusal is a backlog item, not a
+precedent. `check:runtime-smoke` case 19b presses each covered tool with the
+clipboard refused. Cases and history: `docs/architecture/copy-share-save.md`.
 
 ## Tests
 

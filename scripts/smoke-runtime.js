@@ -106,7 +106,9 @@ async function main() {
       ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
       : device === 'narrow'
         ? { viewport: { width: 390, height: 844 } }
-        : { viewport: { width: 1280, height: 900 } };
+        : device === 'small'
+          ? { viewport: { width: 320, height: 700 } }
+          : { viewport: { width: 1280, height: 900 } };
     const ctx = await browser.newContext({ ...opts, acceptDownloads: true });
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
@@ -388,6 +390,54 @@ async function main() {
     await en.page.waitForTimeout(300);
     check('English input keeps the registry order', ((await cardTexts(en.page))[0] || {}).s === 'Ultra Bold', ((await cardTexts(en.page))[0] || {}).s);
     await en.ctx.close();
+  }
+
+  // 1d. A keystroke paints before the cards are rebuilt. Real-user speed data
+  // named #mainInput the slowest interaction on the site, because every
+  // keystroke rebuilt the whole grid before the typed letter could show. A
+  // typed change now rebuilds the grid just after that frame; a script's own
+  // input event still rebuilds at once, because the code that sent it may
+  // read the grid next; and Ctrl+Enter pressed before the rebuild copies the
+  // text in the box, not the previous card.
+  console.log('\n/ (a keystroke paints before the cards rebuild)');
+  {
+    const { ctx, page, errors } = await open('/', 'desktop');
+    const firstCard = () => page.evaluate(() => { const b = document.querySelector('#resultsGrid .copy-btn'); return b ? b.getAttribute('data-text') : null; });
+    await page.click('#mainInput');
+    const seen = page.evaluate(() => new Promise((resolve) => {
+      const box = document.getElementById('mainInput');
+      const text = () => { const b = document.querySelector('#resultsGrid .copy-btn'); return b ? b.getAttribute('data-text') : null; };
+      const out = {};
+      setTimeout(() => resolve({ timedOut: true, ...out }), 4000);
+      box.addEventListener('input', (e) => {
+        out.trusted = e.isTrusted;
+        out.during = text();
+        requestAnimationFrame(() => setTimeout(() => setTimeout(() => { out.after = text(); resolve(out); }, 0), 0));
+      }, { once: true });
+    }));
+    await page.waitForTimeout(100);
+    await page.keyboard.type('Z');
+    const typed = await seen;
+    check('a typed key leaves the grid for after its frame', typed.trusted === true && typed.during !== '𝗭', JSON.stringify(typed));
+    check('the grid shows the typed key one frame later', typed.after === '𝗭', JSON.stringify(typed));
+    const sync = await page.evaluate(() => {
+      const box = document.getElementById('mainInput');
+      box.value = 'Sync';
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      const b = document.querySelector('#resultsGrid .copy-btn');
+      return b ? b.getAttribute('data-text') : null;
+    });
+    check('a script-sent input rebuilds the grid before dispatchEvent returns', sync === '𝗦𝘆𝗻𝗰', sync);
+    await page.fill('#mainInput', 'Luna');
+    await page.waitForTimeout(300);
+    await sentinel(page);
+    await page.keyboard.type('!', { delay: 0 });
+    await page.keyboard.press('Control+Enter');
+    await page.waitForTimeout(300);
+    check('Ctrl+Enter right after a key copies the text in the box', (await clip(page)) === '𝗟𝘂𝗻𝗮!', await clip(page));
+    check('the grid then matches the box', (await firstCard()) === '𝗟𝘂𝗻𝗮!', await firstCard());
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
   }
 
   // 2. Family page: no tab empties the results; the active tab clears.
@@ -678,6 +728,44 @@ async function main() {
       ev.length === 1 && ev[0].search_term === 'qzxjvk' && ev[0].locale === 'en' && ev[0].search_surface === 'header', JSON.stringify(ev));
     check('no page errors', !errors.length, errors.join(' | '));
     await ctx.close();
+  }
+
+  // 6g. The header search's second pass: a query no page fully matches lists
+  // the pages that hold most of its words, the opened result says which pass it
+  // came from, and text written without spaces is split into words.
+  console.log('\n/id/ and /zh-tw/ (header search: second pass)');
+  {
+    const { ctx, page, errors } = await open('/id/', 'desktop');
+    // Stop the opened result navigating, so its data layer row can be read.
+    await page.evaluate(() => document.addEventListener('click', (e) => { if (e.target.closest('.site-search-results a')) e.preventDefault(); }, true));
+    const n0 = (await dl(page)).length;
+    const hrefs = async () => page.$$eval('#siteSearchResults a', (as) => as.map((a) => a.getAttribute('href')));
+    // An empty list is a failed check below, not a harness error that stops every later case.
+    const openFirst = async () => { if (await page.locator('#siteSearchResults a').count()) await page.locator('#siteSearchResults a').first().click(); };
+    await page.locator('#searchInput').fill('tanda love');
+    await page.waitForTimeout(1300);
+    const partial = await hrefs();
+    check('"tanda love" lists the love symbols page in the first three', partial.slice(0, 3).includes('/id/library/simbol-love/'), JSON.stringify(partial));
+    await openFirst();
+    await page.locator('#searchInput').fill('simbol love');
+    await page.waitForTimeout(1300);
+    await openFirst();
+    const rows = (await dl(page)).slice(n0);
+    const opened = rows.filter((e) => e.event === 'site_search');
+    check('a result from the second pass is sent as some_words, one from the first as all_words',
+      opened.length === 2 && opened[0].search_match === 'some_words' && opened[0].search_term === 'tanda love' && opened[0].search_result_rank === 1 &&
+      opened[1].search_match === 'all_words' && opened[1].search_term === 'simbol love' && opened.every((e) => e.locale === 'id'), JSON.stringify(opened));
+    check('a query the second pass answers sends no site_search_no_results', !rows.some((e) => e.event === 'site_search_no_results'), JSON.stringify(rows.filter((e) => e.event === 'site_search_no_results')));
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+
+    const z = await open('/zh-tw/', 'desktop');
+    await z.page.locator('#searchInput').fill('傳說對決特殊字體');
+    await z.page.waitForTimeout(1300);
+    const zh = await z.page.$$eval('#siteSearchResults a', (as) => as.map((a) => a.getAttribute('href')));
+    check('an Arena of Valor query written without spaces lists its names page in the first three', zh.slice(0, 3).includes('/zh-tw/usecase/chuanshuo-duijue-mingzi-fuhao/'), JSON.stringify(zh));
+    check('no page errors', !z.errors.length, z.errors.join(' | '));
+    await z.ctx.close();
   }
 
   // 7. No-viewport regression: a phone gets the phone layout.
@@ -1177,6 +1265,109 @@ async function main() {
     await ctx.close();
   }
 
+  // 12a. Nothing pushes a 320px page sideways either. One page per shared
+  // thing that did (2026-12-31): each names the element that was too wide, and
+  // that element has to be on screen, so a missing page or an empty render
+  // cannot pass as "fits".
+  console.log('\n320px layouts (overflow)');
+  for (const [url, part, typed] of [
+    ['/', '#resultsGrid .copy-btn', 'Luna'],
+    ['/pl/', '#accentNotice a', 'Jos\u00e9 M\u00fcller'],
+    ['/de/', '.footer-columns'],
+    ['/usecase/clan-tag-generator/', '.ts-game-select'],
+    ['/character-counter/characters-to-words/', '.ctw-picks button'],
+    ['/fi/goottilaiset-kirjaimet/', '.editorial-grid .style-card'],
+    ['/library/religious-symbols/', '.flag-rows .flag-emoji']
+  ]) {
+    const { ctx, page, errors } = await open(url, 'small');
+    if (typed) { await page.fill('#mainInput', typed); await page.waitForTimeout(500); }
+    const got = await page.evaluate((sel) => ({
+      part: [...document.querySelectorAll(sel)].some((el) => el.getClientRects().length),
+      width: document.documentElement.scrollWidth, window: window.innerWidth
+    }), part);
+    check(`${url} fits 320px${typed ? ' after typing' : ''}`, got.part && got.width <= got.window,
+      got.part ? `scrollWidth ${got.width} > ${got.window}` : `${part} is not rendered`);
+    check(`${url} no page errors at 320px`, !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
+  // 12b. The header lands without moving the page. header.js is deferred and
+  // replaces #shared-header, whose min-height bands in style.css hold the
+  // header's place until it arrives. The header's wrap points moved and the
+  // bands did not: a 390px phone reserved 229px for a 189px header, so the
+  // page jumped 40px up as the header landed (2026-12-19). Six pages had no
+  // placeholder at all and jumped down by the whole header. header.js is held
+  // back here so the page is measured before and after it runs, at each width.
+  console.log('\nheader landing (the content below the header does not move)');
+  for (const url of ['/', '/id/library/simbol-love/', '/kaomoji-generator/']) {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await ctx.route(/\/header\.js(\?|$)/, async (r) => { await held; await r.continue(); });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(BASE + url, { waitUntil: 'commit' });
+    await page.waitForFunction(() => document.readyState !== 'loading');
+    // The content the header pushes: the first rendered element after the
+    // placeholder. Which one that is can change with the width (a figure
+    // hidden on phones), so it is found again at every width.
+    const marked = await page.evaluate(() => {
+      const ph = document.getElementById('shared-header');
+      if (!ph) return false;
+      if (ph.nextElementSibling) ph.nextElementSibling.setAttribute('data-smoke-after-header', '');
+      return !!ph.nextElementSibling;
+    });
+    check(`${url}: a #shared-header placeholder holds the header's place`, marked, 'no #shared-header with content after it');
+    const WIDTHS = [280, 320, 360, 375, 390, 393, 412, 430, 457, 458, 500, 540, 594, 600, 640, 641, 768, 861, 862, 1024, 1280];
+    // A resize reaches the page asynchronously; under load a read straight
+    // after setViewportSize measured the previous width, which hid a 41px jump.
+    // So each read waits until the page itself reports the width. It also
+    // waits for the header's own transitions to end: the nav buttons animate
+    // their padding (transition: all 0.2s) when the width crosses 1100px, and
+    // at 458px the row has no pixel to spare, so the tail of that animation
+    // wrapped the search box to a third row in CI (2026-12-19). A visitor's
+    // header lands at one width and never animates.
+    const top = (w) => page.evaluate((w) => new Promise((resolve) => {
+      let frames = 0;
+      const settled = () => {
+        const header = document.querySelector('.header');
+        return !header || !header.getAnimations({ subtree: true }).some((a) => a.playState === 'running');
+      };
+      const read = () => {
+        if ((window.innerWidth !== w || !settled()) && frames++ < 120) { requestAnimationFrame(read); return; }
+        let n = document.querySelector('[data-smoke-after-header]');
+        while (n && (!n.getClientRects().length || /^(fixed|absolute)$/.test(getComputedStyle(n).position))) n = n.nextElementSibling;
+        resolve({ width: window.innerWidth, settled: settled(), top: n ? Math.round(n.getBoundingClientRect().top + window.scrollY) : null });
+      };
+      requestAnimationFrame(read);
+    }), w);
+    const at = async (w) => { await page.setViewportSize({ width: w, height: 900 }); return top(w); };
+    const before = {};
+    if (marked) {
+      for (const w of WIDTHS) before[w] = await at(w);
+    }
+    release();
+    await page.waitForSelector('.header', { state: 'attached' });
+    await page.waitForLoadState('load');
+    await page.waitForTimeout(300);
+    if (marked) {
+      const moved = [];
+      for (const w of WIDTHS) {
+        const b = before[w];
+        const a = await at(w);
+        if (b.width !== w || a.width !== w) moved.push(`${w}px: the page never reached this width (${b.width}, ${a.width})`);
+        else if (!a.settled) moved.push(`${w}px: the header was still animating after 120 frames`);
+        else if (b.top === null || a.top === null) moved.push(`${w}px: nothing rendered below the header`);
+        else if (Math.abs(a.top - b.top) > 2) moved.push(`${w}px: ${a.top > b.top ? 'down' : 'up'} ${Math.abs(a.top - b.top)}px`);
+      }
+      check(`${url}: the header lands without moving the content below it, ${WIDTHS[0]}-${WIDTHS[WIDTHS.length - 1]}px`, !moved.length, moved.join(', '));
+    }
+    check(`${url}: no page errors`, !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
   // 13. A language's own letters are in its printable picker.
   console.log('\n/es/imprimibles/moldes-de-letras/ and /de/zum-ausdrucken/buchstaben-vorlagen/ (letter picker)');
   for (const [url, want] of [['/es/imprimibles/moldes-de-letras/', ['Ñ']], ['/de/zum-ausdrucken/buchstaben-vorlagen/', ['Ä', 'Ö', 'Ü', 'ß']]]) {
@@ -1633,8 +1824,11 @@ async function main() {
   // without a write where the Clipboard API is missing (an insecure context,
   // an old webview), so they also run with it absent: "no API" lets the
   // execCommand fallback succeed, "no API, refused" refuses it too. The
-  // gothic tiles had no fallback at all when the API refused. A refused tile
-  // still shows nothing; that is a silent failure, not a false "copied".
+  // gothic tiles had no fallback at all when the API refused.
+  // Every entry from "gothic glyph tile" down that expects a failed word was
+  // silent on a refusal until 2026-12-24: the control showed nothing at all.
+  // "granted" leaves the clipboard working, for the paths that have no
+  // execCommand fallback to prove their success with.
   // The YouTube page's screen-reader status named the copied style 120 ms
   // after every press; it now waits for script.js's answer, read from the
   // class the press adds, since a retry lands while the last press's class
@@ -1643,8 +1837,8 @@ async function main() {
   {
     // Whether a copy happens in each mode. "real fallback" leaves execCommand
     // alone; every other mode answers it.
-    const COPIES = { 'both refused': false, 'API refused': true, 'real fallback': true, 'no API': true, 'no API, refused': false };
-    const stub = (mode) => (mode.startsWith('no API')
+    const COPIES = { 'both refused': false, 'API refused': true, 'real fallback': true, 'no API': true, 'no API, refused': false, granted: true };
+    const stub = (mode) => mode === 'granted' ? '' : (mode.startsWith('no API')
       ? `Object.defineProperty(navigator, 'clipboard', { value: undefined });`
       : `Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('NotAllowed')) } });`) +
       (mode === 'real fallback' ? '' : `
@@ -1656,7 +1850,86 @@ async function main() {
       const on = await p.evaluate((q) => { const b = document.querySelector(q); return !!b && b.classList.contains('copied'); }, sel);
       return `${on ? 'copied' : 'idle'} · ${await toastText(p, '#symbolToast')}`;
     };
+    // A tile is its glyph, so its state is its class plus the visible toast.
+    const tileState = (sel) => (p) => p.evaluate((q) => {
+      const b = document.querySelector(q);
+      const t = document.querySelector('.copy-toast.is-visible');
+      const has = (c) => !!b && b.classList.contains(c);
+      const state = has('copy-error') ? 'failed' : (has('copied') || has('is-copied') ? 'copied' : 'idle');
+      return `${state} · ${t ? t.textContent.trim() : ''}`;
+    }, sel);
+    const text = (sel) => (p) => p.locator(sel).first().textContent();
+    const click = (sel) => (p) => p.locator(sel).first().click();
+    const fill = (sel, value) => async (p) => { await p.fill(sel, value); await p.waitForTimeout(500); };
+    // A button that swaps its label: refused and granted, pressed twice.
+    const button = (name, url, sel, method, ok, fail, extra) => Object.assign({
+      name, url, method, ok, fail, modes: ['both refused', 'granted'], restores: true, restoreWait: 1900,
+      press: click(sel), label: text(sel) }, extra);
+    const tiles = (name, url, sel, method, fail, extra) => Object.assign({
+      name, url, method, ok: /^copied ·/, fail, modes: ['both refused', 'API refused'], restores: true, restoreWait: 2400,
+      press: click(sel), label: tileState(sel) }, extra);
+    // The printables share row where the browser has no share sheet.
+    const noShare = `Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });`;
+    const shareRow = (name, url, fail) => ({
+      name, url, method: null, init: noShare, fail, ok: /^idle · [^·]+ ·/, modes: ['both refused', 'API refused', 'granted'],
+      restores: true, restoreWait: 3000, press: click('.pt-share-row button'),
+      label: (p) => p.evaluate(() => {
+        const b = document.querySelector('.pt-share-row button');
+        const t = document.querySelector('.pt-toast.is-visible');
+        return `${b.classList.contains('share-error') ? 'failed' : 'idle'} · ${b.textContent.trim()} · ${t ? t.textContent.trim() : ''}`;
+      }) });
     const tools = [
+      shareRow('printables Copy link', '/printables/monogram-maker/', /^failed · Copy link · ✗ Failed$/),
+      shareRow('printables Copy link (de)', '/de/zum-ausdrucken/monogramm/', /^failed · [^·]+ · ✗ Fehlgeschlagen$/),
+      button('bio font embed Copy', '/usecase/bio-font/embed/', '#variationsGrid .copy-btn', null, /^Copied!$/, /^✗ Failed$/,
+        { setup: fill('#mainInput', 'Luna') }),
+      button('LinkedIn headline embed Copy', '/usecase/linkedin-headline/embed/', '#variationsGrid .copy-btn', null, /^Copied!$/, /^✗ Failed$/,
+        { setup: fill('#mainInput', 'Product Engineer') }),
+      button('nickname embed Copy', '/usecase/nickname-generator/embed/', '#variationsGrid .copy-btn', null, /^Copied!$/, /^✗ Failed$/,
+        { setup: fill('#mainInput', 'Luna') }),
+      button('zalgo embed Copy', '/usecase/zalgo-text/embed/', '#zalgoCopyBtn', null, /^Copied!$/, /^✗ Failed$/,
+        { setup: fill('#mainInput', 'Luna') }),
+      button('zalgo embed variation Copy', '/usecase/zalgo-text/embed/', '#variationsGrid .copy-btn', null, /^Copied!$/, /^✗ Failed$/,
+        { setup: fill('#mainInput', 'Luna') }),
+      tiles('glyph tile, page with a toast', '/events/christmas/', '.glyph-copy', 'glyph', /^failed · ✗ Failed$/),
+      tiles('glyph tile, page with a toast (de)', '/de/schriftarten-fuer-instagram/', '.glyph-copy', 'glyph', /^failed · ✗ Fehlgeschlagen$/),
+      tiles('glyph tile, page with no toast', '/fancy-letters/', '.glyph-copy', 'glyph', /^failed · ✗ Failed$/),
+      tiles('bio-font chip', '/usecase/bio-font/', '.bf-chip', 'button', /^failed · ✗ Failed$/, { modes: ['both refused', 'API refused', 'granted'] }),
+      tiles('censor bar chip', '/category/classified/', '.censor-bar-chip', 'censor_bar', /^failed · ✗ Failed$/,
+        { modes: ['both refused', 'granted'], ok: /^idle ·|^copied ·/ }),
+      button('character counter Copy', '/character-counter/', '#counterCopyBtn', 'counter', /^Copied!$/, /^✗ Failed$/,
+        { setup: fill('#counterInput', 'Hello') }),
+      button('character counter Copy (de)', '/de/woerter-zeichen-zaehlen/', '#counterCopyBtn', 'counter', /^Kopiert/, /^✗ Fehlgeschlagen$/,
+        { setup: fill('#counterInput', 'Hallo'), device: 'narrow', fits: '#counterCopyBtn' }),
+      button('character counter copy clean', '/character-counter/', '.cc-fix-btn:has-text("Copy cleaned text"), .cc-fix-btn:has-text("Copied!"), .cc-fix-btn:has-text("Failed")', 'counter', /^Copied!$/, /^✗ Failed$/,
+        { setup: fill('#counterInput', 'Hel\u200blo') }),
+      button('frequency table Copy', '/character-counter/frequency/', '#freqCopyBtn', null, /^Copied$/, /^✗ Failed$/,
+        { setup: fill('#freqInput', 'Hello there') }),
+      button('emoji tool Copy', '/usecase/text-to-emoji/', '#copyOutputBtn', 'emoji_tool', /^Copied!$/, /^✗ Failed$/,
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: fill('#mainInput', 'I love pizza') }),
+      button('emoji tool Copy (ar)', '/ar/usecase/mutarjim-emoji/', '#copyOutputBtn', 'emoji_tool', /^تم النسخ!$/, /^✗ فشل/,
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: fill('#mainInput', 'حب') }),
+      button('width converter Copy', '/category/fullwidth-fonts/', '.wc-copy', 'button', /^Copied!$/, /^✗ Failed$/,
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: fill('.wc-input', 'Hello 123') }),
+      button('width converter Copy (ko)', '/ko/jeongak-bangak/', '.wc-copy', 'button', /./, /^✗ 실패$/,
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: fill('.wc-input', 'Hello 123') }),
+      button('runic Copy', '/library/norse-viking-runes/', '#runicCopy', 'runic_converter', /^Copied$/, /^✗ Failed$/,
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: fill('#runicInput', 'Hello') }),
+      button('runic Copy (es)', '/es/library/runas-vikingas/', '#runicCopy', 'runic_converter', /./, /^✗ Falló$/,
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: fill('#runicInput', 'Hola') }),
+      button('TikTok name Copy', '/tiktok/name-generator/', '#tngResults .copy-btn', 'button', /^Copied$/, /^✗ Failed$/,
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: async (p) => { await p.fill('#tngKeyword', 'luna'); await p.locator('#tngGenerate').click(); await p.waitForTimeout(500); } }),
+      button('YouTube name Copy', '/youtube/name-generator/', '#tngResults button.copy-btn', 'button', /^Copied!$/, /^✗ Failed$/,
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused', 'granted'], setup: async (p) => { await p.fill('#tngKeyword', 'luna'); await p.locator('#tngGenerate').click(); await p.waitForTimeout(500); } }),
+      button('Roblox name Copy', '/roblox/name-generator/', '#rngResults button.copy-btn', 'button', /^Copied$/, /^✗ Failed$/,
+        { setup: async (p) => { await p.fill('#rngKeyword', 'luna'); await p.locator('#rngGenerate').click(); await p.waitForTimeout(500); } }),
+      button('comment bar Copy', '/usecase/comment-font/', '#copyMainBtn', 'main_bar', /^Copied!$/, /^Copy failed$/,
+        { modes: ['both refused', 'API refused', 'no API', 'no API, refused'], restores: false,
+          setup: fill('#mainInput', 'Hello'), label: (p) => p.locator('#copyToast').textContent() }),
+      button('before and after emoji card', '/usecase/before-after-emoji/', '.etg-copy-btn', 'button', /^Copied ✓$/, /^Copy failed$/,
+        { modes: ['both refused', 'API refused', 'no API, refused'] }),
+      button('LinkedIn headline Copy', '/usecase/linkedin-headline/', '#variationsGrid .copy-btn', 'linkedin_headline', /^Copied!$/, /^✗ Failed$/,
+        { setup: fill('#mainInput', 'Product Engineer') }),
       { name: 'huruf variants', url: '/id/huruf-keren-a-sampai-z/', method: 'huruf_variant', ok: /^Tersalin!$/, fail: /^✗ Gagal$/,
         modes: ['both refused', 'API refused', 'real fallback'], restores: true,
         setup: async (p, s) => { s.style = await p.locator('.bubble-variant').first().getAttribute('data-style'); },
@@ -1729,10 +2002,8 @@ async function main() {
         modes: ['both refused', 'no API', 'no API, refused'], restores: true,
         press: (p) => p.locator('.notfound-page .copy-btn').first().click(),
         label: (p) => p.locator('.notfound-page .copy-btn').first().textContent() },
-      { name: 'gothic glyph tile', url: '/category/gothic-fonts/', method: 'gothic_tool', ok: /^copied$/, fail: /^idle$/,
-        modes: ['both refused', 'API refused', 'real fallback', 'no API', 'no API, refused'], restores: true,
-        press: (p) => p.locator('.glyph-tile').first().click(),
-        label: async (p) => (((await p.locator('.glyph-tile').first().getAttribute('class')) || '').split(/\s+/).includes('is-copied') ? 'copied' : 'idle') },
+      tiles('gothic glyph tile', '/category/gothic-fonts/', '.glyph-tile', 'gothic_tool', /^failed · ✗ Failed$/,
+        { modes: ['both refused', 'API refused', 'real fallback', 'no API', 'no API, refused'] }),
       { name: 'YouTube style Copy (screen-reader status)', url: '/youtube/', method: 'button', ok: /^Copied .+ to clipboard\. · /, fail: /^· /,
         modes: ['both refused', 'API refused'],
         setup: async (p) => { await p.fill('#mainInput', 'Hello'); await p.waitForTimeout(400); },
@@ -1743,7 +2014,7 @@ async function main() {
       for (const mode of tool.modes) {
         const copies = COPIES[mode];
         const tag = `${tool.name}, ${mode}`;
-        const { ctx, page, errors } = await open(tool.url, tool.device || 'desktop', stub(mode));
+        const { ctx, page, errors } = await open(tool.url, tool.device || 'desktop', (tool.init || '') + stub(mode));
         const s = {};
         if (tool.setup) await tool.setup(page, s);
         const before = ((await tool.label(page, s)) || '').trim();
@@ -1774,7 +2045,7 @@ async function main() {
           check(`${tag}: the failed label fits its card and the page`, fit.page <= 0 && fit.card !== null && fit.card <= 0, JSON.stringify(fit));
         }
         if (tool.restores) {
-          await page.waitForTimeout(1600);
+          await page.waitForTimeout(tool.restoreWait || 1600);
           const after = ((await tool.label(page, s)) || '').trim();
           check(`${tag}: label returns to "${before}"`, after === before, after);
         }
@@ -2153,7 +2424,8 @@ async function main() {
       if (!localStorage.getItem('utg_saved_items')) {
         localStorage.setItem('utg_saved_items', JSON.stringify([
           { type: 'symbol', value: '★', label: '★', href: '', t: 2 },
-          { type: 'symbol', value: '♥', label: '♥', href: '', t: 1 }
+          { type: 'symbol', value: '♥', label: '♥', href: '', t: 1 },
+          { type: 'symbol', value: '©', label: '©', href: '', t: 0 }
         ]));
       }
     });
@@ -2167,7 +2439,10 @@ async function main() {
       await btn.click();
       await page.waitForTimeout(300);
       const copied = await clip(page);
-      check('strip Share with two saved items copies the items, not a URL', copied === '★ ♥', JSON.stringify(copied));
+      // Which selector the heart takes depends on the fonts of the machine, so
+      // the expectation is read from its own tile. © has no colour form.
+      check('strip Share with saved items copies the items, not a URL',
+        copied.replace(/[\uFE0E\uFE0F]/g, '') === '★ ♥ ©', JSON.stringify(copied));
       const label = (await btn.locator('.share-result-label').textContent()) || '';
       check('strip Share confirms in the page language', /[가-힣]/.test(label) && !/Link copied|Copied|Failed/.test(label), label);
       // Share rows are read by their share_method key: the event name is a
@@ -2176,6 +2451,11 @@ async function main() {
       check('the strip copy records one clipboard share row, format text',
         rows.length === 1 && rows[0].share_method === 'link_copy' && rows[0].share_destination === 'clipboard'
           && rows[0].share_surface === 'library_saved' && rows[0].share_format === 'text', JSON.stringify(rows));
+      await page.locator('.symbol-saved-strip .symbol-tile[data-symbol="♥"]').click();
+      await page.waitForTimeout(300);
+      const heart = await clip(page);
+      check('strip Share copies the heart as its tile does, and © as text',
+        copied === `★ ${heart} ©`, JSON.stringify({ copied, heart }));
     } catch (e) {
       check('saved strip Share: every step ran', false, e.message.split('\n')[0]);
     }
@@ -2304,6 +2584,73 @@ async function main() {
       check(`/ storage ${blocked ? 'blocked' : 'allowed'}: no page errors`, !errors.length, errors.join(' | '));
       await ctx.close();
     }
+  }
+
+  // 25c. A share made from the saved list reaches the thing that was shared,
+  // even when the page it was shared from does not list it.
+  console.log('\nshare-back from the saved list');
+  {
+    const seedStyle = () => { localStorage.setItem('utg_saved_styles', '["Ultra Gothic"]'); };
+    const { ctx, page, errors } = await open('/ko/pilgichae-byeonhwan/?q=Luna&style=ultra-gothic', 'mobile', seedStyle);
+    await page.waitForTimeout(900);
+    const shared = await page.evaluate(() => [...document.querySelectorAll('#resultsGrid .style-card.is-shared .save-btn')].map((b) => b.dataset.style));
+    check('a ?style= link outside the page family still shows that style', shared.join() === 'Ultra Gothic', shared.join());
+    check('share-back (generator): no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    const { ctx, page, errors } = await open('/facebook/?q=Luna&style=ultra-gothic', 'mobile');
+    await page.waitForTimeout(900);
+    const listed = () => page.evaluate(() => !!document.querySelector('#resultsGrid .save-btn[data-style="Ultra Gothic"]'));
+    const pick = async (context) => {
+      await page.locator(`.facebook-context-tab[data-context="${context}"]`).click();
+      await page.waitForTimeout(300);
+    };
+    check('/facebook/ ?style= link shows the named style on the opening view', await listed());
+    await pick('profile-name');
+    check('/facebook/ profile name mode keeps the linked style out', !(await listed()) && (await page.locator('#resultsGrid .save-btn').count()) > 0);
+    await pick('post');
+    check('/facebook/ back on Post the linked style is listed again', await listed());
+    check('share-back (facebook): no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    const record = () => {
+      localStorage.setItem('utg_saved_items', JSON.stringify([{ type: 'symbol', value: '\u2764\uFE0F', label: 'Red Heart', href: '/library/heart-symbols/', t: 1 }]));
+      window.__copied = [];
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (v) => { window.__copied.push(v); return Promise.resolve(); } } });
+      Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+    };
+    const { ctx, page, errors } = await open('/library/music-symbols/', 'desktop', record);
+    await page.locator('#symbolSavedStrip .share-result-btn').click();
+    await page.waitForTimeout(300);
+    const link = await page.evaluate(() => window.__copied[window.__copied.length - 1] || '');
+    check('one saved symbol shared from another page links to its own page', new URL(link, 'http://x').pathname === '/library/heart-symbols/', link);
+    check('share-back (saved strip): no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    const { ctx, page, errors } = await open('/library/thumbs-up-emoji/?symbol=' + encodeURIComponent('\u261D\u{1F3FD}'), 'mobile');
+    await page.waitForTimeout(400);
+    const marked = await page.evaluate(() => { const t = document.querySelector('.is-shared-symbol .symbol-tile'); return t ? t.getAttribute('data-symbol') : ''; });
+    check('a shared toned emoji marks its untoned tile', marked.replace(/\uFE0F/g, '') === '\u261D', marked);
+    check('share-back (toned): no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
+  {
+    const blockStorage = () => {
+      Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
+    };
+    const { ctx, page, errors } = await open('/ko/', 'desktop', blockStorage);
+    await page.fill('#mainInput', 'Luna');
+    await page.waitForTimeout(300);
+    await page.locator('#resultsGrid .save-btn').first().click();
+    await page.waitForTimeout(300);
+    const state = await page.evaluate(() => { const h = document.querySelector('#savedSection .saved-hint'); return h ? [h.hidden, h.offsetParent === null] : null; });
+    check('/ko/ storage blocked: the hint that promises a next visit is not shown', !!state && state[0] && state[1], JSON.stringify(state));
+    check('/ko/ storage blocked: no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
   }
 
   // 25b. The saved strip sits in the page's column. savedHost() inserts it as
@@ -3174,6 +3521,28 @@ async function main() {
     await r.ctx.close();
   }
 
+  // 36b. Share as image on a sheet with no canvas builder (the PNG comes from
+  // the printed DOM) hands the file to the share sheet. It saved a download
+  // and recorded download_png until 2026-12-31.
+  console.log('\n/printables/word-search-maker/ (Share as image shares, Download PNG still downloads)');
+  {
+    const { ctx, page, errors } = await open('/printables/word-search-maker/', 'desktop', () => {
+      window.__shared = [];
+      navigator.canShare = () => true;
+      navigator.share = (d) => { window.__shared.push(!!(d.files && d.files.length)); return Promise.resolve(); };
+    });
+    const rows = async () => (await dl(page)).filter((e) => e.share_method || e.printable_action === 'download_png');
+    await page.locator('.pt-share-row button', { hasText: 'Share as image' }).click();
+    await page.waitForFunction(() => window.__shared.length || (window.dataLayer || []).some((e) => e.printable_action === 'download_png'), null, { timeout: 15000 });
+    const shared = await rows();
+    check('Share as image hands a file to the share sheet', (await page.evaluate(() => window.__shared.join())) === 'true');
+    check('and records one image share, no download', shared.length === 1 && shared[0].share_method === 'image' && shared[0].share_surface === 'printables', JSON.stringify(shared));
+    const [file] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('#pt-search-png')]);
+    check('Download PNG afterwards still downloads', /\.png$/.test(file.suggestedFilename()), file.suggestedFilename());
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
   // 36. The YouTube hub's destination tabs. The results grid's MutationObserver
   // re-ran on its own writes, so after typing, Video title and @Handle froze the
   // tab in a microtask loop: no long task, no error, the page just stops
@@ -3397,6 +3766,100 @@ async function main() {
   // Reversible interactions are only tested once they have come back: every
   // case runs A->B->A->B and reads the state after each press.
   await require('./lib/interaction-round-trips').runInteractionRoundTrips({ open, check, dl });
+
+  // Typed letters are pieces. A decomposed name (a macOS file name, some PDF
+  // copies) has to print like the composed one, not as loose accents and jamo.
+  console.log('\nPrintables split typed text by letter');
+  {
+    const NAME = 'Zo\u00eb \ubbfc\uc900 Jos\u00e9';
+    const typed = async (url, input, value, read) => {
+      const { ctx, page, errors } = await open(url);
+      // Set, not typed: maxlength would cut the decomposed spelling short.
+      await page.locator(input).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, value);
+      await page.waitForTimeout(900);
+      const got = await page.evaluate(read);
+      check(`${url}: no page errors (${value === NAME ? 'composed' : 'other'} input)`, !errors.length, errors.join(' | '));
+      await ctx.close();
+      return got;
+    };
+    const flags = () => [...document.querySelectorAll('.pt-banner-flag')].map((f) => f.getAttribute('aria-label').replace(/^\S+ /, ''));
+    const pieces = () => [...document.querySelectorAll('.pt-puzzle-piece')].map((p) => p.textContent);
+    const dots = () => document.querySelectorAll('svg circle').length;
+    const trace = () => [...document.querySelectorAll('.pt-trace-svg')].map((s) => s.innerHTML).join('');
+    // Raw, not normalised: what <text> is handed is what the face has to shape.
+    const drawn = () => [...document.querySelectorAll('svg text')].map((t) => t.textContent).join('|');
+    for (const [label, url, input, read] of [
+      ['banner flags', '/printables/banner-maker/', '#pt-banner-input', flags],
+      ['name puzzle pieces', '/printables/name-puzzle-maker/', '#pt-puzzle-input', pieces],
+      ['dot-to-dot dots', '/printables/dot-to-dot-name/', '#pt-design-input', dots],
+      ['handwriting trace rows', '/printables/handwriting-worksheet-generator/', '#pt-gen-input', trace],
+      ['name tracing text', '/printables/name-tracing/', '#pt-name-input', drawn]
+    ]) {
+      const composed = JSON.stringify(await typed(url, input, NAME, read));
+      const decomposed = JSON.stringify(await typed(url, input, NAME.normalize('NFD'), read));
+      check(`${label}: decomposed input prints like composed`, composed === decomposed,
+        `${composed.slice(0, 120)} vs ${decomposed.slice(0, 120)}`);
+    }
+    // Headings, lists and clues are drawn as typed too: each has to reach the
+    // sheet composed. Raw text and labels, never normalised.
+    const shown = () => [document.body.textContent,
+      ...[...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label'))].join('|');
+    const HEAD = 'Zo\u00eb \ubbfc\uc900';
+    const WORD = 'Jos\u00e9';
+    for (const [label, url, fields] of [
+      ['coloring page design and heading', '/printables/coloring-page-maker/', { '#pt-design-input': WORD, '#pt-design-heading': HEAD }],
+      ['dot-to-dot heading', '/printables/dot-to-dot-name/', { '#pt-design-heading': HEAD }],
+      ['word search heading and list', '/printables/word-search-maker/', { '#pt-search-input': `${WORD}\nmam\u00e1`, '#pt-search-heading': HEAD }],
+      ['crossword heading and clues', '/printables/crossword-maker/', { '#pt-cw-input': `mam\u00e1 = ${WORD}\nni\u00f1o = ${HEAD}`, '#pt-cw-heading': 'Pi\u00f1ata' }],
+      ['word scramble heading', '/printables/word-scramble-maker/', { '#pt-sc-input': `${WORD}\nmam\u00e1`, '#pt-sc-heading': HEAD }],
+      ['spelling heading and list', '/printables/spelling-worksheet-generator/', { '#pt-sp-input': `${WORD}\nmam\u00e1`, '#pt-sp-heading': HEAD }],
+      ['name puzzle heading', '/printables/name-puzzle-maker/', { '#pt-puzzle-heading': HEAD }],
+      ['name labels', '/printables/name-labels/', { '#lb-name': HEAD }]
+    ]) {
+      const { ctx, page, errors } = await open(url);
+      for (const [input, value] of Object.entries(fields)) {
+        await page.locator(input).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, value.normalize('NFD'));
+      }
+      await page.waitForTimeout(1500);
+      const got = await page.evaluate(shown);
+      // Each typed line, split at a clue's "=": the pieces a sheet prints.
+      const bits = Object.values(fields).flatMap((v) => v.split(/\n| = /));
+      const loose = bits.filter((b) => b !== b.normalize('NFD') && got.includes(b.normalize('NFD')));
+      const missing = Object.entries(fields).filter(([id]) => /-heading$|design-input|^#lb-/.test(id)).map(([, v]) => v).filter((v) => !got.includes(v));
+      check(`${label}: decomposed input prints composed`, !errors.length && !loose.length && !missing.length,
+        `decomposed: ${loose.join(', ')}; missing: ${missing.join(', ')}; ${errors.join(' | ')}`);
+      await ctx.close();
+    }
+    // One emoji is one piece: a family, a flag and a skin tone stay whole.
+    const EMOJI = ['\u{1F468}\u200d\u{1F469}\u200d\u{1F467}', '\u{1F1F0}\u{1F1F7}', '\u{1F44D}\u{1F3FD}'];
+    const emojiFlags = await typed('/printables/banner-maker/', '#pt-banner-input', EMOJI.join(' '), flags);
+    check('banner flags: one flag per emoji', JSON.stringify(emojiFlags.map((f) => f.replace(/^\S+ /, ''))) === JSON.stringify(EMOJI), JSON.stringify(emojiFlags));
+    const emojiPieces = await typed('/printables/name-puzzle-maker/', '#pt-puzzle-input', EMOJI.join(' '), pieces);
+    check('name puzzle: one piece per emoji', JSON.stringify(emojiPieces) === JSON.stringify(EMOJI), JSON.stringify(emojiPieces));
+  }
+
+  // A list with no letters places no word. It used to print a grid of random
+  // letters headed "Find all 0 words".
+  console.log('\nWord search with no usable words');
+  {
+    const { ctx, page, errors } = await open('/printables/word-search-maker/');
+    const downloads = [];
+    page.on('download', (d) => downloads.push(d.suggestedFilename()));
+    await page.fill('#pt-search-input', '\u{1F600}\n\u2764\ufe0f\n!!!');
+    await page.waitForTimeout(900);
+    const got = await page.evaluate(() => ({
+      cells: document.querySelectorAll('.pt-search-cell').length,
+      text: document.body.innerText
+    }));
+    check('no grid is drawn', got.cells === 0, `${got.cells} cells`);
+    check('the page asks for words and names what it skipped',
+      /Type a few words/.test(got.text) && /Skipped \(no letters\)/.test(got.text) && !/Find all 0/.test(got.text), '');
+    for (const id of ['#pt-search-print', '#pt-search-ladder', '#pt-search-png']) await page.click(id);
+    await page.waitForTimeout(2500);
+    check('nothing is downloaded', !downloads.length, downloads.join(', '));
+    check('no page errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
 
   await browser.close();
   server.close();

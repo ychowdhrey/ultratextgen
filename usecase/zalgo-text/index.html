@@ -139,7 +139,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       "name": "Can I share a specific Zalgo text configuration as a link?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes, and it is exact. The page address updates as you type with your text, your settings and the random seed behind the marks. Copy it from the address bar, and whoever opens it gets the same zalgo, mark for mark. Press Regenerate for a new seed and a new look."
+        "text": "Yes, and it is exact. Press Share under the result (it reads Copy link where your browser has no share sheet): the link carries your text, your settings and the random seed behind the marks, so whoever opens it gets the same zalgo, mark for mark. The address bar keeps only the settings and seed, not your text. Press Regenerate for a new seed and a new look."
       }
     },
     {
@@ -266,12 +266,6 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
         <div class="char-counter"><span id="charCount">11</span>/500</div>
       </div>
 
-      <!-- Accent-aware hint: shows only when the input contains diacritics -->
-      <div class="accent-notice" id="accentNotice" role="note" hidden>
-        <span class="accent-notice-icon" aria-hidden="true">◌́</span>
-        <span class="accent-notice-text">Your text has accent marks. Bold, script, gothic and most other styles now keep <b>é</b> and <b>ữ</b> styled. A few (upside-down, and letters like <b>ł đ ø</b> with no accent form) still fall back to plain. <a href="/guide/fancy-fonts-and-accents/">See which styles handle accents →</a></span>
-        <button type="button" class="accent-notice-close" id="accentNoticeClose" aria-label="Dismiss">✕</button>
-      </div>
 
       <!-- Output (populated by zalgo-text.js) -->
       <div id="zalgoOutputSection"></div>
@@ -330,7 +324,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
             <tr><td><strong>Shape:</strong> corruption changes along your text instead of staying even</td><td>A line that starts clean and ends cursed, fades out, pulses or peaks mid-sentence</td></tr>
             <tr><td><strong>Mark type, frequency and amount per zone:</strong> pick the kind of marks, how many letters get them, and how many go above, through and below</td><td>A scratched-out look, fine noise, tall spires with short roots, or a few cursed letters in a readable line</td></tr>
             <tr><td><strong>Will it fit?:</strong> a live length check for a Discord name and message, an X post and an Instagram bio; tap a red badge to shrink the effect</td><td>Know it fits a 32-character Discord name before you paste</td></tr>
-            <tr><td><strong>Exact share link:</strong> your text, settings and random seed travel in the page address</td><td>Friends open the same glitch, mark for mark</td></tr>
+            <tr><td><strong>Exact share link:</strong> it carries your text, settings and random seed</td><td>Friends open the same glitch, mark for mark</td></tr>
             <tr><td><strong>Tall stacks:</strong> Extreme up to 300 marks a letter; Thai Cascade and Post Invader up to 1,000</td><td>A spike tall enough to climb over the posts above yours, where the app draws it in full</td></tr>
             <tr><td><strong>GIF:</strong> an animated download made in your browser</td><td>A flickering or growing glitch to post as an image</td></tr>
           </tbody>
@@ -474,7 +468,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
           </svg>
         </button>
         <div class="faq-answer">
-          <p>Yes, and it is exact. The page address updates as you type with your text, your settings and the random seed behind the marks. Copy it from the address bar, and whoever opens it gets the same zalgo, mark for mark. Press Regenerate for a new seed and a new look.</p>
+          <p>Yes, and it is exact. Press Share under the result (it reads Copy link where your browser has no share sheet): the link carries your text, your settings and the random seed behind the marks, so whoever opens it gets the same zalgo, mark for mark. The address bar keeps only the settings and seed, not your text. Press Regenerate for a new seed and a new look.</p>
         </div>
       </div>
 
@@ -545,7 +539,6 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   <script src="/js/share/share-core.js" defer></script>
   <script src="/js/saved/saved-items.js" defer></script>
   <script src="/script.js" defer></script>
-<script src="/accent-notice.js" defer></script>
   <script src="zalgo-text.js"></script>
   <script>
     document.querySelectorAll('.faq-question').forEach(function (btn) {

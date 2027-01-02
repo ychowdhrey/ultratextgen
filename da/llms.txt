@@ -2,22 +2,15 @@
 
 > Seje skrifttyper: gør tekst om til 90+ Unicode-skrifttyper, fx fed, kursiv, gotisk, bobler og Zalgo. Kopiér til Instagram, TikTok og Discord, uden konto.
 
-16 pages under https://ultratextgen.com/da/, written in da. Site index: https://ultratextgen.com/llms.txt. Complete canonical URL list for the whole site: https://ultratextgen.com/sitemap.xml
+18 pages under https://ultratextgen.com/da/, written in da. Site index: https://ultratextgen.com/llms.txt. Complete canonical URL list for the whole site: https://ultratextgen.com/sitemap.xml
 
 ## Main generator
 
 - [Seje skrifttyper til kopiér og indsæt](https://ultratextgen.com/da/): Skriv én gang, og få 90+ seje skrifttyper du kan kopiere og indsætte med det samme: kursiv/script, fed skrift, håndskrift, fine bogstaver…
 
-## Symbol & emoji library (Bibliotek)
+## Section indexes
 
-- [Symboler til at kopiere og indsætte](https://ultratextgen.com/da/library/): Et bibliotek med Unicode-symboler du kan kopiere med ét klik: hjerter, gradtegn, pile, græske bogstaver, matematiske tegn, valutategn og…
-- [Fluebensymboler](https://ultratextgen.com/da/library/flueben-symboler/): Flueben, kryds og afkrydsningsbokse klar til at kopiere, ✓ ✔ ✅ ✗ ☑ ☐, plus færdige tjeklister.
-- [Græske bogstaver](https://ultratextgen.com/da/library/graeske-bogstaver/): Hele det græske alfabet, store og små bogstaver og de matematiske variantformer, klar til at kopiere.
-- [Hjertesymboler](https://ultratextgen.com/da/library/hjerte-symboler/): Hjertetegn og hjerte-emojis klar til at kopiere: klassiske Unicode-hjerter, sjældne aesthetic-hjerter og farvede hjerte-emojis til bio…
-- [Matematiske symboler](https://ultratextgen.com/da/library/matematiske-symboler/): Matematiske symboler klar til at kopiere: operatorer, sammenligning, mængdelære, kalkulus, rødder og uendelig.
-- [Pilsymboler](https://ultratextgen.com/da/library/pil-symboler/): Pile i alle retninger klar til at kopiere: pil ned, pil op, dobbeltpile, buede pile, trekantpile og emoji-pile til navigation, lister…
-- [Specialtegn](https://ultratextgen.com/da/library/specialtegn/): Små tegn, der gør en stor forskel: uendelig, fred, videnskab, juridiske mærker, smukke enkelttegn og sjældne Unicode-kuriositeter.
-- [Valutasymboler](https://ultratextgen.com/da/library/valuta-symboler/): En samling af valutategn, pengesymboler og finansielle Unicode-tegn fra hele verden.
+- [Symbol & emoji library (Bibliotek)](https://ultratextgen.com/da/library/llms.txt): Symboler du kan kopiere og indsætte: hjerte ♡, gradtegn °, pil →, græske bogstaver, matematiske symboler, valutategn og fluebensymboler. 10 pages.
 
 ## Individual symbols (Symboler)
 

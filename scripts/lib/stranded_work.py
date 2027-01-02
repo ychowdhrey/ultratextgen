@@ -11,6 +11,7 @@ TRACKED       an open PR has this branch as its head.
 LANDED        not an ancestor, but nothing is missing: every line the branch adds is in main's copy of
               the file and every line it removes is gone from it. Work that reached main by a squash,
               a cherry-pick or a later PR that redid it. Reported, never a task.
+              So is a would-be STRANDED branch whose tip is the head of a PR merged into main.
 STRANDED      carries content main does not have and no open PR tracks it. One recovery task each.
 EXCLUDED      would be STRANDED, but data/stranded_work_exclusions.json records why it is left.
 DISJOINT      shares no history with main at all. main was rewritten on 2026-07-10 (new root
@@ -329,6 +330,10 @@ def classify_all(repo, tracked, excluded, now=None, prs=None):
     if prs is not None:
         for r in rows:
             key = 'branch:' + r['short']
+            if r['state'] == 'STRANDED':
+                took = [p for p in prs['merged'].get(r['short'], []) if p['head'] == r['tip_full']]
+                if took:
+                    r['state'], r['landed_by'] = 'LANDED', took[0]['number']
             if r['state'] in ('STRANDED', 'HELD', 'TRACKED') and not r.get('disjoint'):
                 r['recovery_prs'] = prs['recovery'].get(key, [])
                 r['rejected_prs'] = prs['rejected'].get(r['short'], [])
@@ -357,7 +362,7 @@ def read_prs(open_path, closed_path=None):
     opened = load(open_path)
     if opened is None:
         return None
-    out = {'open': {}, 'recovery': {}, 'rejected': {}, 'closed_known': bool(closed_path)}
+    out = {'open': {}, 'recovery': {}, 'rejected': {}, 'merged': {}, 'closed_known': bool(closed_path)}
     for pr in opened:
         ref = pr.get('headRefName') or (pr.get('head') or {}).get('ref')
         rec = {'number': pr.get('number'), 'draft': bool(pr.get('isDraft') or pr.get('draft'))}
@@ -372,6 +377,12 @@ def read_prs(open_path, closed_path=None):
         ref = pr.get('headRefName') or (pr.get('head') or {}).get('ref')
         if ref and not merged:
             out['rejected'].setdefault(ref, []).append({'number': pr.get('number')})
+        # A PR merged into main records the exact head it took. A branch still at that head is landed even
+        # when a squash hides the ancestry and main has since rewritten the same lines.
+        head = pr.get('headRefOid') or (pr.get('head') or {}).get('sha')
+        base = pr.get('baseRefName') or (pr.get('base') or {}).get('ref')
+        if ref and merged and head and base == 'main':
+            out['merged'].setdefault(ref, []).append({'number': pr.get('number'), 'head': head})
     return out
 
 

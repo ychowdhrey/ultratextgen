@@ -22,7 +22,7 @@
 - [Roblox Sembolleri](https://ultratextgen.com/tr/library/roblox-sembolleri/): Roblox görünen adı, bio ve grupları için estetik semboller.
 - [Witchy & Okült Sembolleri](https://ultratextgen.com/tr/library/witchy-occult-sembolleri/): Pentagramlar, ay evreleri, gezegen sembolleri, simya işaretleri ve diğer ezoterik Unicode karakterlerinden özenle seçilmiş bir koleksiyon.
 - [Y2K Sembolleri](https://ultratextgen.com/tr/library/y2k-sembolleri/): Y2K estetiği, 2000'lerin başından gelen cyber nostaljisidir — parıltılı yıldızlar, gotik haçlar, kelebekler ve CD parlaklığı.
-- [Yazı Sanatı](https://ultratextgen.com/tr/library/yazi-sanati/): Hazır ASCII ve Unicode sanat parçaları, ayrıca kendi çizimini yapman için gereken tüm çerçeve, blok ve braille karakterleri.
+- [Yazı Sanatı](https://ultratextgen.com/tr/library/yazi-sanati/): Hazır bir ASCII ya da Unicode sanat parçasını tek tıkla kopyala.
 - [Yıldız Sembolleri Koleksiyonu](https://ultratextgen.com/tr/library/yildiz-sembolleri/): Yıldız sembolleri, parıltı karakterleri ve yıldız işareti çeşitlerinden oluşan bir referans koleksiyonu.
 
 ## Emojis (Emoji)
@@ -84,7 +84,7 @@
 - [Nazar boncuğu ve nazar sembolleri — kopyala yapıştır](https://ultratextgen.com/tr/library/nazar-sembolleri/): Nazar emojisi 🧿, hamsa eli 🪬, göz karakterleri ve klasik mavi-beyaz palet.
 - [Ok İşaretleri Koleksiyonu](https://ultratextgen.com/tr/library/ok-isaretleri/): Düz, kalın, çift, kıvrımlı, üçgen ve emoji oklardan oluşan referans koleksiyonu.
 - [Tik işareti ve onay işaretleri koleksiyonu](https://ultratextgen.com/tr/library/onay-isaretleri/): Tik işareti, çarpı işareti, durum daireleri ve kontrol listesi sembolleri — listeler, karşılaştırmalar ve to-do notları için.
-- [Para Birimi Sembolleri Koleksiyonu](https://ultratextgen.com/tr/library/para-birimi-sembolleri/): Türk Lirası ₺, euro €, dolar $, sterlin £ ve dünyadan onlarca para birimi işareti — hiçbiri standart klavyede yok.
+- [Para Birimi Sembolleri Koleksiyonu](https://ultratextgen.com/tr/library/para-birimi-sembolleri/): Türk Lirası ₺, euro €, dolar $, sterlin £ ve dünyadan onlarca para birimi işareti.
 - [Satranç Sembolleri](https://ultratextgen.com/tr/library/satranc-sembolleri/): Satranç taşlarının, tahta karelerinin ve notasyonun Unicode sembollerinden oluşan bir başvuru koleksiyonu.
 - [Şekilli semboller — kopyala yapıştır](https://ultratextgen.com/tr/library/semboller/): Nick, Instagram bio'su, WhatsApp durumu ve açıklamalar için sembol koleksiyonu — yıldızlar, kalpler, kelebek, ꧁꧂ çerçeveleri ve oklar.
 - [Telegram Sembolleri](https://ultratextgen.com/tr/library/telegram-sembolleri/): Telegram ismin, biyografin ve kanal gönderilerin için kâğıt uçak okları, isim çerçeveleri, trend harfler ve ayraçlar.

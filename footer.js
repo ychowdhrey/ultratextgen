@@ -860,7 +860,7 @@
       ],
       categories: [
         { label: "Bold Text", href: "/category/bold-fonts/" },
-        { label: "Cursive Text", href: "/category/cursive-fonts/" },
+        { label: "Cursive Text", href: "/tl/cursive-fonts/" },
         { label: "Gothic Font", href: "/category/gothic-fonts/" },
         { label: "Maliit na Text", href: "/category/small-text/" },
         { label: "Strikethrough Text", href: "/category/strikethrough-text/" }
@@ -1046,7 +1046,7 @@
         { label: "Жауаптар", href: "/answers/" },
         { label: "Қолдану", href: "/usecase/" },
         { label: "Санаттар", href: "/category/" },
-        { label: "Кітапхана", href: "/library/" },
+        { label: "Кітапхана", href: "/kk/library/" },
         { label: "Басып шығаруға", href: "/printables/" },
         { label: "Оқиғалар", href: "/events/" }
       ],

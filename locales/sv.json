@@ -1,11 +1,11 @@
 {
   "meta": {
-    "title": "Snygg Text Generator - 88 Unicode-typsnitt (kopiera och klistra in)",
-    "description": "Gör vanlig text till snygg text med 88 Unicode-typsnitt: fet, kursiv, skrivstil, gotisk, bubblor, små versaler, aesthetic, upp och ner och Zalgo."
+    "title": "Snygg Text Generator - 90+ Unicode-typsnitt (kopiera och klistra in)",
+    "description": "Gör vanlig text till snygg text med 90+ Unicode-typsnitt: fet, kursiv, skrivstil, gotisk, bubblor, små versaler, aesthetic, upp och ner och Zalgo."
   },
   "hero": {
     "title": "Snygg text generator",
-    "subtitle": "Skriv en gång och få 88 snygga typsnitt du kan kopiera och klistra in direkt: skrivstil, fet text, kursiv, fina bokstäver, Instagram-typsnitt, TikTok-caption, Discord-namn och WhatsApp-status."
+    "subtitle": "Skriv en gång och få 90+ snygga typsnitt du kan kopiera och klistra in direkt: skrivstil, fet text, kursiv, fina bokstäver, Instagram-typsnitt, TikTok-caption, Discord-namn och WhatsApp-status."
   },
   "decorations": {
     "label": "Lägg till symboler, ramar och dekorationer",
@@ -163,7 +163,47 @@
       "plain": "Kopiera vanlig version",
       "emoji": "Kopiera emoji-version",
       "note": "Vissa appar visar ändå symbolen i färg."
-    }
+    },
+    "styleNotes": {
+      "ultra-bold-italic": "Modern · utan seriffer",
+      "ultra-bold-italic-serif": "Klassisk · med seriffer",
+      "ultra-double-strike": "Kopiera och klistra in för att kontrollera",
+      "ultra-heavy-strike": "Kopiera och klistra in för att kontrollera",
+      "ultra-wavy-strike": "Kopiera och klistra in för att kontrollera",
+      "ultra-wavy-underline": "Kopiera och klistra in för att kontrollera",
+      "ultra-double-overline": "Kopiera och klistra in för att kontrollera",
+      "ultra-small-caps": "Kapitäler · Q och X behåller sin vanliga form",
+      "ultra-selective-redact": "Sätt orden du vill dölja inom [[dubbla hakparenteser]] — bara de svärtas över.",
+      "ultra-alternate-redact": "Svärtar över vartannat ord och lämnar resten läsbart.",
+      "ultra-typewriter": "Skrivmaskinsutseende med fast teckenbredd — kombinera med en sekretesstämpel för full dokumentkänsla.",
+      "ultra-fullwidth": "Vaporwave · bred estetik",
+      "ultra-faux-cyrillic": "Låtsasryskt utseende · liknande bokstäver",
+      "ultra-faux-greek": "Grekiska bokstäver som liknar latinska",
+      "ultra-katakana": "Japansk katakana-stil",
+      "ultra-runic": "Runor ur den äldre futharken",
+      "ultra-old-italic": "Fornitaliskt / etruskiskt utseende",
+      "ultra-cherokee": "Tecken som liknar cherokesisk stavelseskrift",
+      "ultra-canadian-syllabics": "Kanadensisk ursprungsfolks stavelseskrift",
+      "ultra-ethiopic": "Etiopisk / geez-skriftstil",
+      "ultra-tibetan": "Tibetansk skriftstil",
+      "ultra-bopomofo": "Bopomofo-stil (zhuyin)",
+      "ultra-yi": "Yi-skriftstil",
+      "ultra-emoji-block": "Ifyllda emoji-blockbokstäver",
+      "ultra-squared": "Kvadratbokstäver med kontur",
+      "ultra-regional-indicator": "Flagg- / regionindikatorbokstäver",
+      "ultra-keycap-numbers": "Tangentsiffror (0-9)",
+      "ultra-currency": "Bokstäver av valutasymboler · delvis",
+      "gal-moji": "ギャル文字 (gyaru-moji) · partiellt hiragana/katakana-chiffer",
+      "cuping": "Font Cuping · indonesisk fonetisk stavning för ”gulligt skrivande”",
+      "case-upper": "Gör om all text till versaler",
+      "case-lower": "Gör om all text till gemener",
+      "case-capitalized": "Ger varje ord stor begynnelsebokstav",
+      "case-title": "Ger huvudorden stor bokstav, håller korta engelska artiklar, konjunktioner och prepositioner gemena och bevarar förkortningar",
+      "case-sentence": "Ger första ordet i varje mening stor bokstav och håller resten gement",
+      "case-alternating": "Växlar mellan versaler och gemener — den hånfulla SvampBob-memestilen",
+      "case-toggle": "Kastar om versal/gemen på varje tecken"
+    },
+    "decorationSample": "text"
   },
   "useCases": {
     "title": "Vad folk använder snygg text till",
@@ -178,12 +218,12 @@
         "description": "Ge första raden mer drag med fet, kursiv eller aesthetic text så att din caption sticker ut utan att bli svårläst."
       },
       {
-        "title": "Discord, Roblox och gaming-namn",
-        "description": "Byt stil på ditt display name, servernamn eller gamertag med gotiska bokstäver, bubbeltext, small caps eller glitch-effekter. Ingen app, inget Nitro."
-      },
-      {
         "title": "Skrivstil och vertikal text",
         "description": "Skapa gammaldags skrivstil, staplad text och dekorativa radbrytningar för profiler, grupper, pins och meddelanden."
+      },
+      {
+        "title": "Discord, Roblox och gaming-namn",
+        "description": "Byt stil på ditt display name, servernamn eller gamertag med gotiska bokstäver, bubbeltext, small caps eller glitch-effekter. Ingen app, inget Nitro."
       }
     ]
   },
@@ -250,7 +290,7 @@
         "items": [
           {
             "question": "Vilka stilar finns i generatorn?",
-            "answer": "Det finns runt 88 stilar organiserade i familjer: fet text, kursiv, skrivstil, gotisk/fraktur, bubbelbokstäver, small caps, fullwidth, inringade bokstäver, understreck, genomstruken text, upp och ner, spegelvänd text, baklänges text, Zalgo/glitch och flera dekorativa ord-ramar.<br><br>Det betyder att du kan göra allt från diskret snygg text för en bio till mer tydliga gaming- och aesthetic-stilar."
+            "answer": "Det finns över 90 stilar organiserade i familjer: fet text, kursiv, skrivstil, gotisk/fraktur, bubbelbokstäver, small caps, fullwidth, inringade bokstäver, understreck, genomstruken text, upp och ner, spegelvänd text, baklänges text, Zalgo/glitch och flera dekorativa ord-ramar.<br><br>Det betyder att du kan göra allt från diskret snygg text för en bio till mer tydliga gaming- och aesthetic-stilar."
           },
           {
             "question": "Kan jag blanda flera stilar med symboler?",

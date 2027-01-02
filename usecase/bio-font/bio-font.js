@@ -112,6 +112,14 @@
     templateGrid: $("#bfTemplateGrid")
   };
 
+  // The empty-state preview text ships in each page's HTML, already in the page
+  // language. Keep it, so clearing the input restores it rather than English.
+  const emptyPreview = {
+    bio: el.previewBio ? el.previewBio.textContent : "",
+    name: el.previewName ? el.previewName.textContent : "",
+    avatar: el.previewAvatar ? el.previewAvatar.textContent : ""
+  };
+
   function inputValue() {
     return el.mainInput ? el.mainInput.value : "";
   }
@@ -153,12 +161,12 @@
   function syncPreview() {
     const v = inputValue();
     if (el.previewBio) {
-      el.previewBio.textContent = v || "Your styled bio will appear here as you type…";
+      el.previewBio.textContent = v || emptyPreview.bio;
       el.previewBio.classList.toggle("placeholder", !v);
     }
     const name = firstName();
-    if (el.previewName) el.previewName.textContent = name || "your_handle";
-    if (el.previewAvatar) el.previewAvatar.textContent = (name || "U").charAt(0).toUpperCase();
+    if (el.previewName) el.previewName.textContent = name || emptyPreview.name;
+    if (el.previewAvatar) el.previewAvatar.textContent = name ? name.charAt(0).toUpperCase() : emptyPreview.avatar;
   }
 
   /* ----------------------------------------------------------------------
@@ -199,7 +207,8 @@
      ---------------------------------------------------------------------- */
   async function copyText(text) {
     try {
-      await navigator.clipboard.writeText(text);
+      // Every page that runs this file loads script.js first.
+      await window.UltraTextGen.writeClipboard(text);
       if (window.UltraTextGen && window.UltraTextGen.trackCopy) {
         window.UltraTextGen.trackCopy("button", text);
       } else {
@@ -214,20 +223,51 @@
   }
 
   /* ----------------------------------------------------------------------
+     Words on the copy controls, in the page's language.
+     On a locale page i18n.js fetches the locale file after this module has
+     drawn both lists, so the words are read each time a list is drawn and
+     both lists are drawn again on "utg:i18nready" (see init). The source and
+     the English fallbacks are the ones script.js uses for its own Copy
+     buttons (ui.copyButtons). English pages never set UTG_I18N, so they keep
+     "Copy" and "Copy to clipboard" exactly as before.
+     ---------------------------------------------------------------------- */
+  function copyWords() {
+    const i18n = window.UTG_I18N;
+    const words = (i18n && i18n.ui && i18n.ui.copyButtons) || {};
+    return {
+      copy: words.copy || "Copy",
+      copyTitle: words.copyTitle || "Copy to clipboard"
+    };
+  }
+
+  // Auto Ads can place a unit inside either list. Rebuild around it rather
+  // than clearing the list, which would destroy a filled ad (header.js).
+  function rebuildGrid(grid, build) {
+    const U = window.UltraTextGen;
+    if (U && U.rebuildGridKeepingAds) U.rebuildGridKeepingAds(grid, build);
+    else { grid.innerHTML = ""; build(); }
+  }
+
+  /* ----------------------------------------------------------------------
      Symbols & dividers
      ---------------------------------------------------------------------- */
+  let currentSymbolTab = "hearts";
+
   function renderSymbols(tabKey) {
     if (!el.symbolGrid) return;
-    const tab = SYMBOL_TABS[tabKey] || SYMBOL_TABS.hearts;
-    el.symbolGrid.innerHTML = "";
-    tab.items.forEach((sym) => {
-      const chip = document.createElement("span");
-      chip.className = "bf-chip";
-      chip.textContent = sym;
-      chip.setAttribute("role", "button");
-      chip.setAttribute("tabindex", "0");
-      chip.setAttribute("aria-label", "Copy " + sym);
-      el.symbolGrid.appendChild(chip);
+    currentSymbolTab = SYMBOL_TABS[tabKey] ? tabKey : "hearts";
+    const tab = SYMBOL_TABS[currentSymbolTab];
+    const copyWord = copyWords().copy;
+    rebuildGrid(el.symbolGrid, () => {
+      tab.items.forEach((sym) => {
+        const chip = document.createElement("span");
+        chip.className = "bf-chip";
+        chip.textContent = sym;
+        chip.setAttribute("role", "button");
+        chip.setAttribute("tabindex", "0");
+        chip.setAttribute("aria-label", copyWord + " " + sym);
+        el.symbolGrid.appendChild(chip);
+      });
     });
   }
 
@@ -244,7 +284,13 @@
     if (el.symbolGrid) {
       const handleChip = async (chip) => {
         const ok = await copyText(chip.textContent);
-        if (!ok) return;
+        // The red tile and "Failed" word are script.js's, as for its own tiles.
+        const U = window.UltraTextGen || {};
+        if (!ok) {
+          if (U.showCopyFailed) U.showCopyFailed(chip);
+          return;
+        }
+        if (U.clearCopyFailed) U.clearCopyFailed(chip);
         chip.classList.add("copied");
         setTimeout(() => chip.classList.remove("copied"), 900);
       };
@@ -280,7 +326,8 @@
     if (!el.templateGrid) return;
     const name = firstName() || "name";
     const templates = window.UTG_BIO_TEMPLATES || DEFAULT_TEMPLATES;
-    el.templateGrid.innerHTML = templates.map((tpl) => {
+    const words = copyWords();
+    const html = templates.map((tpl) => {
       const filled = tpl.replace(/\{name\}/g, name);
       // Multi-line blocks need the newlines preserved on screen (the CSS
       // class below) and carried intact through the copy button's data
@@ -289,10 +336,11 @@
       return (
         '<div class="bf-template' + (multi ? " bf-template-block" : "") + '">' +
           '<div class="bf-template-text">' + escapeHtml(filled) + "</div>" +
-          '<button class="copy-btn" data-text="' + escapeAttr(filled) + '" title="Copy to clipboard">Copy</button>' +
+          '<button class="copy-btn" data-text="' + escapeAttr(filled) + '" title="' + escapeAttr(words.copyTitle) + '">' + escapeHtml(words.copy) + "</button>" +
         "</div>"
       );
     }).join("");
+    rebuildGrid(el.templateGrid, () => el.templateGrid.insertAdjacentHTML("beforeend", html));
   }
 
   /* ----------------------------------------------------------------------
@@ -312,6 +360,12 @@
         renderTemplates();
       });
     }
+
+    // The locale file has arrived: draw both lists again in its words.
+    document.addEventListener("utg:i18nready", () => {
+      renderSymbols(currentSymbolTab);
+      renderTemplates();
+    });
   }
 
   if (document.readyState === "loading") {

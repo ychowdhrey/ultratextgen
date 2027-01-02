@@ -5,12 +5,44 @@
   "canonical": "https://ultratextgen.com/tr/library/yazi-sanati/",
   "breadcrumb": "Yazı Sanatı",
   "hero_h1": "Yazı Sanatı",
-  "hero_tagline": "Hazır ASCII ve Unicode sanat parçaları, ayrıca kendi çizimini yapman için gereken tüm çerçeve, blok ve braille karakterleri. Kopyalamak için tıkla.",
-  "intro": "Yazı sanatı (ASCII art olarak da bilinir) tamamen karakterlerle çizilen bir resimdir — çerçeve çizgileri, gölgeli bloklar, braille noktaları ve klavyedeki sıradan simgeler. Metnin geçtiği her yerde çalışır: Discord sohbetleri, oyun lobileri, X gönderileri, YouTube yorumları ve düz metin biyografiler. Bu sayfa tek tıkla yapıştırabileceğin küçük hazır parçaları, ayrıca kendi çizimini yapmak istersen tek tek yapı taşı karakterleri bir araya getiriyor.",
+  "hero_tagline": "Hazır bir ASCII ya da Unicode sanat parçasını tek tıkla kopyala.",
+  "intro": "Parçaların altında kendi çizimini yapman için çerçeve, blok ve braille karakterleri var.",
   "date_published": "2026-08-15",
   "date_modified": "2026-08-15",
-  "copy_pattern": "collection",
+  "copy_pattern": "mixed",
   "sections": [
+    {
+      "id": "art-pieces",
+      "label": "Sanat Parçaları",
+      "h2": "Hazır Yazı Sanatı Parçaları",
+      "intro": "Çok satırlı bir parçayı tek tıkla kopyala. Satır sonları korunur, böylece satırlar hizalı kalır.",
+      "art": [
+        {
+          "label": "ASCII Kedi",
+          "art": "  /\\_/\\\n ( o.o )\n (  v  )\n  |   |\n (__|__)"
+        },
+        {
+          "label": "Braille Kalp",
+          "art": "⠀⣠⣶⣶⣄⠀⣠⣶⣶⣄\n⣸⣿⣿⣿⣿⣶⣿⣿⣿⣿⣇\n⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿\n⠈⢿⣿⣿⣿⣿⣿⣿⣿⡿⠁\n⠀⠀⠙⢿⣿⣿⣿⡿⠋⠀\n⠀⠀⠀⠀⠙⠿⠋⠀⠀"
+        },
+        {
+          "label": "Baklava Kulesi",
+          "art": "  ◇\n ◇◆◇\n◇◆◆◆◇\n ◇◆◇\n  ◇"
+        },
+        {
+          "label": "Yıldız Çerçeve",
+          "art": "✦─────────────✦\n│             │\n│  your text  │\n│             │\n✦─────────────✦"
+        },
+        {
+          "label": "Klasik Kaomoji",
+          "art": "¯\\_(ツ)_/¯\n(╯°□°）╯︵ ┻━┻\n( ͡° ͜ʖ ͡°)\n(ノ◕ヮ◕)ノ*:・゚✧\n(◕‿◕)\nʕ•ᴥ•ʔ"
+        },
+        {
+          "label": "Dağ Sırası",
+          "art": "     ▲\n    ▲▲▲\n  ▲ ▲▲▲▲▲\n ▲▲▲▲▲▲▲▲▲\n▲▲▲▲▲▲▲▲▲▲▲"
+        }
+      ]
+    },
     {
       "id": "box-drawing-basics",
       "label": "Çizgiler",
@@ -264,83 +296,6 @@
       ]
     }
   ],
-  "collection_section": {
-    "id": "art-pieces",
-    "label": "Sanat Parçaları",
-    "h2": "Hazır Yazı Sanatı Parçaları",
-    "intro": "Çok satırlı bir parçayı tek tıkla kopyala — satırların hizalı kalması için dikey biçimi bozma."
-  },
-  "collection_container_id": "textArtContainer",
-  "collections": [
-    {
-      "name": "ASCII Kedi",
-      "flags": [
-        "⠀⠀/\\_/\\",
-        "⠀( o.o )",
-        "⠀(⠀⠀v⠀⠀)",
-        "⠀⠀|⠀⠀⠀|",
-        "⠀(__|__)"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Braille Kalp",
-      "flags": [
-        "⠀⣠⣶⣶⣄⠀⣠⣶⣶⣄",
-        "⣸⣿⣿⣿⣿⣶⣿⣿⣿⣿⣇",
-        "⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿",
-        "⠈⢿⣿⣿⣿⣿⣿⣿⣿⡿⠁",
-        "⠀⠀⠙⢿⣿⣿⣿⡿⠋⠀",
-        "⠀⠀⠀⠀⠙⠿⠋⠀⠀"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Baklava Kulesi",
-      "flags": [
-        "⠀⠀◇",
-        "⠀◇◆◇",
-        "◇◆◆◆◇",
-        "⠀◇◆◇",
-        "⠀⠀◇"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Yıldız Çerçeve",
-      "flags": [
-        "✦─────────────✦",
-        "│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│",
-        "│⠀⠀your text⠀⠀│",
-        "│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│",
-        "✦─────────────✦"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Klasik Kaomoji",
-      "flags": [
-        "¯\\_(ツ)_/¯",
-        "(╯°□°）╯︵ ┻━┻",
-        "( ͡° ͜ʖ ͡°)",
-        "(ノ◕ヮ◕)ノ*:・゚✧",
-        "(◕‿◕)",
-        "ʕ•ᴥ•ʔ"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Dağ Sırası",
-      "flags": [
-        "⠀⠀⠀⠀⠀▲",
-        "⠀⠀⠀⠀▲▲▲",
-        "⠀⠀▲⠀▲▲▲▲▲",
-        "⠀▲▲▲▲▲▲▲▲▲",
-        "▲▲▲▲▲▲▲▲▲▲▲"
-      ],
-      "defaultFormat": "vertical"
-    }
-  ],
   "related": [
     {
       "href": "/tr/library/kaomoji/",
@@ -384,6 +339,15 @@
     {
       "lang": "x-default",
       "href": "https://ultratextgen.com/library/text-art/"
+    }
+  ],
+  "editorial_sections": [
+    {
+      "id": "what-is-text-art",
+      "h2": "Yazı sanatı nedir?",
+      "paragraphs": [
+        "Yazı sanatı (ASCII art olarak da bilinir) tamamen karakterlerle çizilen bir resimdir — çerçeve çizgileri, gölgeli bloklar, braille noktaları ve klavyedeki sıradan simgeler. Metnin geçtiği her yerde çalışır: Discord sohbetleri, oyun lobileri, X gönderileri, YouTube yorumları ve düz metin biyografiler. Bu sayfa tek tıkla yapıştırabileceğin küçük hazır parçaları, ayrıca kendi çizimini yapmak istersen tek tek yapı taşı karakterleri bir araya getiriyor."
+      ]
     }
   ]
 }

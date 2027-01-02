@@ -67,8 +67,10 @@ jobs:
         with:
           node-version: '24'
 
-      # --submit-indexnow announces ONLY the URLs whose <lastmod> this run
-      # advanced, to Bing/Naver/Seznam/Yandex/Yep via api.indexnow.org. It runs
+      # --submit-indexnow announces ONLY the URLs whose <lastmod> advanced since
+      # the last announcement: the ones this run advanced, and the ones a merged
+      # PR brought already dated because its branch regenerated the cache. They
+      # go to Bing/Naver/Seznam/Yandex/Yep via api.indexnow.org. It runs
       # after the sitemap and cache are written and can never fail this step.
       # Pages it could not announce are queued in data/indexnow-pending.json
       # (committed below) and sent, oldest first and at most 1,000 per run, by
@@ -101,7 +103,7 @@ jobs:
           # snapshot instead of the previous run's state.
           git add sitemap.xml data/sitemap-lastmod-cache.json data/indexnow-pending.json
           git diff --cached --quiet || git commit -m "chore: regenerate sitemap.xml [skip ci]"
-          git push
+          bash scripts/ci-push.sh
 
       # The header search box's index (js/search/index/<locale>.json) is read
       # off the same pages as llms.txt, so a page added since the last run is
@@ -118,7 +120,21 @@ jobs:
         run: |
           git add js/search/index
           git diff --cached --quiet || git commit -m "chore: regenerate search index [skip ci]"
-          git push
+          bash scripts/ci-push.sh
+
+      # The Korean RSS feed (Naver Search Advisor collects from one) is read off
+      # the lastmod cache committed above and each page's own title and meta
+      # description, so it follows the same pages and dates as the sitemap.
+      - name: Regenerate RSS feed
+        run: |
+          node scripts/build-rss-feed.test.js
+          node scripts/build-rss-feed.js --write
+
+      - name: Commit updated RSS feed
+        run: |
+          git add ko/rss.xml
+          git diff --cached --quiet || git commit -m "chore: regenerate RSS feed [skip ci]"
+          bash scripts/ci-push.sh
 
       # Last on purpose. IndexNow can never fail the generator step, because the
       # sitemap and cache must commit whatever an engine says. But a run that

@@ -24,6 +24,23 @@
 (function () {
   "use strict";
 
+  // The word the Copy button shows when nothing reached the clipboard.
+  // English lives here; every other language is copied from
+  // locales/<lang>.json (ui.copyButtons.failed) by
+  // `npm run sync:explorer-strings`, and `check:explorer-strings` fails when
+  // they drift. One entry per language with a page. Never hand-author one.
+  const UI_STRINGS = {
+    en: {
+      failed: "✗ Failed"
+    },
+    ja: {
+      failed: "✗ 失敗しました"
+    },
+    ko: {
+      failed: "✗ 실패"
+    }
+  };
+
   var HALF_KANA = {"\uff66":"\u30f2","\uff67":"\u30a1","\uff68":"\u30a3","\uff69":"\u30a5","\uff6a":"\u30a7","\uff6b":"\u30a9","\uff6c":"\u30e3","\uff6d":"\u30e5","\uff6e":"\u30e7","\uff6f":"\u30c3","\uff71":"\u30a2","\uff72":"\u30a4","\uff73":"\u30a6","\uff74":"\u30a8","\uff75":"\u30aa","\uff76":"\u30ab","\uff77":"\u30ad","\uff78":"\u30af","\uff79":"\u30b1","\uff7a":"\u30b3","\uff7b":"\u30b5","\uff7c":"\u30b7","\uff7d":"\u30b9","\uff7e":"\u30bb","\uff7f":"\u30bd","\uff80":"\u30bf","\uff81":"\u30c1","\uff82":"\u30c4","\uff83":"\u30c6","\uff84":"\u30c8","\uff85":"\u30ca","\uff86":"\u30cb","\uff87":"\u30cc","\uff88":"\u30cd","\uff89":"\u30ce","\uff8a":"\u30cf","\uff8b":"\u30d2","\uff8c":"\u30d5","\uff8d":"\u30d8","\uff8e":"\u30db","\uff8f":"\u30de","\uff90":"\u30df","\uff91":"\u30e0","\uff92":"\u30e1","\uff93":"\u30e2","\uff94":"\u30e4","\uff95":"\u30e6","\uff96":"\u30e8","\uff97":"\u30e9","\uff98":"\u30ea","\uff99":"\u30eb","\uff9a":"\u30ec","\uff9b":"\u30ed","\uff9c":"\u30ef","\uff9d":"\u30f3","\uff9e":"\u3099","\uff9f":"\u309a"};
   var KANA_VOICED = {"\uff66\uff9e":"\u30fa","\uff73\uff9e":"\u30f4","\uff76\uff9e":"\u30ac","\uff77\uff9e":"\u30ae","\uff78\uff9e":"\u30b0","\uff79\uff9e":"\u30b2","\uff7a\uff9e":"\u30b4","\uff7b\uff9e":"\u30b6","\uff7c\uff9e":"\u30b8","\uff7d\uff9e":"\u30ba","\uff7e\uff9e":"\u30bc","\uff7f\uff9e":"\u30be","\uff80\uff9e":"\u30c0","\uff81\uff9e":"\u30c2","\uff82\uff9e":"\u30c5","\uff83\uff9e":"\u30c7","\uff84\uff9e":"\u30c9","\uff8a\uff9e":"\u30d0","\uff8a\uff9f":"\u30d1","\uff8b\uff9e":"\u30d3","\uff8b\uff9f":"\u30d4","\uff8c\uff9e":"\u30d6","\uff8c\uff9f":"\u30d7","\uff8d\uff9e":"\u30d9","\uff8d\uff9f":"\u30da","\uff8e\uff9e":"\u30dc","\uff8e\uff9f":"\u30dd","\uff9c\uff9e":"\u30f7"};
   var KANA_PUNCT = {"\uff61":"\u3002","\uff62":"\u300c","\uff63":"\u300d","\uff64":"\u3001","\uff65":"\u30fb","\uff70":"\u30fc"};
@@ -46,6 +63,13 @@
   var CUR_TO_FULL = { "\u00a5": "\uffe5", "\u20a9": "\uffe6", "\u00a2": "\uffe0", "\u00a3": "\uffe1" };
   var CUR_TO_HALF = { "\uffe5": "\u00a5", "\uffe6": "\u20a9", "\uffe0": "\u00a2", "\uffe1": "\u00a3" };
 
+  // The ASCII letters and digits. They sit inside the punctuation range
+  // (0x21 to 0x7e), so the punctuation branch must leave them out, or
+  // unticking "Letters & digits" does nothing while "Punctuation" is on.
+  function isAsciiAlnum(cp) {
+    return (cp >= 0x30 && cp <= 0x39) || (cp >= 0x41 && cp <= 0x5a) || (cp >= 0x61 && cp <= 0x7a);
+  }
+
   function toFull(text, cls) {
     var out = "", i = 0, cp, ch, two;
     while (i < text.length) {
@@ -55,9 +79,9 @@
         two = ch + text[i + 1];
         if (KANA_VOICED[two] !== undefined) { out += KANA_VOICED[two]; i += 2; continue; }
       }
-      if (cls.alnum && ((cp >= 0x30 && cp <= 0x39) || (cp >= 0x41 && cp <= 0x5a) || (cp >= 0x61 && cp <= 0x7a))) {
+      if (cls.alnum && isAsciiAlnum(cp)) {
         out += String.fromCodePoint(cp + 0xfee0);
-      } else if (cls.punct && cp >= 0x21 && cp <= 0x7e) {
+      } else if (cls.punct && cp >= 0x21 && cp <= 0x7e && !isAsciiAlnum(cp)) {
         out += String.fromCodePoint(cp + 0xfee0);
       } else if (cls.punct && CUR_TO_FULL[ch] !== undefined) {
         out += CUR_TO_FULL[ch];
@@ -87,9 +111,9 @@
         else if (SMALL_HALF[ch] !== undefined) ch = SMALL_HALF[ch];
         cp = ch.codePointAt(0);
       }
-      if (cls.alnum && ((cp >= 0xff10 && cp <= 0xff19) || (cp >= 0xff21 && cp <= 0xff3a) || (cp >= 0xff41 && cp <= 0xff5a))) {
+      if (cls.alnum && isAsciiAlnum(cp - 0xfee0)) {
         out += String.fromCodePoint(cp - 0xfee0);
-      } else if (cls.punct && cp >= 0xff01 && cp <= 0xff5e) {
+      } else if (cls.punct && cp >= 0xff01 && cp <= 0xff5e && !isAsciiAlnum(cp - 0xfee0)) {
         out += String.fromCodePoint(cp - 0xfee0);
       } else if (cls.punct && CUR_TO_HALF[ch] !== undefined) {
         out += CUR_TO_HALF[ch];
@@ -130,6 +154,36 @@
   }
 
   // ------------------------------------------------------------- UI binding
+  // Resolves only when the text reached the clipboard, rejects when nothing
+  // did: script.js's UltraTextGen.writeClipboard where the page loads it,
+  // otherwise the same contract here (writeText, then a textarea fallback that
+  // reads execCommand's own answer).
+  function writeClipboard(text) {
+    var ns = (window.UltraTextGen = window.UltraTextGen || {});
+    if (typeof ns.writeClipboard === "function") return ns.writeClipboard(text);
+    var legacy = function () {
+      var focused = document.activeElement;
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "absolute";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      // The fallback fires a native "copy" event; the flag keeps a manual-copy
+      // listener from recording it as a second row.
+      ns.programmaticCopy = true;
+      try { ok = !!document.execCommand("copy"); } catch (e) { ok = false; }
+      ns.programmaticCopy = false;
+      document.body.removeChild(ta);
+      if (focused && typeof focused.focus === "function") focused.focus();
+      return ok ? Promise.resolve() : Promise.reject(new Error("copy refused"));
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(legacy);
+    return legacy();
+  }
+
   function bind(root) {
     var input = root.querySelector(".wc-input");
     var output = root.querySelector(".wc-output");
@@ -166,18 +220,25 @@
     if (copyBtn) copyBtn.addEventListener("click", function () {
       if (!output.value) return;
       var copied = output.value;
-      navigator.clipboard.writeText(copied).then(function () {
+      // Only the first press of a burst reads the label.
+      function flash(label, cls) {
+        if (copyBtn._copyTimer) clearTimeout(copyBtn._copyTimer); else copyBtn._copyPrev = copyBtn.textContent;
+        copyBtn.textContent = label;
+        copyBtn.classList.remove("wc-copied", "wc-copy-failed");
+        copyBtn.classList.add(cls);
+        copyBtn._copyTimer = setTimeout(function () { copyBtn.textContent = copyBtn._copyPrev; copyBtn.classList.remove("wc-copied", "wc-copy-failed"); copyBtn._copyTimer = 0; }, 1400);
+      }
+      writeClipboard(copied).then(function () {
         if (window.UltraTextGen && window.UltraTextGen.trackCopy) {
           window.UltraTextGen.trackCopy("button", copied);
         } else {
           window.dataLayer = window.dataLayer || [];
           window.dataLayer.push({ event: "copy_text", copy_method: "button" });
         }
-        // Only the first click of a burst reads the label.
-        if (copyBtn._copyTimer) clearTimeout(copyBtn._copyTimer); else copyBtn._copyPrev = copyBtn.textContent;
-        copyBtn.textContent = copyBtn.getAttribute("data-copied-label") || "Copied!";
-        copyBtn.classList.add("wc-copied");
-        copyBtn._copyTimer = setTimeout(function () { copyBtn.textContent = copyBtn._copyPrev; copyBtn.classList.remove("wc-copied"); copyBtn._copyTimer = 0; }, 1400);
+        flash(copyBtn.getAttribute("data-copied-label") || "Copied!", "wc-copied");
+      }, function () {
+        var lang = (document.documentElement.lang || "en").slice(0, 2).toLowerCase();
+        flash((UI_STRINGS[lang] || {}).failed || "\u2717", "wc-copy-failed");
       });
     });
     render();

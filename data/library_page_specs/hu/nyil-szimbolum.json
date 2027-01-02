@@ -1220,24 +1220,19 @@
   ],
   "related": [
     {
-      "href": "/library/linkedin-symbol-library/",
-      "title": "LinkedIn szimbólumkönyvtár",
-      "desc": "Profi Unicode szimbólumok, kipróbálva és válogatva LinkedIn-posztokhoz és -kommentekhez."
+      "href": "/hu/kulonleges-karakterek/",
+      "title": "Különleges karakterek",
+      "desc": "Csillagok, szívek, virágok, keretek és elválasztók bióhoz, névhez és felirathoz."
     },
     {
-      "href": "/library/geometric-symbols/",
-      "title": "Geometriai szimbólumok",
-      "desc": "Körök, rombuszok, négyzetek, háromszögek és díszítő alakzatok formázáshoz."
+      "href": "/hu/library/sziv-szimbolum/",
+      "title": "Szív szimbólum gyűjtemény",
+      "desc": "Színes szív emojik, Unicode szívkarakterek (♥ ♡ ❥ ❦) és szerelmes jelek."
     },
     {
-      "href": "/library/checkmark-symbols/",
-      "title": "Pipa szimbólumok",
-      "desc": "Pipák, ikszjelek és állapotjelzők listákhoz és összehasonlításokhoz."
-    },
-    {
-      "href": "/guide/linkedin-comment-styling/",
-      "title": "LinkedIn kommentek formázása",
-      "desc": "Módszerek és sablonok profi LinkedIn-kommentekhez."
+      "href": "/hu/becenev-generator/",
+      "title": "Becenév generátor",
+      "desc": "Menő gamer neveket készíts a becenév generátorral: díszes betűk és szimbólumok CS2-höz, League of Legendshez, Valoranthoz, PUBG-hez és Free Fire-höz."
     }
   ]
 }

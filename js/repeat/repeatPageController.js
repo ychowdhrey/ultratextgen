@@ -79,6 +79,8 @@
   let lazyObserver = null;
   let renderTimer = null;
   let renderToken = 0;
+  let linkedText = null;    // what a ?q=/?text= link put in the box
+  let renderedPhrase = null;
 
   /* ---- Helpers ---- */
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -224,7 +226,14 @@
   }
 
   function shareParams() {
-    return { shape: currentShapeId, n: shapeCount() };
+    let shape = shapeById(currentShapeId);
+    let none = pickDefaultDivider().id;
+    return {
+      shape: currentShapeId,
+      n: shapeCount(),
+      divider: shape.divider && currentDivider && currentDivider.id !== none ? currentDivider.id : "",
+      cols: shape.columns ? columns : ""
+    };
   }
 
   function buildCard(name, text) {
@@ -281,9 +290,23 @@
     else { grid.innerHTML = ""; build(); }
   }
 
+  /* A ?q= link opens filled. Once the box no longer holds the linked text,
+     the parameter leaves the address bar, so a reload does not overwrite the
+     visitor's own text with it (the same rule as script.js). */
+  function dropStaleQuery() {
+    try {
+      let url = new URL(window.location.href);
+      if (!["q", "text"].some((k) => url.searchParams.has(k))) return;
+      ["q", "text"].forEach((k) => url.searchParams.delete(k));
+      history.replaceState(history.state, "", url.toString());
+    } catch (e) { /* no history API: nothing to tidy */ }
+  }
+
   function renderResults() {
     let grid = $("#resultsGrid");
     if (!grid) return;
+    renderedPhrase = currentPhrase();
+    if (renderedPhrase !== linkedText) dropStaleQuery();
     if (lazyObserver) { lazyObserver.disconnect(); lazyObserver = null; }
     let token = ++renderToken;
     rebuildGrid(grid, function () { buildResults(grid, token); });
@@ -596,7 +619,25 @@
       let params = new URLSearchParams(window.location.search);
       let text = params.get("text") || params.get("q");
       let input = $("#repeatPhraseInput");
-      if (text && input && !input.value) input.value = text;
+      if (text && input && !input.value) {
+        input.value = text;
+        linkedText = input.value;
+      }
+
+      let cols = parseInt(params.get("cols"), 10);
+      if (cols) columns = SHAPES_API.clampColumns(cols);
+
+      let divider = params.get("divider");
+      if (divider) {
+        Object.keys(SCROLL_DATA.DIVIDERS).forEach(function (tab) {
+          (SCROLL_DATA.DIVIDERS[tab] || []).forEach(function (d) {
+            if (d && d.id === divider) {
+              currentDivider = d;
+              currentDividerTab = tab;
+            }
+          });
+        });
+      }
 
       let n = params.get("n") || params.get("count");
       if (n != null && n !== "") repeatCount = SHAPES_API.clampCount(parseInt(n, 10) || repeatCount);
@@ -604,6 +645,23 @@
       let shape = params.get("shape");
       if (shape && SHAPES.some(function (s) { return s.id === shape; })) currentShapeId = shape;
     } catch (e) {}
+  }
+
+  /* Back can restore the box and the sliders after the first render, with no
+     input event: read them again. */
+  function syncRestoredControls() {
+    let count = $("#repeatCountRange");
+    let cols = $("#repeatColumnsRange");
+    let countMoved = count && SHAPES_API.clampCount(count.value) !== repeatCount;
+    let colsMoved = cols && SHAPES_API.clampColumns(cols.value) !== columns;
+    if (!countMoved && !colsMoved && currentPhrase() === renderedPhrase) return;
+    if (countMoved) setCount(count.value);
+    if (colsMoved) {
+      columns = SHAPES_API.clampColumns(cols.value);
+      let label = $("#repeatColumnsValue");
+      if (label) label.textContent = String(columns);
+    }
+    renderResults();
   }
 
   function init() {
@@ -620,6 +678,7 @@
     bindPhraseInput();
     syncContextControls();
     renderResults();
+    window.addEventListener("pageshow", function () { setTimeout(syncRestoredControls, 0); });
   }
 
   if (document.readyState === "loading") {

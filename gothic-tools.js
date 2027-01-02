@@ -18,6 +18,27 @@
   const styles = window.textStyles || {};
   const hasRender = Render && typeof Render.renderAny === "function";
 
+  /* ---- injected strings ------------------------------------------------ */
+  // English is the fallback; a translated page's language adds its own table.
+  const GOTHIC_STRINGS = {
+    fi: {
+      copyItem: "Kopioi {item}",
+      copySeries: "Kopioi sarja",
+      copyRow: "Kopioi koko rivi: {row}",
+      testLabel: "Goottiyhteensopivuuden testiteksti",
+      testPlaceholder: "Kirjoita testattava nimi…",
+      sampleName: "Nimesi",
+      noteDetect: "Tarkistettu suoraan <strong>tällä laitteella</strong>. ⚠-merkki tarkoittaa, että laitteeltasi puuttuvat kyseiset merkit, ja ne voivat näkyä laatikoina myös osalle katsojista. Kopioi näyte napauttamalla sitä.",
+      noteNoDetect: "Näin kukin tyyli näyttää. Kopioi näyte napauttamalla sitä.",
+      renders: "✓ Näkyy",
+      mayBreak: "⚠ Voi hajota",
+      romanInput: "Vuosiluku tai numero, joka muunnetaan goottilaisiksi roomalaisiksi numeroiksi",
+      romanCopy: "Kopioi goottilaiset roomalaiset numerot"
+    }
+  };
+  const PAGE_STRINGS = GOTHIC_STRINGS[(document.documentElement.lang || "en").slice(0, 2).toLowerCase()] || {};
+  function str(key, fallback) { return PAGE_STRINGS[key] || fallback; }
+
   /* ---- shared copy helper ---------------------------------------------- */
   // One copy_text row per successful copy, through the site's one writer
   // (header.js trackCopy). "gothic_tool" is not a catalogue method, so the row
@@ -34,7 +55,11 @@
   function flashCopy(text, el) {
     if (!text) return;
     const done = () => {
+      if (window.UltraTextGen && window.UltraTextGen.clearCopyFailed) window.UltraTextGen.clearCopyFailed(el);
       el.classList.add("is-copied");
+      // The copied state is colour only, so say it too.
+      const utg = window.UltraTextGen;
+      if (utg && utg.announce) utg.announce(utg.copiedWord);
       setTimeout(() => el.classList.remove("is-copied"), 1000);
     };
     const U = window.UltraTextGen;
@@ -44,8 +69,12 @@
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
       write = navigator.clipboard.writeText(text);
     }
-    if (!write) return;
-    write.then(() => { trackCopied(text); done(); }).catch(() => {});
+    // Red tile and the page's "Failed" word, both script.js's.
+    const failed = () => {
+      if (U && typeof U.showCopyFailed === "function") U.showCopyFailed(el);
+    };
+    if (!write) { failed(); return; }
+    write.then(() => { trackCopied(text); done(); }, failed);
   }
 
   /* ---- 1. Live hero preview -------------------------------------------- */
@@ -87,7 +116,7 @@
         b.type = "button";
         b.className = "glyph-tile";
         b.textContent = tok;
-        b.setAttribute("aria-label", "Copy " + tok);
+        b.setAttribute("aria-label", str("copyItem", "Copy {item}").replace("{item}", () => tok));
         b.addEventListener("click", () => flashCopy(tok, b));
         row.appendChild(b);
       });
@@ -95,8 +124,8 @@
       const series = document.createElement("button");
       series.type = "button";
       series.className = "copy-series";
-      series.textContent = "Copy series";
-      series.title = "Copy the whole row: " + tokens.join(" ");
+      series.textContent = str("copySeries", "Copy series");
+      series.title = str("copyRow", "Copy the whole row: {row}").replace("{row}", () => tokens.join(" "));
       series.addEventListener("click", () => flashCopy(tokens.join(" "), series));
       row.appendChild(series);
     });
@@ -114,7 +143,7 @@
         b.type = "button";
         b.className = "gsym-tile";
         b.textContent = s;
-        b.setAttribute("aria-label", "Copy " + s);
+        b.setAttribute("aria-label", str("copyItem", "Copy {item}").replace("{item}", () => s));
         b.addEventListener("click", () => flashCopy(s, b));
         strip.appendChild(b);
       });
@@ -158,10 +187,10 @@
     input.type = "text";
     input.className = "compat-input";
     input.maxLength = 60;
-    input.setAttribute("aria-label", "Text to test for gothic compatibility");
-    input.placeholder = "Type a name to test…";
+    input.setAttribute("aria-label", str("testLabel", "Text to test for gothic compatibility"));
+    input.placeholder = str("testPlaceholder", "Type a name to test…");
     const mainInput = document.getElementById("mainInput");
-    input.value = (mainInput && mainInput.value.trim()) || "Your Name";
+    input.value = (mainInput && mainInput.value.trim()) || str("sampleName", "Your Name");
 
     const list = document.createElement("div");
     list.className = "compat-rows";
@@ -169,13 +198,13 @@
     const note = document.createElement("p");
     note.className = "compat-note";
     note.innerHTML = detect
-      ? 'Checked live on <strong>this device</strong>. A ⚠ flag means your device is missing those glyphs — they may show as boxes for some viewers too. Tap a sample to copy it.'
-      : "Showing how each style renders. Tap a sample to copy it.";
+      ? str("noteDetect", 'Checked live on <strong>this device</strong>. A ⚠ flag means your device is missing those glyphs — they may show as boxes for some viewers too. Tap a sample to copy it.')
+      : str("noteNoDetect", "Showing how each style renders. Tap a sample to copy it.");
 
     function badge(ok) {
       const b = document.createElement("span");
       b.className = "compat-badge " + (ok ? "is-ok" : "is-warn");
-      b.textContent = ok ? "✓ Renders" : "⚠ May break";
+      b.textContent = ok ? str("renders", "✓ Renders") : str("mayBreak", "⚠ May break");
       return b;
     }
 
@@ -198,7 +227,7 @@
     });
 
     function render() {
-      const text = input.value.trim() || "Your Name";
+      const text = input.value.trim() || str("sampleName", "Your Name");
       built.forEach(b => { b.sample.textContent = Render.renderAny(text, styles[b.key]); });
     }
     input.addEventListener("input", render);
@@ -250,7 +279,7 @@
     input.max = "3999";
     input.value = "2024";
     input.className = "compat-input roman-input";
-    input.setAttribute("aria-label", "Year or number to convert to Old English Roman numerals");
+    input.setAttribute("aria-label", str("romanInput", "Year or number to convert to Old English Roman numerals"));
 
     const plain = document.createElement("span");
     plain.className = "roman-plain";
@@ -258,7 +287,7 @@
     const out = document.createElement("button");
     out.type = "button";
     out.className = "gsym-tile roman-out";
-    out.setAttribute("aria-label", "Copy Old English Roman numerals");
+    out.setAttribute("aria-label", str("romanCopy", "Copy Old English Roman numerals"));
 
     function update() {
       const roman = toRoman(parseInt(input.value, 10));

@@ -139,7 +139,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       "name": "Kann ich eine bestimmte Zalgo-Text-Konfiguration als Link teilen?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ja, und zwar exakt. Die Adresse der Seite aktualisiert sich beim Tippen mit deinem Text, deinen Einstellungen und dem Zufalls-Seed hinter den Zeichen. Kopiere sie aus der Adressleiste: Wer sie öffnet, bekommt dasselbe Zalgo, Zeichen für Zeichen. Tippe auf Neu generieren für einen neuen Seed und einen neuen Look."
+        "text": "Ja, und zwar exakt. Tippe unter dem Ergebnis auf Teilen (ohne Teilen-Menü im Browser heißt die Schaltfläche Link kopieren): Der Link enthält deinen Text, deine Einstellungen und den Zufalls-Seed hinter den Zeichen. Wer ihn öffnet, bekommt dasselbe Zalgo, Zeichen für Zeichen. In der Adressleiste stehen nur die Einstellungen und der Seed, nicht dein Text. Tippe auf Neu generieren für einen neuen Seed und einen neuen Look."
       }
     }
   ]
@@ -222,12 +222,6 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
         <div class="char-counter"><span id="charCount">10</span>/500</div>
       </div>
 
-      <!-- Accent-aware hint: shows only when the input contains diacritics -->
-      <div class="accent-notice" id="accentNotice" role="note" hidden>
-        <span class="accent-notice-icon" aria-hidden="true">◌̈</span>
-        <span class="accent-notice-text">Dein Text enthält Umlaute oder Akzente. Fett, Schreibschrift, Fraktur und die meisten anderen Stile behalten <b>ä</b>, <b>ö</b> und <b>ü</b> jetzt mit dem Zeichen. Nur wenige (Kopfüber-Text) fallen auf einfache Buchstaben zurück. <a href="/guide/fancy-fonts-and-accents/">Welche Stile Umlaute behalten →</a></span>
-        <button type="button" class="accent-notice-close" id="accentNoticeClose" aria-label="Schließen">✕</button>
-      </div>
 
       <!-- Output (populated by zalgo-text.js) -->
       <div id="zalgoOutputSection"></div>
@@ -374,7 +368,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   </details>
   <details class="faq-item">
     <summary class="faq-question">Kann ich eine bestimmte Zalgo-Text-Konfiguration als Link teilen?</summary>
-    <p class="faq-answer">Ja, und zwar exakt. Die Adresse der Seite aktualisiert sich beim Tippen mit deinem Text, deinen Einstellungen und dem Zufalls-Seed hinter den Zeichen. Kopiere sie aus der Adressleiste: Wer sie öffnet, bekommt dasselbe Zalgo, Zeichen für Zeichen. Tippe auf Neu generieren für einen neuen Seed und einen neuen Look.</p>
+    <p class="faq-answer">Ja, und zwar exakt. Tippe unter dem Ergebnis auf Teilen (ohne Teilen-Menü im Browser heißt die Schaltfläche Link kopieren): Der Link enthält deinen Text, deine Einstellungen und den Zufalls-Seed hinter den Zeichen. Wer ihn öffnet, bekommt dasselbe Zalgo, Zeichen für Zeichen. In der Adressleiste stehen nur die Einstellungen und der Seed, nicht dein Text. Tippe auf Neu generieren für einen neuen Seed und einen neuen Look.</p>
   </details>
 </section>
 
@@ -500,7 +494,6 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   <script src="/js/share/share-core.js" defer></script>
   <script src="/js/saved/saved-items.js" defer></script>
   <script src="/script.js" defer></script>
-  <script src="/accent-notice.js" defer></script>
   <script src="/usecase/zalgo-text/zalgo-text.js"></script>
 
 <script src="/footer.js" defer></script>

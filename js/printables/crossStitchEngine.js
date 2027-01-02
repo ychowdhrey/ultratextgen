@@ -216,6 +216,10 @@
     return n;
   }
 
+  /* A word the stitch alphabet cannot draw at all (Hangul, Cyrillic, emoji)
+     still has columns, all blank. That is not a chart to show or export. */
+  const isBlank = (model) => countStitches(model.rows) === 0;
+
   /* ── SVG chart builder ─────────────────────────────────────────────
      Returns an <svg> string: white background, light-gray grid lines, and
      one X-stitch (two diagonals) or filled square per set cell. Sized with
@@ -306,10 +310,19 @@
     if (!chart) return;
 
     const model = buildRows(state.text);
-    if (model.empty || model.cols === 0) {
+    const blank = isBlank(model);
+    ["#cs-print", "#cs-png"].forEach(function (id) {
+      const b = $(id);
+      if (b) b.disabled = blank;
+    });
+    if (blank) {
       chart.innerHTML = '<p class="cross-stitch-empty" ' +
-        'style="text-align:center;color:#94a3b8;font-weight:600;padding:1.5rem 0;margin:0;">' +
-        T.emptyHint + "</p>";
+        'style="text-align:center;color:#94a3b8;font-weight:600;padding:1.5rem 0;margin:0;"></p>';
+      // textContent: the list is what the visitor typed.
+      chart.firstChild.textContent = model.unsupported.length
+        ? T.unsupportedNote.replace("{list}", model.unsupported.join(" "))
+        : T.emptyHint;
+      chart.style.opacity = "";
       if (legend) legend.innerHTML = "";
       return;
     }
@@ -408,7 +421,7 @@
   // The export canvas every path draws: PNG download, image share, PDF.
   function buildCanvas() {
     const model = buildRows(state.text);
-    if (model.empty || model.cols === 0) return null;
+    if (isBlank(model)) return null;
 
     const cell = 40;
     const margin = 40;
@@ -617,7 +630,7 @@
 
   function printPattern() {
     const model = buildRows(state.text);
-    if (model.empty || model.cols === 0) return;
+    if (isBlank(model)) return;
 
     trackPrintable("print", "cross_stitch");
     const root = $("#pt-print-root");

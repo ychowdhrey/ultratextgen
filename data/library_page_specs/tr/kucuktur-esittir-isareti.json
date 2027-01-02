@@ -3,11 +3,11 @@
   "lang": "tr",
   "page_type": "symbol",
   "title": "Küçüktür veya Eşittir İşareti: Kopyala Yapıştır ≤",
-  "meta_description": "Küçüktür-veya-eşittir işaretini ≤ (U+2264) kopyala yapıştır — Alt+243, LaTeX'in \\leq komutu, HTML varlığı ve karıştırılan komşuları ≦ ⩽ ≲.",
+  "meta_description": "Küçüktür-veya-eşittir işaretini ≤ (U+2264) kopyala yapıştır — LaTeX'in \\leq komutu, HTML varlığı ve karıştırılan komşuları ≦ ⩽ ≲.",
   "canonical": "https://ultratextgen.com/tr/symbol/kucuktur-esittir-isareti/",
   "breadcrumb": "Küçüktür veya Eşittir İşareti",
   "hero_h1": "Küçüktür veya Eşittir İşareti (≤)",
-  "hero_tagline": "Bir değerin başka bir değerden küçük olabileceğini ya da tam olarak ona eşit olabileceğini gösteren ≤ — Windows'ta Alt+243, LaTeX'te \\leq ve HTML'de &le;. Kopyalamak için dokun.",
+  "hero_tagline": "Bir değerin başka bir değerden küçük olabileceğini ya da tam olarak ona eşit olabileceğini gösteren ≤ — LaTeX'te \\leq ve HTML'de &le;. Kopyalamak için dokun.",
   "intro": "Küçüktür-veya-eşittir işareti (≤, U+2264), küçüktür işaretini altındaki yatay bir çizgiyle birleştirir; bir değerin başka bir değerden küçük olabileceğini ya da tam olarak ona eşit olabileceğini gösterir — basit eşitsizliklerden kalkülüsün kapalı aralıklarına kadar her şeyin ardındaki bağıntı. İngiliz matematikçi Thomas Harriot'ın 1631'de tanıttığı kesin < ve > işaretlerinin aksine, birleşik ≤/≥ çifti daha sonraki bir incelmedir: Fransız matematikçi Pierre Bouguer, 1734'te ışığın derecelendirilmesi üzerine yazdığı denemede bunu tanıtmasıyla genellikle anılır. ASCII hiçbir zaman ≤'ye kendi yerini ayırmadı, bu yüzden neredeyse her programlama dili tek Unicode glifi yerine iki karakterli <= ifadesine başvurur.",
   "date_published": "2026-07-25",
   "date_modified": "2026-07-25",
@@ -65,11 +65,11 @@
         },
         {
           "char": "<",
-          "label": "Less Than"
+          "label": "Küçüktür İşareti"
         },
         {
           "char": ">",
-          "label": "Greater Than"
+          "label": "Büyüktür İşareti"
         },
         {
           "char": "≠",

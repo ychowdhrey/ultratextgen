@@ -327,7 +327,11 @@
   // =========================================================================
   function copyText(text, btn) {
     if (!text) return;
-    navigator.clipboard.writeText(text).then(() => confirmCopied(text, btn)).catch(() => {
+    // A browser with no Clipboard API takes the same path as a refusal.
+    const written = navigator.clipboard && navigator.clipboard.writeText
+      ? navigator.clipboard.writeText(text)
+      : Promise.reject(new Error("no clipboard"));
+    written.then(() => confirmCopied(text, btn)).catch(() => {
       // The older copy path still works where the Clipboard API is refused
       // (some in-app browsers). Its copy event is stopped at the textarea so
       // script.js does not also record it as a manual copy, and the
@@ -342,7 +346,24 @@
       try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
       document.body.removeChild(ta);
       if (ok) confirmCopied(text, btn);
+      else showOutcome(btn, "Copy failed", "copy-error", "Copy failed");
     });
+  }
+
+  function showOutcome(btn, label, cls, said) {
+    // Read once, so a retry never takes a flashed word for the button's label.
+    const original = btn.dataset.label || (btn.dataset.label = btn.textContent);
+    const liveRegion = $("#etgCopyAnnounce");
+    clearTimeout(btn._copyTimer);
+    btn.textContent = label;
+    btn.classList.remove("etg-copied", "copy-error");
+    btn.classList.add(cls);
+    if (liveRegion) liveRegion.textContent = said;
+    btn._copyTimer = setTimeout(() => {
+      btn.textContent = original;
+      btn.classList.remove("etg-copied", "copy-error");
+      if (liveRegion) liveRegion.textContent = "";
+    }, 1500);
   }
 
   function confirmCopied(text, btn) {
@@ -351,16 +372,7 @@
     if (window.UltraTextGen && window.UltraTextGen.trackCopy) {
       window.UltraTextGen.trackCopy("button", text, { style_name: "" });
     }
-    const original = btn.textContent;
-    btn.textContent = "Copied ✓";
-    btn.classList.add("etg-copied");
-    const liveRegion = $("#etgCopyAnnounce");
-    if (liveRegion) liveRegion.textContent = "Copied";
-    setTimeout(() => {
-      btn.textContent = original;
-      btn.classList.remove("etg-copied");
-      if (liveRegion) liveRegion.textContent = "";
-    }, 1500);
+    showOutcome(btn, "Copied ✓", "etg-copied", "Copied");
   }
 
   // =========================================================================

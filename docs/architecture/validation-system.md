@@ -21,7 +21,7 @@ a gate red regardless of what a PR touches is a gate people learn to ignore, so 
 concern with a standing backlog informs or measures a delta, and a concern standing
 at zero gates.
 
-## The one lesson, and its eight instances
+## The one lesson, and its instances
 
 > **A check that reports nothing is indistinguishable from a check that passes.**
 
@@ -296,6 +296,34 @@ swapped into an otherwise identical module, so only the policy differs):
 Negative control: a base the remote lacks still fails the fetch and leaves the clone
 unchanged.
 
+### 10. A test suite that no workflow ran (2026-12-19)
+
+`js/search/siteSearch.test.js` shipped on 2026-10-02 with its own npm alias,
+`test:site-search`, and `.claude/rules/generated-artifacts.md` names it as one of the
+two validators of the header search index. No workflow ran it: `git log -S` over
+`.github/workflows/`, back to the start of the history this clone holds (2026-03-01),
+finds no mention before 2026-12-19. For 78 days its assertions on the engine, the
+no-result reporter and the index (every indexed path is a page in the tree) guarded
+nothing. It passes on `main`, so what was missing was the guard, not a fix.
+
+*(2026-12-19)* It gates as `site_search_tests`, whole-tree, because it reads the
+generated indexes and stands at zero on `main`. Proved with
+`run-ci-gates.py --only site_search_tests`: 1 with the search module's second pass
+removed, 1 with one row pointing at a missing page added to
+`js/search/index/en.json`, 0 for a comment-only edit to the module (the negative
+control), 0 on the clean tree, and 2 for a misspelt id.
+
+A sweep of `package.json` the same day for `test:` and `check:` scripts that no
+workflow runs, directly or through another script, found six more. Five are not gaps:
+`check:ci-gates` is the local runner itself; `check:locale-parent-tier` is a lookup
+that takes a page and a locale; `check:stranded-work-ledger` is a subset of what
+`stranded-work.yml` already runs; `check:locale-library-directory` is the check
+`check:library-hub` replaced on 2026-08-31, and now says it verified nothing and exits
+1; and `check:search-index` is left to the nightly sitemap workflow, which regenerates
+the index (as a PR gate it would fail every PR that adds or retitles a page without
+regenerating it). The sixth is this entry's gap again: on 2026-12-19 no workflow ran
+`test:page-infra-targets` (38 assertions, passing).
+
 ## Never assemble the gate list by hand
 
 `npm run check:ci-gates` (`scripts/run-ci-gates.py`) parses `validate.yml`, reads the
@@ -561,6 +589,20 @@ carries the broken page, touching it, renaming it, and touching another page eac
 An unresolvable base returns 2. The same pass wired `test:sitemap-images` (23 assertions, previously run by no
 workflow) into the gate set: disabling its decorative-figure rule returned 1.
 
+**Type names (added 2026-12-19).** A whole-site sweep found six library pages whose FAQ block parsed but whose
+`@type` had been translated with the page: `Häufige FragenPage` (`de/library/instagram-symbole`,
+`de/library/weinendes-emoji`), `Domande FrequentiPage` (`it/library/simboli-instagram`, `it/library/emoji-pianto`),
+`よくある質問Page` (`ja/library/naku-emoji`) and `Veelgestelde VragenPage` (`nl/library/huil-emoji`). No consumer
+recognises those types, and `faq-schema-audit.js` collects questions only from nodes typed `FAQPage` or `QAPage`,
+so `check:faq-schema` had never looked at the six FAQs either: every structured-data gate was green on markup that
+said nothing. With the type restored, all 26 questions are visible on their pages and no answer drifts. The
+definition now also fails an `@type` that is not a string, or a string that is not a term or keyword (`FAQPage`,
+`@json`) or an IRI (`https://schema.org/FAQPage`, `schema:FAQPage`, `xsd:date`); term definitions inside an inline
+`@context` are skipped. It tests the shape, not the vocabulary: a translation that happens to be one ASCII word
+(`Frage`) or a misspelling (`FAQpage`) still passes. Every other `@type` on the site (12,951 blocks on 4,984 pages)
+already had that shape, and so did the pages added or changed by the open content PRs of the day, so the delta
+and the state again agree at zero.
+
 ## Printables translation key parity (`check:printables-i18n-parity`)
 
 The printables modules carry their own per-language UI tables (the engine's
@@ -590,6 +632,64 @@ the Japanese label page's print-only note (`PRINT_NOTE_I18N` has no `ja` row;
 no attested Japanese string exists in the repo), and 69 `optional` word-search
 and crossword hints in seven languages. Hence a delta gate.
 
+
+## Printables sheet preview check (`check:printables-previews`)
+
+**What it gates.** Every page `scripts/lib/printables_previews.py` discovers (a printables
+landing or spoke, English or in one of its nine locale directories, that loads a printables
+engine) carries its sheet preview: the PNG in `assets/printables-previews/` and the `<img>`
+in the page's preview box. The definition is `wire-printables-previews.py --check`, so the
+gate and the writer share one notion of "wired". Whole tree and state, not delta: the
+backlog is zero, and a page missing its preview is the same defect whichever PR added it.
+
+**Why.** The preview is the box's no-JavaScript content (hidden under
+`@media (scripting: enabled)`, emptied by the engine before it draws), so it is what a crawler
+that runs no JavaScript sees where the tool is, what `update-sitemap.js` declares for image
+search, and the URL `printPrefs.sheetPreviewUrl()` gives Pin, which otherwise falls back to
+the 1200x630 landscape brand card. On 2026-12-20, 24 of 392 pages had none: the four word
+tools (word search, crossword, word scramble, spelling), their crossword, word-search and
+scramble pages in de, es, fr, it, nl, pl and pt, and block letters in pl, pt, it and nl.
+The report mode of the wiring script had failed on them for as long as they existed, and
+nothing ran it. Two causes, both fixed in the same change: the capture listed only pages
+that already had a PNG, so it could never take a first one, and neither the capture's
+PDF buttons nor the wiring's preview boxes named the word tools' ids.
+
+**What it does not fail.** A wired image whose markup differs from what `--write` would
+write is listed as a note. Twelve locale pages carry a native alt written by hand that is
+better than the generated `<H1>: <suffix>` one, and a blanket `--write` would replace it.
+
+**What it cannot see: a preview that no longer matches the sheet.** It reads files, so a
+PNG captured before an engine change passes. Measured 2026-12-20 with
+`capture-printables-previews.js --all` on `main` at `0dd5f3a409`: 352 of the 368 stored
+previews differ from a fresh capture, 1 is byte-identical, and 15 failed (below). About 300
+differ by anti-aliasing and a re-encoded QR only; two runs of the same script differ on about
+1 page in 8 for the same reason, so a byte or pixel difference is not by itself drift. The
+visible changes, about 50 pages: the alphabet sets now print cut lines and a retitled header;
+`fr/imprimables/prenom-a-tracer/` stored the Seyès ruling at the 2.03x scale the engine has
+since fixed, where it now prints five names a row at 8 mm with the 2 cm bar; the cursive name
+pages print three names a row, not two; `id/printables/huruf-bubble/`'s primary PDF is now a
+name sheet, not the letter A; and all eight monogram previews still show the credit QR the
+monogram deliberately stopped printing. Refreshing is `--only <slug>` per page, then a look:
+the decision of which to refresh is a judgment, not a gate.
+
+**Tools that refuse an untouched example.** Monogram and cross-stitch keep their example in
+the field and `printPrefs.sampleGuard()` refuses to export it; the label maker starts empty and
+asks for a name. Until 2026-12-20 the capture pressed their PDF button and got nothing ("no page
+was rendered"), on all 15 such pages, so `--only` could not give a new one its first preview.
+The capture now accepts the example the way a visitor would, only where those markers are up:
+an `input` event on each field still holding its page value, and the page's own
+`UTG_LABELS.sampleName` typed into the empty label name. All 15 capture; the sheet is each
+page's own example (the labels lose the example class line, which only an untouched sheet
+shows). On a page without either marker the step changes nothing in the page (it counts 0 and
+does not wait). Measured on 40 such pages: old and new script wrote byte-identical files on 36,
+and two runs of the new script alone differed on 5 of the same 40.
+
+**Proof.** Exit 1 for: a new page's PNG removed; an established page's PNG removed
+(`printables/bubble-letters/`, outside the changed set); the `<img>` stripped from an
+established page; a preview box id renamed; a new engine page with no preview. Exit 0 for
+the same page with its alt rewritten by hand. Exit 2 when discovery returns no page.
+`python3 scripts/run-ci-gates.py --only printables_previews`: 1 on `main`'s pages at
+`0dd5f3a409` (24 errors), 0 on the branch, 2 for a misspelt id.
 
 ## Link reachability (`check:link-reachability`)
 
@@ -642,3 +742,65 @@ Proof it gates, each a worktree off the gate commit against `origin/main`:
 probes and 0 on the negative control and the clean branch. Three mutations of
 the library (slash-insensitive rule matching, links inside `<script>` counted,
 `noindex` pages counted as targets) each turned `test:link-graph` red.
+
+## Research dataset check (`check:research-datasets`)
+
+Added 2026-12-20. Every study under `/research/` publishes its data files, and a
+dataset search engine finds them only through schema.org `Dataset` markup. Google's
+Dataset documentation marks two properties as required, `name` and a `description`
+of 50 to 5,000 characters, and says a page must include them to be eligible. On
+`main` that day three studies declared a `Dataset` (nested in the `Article` as
+`isBasedOn`) with no `description`, and five declared none, so none of the eight
+could be listed. Every gate was green: `check:jsonld-parse` asks only whether a
+block parses.
+
+`scripts/lib/research-datasets.js` is the one definition. A study page is
+`research/<slug>/index.html`; its data files are the links a reader sees (scripts
+and comments stripped) to `/research/<slug>/data/` with a data extension (`.csv`,
+`.csv.gz`, `.json`, `.jsonl`, `.tsv`, `.zip`), except anything under `data/scripts/`,
+which holds code and its package manifests. Defects: a study that shows data files
+and declares no `Dataset`; a `Dataset` anywhere on the site with no `name`, a
+`description` outside 50 to 5,000 characters, or markup or a character reference
+in either; a `url` that is not the page's canonical address, or whose fragment
+names no element; a `distribution` entry that is not a `DataDownload`, names a file
+that is not tracked, or carries a format that does not match its extension; and a
+data file the page shows that no `DataDownload` lists. Where the `Dataset` sits
+(top level, or nested) is not a defect, because the documentation does not say.
+
+It is a **state** check on the whole tree, not a delta: the site stood at zero
+once the eight studies were fixed, there are only eight study pages, and a study
+can drift without its markup being touched (a data table that gains a file). It
+exits 2 when the tree cannot be listed, holds no study page, or a block on a
+checked page does not parse.
+
+The fix gave each study a top-level `Dataset` block (`@id` `<page>#dataset`,
+referenced from the `Article`'s `isBasedOn`) whose description is the study's
+title, its summary and its own data table, file by file, in plain characters
+(636 to 2,331 characters). The three existing names and the unicode study's six
+downloads and `temporalCoverage` were kept. No `license` was added: no study page
+states a data licence, and choosing one is the owner's decision. The study PDFs
+were not rebuilt: they print the page body, and the markup sits in `<head>`.
+
+Proof it gates (`run-ci-gates.py --only research_datasets`): `main`'s eight
+study pages restored onto the branch returned 1 with 28 defects named; the fixed
+pages returned 0. `test:research-datasets` (24 cases on scratch repositories)
+covers fifteen defect shapes, five negative controls (a study with no data links,
+a valid nested `Dataset`, code under `data/scripts/`, a data link inside a comment
+or a script, a gzip file) and three UNKNOWN cases. Four mutations (the description
+rule, the missing-Dataset rule, the `data/scripts/` exclusion, and exit 2 turned
+into 0) each turned it red.
+
+
+## 320px overflow cases (`check:runtime-smoke`, 12a)
+
+The smoke check only measured overflow at 390px, so the 320px fixes of
+2026-12-31 (PR #1366) had nothing holding them. Case 12a loads one page per
+shared thing that was too wide, at 320px on a layout that cannot grow, and
+requires that thing to be rendered before it compares widths, so a missing page
+or an empty render cannot read as "fits".
+
+Proof it fails: with the three stylesheets of that fix reversed, six of the seven
+pages went red (322px to 414px wide); the homepage stayed green and is there as
+the main tool, not as a replay. A forced 400px select, a hidden footer and a
+removed page each turned their row red. The restored tree passed 14 of 14.
+The block takes about 7 seconds.

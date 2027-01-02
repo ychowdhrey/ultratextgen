@@ -36,7 +36,7 @@ workflow that produces it.
 | **Usecase** | `/usecase/` | `WebApplication` | ❌ undocumented | ❌ none | ❌ none | ❌ undocumented |
 | **Guide** (articles) | `/guide/` | `Article` | [`guide-content-workflow.md`](./guide-content-workflow.md) | `the internal opportunity backlog` (`page_type=guide`) | ❌ none (hand-built) | ⚠️ workflow + backlog, no generator |
 | **Learn** (education pillar — handwriting/pre-writing/tracing articles) | `/learn/` | `Article` + `BreadcrumbList` + `FAQPage` | ❌ undocumented | ❌ none | ❌ none (hand-built) | ❌ undocumented — new this review (PRs #625, #650: handwriting hub + 9 articles, `dot-to-dots`, `coloring-and-fine-motor`). Content is *about* handwriting/tracing/coloring rather than a printable itself, but sits close enough to the Printables scope boundary in `CLAUDE.md` (shape-only/pre-writing content is out of scope there) to be worth an explicit look |
-| **Research** (published studies: the public evidence record for an experiment) | `/research/` | `CollectionPage` (index) · `Article` + `BreadcrumbList` (study) | Hand-built; the study page is the canonical record and the PDF beside it (`/research/<study>.pdf`) is rendered from that page by `scripts/build-research-pdf.js` | the study page itself (key findings, method, limitations in HTML); data files under `/research/<study>/data/` | ❌ none (hand-built); PDF via `build-research-pdf.js` (local, `playwright-core --no-save`) | ⚠️ new 2026-09-26, now eight studies (`printable-ink-efficiency-study`, `ink-saving-by-worksheet-type`, `zalgo-generator-benchmark`, `ai-writing-footprint-study`, `unicode-rendering-support-study`, `emoji-name-drift`, `kaomoji-unicode-rendering-study`, `name-tracing-accent-study`); the first is paired with the practical guide `/learn/save-printer-ink-printables/`, the fourth with the tool `/ai-writing-footprint-checker/`; the fifth backs the site's device glyph check and `/guide/why-fonts-show-as-boxes/`; Study 8 (2026-10-24, `name-tracing-accent-study`) reports the cursive name-row clipping and backs its fix (`FIT_CLIP_TOL`/`fitIfClipped` in `printablesEngine.js`, render defect R-023) |
+| **Research** (published studies: the public evidence record for an experiment) | `/research/` | `CollectionPage` (index) · `Article` + `BreadcrumbList` + `Dataset` (study) | Hand-built; the study page is the canonical record and the PDF beside it (`/research/<study>.pdf`) is rendered from that page by `scripts/build-research-pdf.js` | the study page itself (key findings, method, limitations in HTML); data files under `/research/<study>/data/` | ❌ none (hand-built); PDF via `build-research-pdf.js` (local, `playwright-core --no-save`); `check:research-datasets` gates each study's `Dataset` markup | ⚠️ new 2026-09-26, now eight studies (`printable-ink-efficiency-study`, `ink-saving-by-worksheet-type`, `zalgo-generator-benchmark`, `ai-writing-footprint-study`, `unicode-rendering-support-study`, `emoji-name-drift`, `kaomoji-unicode-rendering-study`, `name-tracing-accent-study`); the first is paired with the practical guide `/learn/save-printer-ink-printables/`, the fourth with the tool `/ai-writing-footprint-checker/`; the fifth backs the site's device glyph check and `/guide/why-fonts-show-as-boxes/`; Study 8 (2026-10-24, `name-tracing-accent-study`) reports the cursive name-row clipping and backs its fix (`FIT_CLIP_TOL`/`fitIfClipped` in `printablesEngine.js`, render defect R-023) |
 | **Compare** (tool comparisons: interprets a published study for a reader choosing between tools) | `/compare/` | `WebPage` (with `ItemList`) + `BreadcrumbList` | Hand-built. Each page must rest on a `/research/` study whose data backs every comparative claim, and must link that study and the tool it compares; it does not target the tool's own head terms | the study it interprets | ❌ none (hand-built) | ⚠️ new 2026-09-29: one page (`zalgo-generators`), interpreting `/research/zalgo-generator-benchmark/` |
 | **Events** (seasonal/holiday pages) | `/events/` (+ locale variants, e.g. `/es/events/`) | `WebApplication` + `FAQPage` | ❌ undocumented | `data/event_page_specs/*.json` (no CSV backlog row) | `generate_event_page_from_spec.py` (mirrors `generate_library_page_from_spec.py`; validation is built into the generator, no separate validator script) | ⚠️ generator exists, no backlog/governing doc — new this review (PR #457 + Spanish `es/events/` pages) |
 | **Updates** (dated Unicode/platform/game rule-change log) | `/updates/` | `NewsArticle` + `BreadcrumbList` + `FAQPage` | `.claude/rules/content-architecture.md` (documented there in depth; no dedicated file under `docs/`) | ❌ none (entries register directly in `scripts/generate-site-art.py`'s `PAGES` dict; no CSV backlog row) | ❌ none (hand-built) | ⚠️ actively shipping — 10 PRs this week alone (#607, #608, #610, #615, #616, #619, #620, #628, #634, #646) — but this map and the digest classifier had no row/rule for it until now |
@@ -69,7 +69,7 @@ These run across page types rather than producing a type.
 | **Visual & printable assets** (in-browser SVG/PNG output mode) | `js/curved/curvedText.js` + `curvedTextController.js` (curved/arc tool → `/curved-text/`); `js/bubble/bubbleExplorer.js` (printable bubble letters, per-letter + A–Z); `js/cursive/cursivePageController.js` + `cursiveData.js` (cursive practice sheets) | [`jtbd-principles.md`](./jtbd-principles.md) §10 (output modes) + `CLAUDE.md` scope note | per feature (demand-gated) |
 | **Writing pattern analysis** (in-browser, English only, no model) | `js/writing-footprint/patterns.js` (pattern library, data only), `engine.js` (pure analysis, edits, before/after), `controller.js` (DOM), `test-corpus.js`; page `/ai-writing-footprint-checker/` | [`architecture/writing-footprint.md`](./architecture/writing-footprint.md) | `engine.test.js` (`npm run test:writing-footprint`, CI gating) and the browser case in `scripts/smoke-runtime.js` | per feature (evidence-gated) |
 | Collection-copy audit | `the internal opportunity-audit tool` (+ explorer, see workflow §5) | ⚠️ workflow §5; [`emoji-combination-taxonomy.md`](./emoji-combination-taxonomy.md) for combo taxonomy | per batch |
-| **Measurement (GA4 evidence)** | `fetch_ga4_reports.py` (network) + `ga4_snapshot.py` (pure) + `test_ga4_snapshot.py`; output: `data/ga4/` | [`measurement-ga4.md`](./measurement-ga4.md) | weekly (CI), read on demand |
+| **Measurement (GA4 evidence)** | `fetch_ga4_reports.py` (network) + `ga4_snapshot.py` (pure) + `test_ga4_snapshot.py`; output: `data/ga4/` | [`measurement-ga4.md`](./measurement-ga4.md) | weekly (CI), read on demand. **No earnings in this tree** (PR #1268, 2026-11-28): the collector requests ad impressions only, the snapshot's `revenue` block is now `ad_delivery`, and a unit test fails if a revenue figure is stored or rendered |
 | i18n / localization | `prerender-i18n.js` (+ 32 live locale directories as of 2026-11-21, including `kk` from PR #1236, `locales/`, `README.*.md`) — the classifier that tracks these (`scripts/weekly_pr_digest.py`) matched them one-by-one until 2026-08-01; see Known gaps #4 | ❌ none | as needed |
 | Ads / monetization (Google AdSense) | `scripts/check-ads.js` (CI: `ads-check.yml`, enforces the AdSense loader site-wide + guards `ads.txt` against leftover Journey manager/seller lines), AdSense loader injected site-wide via `header.js` | ❌ none | as needed |
 | ↳ Printables × i18n (not yet wired together) | n/a — `/printables/` pages have no `data-i18n` attributes / locale-JSON keys yet | scoping note: German, Spanish and French native-query volume for alphabet printables outweighs the English long tail | needs scoping pass |
@@ -113,7 +113,7 @@ These run across page types rather than producing a type.
 | Accessibility (this repo's first pass at whether a page can actually be used, not just whether it's structured/translated/schema-correct) | `audit-accessibility.js` (whole-site, informational) + `check-accessibility.js` (diff-scoped, gating **state** check — 11 blocking classes all measured at zero site-wide, so no backlog to be red against; heading-level skips are advisory only, an owner-decided design-system trade-off) + shared `scripts/lib/accessibility-audit.js` | `.claude/rules/accessibility.md` | CI (`validate.yml`, gating) — new this week (PR #873, 2026-09-06); found and fixed a live bug (duplicated `<main>` on `ko/index.html` silently orphaned the Korean homepage's real tab strip and results grid) |
 | Link health / link rot (does a cited external source in a Sources block still load — a separate question from whether the *fact* is still true, which the Updates verification-date row above owns) | `audit-link-rot.js` (whole-site, informational, network-dependent — classifies by cause: `ok`/`redirect`/`blocked`/`gone`/`unreachable`/`server`; only reports rot after 3 consecutive failing runs in `data/source_link_health.json`, so one bot-blocked fetch is never mistaken for a dead link) + `scripts/lib/link-health.test.js` (`npm run test:link-health` — gating unit tests on the pure classification logic only, no network call) | `.claude/rules/source-attribution.md`, "Link rot is a separate instrument" (`docs/source-attribution.md` §10) | `.github/workflows/link-rot.yml` (`workflow_dispatch` only, deliberately never scheduled or gating — see Automated workflows below) + CI (`validate.yml`, gating unit test only) — new this week (PR #869, 2026-09-10) |
 | Redirects config validity (`_redirects` compiles into two Cloudflare Pages buckets — STATIC, cap 2,000, and DYNAMIC, cap 100 — and a rule is dynamic if it OR any rule above it contains a splat, so one `/cdn-cgi/*` mid-file silently pushed 108 rules below it into the small bucket; 8 retired-page redirects 404'd in production for a month past the cap while their correct 301s sat unreachable in the file) | `check-redirects.js` (`npm run check:redirects`, gating, whole-file — not diff-scoped, because the damage a splat does is to rules *elsewhere* in the file that the PR adding it never touches) + `scripts/lib/redirects-parse.js` (models Cloudflare's own compiler; calibrated against `npx wrangler pages dev` directly, not the docs — the model and the real parser agree exactly on both the broken and the repaired file) | `.claude/rules/discovery-and-routing.md` (no dedicated `docs/` file) | CI (`validate.yml`, gating, whole-site) — new this week (PR #887, 2026-09-15) |
-| IndexNow submission (announces only the URLs whose `<lastmod>` genuinely advanced — via `update-sitemap.js`'s own significance hash — to Bing/Naver/Seznam/Yandex/Yep; replaces Cloudflare Crawler Hints, which fired on cache state rather than content and had been announcing ~1,398 URLs/day on a 4,679-URL site, the whole site every 3.3 days, against a real change rate of zero on a typical day) | `scripts/lib/indexnow.js` (a 40% mass-bump ceiling refuses to announce a template/mesh pass — sits between the largest genuine content day on record, 21.4%, and the smallest false mass bump, 55% — and reports the refusal loudly rather than skipping silently; `--indexnow-force` overrides it for a genuine large change) + `scripts/update-sitemap.js --submit-indexnow` (opt-in flag, CI-only — a local `npm run prebuild` never announces) + `npm run test:indexnow` | ❌ none (no dedicated `docs/` file, no `CLAUDE.md` section — the design reasoning currently lives only in the module's own header comment and the PR body) | daily (`update-sitemap.yml`, after the sitemap and its cache are written, so an unreachable engine can never cost the cache) + CI (`validate.yml`, gating unit test) — new this week (PR #885, 2026-09-15). **Silent six-week outage (2026-10-05 → 2026-11-17), closed by PR #1221:** key discovery took any key-shaped root `.txt` as a candidate, so the Seznam verification token made every run refuse while the job stayed green; discovery now accepts only the 32-char hex key, unannounced pages queue in `data/indexnow-pending.json` (drained at most 1,000 per run), and the workflow's last step fails the run when IndexNow could not announce |
+| IndexNow submission (announces only the URLs whose `<lastmod>` genuinely advanced — via `update-sitemap.js`'s own significance hash — to Bing/Naver/Seznam/Yandex/Yep; replaces Cloudflare Crawler Hints, which fired on cache state rather than content and had been announcing ~1,398 URLs/day on a 4,679-URL site, the whole site every 3.3 days, against a real change rate of zero on a typical day) | `scripts/lib/indexnow.js` (a 40% mass-bump ceiling refuses to announce a template/mesh pass — sits between the largest genuine content day on record, 21.4%, and the smallest false mass bump, 55% — and reports the refusal loudly rather than skipping silently; `--indexnow-force` overrides it for a genuine large change) + `scripts/update-sitemap.js --submit-indexnow` (opt-in flag, CI-only — a local `npm run prebuild` never announces) + `npm run test:indexnow` | ❌ none (no dedicated `docs/` file, no `CLAUDE.md` section — the design reasoning currently lives only in the module's own header comment and the PR body) | daily (`update-sitemap.yml`, after the sitemap and its cache are written, so an unreachable engine can never cost the cache) + CI (`validate.yml`, gating unit test) — new this week (PR #885, 2026-09-15). **Silent six-week outage (2026-10-05 → 2026-11-17), closed by PR #1221:** key discovery took any key-shaped root `.txt` as a candidate, so the Seznam verification token made every run refuse while the job stayed green; discovery now accepts only the 32-char hex key, unannounced pages queue in `data/indexnow-pending.json` (drained at most 1,000 per run), and the workflow's last step fails the run when IndexNow could not announce. **Pages merged with their own cache entries were never announced (found 2026-12-19):** a branch that regenerates the sitemap (`npm run build` runs `prebuild`) commits cache entries for its pages, and for other PRs' pages when it merged main first, so the nightly run held their dates and never announced them (one 2026-11-18 merge carried 63 entries, 45 of them new pages; 59 were never announced). Each run now records the git blob of the cache it leaves in `data/indexnow-pending.json`, and the next run also announces every page whose `<lastmod>` advanced, or which is new, since that cache (before any marker exists, since the cache of the last nightly run before the switch-over, 2026-12-19, so the merge date loses nothing); `scripts/update-sitemap.indexnow.test.js` drives the whole run in a throwaway repository |
 | Canonical intents (language-neutral origin: every page maps to an intent that may originate in any qualified locale; English is no longer a mandatory parent, adopted 2026-11-14) | `check-canonical-intents.js` (`check:canonical-intents`, gating) over `data/canonical_intents.json`; `data/english_parent_exceptions.json` retired as an approval mechanism and preserved | [`architecture/language-neutral-intents.md`](./architecture/language-neutral-intents.md) + `.claude/rules/localization.md` | CI (`validate.yml`, gating) — PR #1203; row added by the 2026-11-21 review |
 | Functional parity (does a locale sibling do the same job as its cluster's reference page: same tools, not just same structure) | `scripts/lib/functional-fingerprint.js` + `audit-functional-parity.js` (whole-site, informational) + `check-functional-parity.js` (delta, gating) + `check-parity-exception-policy.js` (gating); deliberate divergence is `suppress.functional` in `data/translation_parity_exceptions.json` | [`architecture/translation-parity.md`](./architecture/translation-parity.md) §12 | CI (`validate.yml`, gating) — PR #1216; row added by the 2026-11-21 review |
 | Spec drift (a `data/library_page_specs/` file must match the page it renders, and a page needs a spec before it is localized) | `scripts/lib/spec_drift.py` + `check-spec-drift.py` (gating) + `audit-spec-drift.py` (dashboard); excused drift in `data/spec_drift_exceptions.json` (ships empty) | [`architecture/spec-drift.md`](./architecture/spec-drift.md) + `.claude/rules/localization.md` §4a | CI (`validate.yml`, gating) — PR #1235 (121 specs written back, 91 backfilled); row added by the 2026-11-21 review |
@@ -131,7 +131,6 @@ These run across page types rather than producing a type.
 | `tweet-queue.yml` | manual only (`workflow_dispatch`); daily schedule paused 2026-10-09 by user direction | post qualifying commits (`tweet_queue.py`) |
 | `css-audit.yml` | on `pull_request` | `audit-css.js` |
 | `gtm-check.yml` | on `pull_request` | `check-gtm.js` (GTM snippet present) |
-| `schedule-cache-removal.yml` | annual (Apr 10) + manual | cache maintenance |
 | `pinterest-publish-test.yml` | manual (`workflow_dispatch`) | `scripts/publish-pinterest-pin.py` — single-pin Pinterest API v5 publish, deliberately a phase-3 proof of concept (no `schedule:` trigger, no looping over rows yet) |
 | `pinterest-insights.yml` | manual (`workflow_dispatch`) | `scripts/pinterest-insights.py` — read-only account/per-pin analytics from the real Pinterest account; never writes |
 | `link-rot.yml` | manual (`workflow_dispatch`) | `audit-link-rot.js` — checks whether a cited external source still loads; deliberately never scheduled or gating, because it depends on the public internet and hosts that rate-limit (new this week, PR #869) |
@@ -191,8 +190,12 @@ Required, blocking checks:
 - `check:parity-exception-policy`
 - `check:print-export-properties`
 - `check:printables-i18n-parity`
+- `check:printables-previews`
 - `check:printables-surface-wiring`
+- `check:pwa-icons`
+- `check:pwa-manifests`
 - `check:redirects`
+- `check:research-datasets`
 - `check:runtime-smoke`
 - `check:share-save-tags`
 - `check:source-attribution`
@@ -248,33 +251,45 @@ Gating unit-test steps (no backlog to be red against):
 - `test:llms`
 - `test:moon-phase`
 - `test:name-reports`
+- `test:og-preview`
 - `test:old-roblox`
+- `test:page-infra-targets`
 - `test:parity-exception-policy`
 - `test:poster-tiles`
 - `test:practice-row`
 - `test:print-paper`
 - `test:printables-i18n-parity`
+- `test:push`
 - `test:qr`
 - `test:redirects-parse`
 - `test:render-invariants`
 - `test:renderer-unicode`
+- `test:research-datasets`
+- `test:return`
+- `test:return-browser`
+- `test:return-strings`
 - `test:romanize`
 - `test:saved-items`
 - `test:share-core`
+- `test:site-search`
 - `test:sitemap-images`
 - `test:skin-tone`
 - `test:source-attribution`
+- `test:spaced-native-punctuation`
 - `test:spaced-native-runs`
 - `test:spec-combos`
 - `test:spec-sentence-reuse`
 - `test:spelling`
 - `test:stencil`
+- `test:step-summary`
 - `test:stranded-work`
+- `test:sw`
 - `test:symbol-pages`
 - `test:text-object-grids`
 - `test:tile-unicode`
 - `test:unicode-reference-sets`
 - `test:weekly-pr-digest`
+- `test:width-converter`
 - `test:word-puzzles`
 - `test:word-search`
 - `test:writing-footprint`
@@ -1343,6 +1358,69 @@ here so they aren't lost. Update as they're closed or new ones appear.
     (19 merged since 2026-11-21), per-PR files from
     `git diff <merge>^1 <merge>` on `origin/main`, fed to
     `weekly_pr_digest.py` on stdin.
+36. **Review of 2026-12-05 (PRs #1266-#1285, 19 merged since 11-28; nothing
+    merged after 11-29): no new lane; the counter became a hub with spokes
+    its hub does not link yet, and earnings left the public tree.**
+    - **Counter spoke family** (#1274, #1275, #1277, #1284): four English
+      spokes under `/character-counter/` (`chinese/`, `sms/`,
+      `sentence-counter/`, `frequency/`) plus `/x/character-counter/`, all
+      on the shared `js/counter/` engine with every engine change opt-in per
+      page. The classifier places them (Category pages, Platform pages) and
+      `test:counter` now also runs `counterFrequency.test.js`, so no row or
+      rule is needed. **Open follow-up, undated:** the hub
+      `/character-counter/` links none of the four on purpose ("the hub has
+      open measurements, and its links to the spokes wait for their first
+      readout"). Until then each spoke's shortest static path from `/` runs
+      through `/x/` and `/x/character-counter/` (`check:link-reachability`
+      passes). Nothing records when that readout
+      is due, so a later review should check that the hub links landed or
+      that the deferral was renewed. This is also gap #11's shape growing
+      a second level: a root-level tool with its own sub-pages.
+    - **Earnings removed from the tree** (#1268): placed in the Measurement
+      row above. The PR states the removed figures remain in git history
+      and that rewriting history is a separate decision; that decision is
+      not recorded anywhere yet.
+    - **Updates scan** (#1267): the routine no longer writes to this
+      repository; `docs/updates-scan/` is gone and the routines table above
+      already says so. No further change.
+    - **Locale copy repairs, a hand sweep** (#1270, #1279, #1276): 165
+      file changes across three PRs for double-escaped ampersands (`&amp;amp;`
+      rendering as a literal `&amp;`, and entity text inside JSON-LD),
+      English strings left in locale JSON-LD, and body links that left the
+      locale. Root cause of the first: a spec stored an already-escaped
+      title and the generator escaped it again. The sweep covered `de/`,
+      `fr/` and `nl/` only. At review time 28 pages still carry
+      `&amp;amp;`: 26 are intentional entity demos (the ampersand symbol
+      pages, the HTML-entities library pages and cards describing them),
+      and **two are the same defect, still live**:
+      `pt/library/simbolos-para-twitter/` and `pt/library/emoji-de-flores/`
+      both render the related-card heading `Kaomoji &amp; carinhas
+      japonesas`, and three specs store the escaped title
+      (`pt-x-twitter-symbols`, `pt-sad-emoji`, `pt-flower-symbols`). Not
+      fixed here: this review's diff is limited to this file.
+      `check:symbol-pages` catches `&amp;amp;name;` on symbol pages only;
+      no check covers library pages, hand-built heads or JSON-LD strings,
+      which is why a three-locale grep was the only instrument. First week
+      observed, so not yet a 3-week candidate; a backlog of two is the
+      cheap moment to gate it (via `build-a-gate`).
+    - **Placed, no map change:** Unicode 19.0 emoji entry (#1266);
+      `run-ci-gates` keeps a stacked base's full branch path (#1278);
+      joiner-terminated styles keep a combining mark with its letter
+      (#1272); 24px tap targets (#1271); `symbol-explorer.css` on the
+      LinkedIn symbol library page (#1273); join-wrapped-lines on 15 locale
+      counters (#1280); X weighting and first-party limit sources (#1281,
+      #1282); docs-only PRs (#1269, #1285).
+    - **Copy-confirmation gate** (review #35's candidate): no PR this week;
+      still open.
+    - **Classifier gaps, unchanged, tenth review running:** 7 of 19 PRs
+      carry an unclassified path, every one already named: root `llms.txt`
+      (gap #24; #1266, #1274, #1275, #1277, #1284), `reportcard.md` (gap
+      #25; #1285), root `renderer.unicode.test.js` (gap #26; #1272). The
+      `LANE_RULES` decision from review #30 is still open; this routine's
+      prompt limits the diff to `docs/README.md`.
+    Input note: as last week, the PR set came from the GitHub API (19
+    merged since 2026-11-28), per-PR files from `git diff <merge>^1
+    <merge>` on `origin/main`, fed to `weekly_pr_digest.py` on stdin.
 37. **Review of 2026-12-19 (PRs #1283-#1311, 16 merged since 12-12): no new
     lane, the first week with no unclassified path, two sweeps turned into
     gates, and one commercial outbound link with no governing rule.**

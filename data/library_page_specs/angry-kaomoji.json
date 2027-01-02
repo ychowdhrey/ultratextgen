@@ -40,7 +40,11 @@
           "char": "(－‸ლ)",
           "label": "Facepalm"
         }
-      ]
+      ],
+      "more_link": {
+        "href": "/library/pout-kaomoji/",
+        "text": "See every pout kaomoji"
+      }
     },
     {
       "id": "mad",

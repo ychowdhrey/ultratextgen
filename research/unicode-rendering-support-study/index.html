@@ -178,43 +178,58 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
     "name": "Rendering support for newly standardized Unicode characters and emoji"
   },
   "isBasedOn": {
-    "@type": "Dataset",
-    "name": "Unicode Rendering Support Study data, October 2026",
-    "url": "https://ultratextgen.com/research/unicode-rendering-support-study/#data",
-    "temporalCoverage": "2017-03/2026-10",
-    "distribution": [
-      {
-        "@type": "DataDownload",
-        "encodingFormat": "application/gzip",
-        "contentUrl": "https://ultratextgen.com/research/unicode-rendering-support-study/data/code-point-results.csv.gz"
-      },
-      {
-        "@type": "DataDownload",
-        "encodingFormat": "application/gzip",
-        "contentUrl": "https://ultratextgen.com/research/unicode-rendering-support-study/data/emoji-sequence-results.csv.gz"
-      },
-      {
-        "@type": "DataDownload",
-        "encodingFormat": "text/csv",
-        "contentUrl": "https://ultratextgen.com/research/unicode-rendering-support-study/data/emoji-font-lag-by-release.csv"
-      },
-      {
-        "@type": "DataDownload",
-        "encodingFormat": "text/csv",
-        "contentUrl": "https://ultratextgen.com/research/unicode-rendering-support-study/data/chromium-snapshot-bisect.csv"
-      },
-      {
-        "@type": "DataDownload",
-        "encodingFormat": "text/csv",
-        "contentUrl": "https://ultratextgen.com/research/unicode-rendering-support-study/data/cross-engine-agreement.csv"
-      },
-      {
-        "@type": "DataDownload",
-        "encodingFormat": "text/csv",
-        "contentUrl": "https://ultratextgen.com/research/unicode-rendering-support-study/data/traceability-matrix.csv"
-      }
-    ]
+    "@id": "https://ultratextgen.com/research/unicode-rendering-support-study/#dataset"
   }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  "@id": "https://ultratextgen.com/research/unicode-rendering-support-study/#dataset",
+  "name": "Unicode Rendering Support Study data, October 2026",
+  "description": "Data behind the UltraTextGen study “How Fast Do New Unicode Characters and Emoji Show Up? A Browser and Font Rendering Study”. We drew every Unicode character and emoji sequence in Chrome, Firefox and WebKit with four font sets, 45 emoji fonts and 25 Chrome versions. The font, not the browser, decides almost all of it. The files hold results for characters and fonts: counts, classes and dates. They hold no screenshots of vendor emoji, no personal data and nothing from the site’s analytics. The rendering of every item is repeatable by anyone who runs the harness, and the per-item class files let you check any number on this page.",
+  "url": "https://ultratextgen.com/research/unicode-rendering-support-study/#data",
+  "creator": {
+    "@type": "Organization",
+    "name": "UltraTextGen",
+    "url": "https://ultratextgen.com/"
+  },
+  "version": "1.1",
+  "isAccessibleForFree": true,
+  "temporalCoverage": "2017-03/2026-10",
+  "distribution": [
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "application/gzip",
+      "contentUrl": "https://ultratextgen.com/research/unicode-rendering-support-study/data/code-point-results.csv.gz"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "application/gzip",
+      "contentUrl": "https://ultratextgen.com/research/unicode-rendering-support-study/data/emoji-sequence-results.csv.gz"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/unicode-rendering-support-study/data/emoji-font-lag-by-release.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/unicode-rendering-support-study/data/chromium-snapshot-bisect.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/unicode-rendering-support-study/data/cross-engine-agreement.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/unicode-rendering-support-study/data/traceability-matrix.csv"
+    }
+  ]
 }
 </script>
 </head>

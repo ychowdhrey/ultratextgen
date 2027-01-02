@@ -136,7 +136,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       "name": "Braucht man Entities heute überhaupt noch?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Wirklich nötig sind fünf: & < > sowie \" und ' innerhalb von Attributwerten. Diese Zeichen kollidieren mit der HTML-Syntax selbst und würden sonst als Ende eines Tags oder Attributs gelesen. Alle übrigen Zeichen darf man direkt schreiben, sofern die Datei als UTF-8 gespeichert ist."
+        "text": "Wirklich nötig sind fünf: &amp; &lt; &gt; sowie &quot; und &#x27; innerhalb von Attributwerten. Diese Zeichen kollidieren mit der HTML-Syntax selbst und würden sonst als Ende eines Tags oder Attributs gelesen. Alle übrigen Zeichen darf man direkt schreiben, sofern die Datei als UTF-8 gespeichert ist."
       }
     },
     {
@@ -160,7 +160,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       "name": "Benannte oder numerische Entity?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Wo es einen Namen gibt, ist die benannte Form (©) besser lesbar, und ein Tippfehler fällt eher auf. Namen existieren aber nur für eine feste Liste; für alles andere nimmt man die numerische Form (—). Im Ergebnis sind beide gleichwertig."
+        "text": "Wo es einen Namen gibt, ist die benannte Form (&copy;) besser lesbar, und ein Tippfehler fällt eher auf. Namen existieren aber nur für eine feste Liste; für alles andere nimmt man die numerische Form (&#8212;). Im Ergebnis sind beide gleichwertig."
       }
     },
     {
@@ -168,7 +168,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       "name": "Sind Entities schuld an kaputten Sonderzeichen?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Meist nicht. Zerschossene Umlaute kommen fast immer von einer falsch deklarierten Zeichenkodierung: Es fehlt <meta charset=\"utf-8\">, oder die Datei ist nicht als UTF-8 gespeichert. Entities können das Symptom überdecken, die Lösung ist eine einheitliche Kodierung."
+        "text": "Meist nicht. Zerschossene Umlaute kommen fast immer von einer falsch deklarierten Zeichenkodierung: Es fehlt &lt;meta charset=\"utf-8\">, oder die Datei ist nicht als UTF-8 gespeichert. Entities können das Symptom überdecken, die Lösung ist eine einheitliche Kodierung."
       }
     }
   ]
@@ -193,7 +193,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
 <!-- INTRO -->
 <section class="editorial-section">
   <div class="editorial-block">
-    <p>HTML-Entities sind die Schreibweise für Zeichen, die der Browser sonst als Auszeichnung lesen würde. Zwingend nötig sind nur die ersten fünf (&amp; &lt; &gt; &amp;quot; &amp;#x27;); alles Weitere ist Bequemlichkeit. Die sechs Gruppen unten sind nach Einsatzzweck sortiert. Antippen kopiert den Code.</p>
+    <p>HTML-Entities sind die Schreibweise für Zeichen, die der Browser sonst als Auszeichnung lesen würde. Zwingend nötig sind nur die ersten fünf (&amp;amp; &amp;lt; &amp;gt; &amp;quot; &amp;#x27;); alles Weitere ist Bequemlichkeit. Die sechs Gruppen unten sind nach Einsatzzweck sortiert. Antippen kopiert den Code.</p>
   </div>
 </section>
 
@@ -514,7 +514,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   <h2>Häufige Fragen zu HTML-Entities</h2>
   <details class="faq-item">
     <summary class="faq-question">Braucht man Entities heute überhaupt noch?</summary>
-    <div class="faq-answer"><p>Wirklich nötig sind fünf: &amp; &lt; &gt; sowie &amp;quot; und &amp;#x27; innerhalb von Attributwerten. Diese Zeichen kollidieren mit der HTML-Syntax selbst und würden sonst als Ende eines Tags oder Attributs gelesen. Alle übrigen Zeichen darf man direkt schreiben, sofern die Datei als UTF-8 gespeichert ist.</p></div>
+    <div class="faq-answer"><p>Wirklich nötig sind fünf: &amp;amp; &amp;lt; &amp;gt; sowie &amp;quot; und &amp;#x27; innerhalb von Attributwerten. Diese Zeichen kollidieren mit der HTML-Syntax selbst und würden sonst als Ende eines Tags oder Attributs gelesen. Alle übrigen Zeichen darf man direkt schreiben, sofern die Datei als UTF-8 gespeichert ist.</p></div>
   </details>
   <details class="faq-item">
     <summary class="faq-question">Wann setzt man ein geschütztes Leerzeichen ein?</summary>
@@ -530,7 +530,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   </details>
   <details class="faq-item">
     <summary class="faq-question">Sind Entities schuld an kaputten Sonderzeichen?</summary>
-    <div class="faq-answer"><p>Meist nicht. Zerschossene Umlaute kommen fast immer von einer falsch deklarierten Zeichenkodierung: Es fehlt &amp;lt;meta charset="utf-8"&amp;gt;, oder die Datei ist nicht als UTF-8 gespeichert. Entities können das Symptom überdecken, die Lösung ist eine einheitliche Kodierung.</p></div>
+    <div class="faq-answer"><p>Meist nicht. Zerschossene Umlaute kommen fast immer von einer falsch deklarierten Zeichenkodierung: Es fehlt &lt;meta charset="utf-8"&gt;, oder die Datei ist nicht als UTF-8 gespeichert. Entities können das Symptom überdecken, die Lösung ist eine einheitliche Kodierung.</p></div>
   </details>
 </section>
 

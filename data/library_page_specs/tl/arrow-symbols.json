@@ -1220,24 +1220,19 @@
   ],
   "related": [
     {
-      "href": "/library/linkedin-symbol-library/",
-      "title": "Aklatan ng Simbolo para sa LinkedIn",
-      "desc": "Mga propesyonal na Unicode symbol na sinubukan at pinili para sa mga post at komento sa LinkedIn."
+      "href": "/tl/library/special-characters/",
+      "title": "Mga Special Character na Pwedeng I-copy",
+      "desc": "I-copy ang mga natatanging special character: infinity, kapayapaan, kamay na OK, at iba pang makahulugang Unicode symbol para sa bio at text."
     },
     {
-      "href": "/library/geometric-symbols/",
-      "title": "Mga Simbolong Hugis",
-      "desc": "Bilog, diyamante, parisukat, tatsulok, at mga dekoratibong hugis para sa pag-aayos ng text."
+      "href": "/tl/library/heart-symbols/",
+      "title": "Mga Heart Symbol na Pwedeng I-copy Paste",
+      "desc": "I-copy ang heart emoji, Unicode na puso, at mga simbolo ng pag-ibig sa bawat kulay at estilo."
     },
     {
-      "href": "/library/checkmark-symbols/",
-      "title": "Mga Simbolong Tsek",
-      "desc": "Mga tsek, ekis, at palatandaan ng status para sa listahan at paghahambing."
-    },
-    {
-      "href": "/guide/linkedin-comment-styling/",
-      "title": "Pag-istayl ng Komento sa LinkedIn",
-      "desc": "Mga teknik at template para sa propesyonal na komento sa LinkedIn."
+      "href": "/tl/usecase/bio-font/",
+      "title": "Bio Font Generator Para sa FB Bio",
+      "desc": "I-fancy ang bio mo sa Facebook: cursive, bold, cute font at symbols na copy-paste lang, may live preview at 101-character counter."
     }
   ]
 }

@@ -132,10 +132,77 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   },
   "image": "https://ultratextgen.com/assets/og/research-ink-saving-by-worksheet-type.png",
   "mainEntityOfPage": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/",
-  "isBasedOn": "https://ultratextgen.com/research/printable-ink-efficiency-study/",
+  "isBasedOn": [
+    "https://ultratextgen.com/research/printable-ink-efficiency-study/",
+    { "@id": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/#dataset" }
+  ],
   "datePublished": "2026-09-27T00:00:00+00:00",
   "dateModified": "2026-09-27T00:00:00+00:00",
   "version": "1.0"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  "@id": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/#dataset",
+  "name": "Ink Saving by Worksheet Type study data, September 2026",
+  "description": "Data behind the UltraTextGen study “Ink Saving by Worksheet Type: Which Print Treatments Keep a Worksheet Working”. 54 printable test cases, from name tracing to word searches, under ink-saving treatments: what each removed, and where lighter printing broke the sheet. Files: results-by-case.csv: 743 rows, one per case and treatment: weighted darkness before and after, points and percent saved, the four-color saving, Study 1's class, pass under the pre-set checks, pass under the post-hoc 3:1 floor, and every check with its value against Standard's; test-cases.csv: The 54 cases: worksheet type, description, page and settings, output path, paper, language, printed sheets, canvas and user-color flags; tone-by-component.csv: For the 52 exported-button cases: each part's share of the sheet's weighted darkness, measured by removing it, and the broad fade and High contrast changes; component-measures.csv: Per case, treatment and part: darkest-tenth and median luma, and the share visible after one and two simulated copies; coverage-by-render.csv: All 1,113 measured exports, including the part-removed ones, with every Study 1 coverage estimate as a fraction of the page; printer-screen.csv and printer-screen-thresholds.csv: The simulated printer screen on the 25 tracing sheets and two grid puzzles: visible share clean and screened, and median tone steps at three thresholds; copy-robustness.csv: Near-bar verdicts re-run at three visibility thresholds and two copy generations: mean, lowest and highest ratio over five copier seeds; criteria.json: The frozen checks, measures, materiality classes and the two post-hoc changes.",
+  "url": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/#data",
+  "creator": {
+    "@type": "Organization",
+    "name": "UltraTextGen",
+    "url": "https://ultratextgen.com/"
+  },
+  "version": "1.0",
+  "isAccessibleForFree": true,
+  "distribution": [
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/data/results-by-case.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/data/test-cases.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/data/tone-by-component.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/data/component-measures.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/data/coverage-by-render.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/data/printer-screen.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/data/printer-screen-thresholds.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/data/copy-robustness.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "application/json",
+      "contentUrl": "https://ultratextgen.com/research/ink-saving-by-worksheet-type/data/criteria.json"
+    }
+  ]
 }
 </script>
 </head>
@@ -546,7 +613,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
       </figure>
       <ul class="research-findings">
         <li><span class="evidence-tag is-measured">Measured</span> <p><strong>Every sheet tested is sparse.</strong> The 54 unchanged cases range from 0.40% WD (a letter practice list) to 4.88% (the hard word search). None has a background tint, photo or decorative fill, which are the parts where Study 1 found its largest savings.</p></li>
-        <li><span class="evidence-tag is-measured">Measured</span> <p><strong>Passing a check and being worth doing are separate findings.</strong> Study 1 called a saving promising when it removed at least 15% of the page's tone and at least 1 point. At the 72 to 75% strengths, only two sheets reach 1 point with every check passed: the single bubble letter M (1.20 points under the broad fade) and the circle monogram (1.24). Stronger 60% fades and redrawing solid letters as outlines reach a point on a few display and single-letter sheets, but the 60% fades failed most outline, coloring and cross-stitch cases, and an outline banner is a different design.</p></li>
+        <li><span class="evidence-tag is-measured">Measured</span> <p><strong>Passing a check and being worth doing are separate findings.</strong> Study 1 called a saving promising when it removed at least 15% of the page's tone and at least 1 point. At the 72 to 75% strengths, only two sheets reach 1 point with every check passed: the single <a href="/printables/bubble-letters/letter-m/">bubble letter M</a> (1.20 points under the broad fade) and the circle monogram (1.24). Stronger 60% fades and redrawing solid letters as outlines reach a point on a few display and single-letter sheets, but the 60% fades failed most outline, coloring and cross-stitch cases, and an outline banner is a different design.</p></li>
         <li><span class="evidence-tag is-measured">Measured</span> <p><strong>No treatment that passed on a tracing sheet crossed 1 point.</strong> The most was 0.97.</p></li>
         <li><span class="evidence-tag is-measured">Measured</span> <p><strong>Study 1's four-color estimate overstates savings on these sheets.</strong> The sheets print in a dark navy, not pure black, and the naive four-color split Study 1 used counts that navy as about 168% coverage. Relative savings measured that way came out 1.19 to 2.06 times the weighted-darkness figures, which is why this study ranks by weighted darkness. Measured the four-color way, the role-aware rule is "promising" on 7 of the 19 tracing cases; measured by darkness, on none.</p></li>
         <li><span class="evidence-tag is-interpretation">Interpretation</span> <p><strong>Do not read these points as ink.</strong> How much ink or toner a printer lays down for a given darkness depends on the printer, the mode and the kind of mark: laser toner use per covered area differs between solid areas, halftones and text edges. A sheet 0.3 points lighter may use less ink or toner, but by an amount this study cannot state.</p></li>
@@ -575,7 +642,7 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
     <section class="study-section" id="pagination" aria-labelledby="pagination-title">
       <span class="article-section-label">Paper</span>
       <h2 id="pagination-title">Print efficiency is more than ink: the kana charts</h2>
-      <p>The hiragana and katakana charts print through the browser's print dialog rather than the Download PDF button. Both printed 5 sheets on A4 and on US Letter, and on both, the first sheet carries only the chart's title: the first section of the chart is taller than what is left of the first page, and the print styles keep a section from breaking across pages, so the whole section moves to page 2.</p>
+      <p>The hiragana and <a href="/katakana-chart/">katakana charts</a> print through the browser's print dialog rather than the Download PDF button. Both printed 5 sheets on A4 and on US Letter, and on both, the first sheet carries only the chart's title: the first section of the chart is taller than what is left of the first page, and the print styles keep a section from breaking across pages, so the whole section moves to page 2.</p>
       <figure class="research-figure is-chart">
         <div class="figure-scroll" tabindex="0" role="region" aria-label="The five printed pages of the hiragana chart, scrollable image">
           <a href="/assets/research/ink-saving-by-worksheet-type/kana-chart-pagination.png"><img src="/assets/research/ink-saving-by-worksheet-type/kana-chart-pagination.png" width="1689" height="509" alt="Five printed pages of the hiragana chart side by side. Page 1 holds only the title, Hiragana Chart, and is otherwise blank. Pages 2 to 5 hold the kana grids, and page 5 holds only a few rows." loading="lazy"></a>

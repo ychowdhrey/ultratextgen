@@ -7,6 +7,75 @@
 (function () {
   "use strict";
 
+  // The Copy button's words: its label, and what it shows after a write or
+  // when nothing reached the clipboard.
+  // English lives here; every other language is copied from
+  // locales/<lang>.json (ui.copyButtons) by
+  // `npm run sync:explorer-strings`, and `check:explorer-strings` fails when
+  // they drift. One entry per language with a page. Never hand-author one.
+  const UI_STRINGS = {
+    en: {
+      copy: "Copy",
+      copied: "Copied!",
+      failed: "✗ Failed"
+    },
+    ar: {
+      failed: "✗ فشل",
+      copy: "نسخ",
+      copied: "✓ تم النسخ"
+    },
+    de: {
+      failed: "✗ Fehlgeschlagen",
+      copy: "Kopieren",
+      copied: "✓ Kopiert"
+    },
+    es: {
+      failed: "✗ Falló",
+      copy: "Copiar",
+      copied: "✓ Copiado"
+    },
+    fr: {
+      failed: "✗ Échec",
+      copy: "Copier",
+      copied: "✓ Copié"
+    },
+    hi: {
+      failed: "✗ विफल",
+      copy: "कॉपी",
+      copied: "✓ कॉपी हो गया"
+    },
+    id: {
+      failed: "✗ Gagal",
+      copy: "Salin",
+      copied: "✓ Tersalin"
+    },
+    it: {
+      failed: "✗ Errore",
+      copy: "Copia",
+      copied: "✓ Copiato"
+    },
+    pl: {
+      failed: "✗ Błąd",
+      copy: "Kopiuj",
+      copied: "✓ Skopiowano"
+    },
+    pt: {
+      failed: "✗ Falhou",
+      copy: "Copiar",
+      copied: "✓ Copiado"
+    },
+    tr: {
+      failed: "✗ Başarısız",
+      copy: "Kopyala",
+      copied: "✓ Kopyalandı"
+    },
+    vi: {
+      failed: "✗ Thất bại",
+      copy: "Sao chép",
+      copied: "✓ Đã sao chép"
+    }
+  };
+
     const EMOJI_LEXICON_EN = {
       // --- Emotions & reactions ---
       "love": "❤️", "loves": "❤️", "loved": "❤️", "loving": "❤️", "heart": "❤️",
@@ -836,7 +905,8 @@
       const breakdown = [];
       const words = text.split(/(\s+)/);
       for (const w of words) {
-        if (/^\s+$/.test(w)) { out.push('  '); continue; }
+        // A run holding line breaks keeps them; any other is the word gap.
+        if (/^\s+$/.test(w)) { out.push(w.replace(/[^\n]/g, '') || '  '); continue; }
         const chars = [];
         for (const ch of w) {
           const e = letterToEmoji(ch);
@@ -848,20 +918,42 @@
       return { output: out.join('').trim(), breakdown };
     }
 
+    // Pictographs, flags and lone skin tones. © ® ™ and friends are
+    // pictographic in Unicode but are punctuation in ordinary text.
+    const EMOJI_RE = /\p{Extended_Pictographic}|\p{Emoji_Presentation}/u;
+    const TEXT_SYMBOL_RE = /^[©®‼⁉™ℹ]$/;
+
     function convertDecode(text) {
       const out = [];
       const breakdown = [];
       const seg = (typeof Intl !== 'undefined' && Intl.Segmenter)
         ? Array.from(new Intl.Segmenter(LANG, { granularity: 'grapheme' }).segment(text), s => s.segment)
         : Array.from(text);
+      let afterWord = false; // last push was a decoded word and its space
       for (const g of seg) {
-        if (/^\s+$/.test(g)) { out.push(' '); continue; }
-        const word = EMOJI_TO_WORD[g] || EMOJI_TO_WORD[g.replace(/️/g, '')];
-        if (word) { out.push(word + ' '); breakdown.push({ word, emoji: g }); }
-        else if (/[A-Za-z0-9]/.test(g)) { out.push(g); }
+        if (/^\s+$/.test(g)) { out.push(g.includes('\n') ? '\n' : ' '); afterWord = false; continue; }
+        let word = EMOJI_TO_WORD[g] || EMOJI_TO_WORD[g.replace(/\uFE0F/g, '')];
+        if (!word) {
+          // Skin-toned emoji read as their untoned form.
+          const base = g.replace(/[\u{1F3FB}-\u{1F3FF}\uFE0F]/gu, '');
+          word = EMOJI_TO_WORD[base] || EMOJI_TO_WORD[base + '\uFE0F'];
+          if (!word) {
+            // A gendered form (ZWJ + ♀ or ♂) reads as its base emoji.
+            const person = base.replace(/\u200D[\u2640\u2642]/g, '');
+            word = EMOJI_TO_WORD[person] || EMOJI_TO_WORD[person + '\uFE0F'];
+          }
+        }
+        if (word) { out.push(word + ' '); breakdown.push({ word, emoji: g }); afterWord = true; }
+        else if (!EMOJI_RE.test(g) || TEXT_SYMBOL_RE.test(g)) {
+          // Ordinary text stays. Closing punctuation sits against the word.
+          if (afterWord && /^[,.;:!?)\]}…、。]/.test(g)) out[out.length - 1] = out[out.length - 1].trimEnd();
+          out.push(g);
+          afterWord = false;
+        }
         // unknown emoji: skip silently
       }
-      return { output: out.join('').replace(/\s{2,}/g, ' ').trim(), breakdown };
+      // Runs of spaces collapse; line breaks stay, without spaces around them.
+      return { output: out.join('').replace(/[^\S\n]{2,}/g, ' ').replace(/ ?\n ?/g, '\n').trim(), breakdown };
     }
 
     const MODE_STR = STRINGS.modeStrings || {};
@@ -1085,19 +1177,62 @@
       mainInput.focus();
     });
 
+    // Resolves only when the text reached the clipboard, rejects when nothing
+    // did: script.js's UltraTextGen.writeClipboard where the page loads it,
+    // otherwise the same contract here (writeText, then a textarea fallback that
+    // reads execCommand's own answer).
+    function writeClipboard(text) {
+      const ns = (window.UltraTextGen = window.UltraTextGen || {});
+      if (typeof ns.writeClipboard === "function") return ns.writeClipboard(text);
+      const legacy = function () {
+        const focused = document.activeElement;
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "absolute";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        // The fallback fires a native "copy" event; the flag keeps a manual-copy
+        // listener from recording it as a second row.
+        ns.programmaticCopy = true;
+        try { ok = !!document.execCommand("copy"); } catch (e) { ok = false; }
+        ns.programmaticCopy = false;
+        document.body.removeChild(ta);
+        if (focused && typeof focused.focus === "function") focused.focus();
+        return ok ? Promise.resolve() : Promise.reject(new Error("copy refused"));
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(legacy);
+      return legacy();
+    }
+
+    let copyOutputTimer = 0;
+    function copyWords() {
+      return UI_STRINGS[(document.documentElement.lang || 'en').slice(0, 2).toLowerCase()] || {};
+    }
+
+    function flashCopyOutput(label, cls) {
+      clearTimeout(copyOutputTimer);
+      copyOutputBtn.textContent = label;
+      copyOutputBtn.classList.remove('copied', 'copy-error');
+      copyOutputBtn.classList.add(cls);
+      copyOutputTimer = setTimeout(() => {
+        copyOutputBtn.textContent = STRINGS.copy || copyWords().copy || 'Copy';
+        copyOutputBtn.classList.remove('copied', 'copy-error');
+      }, 1500);
+    }
+
     if (copyOutputBtn) copyOutputBtn.addEventListener('click', () => {
       const text = emojiOutput.textContent;
       if (!text || text === PLACEHOLDER) return;
-      navigator.clipboard.writeText(text).then(() => {
+      writeClipboard(text).then(() => {
         // One copy_text row through header.js trackCopy; "emoji_tool" is not
         // a catalogue method, so the typed text never rides along (2026-11-08).
         if (window.UltraTextGen && window.UltraTextGen.trackCopy) window.UltraTextGen.trackCopy('emoji_tool', text);
-        copyOutputBtn.textContent = STRINGS.copied || 'Copied!';
-        copyOutputBtn.classList.add('copied');
-        setTimeout(() => {
-          copyOutputBtn.textContent = STRINGS.copy || 'Copy';
-          copyOutputBtn.classList.remove('copied');
-        }, 1500);
+        flashCopyOutput(STRINGS.copied || copyWords().copied || 'Copied!', 'copied');
+      }, () => {
+        flashCopyOutput(STRINGS.failed || copyWords().failed || '✗', 'copy-error');
       });
     });
 

@@ -1220,24 +1220,14 @@
   ],
   "related": [
     {
-      "href": "/library/linkedin-symbol-library/",
-      "title": "Biblioteka simbola za LinkedIn",
-      "desc": "Profesionalni Unicode simboli, isprobani i odabrani za objave i komentare na LinkedInu."
+      "href": "/hr/posebni-znakovi/",
+      "title": "Posebni znakovi",
+      "desc": "Estetski simboli, znakovi za nadimak, sjaj, srca, cvijeće i razdjelnici za bio, ime i nadimak."
     },
     {
-      "href": "/library/geometric-symbols/",
-      "title": "Geometrijski simboli",
-      "desc": "Krugovi, rombovi, kvadrati, trokuti i ukrasni oblici za oblikovanje teksta."
-    },
-    {
-      "href": "/library/checkmark-symbols/",
-      "title": "Simboli kvačica",
-      "desc": "Kvačice, križići i oznake statusa za popise i usporedbe."
-    },
-    {
-      "href": "/guide/linkedin-comment-styling/",
-      "title": "Oblikovanje komentara na LinkedInu",
-      "desc": "Tehnike i predlošci za profesionalne komentare na LinkedInu."
+      "href": "/hr/generator-nadimaka/",
+      "title": "Generator nadimaka",
+      "desc": "Napravi kul nadimak s fensi slovima i simbolima ꧁༒꧂, krunom i katakanom."
     }
   ]
 }

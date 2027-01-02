@@ -11,7 +11,7 @@
 ## Decorative (Decorativo)
 
 - [Arte de Texto de Memes](https://ultratextgen.com/es/library/arte-de-texto-memes/): Caras de reacción, packs de Lenny, mesas volcadas y memes de arte de puntos hechos con caracteres braille y de bloques.
-- [Arte de texto](https://ultratextgen.com/es/library/arte-de-texto/): Piezas terminadas de arte ASCII y Unicode, más todos los caracteres de recuadro, bloque y braille que necesitas para armar las tuyas.
+- [Arte de texto](https://ultratextgen.com/es/library/arte-de-texto/): Copia una pieza de arte ASCII o Unicode ya hecha con un solo clic.
 - [Bordes Aesthetic y Marcos](https://ultratextgen.com/es/library/bordes-aesthetic/): Bordes, marcos y separadores decorativos para biografías y publicaciones aesthetic.
 - [Símbolos Coquette](https://ultratextgen.com/es/library/simbolos-coquette/): Símbolos Unicode suaves y femeninos para biografías coquette — lazos, cintas, corazones, flores y polvo brillante.
 - [Símbolos de Brillo y Emojis](https://ultratextgen.com/es/library/simbolos-de-brillo/): Una colección de referencia de símbolos de brillo, caracteres de glitter y decoradores estéticos para biografías, publicaciones y estilos…

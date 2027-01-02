@@ -5,12 +5,44 @@
   "canonical": "https://ultratextgen.com/pt/library/arte-de-texto/",
   "breadcrumb": "Arte de Texto",
   "hero_h1": "Arte de Texto",
-  "hero_tagline": "Peças prontas de arte ASCII e Unicode, mais todos os caracteres de moldura, bloco e braille para desenhar a sua. Clique para copiar.",
-  "intro": "Arte de texto (também chamada de arte ASCII) é desenho feito só com caracteres — linhas de moldura, blocos sombreados, pontos em braille e símbolos comuns do teclado. Funciona em qualquer lugar onde haja texto: conversas no Discord, lobbies de jogos, posts no X, comentários do YouTube e bios em texto puro. Esta página reúne peças pequenas e prontas para colar com um clique, além dos caracteres soltos caso queira desenhar algo original.",
+  "hero_tagline": "Copie uma peça pronta de arte ASCII ou Unicode com um clique.",
+  "intro": "Abaixo das peças estão os caracteres de moldura, bloco e braille para desenhar a sua.",
   "date_published": "2026-08-15",
   "date_modified": "2026-08-15",
-  "copy_pattern": "collection",
+  "copy_pattern": "mixed",
   "sections": [
+    {
+      "id": "art-pieces",
+      "label": "Peças de Arte",
+      "h2": "Peças Prontas de Arte de Texto",
+      "intro": "Copie uma peça completa de várias linhas com um clique. As quebras de linha são mantidas, então as linhas continuam alinhadas.",
+      "art": [
+        {
+          "label": "Gato em ASCII",
+          "art": "  /\\_/\\\n ( o.o )\n (  v  )\n  |   |\n (__|__)"
+        },
+        {
+          "label": "Coração em Braille",
+          "art": "⠀⣠⣶⣶⣄⠀⣠⣶⣶⣄\n⣸⣿⣿⣿⣿⣶⣿⣿⣿⣿⣇\n⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿\n⠈⢿⣿⣿⣿⣿⣿⣿⣿⡿⠁\n⠀⠀⠙⢿⣿⣿⣿⡿⠋⠀\n⠀⠀⠀⠀⠙⠿⠋⠀⠀"
+        },
+        {
+          "label": "Pilha de Losangos",
+          "art": "  ◇\n ◇◆◇\n◇◆◆◆◇\n ◇◆◇\n  ◇"
+        },
+        {
+          "label": "Moldura de Estrelas",
+          "art": "✦─────────────✦\n│             │\n│  your text  │\n│             │\n✦─────────────✦"
+        },
+        {
+          "label": "Kaomoji Clássicos",
+          "art": "¯\\_(ツ)_/¯\n(╯°□°）╯︵ ┻━┻\n( ͡° ͜ʖ ͡°)\n(ノ◕ヮ◕)ノ*:・゚✧\n(◕‿◕)\nʕ•ᴥ•ʔ"
+        },
+        {
+          "label": "Cordilheira",
+          "art": "     ▲\n    ▲▲▲\n  ▲ ▲▲▲▲▲\n ▲▲▲▲▲▲▲▲▲\n▲▲▲▲▲▲▲▲▲▲▲"
+        }
+      ]
+    },
     {
       "id": "box-drawing-basics",
       "label": "Linhas",
@@ -264,83 +296,6 @@
       ]
     }
   ],
-  "collection_section": {
-    "id": "art-pieces",
-    "label": "Peças de Arte",
-    "h2": "Peças Prontas de Arte de Texto",
-    "intro": "Copie uma peça completa de várias linhas com um clique — mantenha o formato vertical para as linhas continuarem alinhadas."
-  },
-  "collection_container_id": "textArtContainer",
-  "collections": [
-    {
-      "name": "Gato em ASCII",
-      "flags": [
-        "⠀⠀/\\_/\\",
-        "⠀( o.o )",
-        "⠀(⠀⠀v⠀⠀)",
-        "⠀⠀|⠀⠀⠀|",
-        "⠀(__|__)"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Coração em Braille",
-      "flags": [
-        "⠀⣠⣶⣶⣄⠀⣠⣶⣶⣄",
-        "⣸⣿⣿⣿⣿⣶⣿⣿⣿⣿⣇",
-        "⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿",
-        "⠈⢿⣿⣿⣿⣿⣿⣿⣿⡿⠁",
-        "⠀⠀⠙⢿⣿⣿⣿⡿⠋⠀",
-        "⠀⠀⠀⠀⠙⠿⠋⠀⠀"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Pilha de Losangos",
-      "flags": [
-        "⠀⠀◇",
-        "⠀◇◆◇",
-        "◇◆◆◆◇",
-        "⠀◇◆◇",
-        "⠀⠀◇"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Moldura de Estrelas",
-      "flags": [
-        "✦─────────────✦",
-        "│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│",
-        "│⠀⠀your text⠀⠀│",
-        "│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│",
-        "✦─────────────✦"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Kaomoji Clássicos",
-      "flags": [
-        "¯\\_(ツ)_/¯",
-        "(╯°□°）╯︵ ┻━┻",
-        "( ͡° ͜ʖ ͡°)",
-        "(ノ◕ヮ◕)ノ*:・゚✧",
-        "(◕‿◕)",
-        "ʕ•ᴥ•ʔ"
-      ],
-      "defaultFormat": "vertical"
-    },
-    {
-      "name": "Cordilheira",
-      "flags": [
-        "⠀⠀⠀⠀⠀▲",
-        "⠀⠀⠀⠀▲▲▲",
-        "⠀⠀▲⠀▲▲▲▲▲",
-        "⠀▲▲▲▲▲▲▲▲▲",
-        "▲▲▲▲▲▲▲▲▲▲▲"
-      ],
-      "defaultFormat": "vertical"
-    }
-  ],
   "related": [
     {
       "href": "/pt/library/kaomoji/",
@@ -384,6 +339,15 @@
     {
       "lang": "x-default",
       "href": "https://ultratextgen.com/library/text-art/"
+    }
+  ],
+  "editorial_sections": [
+    {
+      "id": "what-is-text-art",
+      "h2": "O que é arte de texto?",
+      "paragraphs": [
+        "Arte de texto (também chamada de arte ASCII) é desenho feito só com caracteres — linhas de moldura, blocos sombreados, pontos em braille e símbolos comuns do teclado. Funciona em qualquer lugar onde haja texto: conversas no Discord, lobbies de jogos, posts no X, comentários do YouTube e bios em texto puro. Esta página reúne peças pequenas e prontas para colar com um clique, além dos caracteres soltos caso queira desenhar algo original."
+      ]
     }
   ]
 }

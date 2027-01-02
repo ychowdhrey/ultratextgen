@@ -1,0 +1,165 @@
+{
+  "slug": "pinched-fingers-emoji",
+  "page_type": "symbol",
+  "title": "Pinched Fingers Emoji 🤌: Meaning & the Italian Gesture",
+  "meta_description": "Copy the pinched fingers emoji 🤌 (U+1F90C) in all six skin tones, learn what the Italian 'ma che vuoi' gesture means, and tell it apart from 🤏 and 👌.",
+  "canonical": "https://ultratextgen.com/symbol/pinched-fingers-emoji/",
+  "breadcrumb": "Pinched Fingers Emoji",
+  "hero_h1": "Pinched Fingers Emoji",
+  "hero_tagline": "🤌, the fingertips-together, palm-up hand Italians shake at you when something makes no sense. Copy it in any skin tone, then see the two pinch emoji it keeps getting swapped with.",
+  "intro": "🤌 PINCHED FINGERS (U+1F90C) arrived with Emoji 13.0 in 2020. It draws the gesture Italians call 'ma che vuoi', 'but what do you want?': all five fingertips pressed together, pointing up, usually shaken from the wrist. In Italy it signals impatience, disbelief or a demand to explain yourself, as in 'what are you saying?', which is why it reads as exasperated rather than friendly. Outside Italy it is shorthand for anything stereotypically Italian, from pasta to hand-waving arguments, and English-language posts often use it for a chef's kiss. It is a different emoji from 🤏 PINCHING HAND, which shows a small gap between finger and thumb and means 'a tiny bit'. Both sit in Unicode's hand-fingers-partial group beside 👌, and both take the five skin-tone modifiers.",
+  "date_published": "2026-12-18",
+  "date_modified": "2026-12-18",
+  "copy_pattern": "single",
+  "sources": "Both codepoints, their Emoji versions and their place in the hand-fingers-partial subgroup are in the Unicode Consortium's <a href=\"https://www.unicode.org/Public/emoji/latest/emoji-test.txt\">emoji-test.txt</a> data file. Emojipedia's <a href=\"https://emojipedia.org/pinched-fingers\">Pinched Fingers</a> entry records the Italian 'ma che vuoi' reading and its everyday meanings, 'what do you want?' and 'what are you saying?'.",
+  "sections": [
+    {
+      "id": "pinched-fingers-core",
+      "label": "The Emoji",
+      "h2": "Pinched Fingers Emoji 🤌 in Every Skin Tone",
+      "intro": "The default yellow hand and its five skin-tone versions. Each toned version is the base emoji plus one modifier character, so it copies as two code points.",
+      "symbols": [
+        {
+          "char": "🤌",
+          "label": "Pinched Fingers (U+1F90C): Default Yellow"
+        },
+        {
+          "char": "🤌🏻",
+          "label": "Pinched Fingers: Light Skin Tone"
+        },
+        {
+          "char": "🤌🏼",
+          "label": "Pinched Fingers: Medium-Light Skin Tone"
+        },
+        {
+          "char": "🤌🏽",
+          "label": "Pinched Fingers: Medium Skin Tone"
+        },
+        {
+          "char": "🤌🏾",
+          "label": "Pinched Fingers: Medium-Dark Skin Tone"
+        },
+        {
+          "char": "🤌🏿",
+          "label": "Pinched Fingers: Dark Skin Tone"
+        }
+      ]
+    },
+    {
+      "id": "pinch-emoji-mix-ups",
+      "label": "Look-Alikes",
+      "h2": "🤌 vs 🤏 vs 👌: Three Hands People Mix Up",
+      "intro": "All three bring the thumb and fingers together, and they mean three different things. 🤌 asks what on earth you mean, 🤏 says 'this much', and 👌 says everything is fine.",
+      "symbols": [
+        {
+          "char": "🤌",
+          "label": "Pinched Fingers (U+1F90C): 'What Do You Want?'"
+        },
+        {
+          "char": "🤏",
+          "label": "Pinching Hand (U+1F90F): A Tiny Amount"
+        },
+        {
+          "char": "👌",
+          "label": "OK Hand (U+1F44C): All Good"
+        }
+      ]
+    },
+    {
+      "id": "pinched-fingers-combos",
+      "label": "Combos",
+      "h2": "Pinched Fingers Combos",
+      "intro": "Ready-made pairings for the two ways people actually use it: an Italian aside, and a disbelieving reply.",
+      "symbols": [
+        {
+          "char": "🤌🇮🇹",
+          "label": "Italian Gesture Combo"
+        },
+        {
+          "char": "🤌🍝",
+          "label": "Pasta Perfection Combo"
+        },
+        {
+          "char": "🤌😤",
+          "label": "Exasperated Combo"
+        },
+        {
+          "char": "🤌🤨",
+          "label": "'What Are You Saying?' Combo"
+        }
+      ]
+    },
+    {
+      "id": "hand-fingers-partial",
+      "label": "Hand Shelf",
+      "h2": "The Rest of the Partial-Fingers Shelf",
+      "intro": "Unicode files these hands in the same subgroup as 🤌, each one a gesture made with only some of the fingers.",
+      "symbols": [
+        {
+          "char": "✌️",
+          "label": "Victory Hand (U+270C)"
+        },
+        {
+          "char": "🤞",
+          "label": "Crossed Fingers (U+1F91E)"
+        },
+        {
+          "char": "🫰",
+          "label": "Hand with Index Finger and Thumb Crossed (U+1FAF0)"
+        },
+        {
+          "char": "🤟",
+          "label": "Love-You Gesture (U+1F91F)"
+        },
+        {
+          "char": "🤘",
+          "label": "Sign of the Horns (U+1F918)"
+        },
+        {
+          "char": "🤙",
+          "label": "Call Me Hand (U+1F919)"
+        }
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "What does the 🤌 emoji mean in Italian?",
+      "a": "It is the 'ma che vuoi' gesture, literally 'but what do you want?'. Italians use it to ask what someone means, to show disbelief, or to tell someone they are not making sense, so it carries impatience rather than praise."
+    },
+    {
+      "q": "What is the difference between 🤌 and 🤏?",
+      "a": "🤌 pinched fingers has all five fingertips pressed together pointing up and asks 'what do you want?'. 🤏 pinching hand leaves a small gap between the index finger and thumb and means a tiny amount. They are neighbours in Unicode, U+1F90C and U+1F90F, which is why keyboards show them side by side."
+    },
+    {
+      "q": "Is the 🤌 emoji rude?",
+      "a": "It is not obscene, but in Italy the gesture is blunt and impatient, closer to 'what are you on about?' than to a compliment. Among English speakers it is mostly used playfully, for an Italian joke or a chef's kiss."
+    },
+    {
+      "q": "Why does 🤌 show as a box on some phones?",
+      "a": "It needs an emoji font from 2020 or later, because it arrived in Emoji 13.0. Devices last updated before then draw an empty box or a question mark where the hand should be."
+    }
+  ],
+  "related": [
+    {
+      "href": "/library/hand-symbols/",
+      "title": "Hand Symbols",
+      "desc": "Every hand and gesture emoji in one grid, from waves to fists."
+    },
+    {
+      "href": "/symbol/pinching-hand-emoji/",
+      "title": "Pinching Hand Emoji",
+      "desc": "🤏, the 'tiny bit' hand that sits one code point away from 🤌."
+    },
+    {
+      "href": "/library/chefs-kiss-emoji/",
+      "title": "Chef's Kiss Emoji",
+      "desc": "🤌 used for perfection, with savouring faces and food combos."
+    },
+    {
+      "href": "/library/body-language-emojis/",
+      "title": "Body Language Emojis",
+      "desc": "Gestures, faces and postures that say what words leave out."
+    }
+  ]
+}

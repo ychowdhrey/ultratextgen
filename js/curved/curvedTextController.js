@@ -150,9 +150,17 @@
   }
 
   var lastSvg = "";
+  var renderedControls = "";
+
+  function controlValues() {
+    return [el.input, el.style, el.direction, el.curve, el.size, el.bold, el.font, el.color, el.spacing]
+      .map(function (node) { return !node ? "" : node.type === "checkbox" ? String(node.checked) : node.value; })
+      .join("\u0000");
+  }
 
   function render() {
     if (!el.preview) return;
+    renderedControls = controlValues();
     var raw = el.input ? el.input.value : "";
     var text = transform(raw || I18N.demoText || "Curved text");
 
@@ -170,6 +178,12 @@
     lastSvg = result.svg;
     el.preview.innerHTML = result.svg;
     updateLinesHint();
+    // The preview shows sample text while the box is empty; that sample is not
+    // the visitor's, so there is nothing to copy or download.
+    var empty = !raw.trim();
+    [el.copyBtn, el.svgBtn, el.pngBtn].forEach(function (btn) {
+      if (btn) btn.disabled = empty;
+    });
   }
 
   function toast(msg) {
@@ -273,7 +287,9 @@
     var svgNode = el.preview.querySelector("svg");
     var w = svgNode ? num(svgNode.getAttribute("width"), 600) : 600;
     var h = svgNode ? num(svgNode.getAttribute("height"), 300) : 300;
-    var scale = 2; // retina-crisp export
+    // Retina-crisp export, scaled down only where a long phrase would push the
+    // canvas past the ~16M pixels some mobile browsers can allocate.
+    var scale = Math.min(2, Math.sqrt(16000000 / (w * h)));
     var img = new Image();
     var blob = new Blob([lastSvg], { type: "image/svg+xml;charset=utf-8" });
     var url = URL.createObjectURL(blob);
@@ -318,13 +334,20 @@
         node.addEventListener(ev, render);
       });
 
-    var copyBtn = $("#curvedCopySvg");
-    var svgBtn = $("#curvedDownloadSvg");
-    var pngBtn = $("#curvedDownloadPng");
-    if (copyBtn) copyBtn.addEventListener("click", copySvg);
-    if (svgBtn) svgBtn.addEventListener("click", downloadSvg);
-    if (pngBtn) pngBtn.addEventListener("click", downloadPng);
+    el.copyBtn = $("#curvedCopySvg");
+    el.svgBtn = $("#curvedDownloadSvg");
+    el.pngBtn = $("#curvedDownloadPng");
+    if (el.copyBtn) el.copyBtn.addEventListener("click", copySvg);
+    if (el.svgBtn) el.svgBtn.addEventListener("click", downloadSvg);
+    if (el.pngBtn) el.pngBtn.addEventListener("click", downloadPng);
 
     render();
+
+    // Back can restore the controls after that first render, with no input event.
+    window.addEventListener("pageshow", function () {
+      window.setTimeout(function () {
+        if (controlValues() !== renderedControls) render();
+      }, 0);
+    });
   });
 })();

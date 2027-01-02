@@ -585,6 +585,27 @@
   function isAnyScriptLetter(ch) {
     return !!(anyScriptLetter && anyScriptLetter.test(ch));
   }
+  /* A Thai, kana or Han letter or mark: the player's own name, which draws
+     without a box warning and counts 1 where symbols count 2. Only for a rule
+     that is not `strict`, so a game's doubts about non-Latin names stand. How
+     Free Fire counts these scripts is unsourced. SAFE_SYMBOLS (メ, ツ, 王) are
+     matched first and stay decoration, and classifyChar is unchanged because
+     script.js reads it. */
+  let nativeLetter = null;
+  try {
+    nativeLetter = new RegExp("^(?=[\\p{L}\\p{M}\\p{N}])[\\u0E00-\\u0E7F\\u3005\\u3040-\\u30FF\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF\\u{20000}-\\u{3FFFF}]$", "u");
+  } catch (e) { nativeLetter = null; }
+
+  // classifyChar as one game's rule reads it: the player's own letters are
+  // "ascii" (plain) where the field allows every script, or for the native
+  // letters above.
+  function classForRule(ch, rule) {
+    const cls = classifyChar(ch);
+    if (cls === "unknown" && rule.anyScript && isAnyScriptLetter(ch)) return "ascii";
+    if ((cls === "unknown" || cls === "styled") && !rule.strict && nativeLetter && nativeLetter.test(ch)) return "ascii";
+    return cls;
+  }
+
   function outcomeSymbols(str) {
     if (!letterLike) return [];
     const out = [];
@@ -630,9 +651,8 @@
     // "this may be refused" is the honest claim. Saying nothing is not: a
     // rename is paid, so a false all-clear costs the player real money.
     if (rule.reportedBlocked && rule.reportedBlocked.indexOf(base) !== -1) return "warn";
-    const cls = classifyChar(base);
+    const cls = classForRule(base, rule);
     if (cls === "ascii" || cls === "space") return "pass";
-    if (cls === "unknown" && rule.anyScript && isAnyScriptLetter(base)) return "pass";
     if (cls === "unknown") return "warn"; // may render as a box, client-dependent
     // safe / styled / emoji: fine almost everywhere, but strict-mode games
     // (Fortnite, Valorant) are known to strip decorative Unicode from names.
@@ -689,9 +709,7 @@
     const badChars = [];
 
     chars.forEach(function (ch) {
-      let cls = classifyChar(ch);
-      // A field that allows every script: the player's own letters are plain.
-      if (cls === "unknown" && rule.anyScript && isAnyScriptLetter(ch)) cls = "ascii";
+      const cls = classForRule(ch, rule);
       if (cls === "ascii") { plain++; weightedLen += 1; }
       else if (cls === "space") { spaces++; weightedLen += 1; }
       else { // safe / styled / emoji / unknown all count double where weighted
@@ -868,7 +886,11 @@
     const games = (cfg.games || ["ff"]).filter(function (g) { return RULES[g]; });
     if (!games.length) return;
 
-    const state = { game: games[0], dirty: false, lastLevel: null, priming: true, touched: false };
+    // A rule's label can carry an English word ("Roblox (username)"); a page in
+    // another language overrides it with text.gameLabels.<gameId>.
+    const gameLabel = function (g) { return (text.gameLabels || {})[g] || RULES[g].label; };
+
+    const state = { game: games[0], dirty: false, lastLevel: null, typed: false, touched: false };
 
     mount.innerHTML = "";
     mount.classList.add("gr-checker");
@@ -878,7 +900,7 @@
     if (games.length > 1) {
       tabsWrap = el("div", "gr-tabs");
       games.forEach(function (g) {
-        const tab = el("button", "gr-tab", RULES[g].label);
+        const tab = el("button", "gr-tab", gameLabel(g));
         tab.type = "button";
         tab.setAttribute("data-game", g);
         tabsWrap.appendChild(tab);
@@ -886,6 +908,8 @@
       tabsWrap.addEventListener("click", function (e) {
         const tab = e.target.closest(".gr-tab");
         if (!tab) return;
+        // Count the verdict the player is leaving before the game changes.
+        countVerdict();
         state.game = tab.getAttribute("data-game");
         // Same name against a different game's rules is a genuinely new check
         // (a name that fits Discord's 32 may fail Free Fire's weighted 12), so
@@ -952,6 +976,7 @@
     if (mainInput) {
       mainInput.addEventListener("input", function () {
         state.touched = true;
+        state.typed = true;
         if (!state.dirty) { box.value = mirrorSource(); render(); }
       });
       // The selected flair changed in the generator — re-mirror so the badge
@@ -962,7 +987,7 @@
       });
       box.value = mirrorSource();
     }
-    box.addEventListener("input", function () { state.dirty = true; state.touched = true; render(); });
+    box.addEventListener("input", function () { state.dirty = true; state.touched = true; state.typed = true; render(); });
 
     function render() {
       const report = analyze(box.value, state.game);
@@ -1059,7 +1084,7 @@
         }
         return;
       }
-      const game = report.rule.label;
+      const game = gameLabel(state.game);
       const fill = function (s) { return String(s || "").replace("{game}", game); };
 
       if (outcomeState.step === "done") {
@@ -1134,41 +1159,57 @@
       });
     }
 
-    /* Completion event. render() runs on every keystroke, so this fires only
-       when the verdict LEVEL actually changes (empty -> ok -> warn -> fail),
-       not per character — a name being typed produces at most a couple of
-       events, not one per key. The empty state is never reported: it is the
-       initial condition, not an outcome the user reached.
+    /* Completion event: one row for the verdict the player stopped on.
+       render() runs on every keystroke, so counting each change counted typing:
+       Mobile Legends and Fortnite read "rejected" at the first letter of a name
+       that ends up fine. And the sample name a generator is pre-filled with is
+       nobody's check: recording its "ok" at load kept a typed name that was
+       also "ok" from being counted at all. So a verdict counts only after the
+       player has typed, once they pause, and only when its level differs from
+       the last one counted. The empty state is never reported.
 
-       What this is for: the checker is the site's main product-completion
-       surface on the game-name pages and it has never emitted a single event,
-       so nothing downstream can tell whether it is used, whether it catches
-       real problems, or whether it is ignored furniture. `verdict` is the
-       answer the user actually got; `over_limit` separates "too long" from
-       "unsupported characters", which are different product failures with
-       different fixes. */
+       What this is for: it says whether the checker is used and what it
+       answers. `verdict` is the answer the user got; `over_limit` separates
+       "too long" from "unsupported characters", which are different product
+       failures with different fixes. */
+    const VERDICT_SETTLE_MS = 1500;
+    let settleTimer = null;
+    let waiting = null;
+
     function reportVerdict(report) {
+      // A newer render replaces whatever was still waiting to be counted.
+      clearTimeout(settleTimer);
+      waiting = null;
       const level = report.level;
-      if (!level || level === "empty") return;
-      // The first render happens at init, against whatever the generator was
-      // pre-filled with — reporting it would count page loads as checks. Record
-      // the level so a later real change still registers as a transition, but
-      // don't emit for it.
-      if (state.priming) { state.lastLevel = level; return; }
-      if (level === state.lastLevel) return;
-      state.lastLevel = level;
+      if (!state.typed || !level || level === "empty" || level === state.lastLevel) return;
+      waiting = {
+        game: state.game,
+        level: level,
+        overLimit: !!(report.limit && report.effective > report.limit)
+      };
+      settleTimer = setTimeout(countVerdict, VERDICT_SETTLE_MS);
+    }
 
+    function countVerdict() {
+      clearTimeout(settleTimer);
+      if (!waiting) return;
+      state.lastLevel = waiting.level;
       window.dataLayer = window.dataLayer || [];
       window.dataLayer.push({
         event: "name_check",
-        check_game: state.game,
-        check_verdict: level,
-        check_over_limit: !!(report.limit && report.effective > report.limit)
+        check_game: waiting.game,
+        check_verdict: waiting.level,
+        check_over_limit: waiting.overLimit
       });
+      waiting = null;
     }
 
+    // A player who types a name and goes straight to the game still counts.
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden") countVerdict();
+    });
+
     render();
-    state.priming = false;
   }
 
   ns.gameRules = {

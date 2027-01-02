@@ -350,9 +350,12 @@ function citationsFromSection(sectionHtml) {
   const out = [];
   const seen = new Set();
   for (const c of citationLinks(sectionHtml)) {
-    if (seen.has(c.url)) continue;
-    seen.add(c.url);
-    out.push({ '@type': 'WebPage', name: decodeEntities(c.anchor).trim(), url: c.url });
+    // An href is an attribute, so `&amp;` there is `&`. JSON in a script element
+    // is never entity-decoded, so the URL is written decoded.
+    const url = decodeEntities(c.url);
+    if (seen.has(url)) continue;
+    seen.add(url);
+    out.push({ '@type': 'WebPage', name: decodeEntities(c.anchor).trim(), url });
   }
   return out;
 }
@@ -390,10 +393,15 @@ function withJsonLdCitations(html, list) {
   const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
   let best = null;
   let bestRank = Infinity;
+  // Only a top-level node can host, so the search takes the same 2-space anchor
+  // the insert step needs. A looser `^\s*` also read nested nodes: once a
+  // FAQPage-only page was projected, its own citation entries ("@type":
+  // "WebPage", which outranks FAQPage) won the search, the insert found no
+  // top-level WebPage to anchor on, and every later run returned null.
   for (const m of blocks) {
     for (const t of HOST_TYPE_PRIORITY) {
       const rank = HOST_TYPE_PRIORITY.indexOf(t);
-      const re = new RegExp(`^\\s*"@type":\\s*"${t}",`, 'm');
+      const re = new RegExp(`^ {2}"@type":\\s*"${t}",`, 'm');
       if (re.test(m[1]) && rank < bestRank) { best = { m, type: t }; bestRank = rank; }
     }
   }

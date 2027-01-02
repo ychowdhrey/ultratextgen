@@ -42,6 +42,8 @@ function cap(html, re) {
 function decode(s) {
   return String(s)
     .replace(/<[^>]+>/g, '')
+    .replace(/&#x([0-9a-f]+);/gi, function (m, hex) { return String.fromCodePoint(parseInt(hex, 16)); })
+    .replace(/&#(\d+);/g, function (m, dec) { return String.fromCodePoint(Number(dec)); })
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')

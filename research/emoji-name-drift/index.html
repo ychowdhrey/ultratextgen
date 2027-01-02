@@ -218,7 +218,69 @@ window.__h82AlnkH6D91__("WyJwdWItODI0MjMyNDE2NDQxMzk0NSIsW251bGwsbnVsbCxudWxsLCJ
   "mainEntityOfPage": "https://ultratextgen.com/research/emoji-name-drift/",
   "datePublished": "2026-10-13T00:00:00+00:00",
   "dateModified": "2026-10-13T00:00:00+00:00",
-  "version": "1.0"
+  "version": "1.0",
+  "isBasedOn": {
+    "@id": "https://ultratextgen.com/research/emoji-name-drift/#dataset"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  "@id": "https://ultratextgen.com/research/emoji-name-drift/#dataset",
+  "name": "Emoji Name Drift study data, October 2026",
+  "description": "Data behind the UltraTextGen study “Emoji Name Drift: How Unicode’s Stable Names Diverge From the Words People Actually Use”. We compared the Unicode and CLDR names of 1,400 emoji, tracked CLDR renames across 21 releases and checked 31 search words from Reddit. Files: emoji-name-comparison.csv: The 1,400 emoji with a formal name: both names, keywords, group, Unicode and Emoji version, severity, kind of change, reason, text measures; emoji-universe.csv: All 3,972 emoji in Emoji 18.0 with type, CLDR name and keywords; cldr-name-changes.csv: Every English short-name change from CLDR 29 to 49 beta 2, for all emoji types; single-base-renames.csv: The renames of the 1,400 emoji, with whether each began identical to the formal name and which way it moved; reddit-vocabulary-sample.csv: The 31 words from Reddit threads, where each was found, closest CLDR word and likely cause. Thread, month and link only; summary-statistics.json: Every figure on this page as machine-readable numbers; source-files.csv: Address, size and SHA-256 hash of every Unicode and CLDR file used; data-dictionary.csv: What the main columns mean.",
+  "url": "https://ultratextgen.com/research/emoji-name-drift/#data",
+  "creator": {
+    "@type": "Organization",
+    "name": "UltraTextGen",
+    "url": "https://ultratextgen.com/"
+  },
+  "version": "1.0",
+  "isAccessibleForFree": true,
+  "distribution": [
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/emoji-name-drift/data/emoji-name-comparison.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/emoji-name-drift/data/emoji-universe.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/emoji-name-drift/data/cldr-name-changes.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/emoji-name-drift/data/single-base-renames.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/emoji-name-drift/data/reddit-vocabulary-sample.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "application/json",
+      "contentUrl": "https://ultratextgen.com/research/emoji-name-drift/data/summary-statistics.json"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/emoji-name-drift/data/source-files.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ultratextgen.com/research/emoji-name-drift/data/data-dictionary.csv"
+    }
+  ]
 }
 </script>
 </head>

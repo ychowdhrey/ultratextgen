@@ -1094,24 +1094,49 @@
   ],
   "related": [
     {
-      "href": "/library/linkedin-symbol-library/",
-      "title": "Pustaka Simbol LinkedIn",
-      "desc": "Simbol Unicode profesional yang diuji dan dipilih untuk hantaran dan komen LinkedIn."
+      "href": "/ms/library/aksara-khas/",
+      "title": "Aksara Khas",
+      "desc": "Simbol dan aksara khas lain untuk bio, nama dan hantaran, sedia untuk disalin."
     },
     {
-      "href": "/library/geometric-symbols/",
-      "title": "Simbol Geometri",
-      "desc": "Bulatan, belah ketupat, segi empat, segi tiga dan bentuk hiasan untuk susun atur teks."
+      "href": "/ms/answers/nama-jadi-kotak-kosong/",
+      "title": "Kenapa Nama Saya Jadi Kotak Kosong?",
+      "desc": "Simbol nampak jadi □ pada telefon kawan? Peranti mereka tiada fon untuk aksara itu. Ini sebab dan cara mengatasinya."
     },
     {
-      "href": "/library/checkmark-symbols/",
-      "title": "Simbol Tanda Rait",
-      "desc": "Tanda rait, tanda pangkah dan penunjuk status untuk senarai dan perbandingan."
+      "href": "/ms/answers/kenapa-nama-game-ditolak/",
+      "title": "Kenapa Nama Game Saya Ditolak?",
+      "desc": "Game seperti Free Fire dan PUBG menapis aksara tertentu. Ini sebab nama ditolak dan cara mengelakkannya."
     },
     {
-      "href": "/guide/linkedin-comment-styling/",
-      "title": "Gaya Komen LinkedIn",
-      "desc": "Teknik dan templat untuk komen LinkedIn yang profesional."
+      "href": "/ms/usecase/nama-ml-hebat/",
+      "title": "Nama ML Hebat",
+      "desc": "Uji nama Mobile Legends anda dengan penyemak nama sebelum menukarnya."
+    },
+    {
+      "href": "/ms/usecase/nama-ff-hebat/",
+      "title": "Nama FF Hebat",
+      "desc": "Uji nama Free Fire anda dengan penyemak nama sebelum menukarnya."
+    }
+  ],
+  "faq_label": "Soalan Lazim",
+  "faq_h2": "Soalan Lazim tentang Simbol Panah",
+  "faq": [
+    {
+      "q": "Kenapa simbol panah saya bertukar jadi emoji berwarna?",
+      "a": "Panah seperti ➡ ⬅ ⬆ ⬇ ↔ ↕ ↩ ↪ ⤴ ⤵ juga wujud sebagai emoji, jadi telefon atau aplikasi boleh memaparkannya sebagai ikon berwarna. Jika peranti anda memaparkan kedua-dua rupa, mesej yang muncul selepas menyalin menawarkan rupa yang satu lagi, tetapi sesetengah aplikasi tetap memaparkannya berwarna. Untuk rupa teks yang tidak bertukar menjadi emoji, pilih panah tanpa versi emoji: → ← ↑ ↓ ⇒ ➔ ➜ ➤."
+    },
+    {
+      "q": "Kenapa simbol panah jadi kotak kosong (□)?",
+      "a": "Kotak kosong muncul apabila fon pada peranti orang yang melihatnya tiada aksara itu, jadi panah yang betul pada telefon anda masih boleh jadi kotak pada telefon kawan. Panah asas seperti → ← ↑ ↓ paling kecil kemungkinan jadi kotak, manakala panah panjang seperti ⟶ ⟹ lebih berisiko. Untuk nama game, semak paparan nama dalam game itu sendiri sebelum menyimpannya."
+    },
+    {
+      "q": "Boleh guna simbol panah dalam nama ML atau Free Fire?",
+      "a": "Bergantung pada game, kerana setiap game ada peraturan aksara sendiri dan ada yang menolak simbol tertentu dalam nama. Sebelum menukar nama, uji nama anda dengan penyemak nama di halaman Nama ML Hebat atau Nama FF Hebat."
+    },
+    {
+      "q": "Macam mana nak taip simbol panah tanpa salin?",
+      "a": "Di Windows dengan pad nombor, tahan Alt dan taip 26 untuk →, 27 untuk ←, 24 untuk ↑ atau 25 untuk ↓; kod ini tidak berfungsi dengan baris nombor di atas huruf. Dalam Microsoft Word, taip 2192 kemudian tekan Alt+X untuk →; di Mac, tekan Control + Command + Space dan cari \"arrow\". Pada telefon, cara paling mudah ialah menyalin dari halaman ini."
     }
   ],
   "hreflang": [

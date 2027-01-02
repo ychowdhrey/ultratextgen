@@ -55,6 +55,17 @@ in: `docs/printables/ja-worksheets.md`.
 Word-search entry is the **long tail and the anti-copying batch feature**, never
 the head terms — `word search maker` is KD 72 and `crossword puzzle maker` KD 56.
 
+## Every printables page carries its sheet preview
+
+Page 1 of the page's own PDF, as a PNG in its preview box: what a crawler that runs no
+JavaScript sees where the tool is, what the sitemap declares for image search, and what
+Pin pins (without it a pin falls back to the landscape brand card). A new page takes its
+first one with `node scripts/capture-printables-previews.js --only <slug>`, then
+`python3 scripts/wire-printables-previews.py --write --only <slug>`; a new tool also adds
+its PDF button to the capture's `PRIMARY` and its preview box to the wiring's `TARGET_IDS`.
+Run `--write` with `--only`: twelve locale pages carry a hand-written alt that a blanket
+run would replace. `npm run check:printables-previews` gates it, whole tree.
+
 ## A visual asset is the follow-up, never the default
 
 Copy-paste Unicode is the front door and satisfies the job fastest. Never make a

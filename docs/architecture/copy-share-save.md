@@ -25,7 +25,7 @@ other specialized generators actually do.
 | module | owns |
 |---|---|
 | `js/share/share-core.js` | `buildShareUrl`, `shareCreation`, `shareCreationAsImage`, `renderCreationImage`, the button factories, the `?style=` reader, both delegated click handlers. Lifted **verbatim** out of `script.js`; it is now the only definition. Dependency-free. |
-| `js/saved/saved-items.js` | the typed store `{type, value, label, href, t}` with `type` in `style \| symbol \| collection`, identity on `(type, value)` — so one glyph saved under two locale labels is one record. `UltraTextGen.saved.{all,has,count,toggle,set,clear}`, fires `utg:savedchange` (and re-emits another tab's `storage` event as one). A control calls `set(rec, on)` with the state it showed; see *A press is an intent* below. |
+| `js/saved/saved-items.js` | the typed store `{type, value, label, href, t}` with `type` in `style \| symbol \| collection \| printable \| follow`, identity on `(type, value)`, so one glyph saved under two locale labels is one record. `UltraTextGen.saved.{all,has,count,toggle,set,clear}`; without a type, `all()`, `count()` and `clear()` cover saved items only, never a `follow` (follows, and records of a type the store does not know: *The cap evicts by type* below). Fires `utg:savedchange` with detail `{count, evicted, op, itemType}` (and re-emits another tab's `storage` event as one, with `op: "sync"`). A control calls `set(rec, on)` with the state it showed; see *A press is an intent* below. |
 | `symbol-explorer.js` | a Save star per tile, Share + "Select and share image" per section (see *Image content comes from deliberate selection* below; until 2026-10-01 this was a whole-section image button), the saved-symbols strip, the incoming `?symbol=` deep link — attached **at runtime** to markup the generators already emit. |
 
 **Nothing here edits a page's content**, and that was a design constraint rather than
@@ -225,16 +225,44 @@ window before another tab's `storage` event arrives. `test:saved-items` and
 
 ## The cap evicts by type (2026-10-27)
 
-The store is one list with one cap of 200 records across every type. Trimming the
+The store is one list. Its saved items share one cap of 200 records across every
+saved type; follows have their own cap of 200 (2026-12-08, below). Trimming the
 list's tail on save evicted the oldest record of **any** type, so a visitor who
 saved 200 symbols silently lost a font style saved earlier. A save of type T now
 evicts the oldest record of type T (smallest saved-at time); only when T has
-nothing older to give, because other types fill the store, does the oldest record
-overall go. The write no longer slices by position either. What was evicted is
+nothing older to give, because other saved types fill the cap, does the oldest saved
+item overall go. The write no longer slices by position either. What was evicted is
 reported, never silent: `utg:savedchange` carries `detail.evicted` (a list of
 `{type, value, label}`, empty when nothing went) and `UTG.saved.lastEvicted()`
 returns the same, so a host can tell the visitor. No host shows it yet; that needs
 a localized string. `test:saved-items` asserts it.
+
+**2026-12-08: follows have their own budget.** A followed collection is a record in
+this store, `{type: "follow", value: "c:<collection path>", label, href, t}` with
+the label capped at 80 characters, written by the return module's follow control
+(`js/return/return-core.js`), but it is not a saved item. Follows have their own
+cap of 200: a follow never counts toward the saved items' cap, never evicts a saved
+item, and is never evicted by one. Without a type, `all()`, `count()` and
+`clear()` cover saved items only; a follow is read with `all("follow")`,
+`count("follow")` and `has("follow", id)` and removed by an unfollow or
+`clear("follow")`, so emptying a saved list never unfollows a collection. A follow
+pushes no `save_style` or `unsave_style` row; the return module measures follows
+with its own events. `utg:savedchange` fires for a follow like any change, and its
+detail is `{count, evicted, op, itemType}`: `op` is `save`, `unsave`, `clear` or
+`sync` (another tab changed the store), `itemType` is the record's type on a save
+or an unsave and undefined otherwise, and `count` is `count()`, saved items only.
+
+**A type the store does not know is kept, never read (2026-12-08).** The store
+before follows dropped every stored record of a type it did not know and wrote the
+whole list back on its next write, so a tab still running that version, or a
+rollback to it, deletes every follow. The store now keeps a record of an unknown
+type that has a non-empty string type and a non-empty string value: it stays in
+memory and is written back untouched, but is never listed, counted, evicted or
+cleared, and `set()` and `toggle()` still refuse the type. A later version can add
+a type without this one erasing it. A known type is still checked in full on read,
+so a new record shape needs a new type, never a wider rule for an existing one.
+`test:saved-items` asserts both notes, including a tab running a later version
+beside this one.
 
 ## A refused write says so (2026-11-07)
 
@@ -251,6 +279,16 @@ that sentence, so locale pages keep what they showed before rather than an Engli
 line under translated prose. With storage working, nothing rendered changes.
 `test:saved-items` asserts the accessor and `check:runtime-smoke` (case 25b) the
 strip and the hint with storage blocked and allowed, plus the Indonesian page.
+
+Revised 2026-12-31: on locale generator pages the hint is now hidden while
+writes are refused, because it promised a next visit that does not happen. No
+new sentence was added. The library strip is unchanged.
+
+Shares from the saved lists (2026-12-31): a `?style=` link shows the named style
+even where the page's family or slug list leaves it out; one saved symbol shared
+from a page that has no tile for it links to the page it was saved on; a
+`?symbol=` link marks the page tile, not the saved strip's copy, and a toned
+emoji marks its untoned tile.
 
 ## Typed text stays out of the URL (2026-11-07)
 
@@ -481,19 +519,34 @@ fixes: reading `copy-error` before `copied` never names a copy retried within
 1.5 s of a refusal, and ignoring a class added again never names a second copy
 within 1.5 s.
 
-**Still silent on a refusal (audited 2026-12-08).** These 23 copy paths confirm only
-a real copy, but show nothing when both paths refuse (a console line, an unhandled
-rejection, or nothing at all): the gothic tiles; `script.js`'s `.glyph-copy` tiles
-(213 pages; on the 171 with `#copyToast`, `announceCopyResult` returns before
-announcing); `share-core.js`'s Copy link, shown where `navigator.share` is missing;
-the character counter's Copy and "copy clean" buttons and its frequency panel; the
-emoji tool; the game-name reports; the runic and width converters; the Roblox,
-TikTok and YouTube name generators; the before/after emoji captions, in
-`before-after-emoji.js` and in the page's inline caption script; the bio-font chips;
-the classified censor bars; the LinkedIn headline page; four embed sources (bio
-font, LinkedIn headline, nickname generator, zalgo); and
-`ru/schetchik-slov-i-simvolov/counter-ru.js`, which no page loads. Each needs a
-failed state, not another helper.
+**Failed states for the silent paths (2026-12-24).** The audit of 2026-12-08 listed
+23 copy paths that confirmed only a real copy but showed nothing when the clipboard
+refused. 21 now show a failed state, with the wording each surface already had:
+
+* **Tiles**, which have no label to swap (`.glyph-copy`, gothic tiles, bio-font
+  chips, censor bars): `script.js`'s `UltraTextGen.showCopyFailed(tile)` adds
+  `copy-error` and shows the failed word in the copy toast, building one on a page
+  without `#copyToast`.
+* **Modules on pages with no `i18n.js`** (share row Copy link, character counter,
+  emoji tool, width and runic converters): each carries a `UI_STRINGS` table that
+  `sync:explorer-strings` fills from `locales/`.
+  `scripts/copy-failed-words.test.js` (in `test:copy-fallback`) fails when a page
+  runs one, or has a tile, in a language with no word.
+* **English-only surfaces** (frequency panel, the three name generators,
+  before/after emoji cards, LinkedIn headline page, four embed sources): "✗ Failed",
+  or "Copy failed" where the page's captions already said that.
+
+None of them gained an `execCommand` fallback, so what a successful copy does is
+unchanged. `.glyph-copy` and gothic tiles and the before/after cards already had one;
+the others fail where the Clipboard API refuses, even if the old path would have
+worked. Pressing again no longer leaves "Copied" stuck on a YouTube name or an emoji card:
+the button's own label is now read once. `check:runtime-smoke` case 19b presses each
+one with the clipboard refused.
+
+**Still silent on a refusal.** `ru/schetchik-slov-i-simvolov/counter-ru.js`, which no
+page loads. (Revised 2026-12-31: the game-name reports
+(`js/gamename/name-reports.js`) now show a failed state,
+`js/gamename/nameReports.test.js`.)
 
 **Three new `copy_method` values, none of them catalogue content.** The kaomoji
 generator's Copy passes `kaomoji_generator`, its Copy Link `kaomoji_link`, and the
@@ -540,6 +593,21 @@ part of this repository, so until a tag and trigger exist for each name they are
 visible in the dataLayer only. The tests are `header.test.js` (payload shape, privacy
 and debounce, by slicing the shipped code), `npm run test:site-search` (the no-result
 reporter), and `check:runtime-smoke` (the wiring in a real browser).
+
+*(2026-12-19)* The header search gained a second pass: when no page holds every word
+typed, the list shows the pages that hold the most of them
+(`docs/architecture/frontend-runtime.md`). Two of the statements above changed with it.
+`site_search` gains one parameter, `search_match`: `all_words` when the opened result
+came from the first pass, `some_words` when it came from the second. And
+`site_search_no_results` now fires only when the second pass finds nothing too. Over
+the Google queries that reached the site from 1 November to 16 December 2026, the
+first pass answered 63% of them, and 30% of their clicks, with an empty list; with
+the second pass that share is 0.2% of clicks. So from the day this deploys,
+`site_search_no_results` falls and `site_search` rises for a reason that is not
+traffic: read either series across that day as a definition change. `search_match`
+reaches GA4 only once the GTM container forwards it. `npm run test:site-search` now
+gates as `site_search_tests`, and `check:runtime-smoke` case 6g drives the second pass
+in a real browser.
 
 **Library contextual links (added 2026-11-07).** `printable_nav` recorded which
 related card a reader followed only on printables paths; a library page's Related
@@ -696,6 +764,16 @@ its 10 assertions fail: no row for either selection copy on the first page, and
 `manual,symbol_tile` per fallback press on the second. Two plausible wrong versions fail it too:
 without the stand-down the second page records `manual,manual` per selection copy, and without the
 flag both pages record `manual,symbol_tile` per fallback press.
+
+**Share "Copy link" falls back like Copy does (2026-12-31).** `shareCreation()`
+called `writeText` alone, so where a browser refuses the API or has none, the
+card's Copy worked and Copy link beside it said Failed. It now copies on the same
+terms as `UltraTextGen.writeClipboard`. **Definition change on the merge date:** a
+`link_copy` share made through the fallback now happens and records its
+`share_text` row.
+The bio-font symbol chips, comment-font bar, TikTok and YouTube name generators,
+emoji tool, runic and width converters gained the same fallback that day, so their
+copies through it now record their `copy_text` (and `comment_copy`) rows too.
 
 ## Verification
 

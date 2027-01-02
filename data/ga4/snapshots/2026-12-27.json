@@ -1,0 +1,1946 @@
+{
+ "ad_delivery": {
+  "publisher_ad_impressions": 18135
+ },
+ "comparability_boundaries": [
+  {
+   "date": "2026-12-24",
+   "metrics": [
+    "name_check"
+   ],
+   "why": "counted only for typed names, after typing pauses; before this, half-typed names counted as rejected and many accepted names were not counted at all"
+  },
+  {
+   "date": "2026-12-20",
+   "metrics": [
+    "site_search_no_results",
+    "site_search"
+   ],
+   "why": "a second search pass lists pages that hold some of the words; no-result rows fall and opened results rise without a change in what visitors search for"
+  },
+  {
+   "date": "2026-12-18",
+   "metrics": [
+    "copy_text"
+   ],
+   "why": "selection copies count on library and symbol pages without script.js; a fallback tile copy no longer adds a manual row"
+  },
+  {
+   "date": "2026-11-08",
+   "metrics": [
+    "screenPageViews",
+    "page_view",
+    "pages_per_session"
+   ],
+   "why": "typed text left the address bar; history-rewrite page views are no longer counted"
+  },
+  {
+   "date": "2026-09-13",
+   "metrics": [
+    "share_text"
+   ],
+   "why": "share_text fires on success, not on intent"
+  }
+ ],
+ "countries": [
+  {
+   "active_users": 1650,
+   "country": "South Korea",
+   "sessions": 1960
+  },
+  {
+   "active_users": 1594,
+   "country": "United States",
+   "sessions": 1648
+  },
+  {
+   "active_users": 1258,
+   "country": "Indonesia",
+   "sessions": 1628
+  },
+  {
+   "active_users": 707,
+   "country": "Germany",
+   "sessions": 715
+  },
+  {
+   "active_users": 704,
+   "country": "United Kingdom",
+   "sessions": 711
+  },
+  {
+   "active_users": 589,
+   "country": "Russia",
+   "sessions": 654
+  },
+  {
+   "active_users": 547,
+   "country": "Netherlands",
+   "sessions": 557
+  },
+  {
+   "active_users": 511,
+   "country": "India",
+   "sessions": 554
+  },
+  {
+   "active_users": 533,
+   "country": "Japan",
+   "sessions": 553
+  },
+  {
+   "active_users": 522,
+   "country": "China",
+   "sessions": 523
+  },
+  {
+   "active_users": 490,
+   "country": "Singapore",
+   "sessions": 494
+  },
+  {
+   "active_users": 438,
+   "country": "France",
+   "sessions": 452
+  },
+  {
+   "active_users": 315,
+   "country": "Poland",
+   "sessions": 337
+  },
+  {
+   "active_users": 288,
+   "country": "Romania",
+   "sessions": 288
+  },
+  {
+   "active_users": 246,
+   "country": "Italy",
+   "sessions": 287
+  }
+ ],
+ "events": {
+  "ad_click": 201,
+  "ad_impression": 18135,
+  "click": 53,
+  "copy_text": 5347,
+  "cta_click": 16,
+  "first_visit": 11540,
+  "generate_text": 1523,
+  "image_selection": 34,
+  "kaomoji_generator_step": 3,
+  "kaomoji_mood_index_click": 16,
+  "library_filter": 4,
+  "library_nav": 80,
+  "name_check": 396,
+  "page_view": 14991,
+  "preview_open": 158,
+  "printable_engage": 403,
+  "printable_font_fallback": 260,
+  "printable_generate": 25,
+  "printable_nav": 17,
+  "printable_output": 137,
+  "return_action": 3,
+  "return_activate": 2,
+  "return_engage": 13,
+  "return_exposure": 341,
+  "return_offer": 77,
+  "return_visit": 4,
+  "save_style": 108,
+  "scroll": 1823,
+  "session_start": 13235,
+  "share_text": 33,
+  "site_search": 160,
+  "site_search_no_results": 478,
+  "unsave_style": 24,
+  "user_engagement": 4464,
+  "view_search_results": 4,
+  "zalgo_gif": 6,
+  "zalgo_preset": 20
+ },
+ "families": [
+  {
+   "locale": "ko",
+   "page_type": "library",
+   "pages": 113,
+   "screen_page_views": 1569
+  },
+  {
+   "locale": "en",
+   "page_type": "library",
+   "pages": 344,
+   "screen_page_views": 1272
+  },
+  {
+   "locale": "id",
+   "page_type": "usecase",
+   "pages": 28,
+   "screen_page_views": 993
+  },
+  {
+   "locale": "id",
+   "page_type": "library",
+   "pages": 69,
+   "screen_page_views": 783
+  },
+  {
+   "locale": "en",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 499
+  },
+  {
+   "locale": "en",
+   "page_type": "printables",
+   "pages": 178,
+   "screen_page_views": 472
+  },
+  {
+   "locale": "ru",
+   "page_type": "symbol",
+   "pages": 72,
+   "screen_page_views": 467
+  },
+  {
+   "locale": "ko",
+   "page_type": "symbol",
+   "pages": 65,
+   "screen_page_views": 443
+  },
+  {
+   "locale": "id",
+   "page_type": "root",
+   "pages": 30,
+   "screen_page_views": 431
+  },
+  {
+   "locale": "en",
+   "page_type": "symbol",
+   "pages": 115,
+   "screen_page_views": 426
+  },
+  {
+   "locale": "es",
+   "page_type": "library",
+   "pages": 201,
+   "screen_page_views": 365
+  },
+  {
+   "locale": "en",
+   "page_type": "usecase",
+   "pages": 42,
+   "screen_page_views": 356
+  },
+  {
+   "locale": "ru",
+   "page_type": "library",
+   "pages": 39,
+   "screen_page_views": 341
+  },
+  {
+   "locale": "en",
+   "page_type": "root",
+   "pages": 41,
+   "screen_page_views": 336
+  },
+  {
+   "locale": "es",
+   "page_type": "root",
+   "pages": 35,
+   "screen_page_views": 269
+  },
+  {
+   "locale": "ko",
+   "page_type": "root",
+   "pages": 15,
+   "screen_page_views": 264
+  },
+  {
+   "locale": "ru",
+   "page_type": "root",
+   "pages": 17,
+   "screen_page_views": 222
+  },
+  {
+   "locale": "es",
+   "page_type": "symbol",
+   "pages": 90,
+   "screen_page_views": 217
+  },
+  {
+   "locale": "en",
+   "page_type": "answers",
+   "pages": 57,
+   "screen_page_views": 202
+  },
+  {
+   "locale": "ko",
+   "page_type": "usecase",
+   "pages": 5,
+   "screen_page_views": 176
+  },
+  {
+   "locale": "id",
+   "page_type": "symbol",
+   "pages": 75,
+   "screen_page_views": 153
+  },
+  {
+   "locale": "it",
+   "page_type": "symbol",
+   "pages": 70,
+   "screen_page_views": 148
+  },
+  {
+   "locale": "ja",
+   "page_type": "library",
+   "pages": 44,
+   "screen_page_views": 140
+  },
+  {
+   "locale": "id",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 136
+  },
+  {
+   "locale": "pt",
+   "page_type": "root",
+   "pages": 28,
+   "screen_page_views": 136
+  },
+  {
+   "locale": "vi",
+   "page_type": "root",
+   "pages": 26,
+   "screen_page_views": 132
+  },
+  {
+   "locale": "hi",
+   "page_type": "usecase",
+   "pages": 2,
+   "screen_page_views": 131
+  },
+  {
+   "locale": "pt",
+   "page_type": "symbol",
+   "pages": 82,
+   "screen_page_views": 130
+  },
+  {
+   "locale": "fr",
+   "page_type": "symbol",
+   "pages": 78,
+   "screen_page_views": 129
+  },
+  {
+   "locale": "ar",
+   "page_type": "symbol",
+   "pages": 51,
+   "screen_page_views": 119
+  },
+  {
+   "locale": "de",
+   "page_type": "library",
+   "pages": 70,
+   "screen_page_views": 119
+  },
+  {
+   "locale": "tr",
+   "page_type": "symbol",
+   "pages": 61,
+   "screen_page_views": 118
+  },
+  {
+   "locale": "zh-tw",
+   "page_type": "usecase",
+   "pages": 2,
+   "screen_page_views": 115
+  },
+  {
+   "locale": "en",
+   "page_type": "guide",
+   "pages": 31,
+   "screen_page_views": 115
+  },
+  {
+   "locale": "de",
+   "page_type": "symbol",
+   "pages": 74,
+   "screen_page_views": 114
+  },
+  {
+   "locale": "th",
+   "page_type": "symbol",
+   "pages": 82,
+   "screen_page_views": 111
+  },
+  {
+   "locale": "ko",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 102
+  },
+  {
+   "locale": "en",
+   "page_type": "category",
+   "pages": 19,
+   "screen_page_views": 102
+  },
+  {
+   "locale": "pt",
+   "page_type": "library",
+   "pages": 47,
+   "screen_page_views": 96
+  },
+  {
+   "locale": "vi",
+   "page_type": "symbol",
+   "pages": 53,
+   "screen_page_views": 89
+  },
+  {
+   "locale": "en",
+   "page_type": "roblox",
+   "pages": 2,
+   "screen_page_views": 87
+  },
+  {
+   "locale": "it",
+   "page_type": "root",
+   "pages": 24,
+   "screen_page_views": 84
+  },
+  {
+   "locale": "fr",
+   "page_type": "root",
+   "pages": 21,
+   "screen_page_views": 81
+  },
+  {
+   "locale": "it",
+   "page_type": "library",
+   "pages": 41,
+   "screen_page_views": 81
+  },
+  {
+   "locale": "es",
+   "page_type": "imprimibles",
+   "pages": 31,
+   "screen_page_views": 74
+  },
+  {
+   "locale": "tr",
+   "page_type": "library",
+   "pages": 40,
+   "screen_page_views": 73
+  },
+  {
+   "locale": "pt",
+   "page_type": "usecase",
+   "pages": 12,
+   "screen_page_views": 71
+  },
+  {
+   "locale": "ja",
+   "page_type": "symbol",
+   "pages": 40,
+   "screen_page_views": 71
+  },
+  {
+   "locale": "fr",
+   "page_type": "library",
+   "pages": 37,
+   "screen_page_views": 70
+  },
+  {
+   "locale": "nl",
+   "page_type": "symbol",
+   "pages": 48,
+   "screen_page_views": 69
+  },
+  {
+   "locale": "ar",
+   "page_type": "library",
+   "pages": 29,
+   "screen_page_views": 59
+  },
+  {
+   "locale": "es",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 56
+  },
+  {
+   "locale": "tr",
+   "page_type": "root",
+   "pages": 12,
+   "screen_page_views": 54
+  },
+  {
+   "locale": "nl",
+   "page_type": "library",
+   "pages": 32,
+   "screen_page_views": 54
+  },
+  {
+   "locale": "th",
+   "page_type": "library",
+   "pages": 28,
+   "screen_page_views": 51
+  },
+  {
+   "locale": "es",
+   "page_type": "usecase",
+   "pages": 13,
+   "screen_page_views": 50
+  },
+  {
+   "locale": "en",
+   "page_type": "events",
+   "pages": 14,
+   "screen_page_views": 49
+  },
+  {
+   "locale": "fr",
+   "page_type": "usecase",
+   "pages": 7,
+   "screen_page_views": 47
+  },
+  {
+   "locale": "pl",
+   "page_type": "symbol",
+   "pages": 36,
+   "screen_page_views": 43
+  },
+  {
+   "locale": "ar",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 41
+  },
+  {
+   "locale": "vi",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 41
+  },
+  {
+   "locale": "en",
+   "page_type": "updates",
+   "pages": 12,
+   "screen_page_views": 41
+  },
+  {
+   "locale": "vi",
+   "page_type": "library",
+   "pages": 26,
+   "screen_page_views": 39
+  },
+  {
+   "locale": "pt",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 37
+  },
+  {
+   "locale": "zh-tw",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 34
+  },
+  {
+   "locale": "nl",
+   "page_type": "root",
+   "pages": 14,
+   "screen_page_views": 32
+  },
+  {
+   "locale": "ru",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 31
+  },
+  {
+   "locale": "pl",
+   "page_type": "root",
+   "pages": 14,
+   "screen_page_views": 30
+  },
+  {
+   "locale": "fr",
+   "page_type": "imprimables",
+   "pages": 11,
+   "screen_page_views": 29
+  },
+  {
+   "locale": "ja",
+   "page_type": "root",
+   "pages": 12,
+   "screen_page_views": 29
+  },
+  {
+   "locale": "en",
+   "page_type": "learn",
+   "pages": 14,
+   "screen_page_views": 29
+  },
+  {
+   "locale": "pl",
+   "page_type": "library",
+   "pages": 21,
+   "screen_page_views": 28
+  },
+  {
+   "locale": "fr",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 27
+  },
+  {
+   "locale": "zh-tw",
+   "page_type": "root",
+   "pages": 7,
+   "screen_page_views": 27
+  },
+  {
+   "locale": "pl",
+   "page_type": "do-druku",
+   "pages": 8,
+   "screen_page_views": 25
+  },
+  {
+   "locale": "id",
+   "page_type": "printables",
+   "pages": 11,
+   "screen_page_views": 25
+  },
+  {
+   "locale": "pl",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 20
+  },
+  {
+   "locale": "vi",
+   "page_type": "usecase",
+   "pages": 7,
+   "screen_page_views": 20
+  },
+  {
+   "locale": "zh-tw",
+   "page_type": "symbol",
+   "pages": 3,
+   "screen_page_views": 19
+  },
+  {
+   "locale": "en",
+   "page_type": "research",
+   "pages": 7,
+   "screen_page_views": 19
+  },
+  {
+   "locale": "de",
+   "page_type": "root",
+   "pages": 14,
+   "screen_page_views": 19
+  },
+  {
+   "locale": "ru",
+   "page_type": "answers",
+   "pages": 4,
+   "screen_page_views": 18
+  },
+  {
+   "locale": "ar",
+   "page_type": "root",
+   "pages": 6,
+   "screen_page_views": 18
+  },
+  {
+   "locale": "no",
+   "page_type": "library",
+   "pages": 8,
+   "screen_page_views": 18
+  },
+  {
+   "locale": "es",
+   "page_type": "answers",
+   "pages": 7,
+   "screen_page_views": 18
+  },
+  {
+   "locale": "tr",
+   "page_type": "usecase",
+   "pages": 7,
+   "screen_page_views": 17
+  },
+  {
+   "locale": "zh-tw",
+   "page_type": "library",
+   "pages": 10,
+   "screen_page_views": 17
+  },
+  {
+   "locale": "it",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 16
+  },
+  {
+   "locale": "de",
+   "page_type": "zum-ausdrucken",
+   "pages": 8,
+   "screen_page_views": 16
+  },
+  {
+   "locale": "ja",
+   "page_type": "purinto",
+   "pages": 5,
+   "screen_page_views": 14
+  },
+  {
+   "locale": "it",
+   "page_type": "da-stampare",
+   "pages": 5,
+   "screen_page_views": 13
+  },
+  {
+   "locale": "ru",
+   "page_type": "guide",
+   "pages": 1,
+   "screen_page_views": 12
+  },
+  {
+   "locale": "pt",
+   "page_type": "imprimiveis",
+   "pages": 7,
+   "screen_page_views": 12
+  },
+  {
+   "locale": "ko",
+   "page_type": "guide",
+   "pages": 3,
+   "screen_page_views": 11
+  },
+  {
+   "locale": "th",
+   "page_type": "root",
+   "pages": 4,
+   "screen_page_views": 11
+  },
+  {
+   "locale": "fi",
+   "page_type": "root",
+   "pages": 1,
+   "screen_page_views": 10
+  },
+  {
+   "locale": "id",
+   "page_type": "answers",
+   "pages": 4,
+   "screen_page_views": 9
+  },
+  {
+   "locale": "ja",
+   "page_type": "usecase",
+   "pages": 2,
+   "screen_page_views": 9
+  },
+  {
+   "locale": "nl",
+   "page_type": "om-uit-te-printen",
+   "pages": 3,
+   "screen_page_views": 9
+  },
+  {
+   "locale": "sv",
+   "page_type": "library",
+   "pages": 6,
+   "screen_page_views": 9
+  },
+  {
+   "locale": "ar",
+   "page_type": "usecase",
+   "pages": 5,
+   "screen_page_views": 9
+  },
+  {
+   "locale": "cs",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 8
+  },
+  {
+   "locale": "de",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 8
+  },
+  {
+   "locale": "ja",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 8
+  },
+  {
+   "locale": "tr",
+   "page_type": "yazdirilabilir",
+   "pages": 2,
+   "screen_page_views": 8
+  },
+  {
+   "locale": "en",
+   "page_type": "character-counter",
+   "pages": 4,
+   "screen_page_views": 8
+  },
+  {
+   "locale": "th",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 7
+  },
+  {
+   "locale": "tr",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 7
+  },
+  {
+   "locale": "ms",
+   "page_type": "root",
+   "pages": 5,
+   "screen_page_views": 7
+  },
+  {
+   "locale": "nl",
+   "page_type": "updates",
+   "pages": 4,
+   "screen_page_views": 7
+  },
+  {
+   "locale": "hu",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 6
+  },
+  {
+   "locale": "sv",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 6
+  },
+  {
+   "locale": "es",
+   "page_type": "events",
+   "pages": 3,
+   "screen_page_views": 6
+  },
+  {
+   "locale": "hu",
+   "page_type": "root",
+   "pages": 4,
+   "screen_page_views": 6
+  },
+  {
+   "locale": "kk",
+   "page_type": "root",
+   "pages": 5,
+   "screen_page_views": 6
+  },
+  {
+   "locale": "hi",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 5
+  },
+  {
+   "locale": "da",
+   "page_type": "library",
+   "pages": 3,
+   "screen_page_views": 5
+  },
+  {
+   "locale": "pl",
+   "page_type": "usecase",
+   "pages": 3,
+   "screen_page_views": 5
+  },
+  {
+   "locale": "de",
+   "page_type": "updates",
+   "pages": 3,
+   "screen_page_views": 5
+  },
+  {
+   "locale": "de",
+   "page_type": "usecase",
+   "pages": 4,
+   "screen_page_views": 5
+  },
+  {
+   "locale": "fr",
+   "page_type": "answers",
+   "pages": 3,
+   "screen_page_views": 5
+  },
+  {
+   "locale": "pt",
+   "page_type": "answers",
+   "pages": 4,
+   "screen_page_views": 5
+  },
+  {
+   "locale": "tr",
+   "page_type": "answers",
+   "pages": 4,
+   "screen_page_views": 5
+  },
+  {
+   "locale": "ar",
+   "page_type": "answers",
+   "pages": 5,
+   "screen_page_views": 5
+  },
+  {
+   "locale": "en",
+   "page_type": "compare",
+   "pages": 1,
+   "screen_page_views": 4
+  },
+  {
+   "locale": "hr",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 4
+  },
+  {
+   "locale": "nl",
+   "page_type": "usecase",
+   "pages": 1,
+   "screen_page_views": 4
+  },
+  {
+   "locale": "ro",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 4
+  },
+  {
+   "locale": "uk",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 4
+  },
+  {
+   "locale": "ar",
+   "page_type": "updates",
+   "pages": 2,
+   "screen_page_views": 4
+  },
+  {
+   "locale": "en",
+   "page_type": "embed",
+   "pages": 3,
+   "screen_page_views": 4
+  },
+  {
+   "locale": "es",
+   "page_type": "updates",
+   "pages": 3,
+   "screen_page_views": 4
+  },
+  {
+   "locale": "ja",
+   "page_type": "answers",
+   "pages": 3,
+   "screen_page_views": 4
+  },
+  {
+   "locale": "ms",
+   "page_type": "library",
+   "pages": 2,
+   "screen_page_views": 4
+  },
+  {
+   "locale": "th",
+   "page_type": "answers",
+   "pages": 3,
+   "screen_page_views": 4
+  },
+  {
+   "locale": "th",
+   "page_type": "usecase",
+   "pages": 3,
+   "screen_page_views": 4
+  },
+  {
+   "locale": "tr",
+   "page_type": "updates",
+   "pages": 3,
+   "screen_page_views": 4
+  },
+  {
+   "locale": "cs",
+   "page_type": "root",
+   "pages": 4,
+   "screen_page_views": 4
+  },
+  {
+   "locale": "ro",
+   "page_type": "root",
+   "pages": 4,
+   "screen_page_views": 4
+  },
+  {
+   "locale": "uk",
+   "page_type": "library",
+   "pages": 4,
+   "screen_page_views": 4
+  },
+  {
+   "locale": "id",
+   "page_type": "guide",
+   "pages": 1,
+   "screen_page_views": 3
+  },
+  {
+   "locale": "ms",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 3
+  },
+  {
+   "locale": "no",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 3
+  },
+  {
+   "locale": "sk",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 3
+  },
+  {
+   "locale": "tl",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 3
+  },
+  {
+   "locale": "es",
+   "page_type": "guide",
+   "pages": 2,
+   "screen_page_views": 3
+  },
+  {
+   "locale": "id",
+   "page_type": "updates",
+   "pages": 2,
+   "screen_page_views": 3
+  },
+  {
+   "locale": "it",
+   "page_type": "updates",
+   "pages": 2,
+   "screen_page_views": 3
+  },
+  {
+   "locale": "ms",
+   "page_type": "usecase",
+   "pages": 2,
+   "screen_page_views": 3
+  },
+  {
+   "locale": "ru",
+   "page_type": "updates",
+   "pages": 2,
+   "screen_page_views": 3
+  },
+  {
+   "locale": "th",
+   "page_type": "updates",
+   "pages": 2,
+   "screen_page_views": 3
+  },
+  {
+   "locale": "tl",
+   "page_type": "library",
+   "pages": 2,
+   "screen_page_views": 3
+  },
+  {
+   "locale": "vi",
+   "page_type": "answers",
+   "pages": 2,
+   "screen_page_views": 3
+  },
+  {
+   "locale": "it",
+   "page_type": "usecase",
+   "pages": 3,
+   "screen_page_views": 3
+  },
+  {
+   "locale": "kk",
+   "page_type": "library",
+   "pages": 3,
+   "screen_page_views": 3
+  },
+  {
+   "locale": "uk",
+   "page_type": "root",
+   "pages": 3,
+   "screen_page_views": 3
+  },
+  {
+   "locale": "cs",
+   "page_type": "guide",
+   "pages": 1,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "da",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "es",
+   "page_type": "aprender",
+   "pages": 1,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "fr",
+   "page_type": "updates",
+   "pages": 1,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "hi",
+   "page_type": "root",
+   "pages": 1,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "it",
+   "page_type": "answers",
+   "pages": 1,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "kk",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "ko",
+   "page_type": "updates",
+   "pages": 1,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "pt",
+   "page_type": "updates",
+   "pages": 1,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "sr",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "vi",
+   "page_type": "guide",
+   "pages": 1,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "vi",
+   "page_type": "updates",
+   "pages": 1,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "ar",
+   "page_type": "guide",
+   "pages": 2,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "de",
+   "page_type": "guide",
+   "pages": 2,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "hu",
+   "page_type": "guide",
+   "pages": 2,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "ja",
+   "page_type": "guide",
+   "pages": 2,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "ms",
+   "page_type": "answers",
+   "pages": 2,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "no",
+   "page_type": "root",
+   "pages": 2,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "pt",
+   "page_type": "guide",
+   "pages": 2,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "sk",
+   "page_type": "root",
+   "pages": 2,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "sr",
+   "page_type": "root",
+   "pages": 2,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "th",
+   "page_type": "guide",
+   "pages": 2,
+   "screen_page_views": 2
+  },
+  {
+   "locale": "bs",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "bs",
+   "page_type": "guide",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "da",
+   "page_type": "symbol",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "de",
+   "page_type": "answers",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "de",
+   "page_type": "lernen",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "fi",
+   "page_type": "symbol",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "fr",
+   "page_type": "apprendre",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "hi",
+   "page_type": "guide",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "id",
+   "page_type": "belajar",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "id",
+   "page_type": "events",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "it",
+   "page_type": "guide",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "nl",
+   "page_type": "home",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "nl",
+   "page_type": "answers",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "nl",
+   "page_type": "guide",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "no",
+   "page_type": "guide",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "en",
+   "page_type": "partners",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "pl",
+   "page_type": "answers",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "pt",
+   "page_type": "aprender",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "ro",
+   "page_type": "library",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "sv",
+   "page_type": "root",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "en",
+   "page_type": "youtube",
+   "pages": 1,
+   "screen_page_views": 1
+  },
+  {
+   "locale": "zh-tw",
+   "page_type": "updates",
+   "pages": 1,
+   "screen_page_views": 1
+  }
+ ],
+ "fetched_at": "2026-12-28T07:13:35Z",
+ "locales": [
+  {
+   "active_users": 3412,
+   "locale": "en",
+   "pages": 887,
+   "screen_page_views": 4023,
+   "sessions": 3597
+  },
+  {
+   "active_users": 2097,
+   "locale": "ko",
+   "pages": 203,
+   "screen_page_views": 2567,
+   "sessions": 2418
+  },
+  {
+   "active_users": 1825,
+   "locale": "id",
+   "pages": 223,
+   "screen_page_views": 2538,
+   "sessions": 2189
+  },
+  {
+   "active_users": 959,
+   "locale": "ru",
+   "pages": 136,
+   "screen_page_views": 1094,
+   "sessions": 1051
+  },
+  {
+   "active_users": 958,
+   "locale": "es",
+   "pages": 387,
+   "screen_page_views": 1064,
+   "sessions": 1006
+  },
+  {
+   "active_users": 462,
+   "locale": "pt",
+   "pages": 185,
+   "screen_page_views": 492,
+   "sessions": 471
+  },
+  {
+   "active_users": 351,
+   "locale": "fr",
+   "pages": 160,
+   "screen_page_views": 391,
+   "sessions": 379
+  },
+  {
+   "active_users": 305,
+   "locale": "it",
+   "pages": 148,
+   "screen_page_views": 351,
+   "sessions": 347
+  },
+  {
+   "active_users": 273,
+   "locale": "vi",
+   "pages": 117,
+   "screen_page_views": 328,
+   "sessions": 316
+  },
+  {
+   "active_users": 287,
+   "locale": "de",
+   "pages": 178,
+   "screen_page_views": 290,
+   "sessions": 289
+  },
+  {
+   "active_users": 256,
+   "locale": "tr",
+   "pages": 130,
+   "screen_page_views": 286,
+   "sessions": 285
+  },
+  {
+   "active_users": 252,
+   "locale": "ja",
+   "pages": 109,
+   "screen_page_views": 277,
+   "sessions": 266
+  },
+  {
+   "active_users": 236,
+   "locale": "ar",
+   "pages": 101,
+   "screen_page_views": 257,
+   "sessions": 240
+  },
+  {
+   "active_users": 160,
+   "locale": "zh-tw",
+   "pages": 24,
+   "screen_page_views": 213,
+   "sessions": 173
+  },
+  {
+   "active_users": 192,
+   "locale": "th",
+   "pages": 125,
+   "screen_page_views": 193,
+   "sessions": 193
+  },
+  {
+   "active_users": 175,
+   "locale": "nl",
+   "pages": 105,
+   "screen_page_views": 178,
+   "sessions": 187
+  },
+  {
+   "active_users": 126,
+   "locale": "pl",
+   "pages": 84,
+   "screen_page_views": 152,
+   "sessions": 147
+  },
+  {
+   "active_users": 96,
+   "locale": "hi",
+   "pages": 5,
+   "screen_page_views": 139,
+   "sessions": 111
+  },
+  {
+   "active_users": 22,
+   "locale": "no",
+   "pages": 12,
+   "screen_page_views": 24,
+   "sessions": 22
+  },
+  {
+   "active_users": 19,
+   "locale": "ms",
+   "pages": 12,
+   "screen_page_views": 19,
+   "sessions": 19
+  },
+  {
+   "active_users": 15,
+   "locale": "sv",
+   "pages": 8,
+   "screen_page_views": 16,
+   "sessions": 15
+  },
+  {
+   "active_users": 13,
+   "locale": "cs",
+   "pages": 6,
+   "screen_page_views": 14,
+   "sessions": 13
+  },
+  {
+   "active_users": 10,
+   "locale": "hu",
+   "pages": 7,
+   "screen_page_views": 14,
+   "sessions": 10
+  },
+  {
+   "active_users": 9,
+   "locale": "fi",
+   "pages": 2,
+   "screen_page_views": 11,
+   "sessions": 10
+  },
+  {
+   "active_users": 10,
+   "locale": "uk",
+   "pages": 8,
+   "screen_page_views": 11,
+   "sessions": 10
+  },
+  {
+   "active_users": 11,
+   "locale": "kk",
+   "pages": 9,
+   "screen_page_views": 11,
+   "sessions": 11
+  },
+  {
+   "active_users": 10,
+   "locale": "ro",
+   "pages": 6,
+   "screen_page_views": 9,
+   "sessions": 10
+  },
+  {
+   "active_users": 8,
+   "locale": "da",
+   "pages": 5,
+   "screen_page_views": 8,
+   "sessions": 8
+  },
+  {
+   "active_users": 6,
+   "locale": "tl",
+   "pages": 3,
+   "screen_page_views": 6,
+   "sessions": 6
+  },
+  {
+   "active_users": 5,
+   "locale": "sk",
+   "pages": 3,
+   "screen_page_views": 5,
+   "sessions": 5
+  },
+  {
+   "active_users": 4,
+   "locale": "hr",
+   "pages": 1,
+   "screen_page_views": 4,
+   "sessions": 4
+  },
+  {
+   "active_users": 4,
+   "locale": "sr",
+   "pages": 3,
+   "screen_page_views": 4,
+   "sessions": 4
+  },
+  {
+   "active_users": 2,
+   "locale": "bs",
+   "pages": 2,
+   "screen_page_views": 2,
+   "sessions": 2
+  }
+ ],
+ "missing_product_events": [],
+ "page_count": 3394,
+ "pages_available": 3394,
+ "pages_truncated": false,
+ "property_id": "522553010",
+ "retention": {
+  "new_users": 11497,
+  "returning_share_pct": 6.9,
+  "returning_users": 849
+ },
+ "save_rate_pct_of_copies": 2.02,
+ "sources": [
+  {
+   "active_users": 6890,
+   "sessions": 7021,
+   "source_medium": "(direct) / (none)"
+  },
+  {
+   "active_users": 1396,
+   "sessions": 1770,
+   "source_medium": "google / organic"
+  },
+  {
+   "active_users": 1140,
+   "sessions": 1266,
+   "source_medium": "m.search.naver.com / referral"
+  },
+  {
+   "active_users": 691,
+   "sessions": 816,
+   "source_medium": "bing / organic"
+  },
+  {
+   "active_users": 406,
+   "sessions": 541,
+   "source_medium": "naver / organic"
+  },
+  {
+   "active_users": 386,
+   "sessions": 449,
+   "source_medium": "yandex.ru / referral"
+  },
+  {
+   "active_users": 256,
+   "sessions": 317,
+   "source_medium": "chatgpt.com / ai-assistant"
+  },
+  {
+   "active_users": 209,
+   "sessions": 217,
+   "source_medium": "ya.ru / referral"
+  },
+  {
+   "active_users": 87,
+   "sessions": 110,
+   "source_medium": "duckduckgo / organic"
+  },
+  {
+   "active_users": 85,
+   "sessions": 109,
+   "source_medium": "yandex.com.tr / referral"
+  },
+  {
+   "active_users": 49,
+   "sessions": 59,
+   "source_medium": "search.brave.com / referral"
+  },
+  {
+   "active_users": 44,
+   "sessions": 56,
+   "source_medium": "yandex.kz / referral"
+  },
+  {
+   "active_users": 38,
+   "sessions": 51,
+   "source_medium": "yahoo / organic"
+  },
+  {
+   "active_users": 46,
+   "sessions": 46,
+   "source_medium": "tiktok.com / referral"
+  },
+  {
+   "active_users": 27,
+   "sessions": 39,
+   "source_medium": "it.search.yahoo.com / referral"
+  }
+ ],
+ "top_pages": [
+  {
+   "active_users": 433,
+   "avg_engagement_seconds": 57.3,
+   "locale": "id",
+   "page_path": "/id/usecase/nama-keren/",
+   "page_type": "usecase",
+   "screen_page_views": 670,
+   "sessions": 537,
+   "slug": "nama-keren"
+  },
+  {
+   "active_users": 377,
+   "avg_engagement_seconds": 13.8,
+   "locale": "id",
+   "page_path": "/id/library/simbol-love/",
+   "page_type": "library",
+   "screen_page_views": 526,
+   "sessions": 479,
+   "slug": "simbol-love"
+  },
+  {
+   "active_users": 298,
+   "avg_engagement_seconds": 34.8,
+   "locale": "en",
+   "page_path": "/",
+   "page_type": "home",
+   "screen_page_views": 499,
+   "sessions": 413,
+   "slug": ""
+  },
+  {
+   "active_users": 15,
+   "avg_engagement_seconds": 84.7,
+   "locale": "en",
+   "page_path": "/usecase/zalgo-text/",
+   "page_type": "usecase",
+   "screen_page_views": 200,
+   "sessions": 20,
+   "slug": "zalgo-text"
+  },
+  {
+   "active_users": 104,
+   "avg_engagement_seconds": 87.0,
+   "locale": "id",
+   "page_path": "/id/font-wa/",
+   "page_type": "root",
+   "screen_page_views": 171,
+   "sessions": 145,
+   "slug": "font-wa"
+  },
+  {
+   "active_users": 104,
+   "avg_engagement_seconds": 41.8,
+   "locale": "ko",
+   "page_path": "/ko/library/discord-giho/",
+   "page_type": "library",
+   "screen_page_views": 164,
+   "sessions": 144,
+   "slug": "discord-giho"
+  },
+  {
+   "active_users": 114,
+   "avg_engagement_seconds": 42.5,
+   "locale": "es",
+   "page_path": "/es/letras-en-otros-idiomas/",
+   "page_type": "root",
+   "screen_page_views": 153,
+   "sessions": 122,
+   "slug": "letras-en-otros-idiomas"
+  },
+  {
+   "active_users": 121,
+   "avg_engagement_seconds": 15.3,
+   "locale": "ko",
+   "page_path": "/ko/usecase/dantokbang-ireum/",
+   "page_type": "usecase",
+   "screen_page_views": 144,
+   "sessions": 124,
+   "slug": "dantokbang-ireum"
+  },
+  {
+   "active_users": 35,
+   "avg_engagement_seconds": 103.7,
+   "locale": "id",
+   "page_path": "/id/",
+   "page_type": "home",
+   "screen_page_views": 136,
+   "sessions": 94,
+   "slug": ""
+  },
+  {
+   "active_users": 126,
+   "avg_engagement_seconds": 6.7,
+   "locale": "ru",
+   "page_path": "/ru/symbol/znak-anarkhii/",
+   "page_type": "symbol",
+   "screen_page_views": 130,
+   "sessions": 129,
+   "slug": "znak-anarkhii"
+  },
+  {
+   "active_users": 84,
+   "avg_engagement_seconds": 32.4,
+   "locale": "hi",
+   "page_path": "/hi/usecase/stylish-naam-generator/",
+   "page_type": "usecase",
+   "screen_page_views": 125,
+   "sessions": 99,
+   "slug": "stylish-naam-generator"
+  },
+  {
+   "active_users": 90,
+   "avg_engagement_seconds": 12.3,
+   "locale": "ru",
+   "page_path": "/ru/library/serdechko-iz-simvolov/",
+   "page_type": "library",
+   "screen_page_views": 124,
+   "sessions": 118,
+   "slug": "serdechko-iz-simvolov"
+  },
+  {
+   "active_users": 86,
+   "avg_engagement_seconds": 51.1,
+   "locale": "id",
+   "page_path": "/id/usecase/nama-ig-aesthetic/",
+   "page_type": "usecase",
+   "screen_page_views": 115,
+   "sessions": 95,
+   "slug": "nama-ig-aesthetic"
+  },
+  {
+   "active_users": 76,
+   "avg_engagement_seconds": 64.5,
+   "locale": "ru",
+   "page_path": "/ru/shrift-dlya-telegram/",
+   "page_type": "root",
+   "screen_page_views": 115,
+   "sessions": 97,
+   "slug": "shrift-dlya-telegram"
+  },
+  {
+   "active_users": 68,
+   "avg_engagement_seconds": 86.0,
+   "locale": "zh-tw",
+   "page_path": "/zh-tw/usecase/youxi-mingzi-fuhao/",
+   "page_type": "usecase",
+   "screen_page_views": 108,
+   "sessions": 80,
+   "slug": "youxi-mingzi-fuhao"
+  },
+  {
+   "active_users": 92,
+   "avg_engagement_seconds": 8.7,
+   "locale": "ko",
+   "page_path": "/ko/library/christmas-giho/",
+   "page_type": "library",
+   "screen_page_views": 103,
+   "sessions": 101,
+   "slug": "christmas-giho"
+  },
+  {
+   "active_users": 69,
+   "avg_engagement_seconds": 44.5,
+   "locale": "ko",
+   "page_path": "/ko/",
+   "page_type": "home",
+   "screen_page_views": 102,
+   "sessions": 91,
+   "slug": ""
+  },
+  {
+   "active_users": 80,
+   "avg_engagement_seconds": 6.0,
+   "locale": "ko",
+   "page_path": "/ko/symbol/maljurimpyo-giho/",
+   "page_type": "symbol",
+   "screen_page_views": 101,
+   "sessions": 106,
+   "slug": "maljurimpyo-giho"
+  },
+  {
+   "active_users": 44,
+   "avg_engagement_seconds": 28.9,
+   "locale": "ko",
+   "page_path": "/ko/library/imotikon/",
+   "page_type": "library",
+   "screen_page_views": 91,
+   "sessions": 80,
+   "slug": "imotikon"
+  },
+  {
+   "active_users": 64,
+   "avg_engagement_seconds": 14.3,
+   "locale": "ko",
+   "page_path": "/ko/library/aipon-imoji/",
+   "page_type": "library",
+   "screen_page_views": 85,
+   "sessions": 83,
+   "slug": "aipon-imoji"
+  },
+  {
+   "active_users": 54,
+   "avg_engagement_seconds": 48.4,
+   "locale": "en",
+   "page_path": "/roblox/name-generator/",
+   "page_type": "roblox",
+   "screen_page_views": 83,
+   "sessions": 62,
+   "slug": "name-generator"
+  },
+  {
+   "active_users": 57,
+   "avg_engagement_seconds": 22.0,
+   "locale": "ko",
+   "page_path": "/ko/library/ribon-teuksu-munja/",
+   "page_type": "library",
+   "screen_page_views": 77,
+   "sessions": 68,
+   "slug": "ribon-teuksu-munja"
+  },
+  {
+   "active_users": 66,
+   "avg_engagement_seconds": 28.2,
+   "locale": "id",
+   "page_path": "/id/library/simbol-ff/",
+   "page_type": "library",
+   "screen_page_views": 75,
+   "sessions": 69,
+   "slug": "simbol-ff"
+  },
+  {
+   "active_users": 55,
+   "avg_engagement_seconds": 70.7,
+   "locale": "id",
+   "page_path": "/id/usecase/nama-tiktok-keren/",
+   "page_type": "usecase",
+   "screen_page_views": 70,
+   "sessions": 58,
+   "slug": "nama-tiktok-keren"
+  },
+  {
+   "active_users": 50,
+   "avg_engagement_seconds": 28.0,
+   "locale": "ko",
+   "page_path": "/ko/library/roblox-giho/",
+   "page_type": "library",
+   "screen_page_views": 64,
+   "sessions": 55,
+   "slug": "roblox-giho"
+  }
+ ],
+ "totals": {
+  "active_users": 12570,
+  "screen_page_views": 14991,
+  "sessions": 13814
+ },
+ "window": {
+  "since": "2026-12-21",
+  "until": "2026-12-27"
+ }
+}

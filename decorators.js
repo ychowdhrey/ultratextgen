@@ -389,9 +389,18 @@
     return i18n && i18n.ui && i18n.ui.decoratorProfiles && i18n.ui.decoratorProfiles[name];
   }
 
+  // The sample word before (or without) a locale's decoratorProfiles entry,
+  // so a localized page never previews "text" or "name". Preview only.
+  var PAGE_LANG = (document.documentElement.lang || "en").slice(0, 2).toLowerCase();
+  var SAMPLE_WORDS = {
+    text: { es: "texto", pt: "texto", fr: "texte", de: "Text", it: "testo", nl: "tekst", pl: "tekst", da: "tekst", sv: "text", no: "tekst", bs: "tekst", hr: "tekst", sr: "tekst", cs: "text", sk: "text", ro: "text", hu: "szöveg", fi: "teksti", id: "teks", ms: "teks", tr: "metin", tl: "teksto", vi: "chữ", ru: "текст", uk: "текст", kk: "мәтін", ar: "نص", hi: "टेक्स्ट", ja: "テキスト", ko: "텍스트", th: "ข้อความ", zh: "文字" },
+    name: { es: "nombre", pt: "nome", fr: "nom", de: "Name", it: "nome", nl: "naam", pl: "nazwa", da: "navn", sv: "namn", no: "navn", bs: "ime", hr: "ime", sr: "ime", cs: "jméno", sk: "meno", ro: "nume", hu: "név", fi: "nimi", id: "nama", ms: "nama", tr: "isim", tl: "pangalan", vi: "tên", ru: "имя", uk: "ім’я", kk: "есім", ar: "اسم", hi: "नाम", ja: "名前", ko: "이름", th: "ชื่อ", zh: "名字" }
+  };
+
   function currentWord() {
     var t = translatedProfileData();
-    return (t && t.word) || profile.word || "text";
+    var base = profile.word || "text";
+    return (t && t.word) || (SAMPLE_WORDS[base] && SAMPLE_WORDS[base][PAGE_LANG]) || base;
   }
 
   function tabLabel(tab) {
