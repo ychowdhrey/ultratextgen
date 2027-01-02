@@ -861,8 +861,14 @@
   // failure message is a whole sentence of its own.
   function showToast(msg, offer, plain) {
     var t = getToast();
-    if (!t) return;
-    t.textContent = plain ? msg : STR.copied + msg;
+    const said = plain ? msg : STR.copied + msg;
+    if (!t) {
+      // A page with no toast markup still has to tell a screen reader.
+      const utg = window.UltraTextGen;
+      if (utg && utg.announce) utg.announce(said);
+      return;
+    }
+    t.textContent = said;
     t.classList.toggle("has-action", !!offer);
     if (offer) {
       // The confirmation keeps one line; the button wraps if anything does.
@@ -1440,6 +1446,25 @@
     }
     copySymbol(tile);
   });
+
+  /* A name chip's visible text is the name, and its static aria-label ("Copy
+     name") replaced it, so every chip on a page sounded the same. Keep the
+     verb and add the name. A chip a script fills (data-copy-method) names
+     itself. */
+  /* @name-chips:begin */
+  function nameChips(root) {
+    root.querySelectorAll(".uname-chip[aria-label]:not([data-copy-method])").forEach(function (chip) {
+      const verb = chip.getAttribute("aria-label");
+      const name = chip.textContent.trim();
+      if (name && verb.indexOf(name) === -1) chip.setAttribute("aria-label", verb + ": " + name);
+    });
+  }
+  /* @name-chips:end */
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { nameChips(document); });
+  } else {
+    nameChips(document);
+  }
 
   /* ============================
      Auto-wire: per-piece copy buttons on multi-line ASCII art pages.

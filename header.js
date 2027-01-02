@@ -1776,4 +1776,49 @@
       initializeReturnLoader();
     });
   }
+
+  /* Share's "Link copied" or "Failed" replaces the label inside a button whose
+     aria-label names it, so a screen reader hears nothing. Say the new label
+     once the button is marked with its outcome. Capture phase: the watch starts
+     before share-core.js handles the same click. */
+  document.addEventListener("click", function (e) {
+    const btn = e.target && e.target.closest ? e.target.closest(".share-result-btn") : null;
+    const label = btn ? btn.querySelector(".share-result-label") : null;
+    if (!label || typeof MutationObserver !== "function") return;
+    const watch = new MutationObserver(function () {
+      if (!btn.classList.contains("copied") && !btn.classList.contains("share-error")) return;
+      watch.disconnect();
+      ns.announce(label.textContent);
+    });
+    watch.observe(label, { childList: true, characterData: true, subtree: true });
+    setTimeout(function () { watch.disconnect(); }, 10000);
+  }, true);
+
+  /* A wide table scrolls inside its wrapper, and not every browser lets the
+     keyboard reach a scroller. A wrapper gets a Tab stop only while its table
+     overflows, named from the caption or the section heading. */
+  function syncScrollableTables() {
+    document.querySelectorAll(".data-table-wrap, .comparison-table-wrap").forEach(function (wrap) {
+      const overflows = wrap.scrollWidth > wrap.clientWidth + 1;
+      if (overflows && !wrap.hasAttribute("tabindex")) {
+        wrap.setAttribute("tabindex", "0");
+        wrap.setAttribute("data-utg-scroll", "");
+        const section = wrap.closest("section, article");
+        const title = wrap.querySelector("caption") || (section && section.querySelector("h2, h3"));
+        const name = title ? title.textContent.trim() : "";
+        if (name) {
+          wrap.setAttribute("role", "region");
+          wrap.setAttribute("aria-label", name);
+        }
+      } else if (!overflows && wrap.hasAttribute("data-utg-scroll")) {
+        ["tabindex", "role", "aria-label", "data-utg-scroll"].forEach(function (a) { wrap.removeAttribute(a); });
+      }
+    });
+  }
+  let tableSyncTimer = null;
+  window.addEventListener("load", syncScrollableTables);
+  window.addEventListener("resize", function () {
+    clearTimeout(tableSyncTimer);
+    tableSyncTimer = setTimeout(syncScrollableTables, 200);
+  });
 })();

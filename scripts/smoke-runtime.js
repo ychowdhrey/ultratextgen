@@ -3861,6 +3861,94 @@ async function main() {
     await ctx.close();
   }
 
+  // Accessibility repairs the static gate cannot see (2027-01-02 audit):
+  // accessible names, spoken copy confirmations and keyboard reach are all
+  // set or lost at run time.
+  console.log('\n/id/font-facebook/, /youtube/ (a name chip says which name, and the copy is spoken)');
+  for (const url of ['/id/font-facebook/', '/youtube/']) {
+    const { ctx, page, errors } = await open(url, 'mobile');
+    const bad = await page.$$eval('.uname-chip[aria-label]', (chips) => chips.filter((c) => c.getAttribute('aria-label').indexOf(c.textContent.trim()) === -1).length);
+    const n = await page.locator('.uname-chip').count();
+    check(`${url}: every chip's accessible name holds its text`, n > 0 && bad === 0, `${bad} of ${n}`);
+    await page.locator('.uname-chip').first().click();
+    await page.waitForTimeout(300);
+    const spoken = await page.$$eval('[role="status"], [aria-live]', (els) => els.map((e) => e.textContent.trim()).filter(Boolean));
+    const chip = (await page.locator('.uname-chip').first().textContent()).trim();
+    check(`${url}: a live region says the copy`, spoken.some((t) => t.includes(chip)), JSON.stringify(spoken));
+    check(`no page errors (${url}, chips)`, !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
+  console.log('\n/ (Share says "Link copied" to a screen reader)');
+  {
+    const { ctx, page, errors } = await open('/', 'desktop', () => { Object.defineProperty(navigator, 'share', { value: undefined }); });
+    await page.fill('#mainInput', 'Luna');
+    await page.waitForTimeout(300);
+    const btn = page.locator('.share-result-btn').first();
+    await btn.click();
+    await page.waitForTimeout(500);
+    const label = (await btn.locator('.share-result-label').textContent()).trim();
+    const spoken = await page.$$eval('[role="status"]', (els) => els.map((e) => e.textContent.trim()));
+    check('the new Share label is in a status region', !!label && spoken.includes(label), `${label} vs ${JSON.stringify(spoken)}`);
+    check('no page errors (share announcement)', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
+  console.log('\n/usecase/bio-font/ (chip copy is spoken; toggle rows are groups)');
+  {
+    const { ctx, page, errors } = await open('/usecase/bio-font/', 'mobile');
+    const tablists = await page.$$eval('[role="tablist"]', (els) => els.filter((e) => !e.querySelector('[role="tab"]') && e.querySelector('button')).map((e) => e.id || e.className));
+    check('no tablist without tabs', !tablists.length, tablists.join(', '));
+    await page.locator('.bf-chip').first().click();
+    await page.waitForTimeout(300);
+    const spoken = await page.$$eval('[role="status"]', (els) => els.map((e) => e.textContent.trim()).filter(Boolean));
+    check('a bio symbol copy is spoken', spoken.length > 0, JSON.stringify(spoken));
+    // The pages colour these previews inline and a CSS filter darkens or
+    // lightens them, so the rendered colour is colour times brightness.
+    for (const dark of [false, true]) {
+      const pairs = await page.evaluate((on) => {
+        document.body.classList.toggle('dark-mode', on);
+        return [...document.querySelectorAll('.glance-card-preview')].map((e) => {
+          const cs = getComputedStyle(e);
+          const k = Number((cs.filter.match(/brightness\(([\d.]+)\)/) || [0, 1])[1]);
+          const rgb = cs.color.match(/\d+/g).slice(0, 3).map((v) => Math.min(255, Math.round(v * k)));
+          return [`rgb(${rgb})`, getComputedStyle(document.body).backgroundColor];
+        });
+      }, dark);
+      const low = pairs.filter(([fg, bg]) => contrast(fg, bg) < 4.5);
+      check(`category previews read 4.5:1 (${dark ? 'dark' : 'light'})`, pairs.length > 0 && !low.length, JSON.stringify(low));
+    }
+    check('no page errors (bio font)', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
+  console.log('\n/answers/how-to-change-minecraft-username/ (a scrolling table takes a Tab stop)');
+  {
+    const { ctx, page, errors } = await open('/answers/how-to-change-minecraft-username/', 'small');
+    const wraps = await page.$$eval('.data-table-wrap, .comparison-table-wrap', (els) => els.map((e) => ({
+      over: e.scrollWidth > e.clientWidth + 1, tab: e.getAttribute('tabindex') === '0', name: e.getAttribute('aria-label') })));
+    check('a wrapper is focusable only while its table overflows', wraps.some((w) => w.over) && wraps.every((w) => w.over === w.tab), JSON.stringify(wraps));
+    check('no page errors (table)', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
+  console.log('\n/guide/fancy-fonts-accessibility-guide/ (status colours and links in text)');
+  {
+    const { ctx, page, errors } = await open('/guide/fancy-fonts-accessibility-guide/', 'desktop');
+    const bare = await page.$$eval('.editorial-section p a:not([class])', (els) => [els.length, els.filter((a) => !getComputedStyle(a).textDecorationLine.includes('underline')).length]);
+    check('a link inside a paragraph is underlined', bare[0] > 0 && bare[1] === 0, JSON.stringify(bare));
+    const tokens = await page.evaluate(() => ['--ts-safe', '--ts-risk'].map((t) => {
+      const e = document.body.appendChild(document.createElement('span'));
+      e.style.color = `var(${t})`;
+      const c = getComputedStyle(e).color;
+      e.remove();
+      return c;
+    }));
+    check('safe and risk text read 4.5:1 on white', tokens.every((c) => contrast(c, 'rgb(255,255,255)') >= 4.5), tokens.join(' '));
+    check('no page errors (guide)', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
   await browser.close();
   server.close();
 

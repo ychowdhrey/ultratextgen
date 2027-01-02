@@ -292,6 +292,8 @@
         }
         if (U.clearCopyFailed) U.clearCopyFailed(chip);
         chip.classList.add("copied");
+        // The colour is the only confirmation on screen.
+        if (U.announce) U.announce(U.copiedWord);
         setTimeout(() => chip.classList.remove("copied"), 900);
       };
       el.symbolGrid.addEventListener("click", (e) => {
@@ -347,6 +349,9 @@
      INIT
      ---------------------------------------------------------------------- */
   function init() {
+    // These rows are groups of toggle buttons, not tabs; the static markup
+    // of every language's page says tablist.
+    [el.platformRow, el.symbolTabs].forEach((row) => { if (row) row.setAttribute("role", "group"); });
     bindPlatformTabs();
     bindMoodTabs();
     bindSymbols();

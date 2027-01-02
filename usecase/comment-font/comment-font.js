@@ -1087,6 +1087,8 @@
       return;
     }
 
+    // Rows of toggle buttons with no tabs or panels between them.
+    document.querySelectorAll('.category-tabs[role="tablist"]').forEach((row) => row.setAttribute("role", "group"));
     updateModeUi();
     document.querySelectorAll("[data-platform]").forEach((item) => {
       item.classList.toggle("active", item.dataset.platform === state.platform);

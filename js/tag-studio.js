@@ -483,12 +483,14 @@
         const chip = chips[i];
         if (!raw) {
           chip.textContent = placeholder;
+          chip.setAttribute("aria-label", copyLabel);
           chip.removeAttribute("data-symbol");
           return;
         }
         const styled = styleText(raw, item.fontKey);
         const out = frameText(styled, item.l, item.r, item.sep != null ? item.sep : "");
         chip.textContent = out;
+        chip.setAttribute("aria-label", copyLabel + ": " + out);
         chip.setAttribute("data-symbol", out);
       });
     }
