@@ -505,7 +505,8 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
     ["id/font-facebook/index.html", "kolom »Nama« › tempel"],
     ["youtube/name-generator/name-generator.js", "[A-Za-z0-9._-]+$"],
     ["updates/whatsapp-usernames-rollout/index.html", "lowercase letters and numbers only"],
-    ["usecase/playstation-name-generator/index.html", "for 30 days after you move off it"]
+    ["usecase/playstation-name-generator/index.html", "for 30 days after you move off it"],
+    ["x/index.html", "Free X (Twitter) accounts have no bold button"]
   ].forEach(([file, phrase]) => {
     const html = fs.readFileSync(require("path").join(__dirname, "../..", file), "utf8");
     t("no disproved claim in " + file + ": " + phrase, html.includes(phrase), false);
