@@ -1688,6 +1688,7 @@ PAGES = {
 
   "kaomoji-dictionary": ("Kaomoji Dictionary", "Decode any text face", m_kaomoji, K_SITE),
   "kaomoji-generator": ("Kaomoji Generator", "Build your own text face", m_kaomoji, K_SITE),
+  "kk-kaomoji-generatory": ("Каомодзи генераторы", "Өз мәтіндік смайлыңызды құрастырыңыз", m_kaomoji, K_SITE),
   # ---- site root / overview ----
   "about": ("About UltraTextGen", "The team and the mission behind the tool", m_brand, K_SITE),
   "contact": ("Contact UltraTextGen", "Questions, feedback, and partnerships", m_at, K_SITE),
