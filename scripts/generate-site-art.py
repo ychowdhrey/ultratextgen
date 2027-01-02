@@ -2913,6 +2913,8 @@ PAGES = {
   "hr-library": ("Simboli za kopiranje i lijepljenje", "Zbirke spremne za kopiranje", m_grid, K_LIB),
   "uk-library": ("Символи для копіювання", "Колекції символів для копіювання", m_grid, K_LIB),
   "ms-library": ("Simbol untuk Salin & Tampal", "Koleksi sedia untuk disalin", m_grid, K_LIB),
+  "kk-matin-bezendiru": ("Мәтінді безендіру", "Символдармен және жақтаулармен",
+        glyphs("⟦", "❖", "⟧", "✦", "⟨"), K_CAT),
   "kk-library": ("Көшіруге арналған таңбалар", "Көшіруге дайын жинақтар", m_grid, K_LIB),
   "kk-library-arnaiy-tanbalar": ("Арнайы таңбалар", "Пернетақтада жоқ белгілер",
         glyphs("§", "¶", "†", "‡", "★"), K_LIB),

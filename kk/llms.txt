@@ -2,7 +2,7 @@
 
 > Instagram, TikTok және лақап атқа арналған 100-ден астам әдемі қаріп стилі. Сызу мен асты сызу қазақ әріптерінде де жұмыс істейді.
 
-10 pages under https://ultratextgen.com/kk/, written in kk. Site index: https://ultratextgen.com/llms.txt. Complete canonical URL list for the whole site: https://ultratextgen.com/sitemap.xml
+11 pages under https://ultratextgen.com/kk/, written in kk. Site index: https://ultratextgen.com/llms.txt. Complete canonical URL list for the whole site: https://ultratextgen.com/sitemap.xml
 
 ## Main generator
 
@@ -10,6 +10,7 @@
 
 ## Font styles
 
+- [Мәтінді безендіру: символдармен әшекейлеу](https://ultratextgen.com/kk/matin-bezendiru/): Мәтінді символдармен безендіріңіз: жүрек, жұлдыз, жақша және жақтаулар.
 - [Сызылған мәтін: мәтінді онлайн сызу (с̶ә̶л̶е̶м̶)](https://ultratextgen.com/kk/syzylgan-matin/): Кәдімгі сөздерді сызылған, қиғаш сызылған және асты сызылған мәтінге айналдырып, Instagram, Telegram, WhatsApp, TikTok пен Discord-қа…
 
 ## Use-case generators

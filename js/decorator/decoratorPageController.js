@@ -121,6 +121,66 @@
         brackets: 'Corchetes',
         custom: 'Personalizado'
       }
+    },
+    kk: {
+      allVibes: 'Барлық стиль',
+      vibe: 'Стиль',
+      decorate: 'Безендіру',
+      wholeText: 'Бүкіл мәтін',
+      eachWord: 'Әр сөз',
+      eachLetter: 'Әр әріп',
+      intensity: 'Қанықтық',
+      light: 'Жеңіл',
+      normal: 'Қалыпты',
+      extra: 'Мол',
+      font: 'Латын қарпі',
+      normalText: 'Қарапайым мәтін',
+      yourSymbol: 'Өз таңбаңыз',
+      symbolPlaceholder: '🇰🇿 ★ ♡ …',
+      symbolTitle: 'Мәтінді безендіру үшін кез келген эмодзи немесе таңбаны қойыңыз',
+      shuffle: '🎲 Араластыру',
+      shuffleTitle: 'Жаңа әшекейлер жинағын жасау',
+      empty: 'Безендіру үшін жоғарыға бірдеңе жазыңыз.',
+      copy: 'Көшіру',
+      sample: 'Сәлем Әлем',
+      themes: {
+        sparkle: 'Жылтыр',
+        hearts: 'Жүректер',
+        coquette: 'Бантиктер',
+        kawaii: 'Сүйкімді',
+        gaming: 'Ойын',
+        gothic: 'Готика',
+        'dark-academia': 'Кітапқұмар',
+        celestial: 'Аспан',
+        flowers: 'Гүлдер',
+        cottagecore: 'Ауыл табиғаты',
+        birthday: 'Туған күн',
+        energy: 'От пен мұз',
+        y2k: '2000-жылдар',
+        arrows: 'Бағыттамалар',
+        music: 'Музыка',
+        minimal: 'Минимал',
+        brackets: 'Жақшалар',
+        custom: 'Өз таңбам'
+      },
+      /* Recipe names (card titles) and font option labels. Only kk sets
+         them; other languages keep the engine's own words. */
+      recipes: {
+        Classic: 'Классика',
+        Stacked: 'Қабатталған',
+        Layered: 'Көп қатпарлы',
+        Banner: 'Баннер',
+        Rhythm: 'Ырғақ'
+      },
+      fonts: {
+        bold: 'Жуан 𝗔𝗕𝗖',
+        italic: 'Көлбеу 𝘈𝘉𝘊',
+        script: 'Жазба 𝓐𝓑𝓒',
+        gothic: 'Готика 𝔄𝔅ℭ',
+        bubble: 'Көпіршік ⒶⒷⒸ',
+        smallcaps: 'Кіші бас әріптер ᴀʙᴄ',
+        double: 'Қос сызықты 𝔸𝔹ℂ'
+      }
     }
   };
   var STR = UI[PAGE_LANG] || UI.en;
@@ -131,6 +191,10 @@
 
   function localThemeLabel(theme) {
     return (STR.themes && STR.themes[theme.key]) || theme.label;
+  }
+
+  function recipeLabel(recipe) {
+    return (STR.recipes && STR.recipes[recipe]) || recipe;
   }
 
   var PREF_KEY = 'utg_decorator_prefs';
@@ -148,6 +212,9 @@
     { key: 'smallcaps', label: 'sᴍᴀʟʟ ᴄᴀᴘs', styleName: 'Ultra Small Caps' },
     { key: 'double',  label: '𝔻𝕠𝕦𝕓𝕝𝕖',       styleName: 'Ultra Double-Struck' }
   ];
+  if (STR.fonts) {
+    FONT_OPTIONS.forEach(function (f) { f.label = STR.fonts[f.key] || f.label; });
+  }
 
   /* ---- State ---- */
   var selectedTheme = 'all';
@@ -396,7 +463,7 @@
 
     var nameLine = document.createElement('p');
     nameLine.className = 'style-name';
-    nameLine.textContent = result.icon + ' ' + localThemeLabel({ key: result.theme, label: result.themeLabel }) + ' · ' + result.recipe;
+    nameLine.textContent = result.icon + ' ' + localThemeLabel({ key: result.theme, label: result.themeLabel }) + ' · ' + recipeLabel(result.recipe);
 
     var preview = document.createElement('p');
     preview.className = 'style-preview decorator-preview';
