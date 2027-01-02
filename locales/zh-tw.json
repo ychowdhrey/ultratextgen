@@ -148,7 +148,7 @@
       "ultra-wavy-strike": "複製貼上即可確認效果",
       "ultra-wavy-underline": "複製貼上即可確認效果",
       "ultra-double-overline": "複製貼上即可確認效果",
-      "ultra-small-caps": "小型大寫字母 · Q 和 X 維持原本字形（Unicode 沒有這兩個字母的小型大寫）",
+      "ultra-small-caps": "小型大寫字母 · Q 和 X 維持原本字形",
       "ultra-selective-redact": "用 [[雙重方括號]] 框住要隱藏的字詞，只有框住的部分會塗黑。",
       "ultra-alternate-redact": "每隔一個詞塗黑一個，其餘仍可閱讀。",
       "ultra-typewriter": "等寬打字機風格，搭配塗黑印章更有正式文件感。",

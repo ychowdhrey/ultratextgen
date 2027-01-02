@@ -249,7 +249,7 @@
       "ultra-wavy-strike": "Kontrol etmek için kopyalayıp yapıştırın",
       "ultra-wavy-underline": "Kontrol etmek için kopyalayıp yapıştırın",
       "ultra-double-overline": "Kontrol etmek için kopyalayıp yapıştırın",
-      "ultra-small-caps": "Küçük büyük harfler · Q ve X normal biçiminde kalır (Unicode'da ikisinin de küçük büyük harf karakteri yok)",
+      "ultra-small-caps": "Küçük büyük harfler · Q ve X normal biçiminde kalır",
       "ultra-selective-redact": "Gizlenecek kelimeleri [[çift köşeli parantez]] içine alın — yalnızca onlar karartılır.",
       "ultra-alternate-redact": "Her iki kelimeden birini karartır, kalanı okunur bırakır.",
       "ultra-typewriter": "Eşit genişlikli daktilo görünümü — tam belge havası için sansür damgasıyla birlikte kullanın.",

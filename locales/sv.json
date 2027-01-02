@@ -172,7 +172,7 @@
       "ultra-wavy-strike": "Kopiera och klistra in för att kontrollera",
       "ultra-wavy-underline": "Kopiera och klistra in för att kontrollera",
       "ultra-double-overline": "Kopiera och klistra in för att kontrollera",
-      "ultra-small-caps": "Kapitäler · Q och X behåller sin vanliga form (Unicode saknar kapitäler för båda)",
+      "ultra-small-caps": "Kapitäler · Q och X behåller sin vanliga form",
       "ultra-selective-redact": "Sätt orden du vill dölja inom [[dubbla hakparenteser]] — bara de svärtas över.",
       "ultra-alternate-redact": "Svärtar över vartannat ord och lämnar resten läsbart.",
       "ultra-typewriter": "Skrivmaskinsutseende med fast teckenbredd — kombinera med en sekretesstämpel för full dokumentkänsla.",
