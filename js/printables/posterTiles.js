@@ -108,8 +108,11 @@
      metrics printed a 24 in letter at 23.49 in. The pixels decide here.
      Cached per string and face. */
   const inkCache = {};
-  function faceLoaded(st) {
-    try { return !document.fonts || document.fonts.check(st.weight + " 40px '" + st.family + "'"); }
+  /* Asked about the string itself: the faces are split by unicode-range, and
+     with no text check() answers for basic Latin alone, so an Ł or ę measured
+     in the fallback face was cached and its sheets cut the letter off. */
+  function faceLoaded(st, str) {
+    try { return !document.fonts || document.fonts.check(st.weight + " 40px '" + st.family + "'", str); }
     catch (e) { return true; }
   }
   function inkBox(str, st) {
@@ -150,7 +153,7 @@
       if (minX > 0 && minY > 0 && maxX < c.width - 1 && maxY < c.height - 1) break;
     }
     // Never remember a measurement taken in the fallback face.
-    if (faceLoaded(st)) inkCache[key] = box;
+    if (faceLoaded(st, str)) inkCache[key] = box;
     return box;
   }
 
@@ -300,7 +303,7 @@
       x: (r.x - pad) / s + box.l, y: (r.y - pad) / s + box.t,
       w: r.w / s, h: r.h / s, vertical: r.vertical
     }));
-    if (faceLoaded(P.st)) bridgeCache[key] = out;
+    if (faceLoaded(P.st, piece.text)) bridgeCache[key] = out;
     return out;
   }
 
@@ -789,7 +792,20 @@
     if (UTG.trackPrintable) UTG.trackPrintable("print", sheetKey());
   }
 
-  /* The assembled letters as one image, for a print shop or a slide. */
+  /* For each piece, whether the typed text has a space before it. The "each
+     letter" layout has no piece for a space. */
+  function wordStarts(P) {
+    let i = 0, space = false;
+    const out = P.pieces.map(() => false);
+    graphemes(P.text).forEach((ch) => {
+      if (P.pieces[i] && P.pieces[i].text === ch) { out[i] = space && i > 0; space = false; i++; }
+      else if (ch === " ") space = true;
+    });
+    return out;
+  }
+
+  /* The assembled letters as one image, for a print shop or a slide. Every
+     letter stands on one baseline and a typed space stays a word space. */
   function makePng() {
     if (sampleRefused()) return Promise.resolve();
     const btn = $("bb-png");
@@ -798,8 +814,12 @@
       const P = plan();
       if (!P) return;
       const gap = 0.5;
-      const totW = P.pieces.reduce((a, p) => a + p.inkW + 2 * PAD, 0) + gap * (P.pieces.length - 1);
-      const totH = Math.max.apply(null, P.pieces.map((p) => p.inkH + 2 * PAD));
+      const spaces = wordStarts(P);
+      const wordGap = Math.max(gap, P.Hin * 0.3);      // added to the letter gap
+      const totW = P.pieces.reduce((a, p) => a + p.inkW + 2 * PAD, 0) + gap * (P.pieces.length - 1) +
+        wordGap * spaces.filter(Boolean).length;
+      const top = Math.min.apply(null, P.pieces.map((p) => p.box.t));
+      const totH = P.Hin + 2 * PAD;
       const ppi = Math.min(150, 4000 / Math.max(totW, totH));
       const cv = document.createElement("canvas");
       cv.width = Math.max(1, Math.round(totW * ppi));
@@ -808,10 +828,11 @@
       g.fillStyle = "#ffffff";
       g.fillRect(0, 0, cv.width, cv.height);
       let x = 0;
-      P.pieces.forEach((p) => {
-        const w = p.inkW + 2 * PAD, h = p.inkH + 2 * PAD;
-        const y = (totH - h) / 2;
-        const gx = x + PAD + P.ext - p.box.l * P.k, gy = y + PAD + P.ext - p.box.t * P.k;
+      const gy = PAD + P.ext - top * P.k;              // the shared baseline
+      P.pieces.forEach((p, i) => {
+        const w = p.inkW + 2 * PAD;
+        if (spaces[i]) x += wordGap;
+        const gx = x + PAD + P.ext - p.box.l * P.k;
         const s = P.k * ppi;
         drawGlyph(g, p, P, [s, 0, 0, s, gx * ppi, gy * ppi]);
         x += w + gap;
@@ -988,7 +1009,7 @@
   }
 
   // Exposed for the geometry check and the scenario harness; not a public API.
-  UTG.posterTiles = { state: state, plan: plan, makePdf: makePdf, splitText: splitText, limitNotice: limitNotice, MAX_CHARS: MAX_CHARS, drawTile: drawTile, pagesOf: pagesOf, MARGIN: MARGIN, PAD: PAD, PAPER: PAPER, refresh: refresh, last: () => lastPlan };
+  UTG.posterTiles = { state: state, plan: plan, makePdf: makePdf, makePng: makePng, splitText: splitText, limitNotice: limitNotice, MAX_CHARS: MAX_CHARS, drawTile: drawTile, pagesOf: pagesOf, MARGIN: MARGIN, PAD: PAD, PAPER: PAPER, refresh: refresh, last: () => lastPlan };
 
   if (document.readyState === "complete") init();
   else window.addEventListener("DOMContentLoaded", init);

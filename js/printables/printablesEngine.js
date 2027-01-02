@@ -1601,6 +1601,24 @@
      --------------------------------------------------------------- */
 
   function charLabel(ch) { return /[0-9]/.test(ch) ? (T.numberWord + " " + ch) : (T.letterWord + " " + ch); }
+  /* The noun and the character together: "Bubble letter A". A noun that is,
+     or ends in, the word "letter" already says what charLabel() would repeat,
+     and joining the two printed "Letter letter A" (Lettre lettre, Letra letra,
+     "Mewarnai huruf huruf A"). */
+  function isLetterWord(word) {
+    return String(word).toLocaleLowerCase(CASE_LOCALE) === String(T.letterWord).toLocaleLowerCase(CASE_LOCALE);
+  }
+  function nounCharLabel(noun, ch) {
+    const label = charLabel(ch);
+    if (isLetterWord(noun)) return label.charAt(0).toLocaleUpperCase(CASE_LOCALE) + label.slice(1);
+    if (!/[0-9]/.test(ch) && isLetterWord(noun.split(" ").pop())) return noun + " " + ch;
+    return noun + " " + label;
+  }
+  // The same rule for a page's own wording: "Memakai huruf {ch}".
+  function fillChar(text, ch) {
+    const before = text.split("{ch}")[0].trim().split(" ").pop();
+    return text.replace("{ch}", !/[0-9]/.test(ch) && isLetterWord(before) ? ch : charLabel(ch));
+  }
   // ASCII-safe slug for the Latin letters in CFG.chars sets with no plain a-z
   // form (Ñ from the Spanish alphabet; Ç Ğ İ Ö Ş Ü from the Turkish one; Ä ß
   // from the German one), so
@@ -1951,7 +1969,7 @@
     svg.setAttribute("viewBox", "0 0 200 240");
     svg.setAttribute("class", "bubble-outline" + (o.small ? " is-small" : ""));
     svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", NOUN + " " + charLabel(ch));
+    svg.setAttribute("aria-label", nounCharLabel(NOUN, ch));
     const text = document.createElementNS(SVGNS, "text");
     /* Place the letter by its visible INK, not by the font's em box.
 
@@ -4625,6 +4643,7 @@
      than inside it. 170 clears the 162 units drawCredit reserves (a 120 QR
      plus its 42 pad) with a little air above. */
   const PNG_CREDIT_BAND = 170;
+  const PNG_CREDIT_MIN_W = 660; // fits a banner page URL in 22px
 
   const CREDIT_FONT = "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif";
   function drawCredit(ctx, w, h, light) {
@@ -5470,7 +5489,7 @@
       // First in the holder: the figure is absolutely placed to fill the
       // page, so the line sits under the title whichever way it is added.
       if (moreFooterOn("letters", false)) holder.insertBefore(nameDateRow(), holder.firstChild);
-      printWrap(withName(moreTitle("letters"), "") || cap(NOUN) + " " + charLabel(ch), holder, "character");
+      printWrap(withName(moreTitle("letters"), "") || nounCharLabel(cap(NOUN), ch), holder, "character");
     });
     const pngBtn = document.createElement("button");
     pngBtn.type = "button";
@@ -5533,13 +5552,13 @@
       how.className = "bubble-howto";
       const ht = document.createElement("h3");
       ht.className = "bubble-detail-title";
-      ht.textContent = (CFG.howto.title || T.howToDraw).replace("{ch}", charLabel(ch));
+      ht.textContent = fillChar(CFG.howto.title || T.howToDraw, ch);
       how.appendChild(ht);
       const ol = document.createElement("ol");
       ol.className = "bubble-howto-steps";
       CFG.howto.steps.forEach((s) => {
         const li = document.createElement("li");
-        li.textContent = s.replace("{ch}", charLabel(ch));
+        li.textContent = fillChar(s, ch);
         ol.appendChild(li);
       });
       how.appendChild(ol);
@@ -5608,7 +5627,7 @@
       fitInk: CHARS.map((c) => renderGlyph(c.toLocaleUpperCase(CASE_LOCALE)) + renderGlyph(c.toLocaleLowerCase(CASE_LOCALE))).join(""),
       fitTop: true
     });
-    svg.setAttribute("aria-label", NOUN + " " + charLabel(ch));
+    svg.setAttribute("aria-label", nounCharLabel(NOUN, ch));
     return svg;
   }
 
@@ -5696,7 +5715,7 @@
       b.dataset.char = ch;
       b.setAttribute("role", "tab");
       b.setAttribute("aria-selected", "false");
-      b.setAttribute("aria-label", cap(NOUN) + " " + charLabel(ch));
+      b.setAttribute("aria-label", nounCharLabel(cap(NOUN), ch));
       b.textContent = ch;
       b.addEventListener("click", (e) => {
         selectChar(ch);
@@ -6516,7 +6535,7 @@
         // The credit lives in the footer block now (attachCredit), with a QR
         // beside it, so the heading stops repeating the URL.
         const own = withName(moreTitle("letters"), "");
-        t.textContent = own ? own + " \u00b7 " + charLabel(ch) : cap(NOUN) + " " + charLabel(ch);
+        t.textContent = own ? own + " \u00b7 " + charLabel(ch) : nounCharLabel(cap(NOUN), ch);
         card.appendChild(t);
         // The figure gets its own box so the page can flex: title and credit
         // take their natural height, this absorbs the rest. Same reason the
@@ -6847,7 +6866,7 @@
       const cell = document.createElement("button");
       cell.type = "button";
       cell.className = "bubble-alpha-cell";
-      cell.setAttribute("aria-label", cap(NOUN) + " " + charLabel(ch) + " — open");
+      cell.setAttribute("aria-label", nounCharLabel(cap(NOUN), ch) + " — open");
       cell.appendChild(RENDER === "glyph" ? smallGlyphCell(ch) : (RENDER === "dots" ? singleDotSVG(ch, { small: true }) : outlineSVG(ch, { small: true })));
       cell.addEventListener("click", () => {
         selectChar(ch);
@@ -12654,9 +12673,32 @@
     return pages.length ? pages : [[]];
   }
 
+  /* The one letter size a banner is set in, in viewBox units. A pennant
+     narrows downwards, so a wide letter (W, M) at FLAG_TEXT_SIZE crossed its
+     dashed cut lines. Every flag takes the size the widest one needs, so the
+     letters stay level with each other across the string. */
+  const FLAG_TEXT_GAP = 8;        // clear of the cut line, viewBox units
+  function flagTextSize(cards) {
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = "800 " + FLAG_TEXT_SIZE + "px " + FONT;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const taper = (FLAG_RIGHT - FLAG_LEFT) / 2 / (FLAG_APEX_Y - FLAG_TOP); // half width lost per unit down
+    const room = taper * (FLAG_APEX_Y - FLAG_TEXT_Y) - FLAG_TEXT_GAP;
+    let scale = 1;
+    cards.forEach((card) => {
+      if (card.type !== "flag") return;
+      const m = ctx.measureText(card.ch);
+      const half = Math.max(m.actualBoundingBoxLeft || 0, m.actualBoundingBoxRight || 0);
+      const need = half + taper * Math.max(0, m.actualBoundingBoxDescent || 0);
+      if (need > 0) scale = Math.min(scale, room / need);
+    });
+    return Math.floor(FLAG_TEXT_SIZE * scale);
+  }
+
   // One flag: a dashed-outline pennant with two dashed string-hole markers
   // near the top corners and the letter set in the wide part of the flag.
-  function flagSVG(ch) {
+  function flagSVG(ch, size) {
     const svg = document.createElementNS(SVGNS, "svg");
     svg.setAttribute("viewBox", "0 0 " + FLAG_W + " " + FLAG_H);
     svg.setAttribute("class", "pt-banner-flag");
@@ -12691,7 +12733,7 @@
     text.setAttribute("dominant-baseline", "central");
     text.setAttribute("font-family", FONT);
     text.setAttribute("font-weight", "800");
-    text.setAttribute("font-size", String(FLAG_TEXT_SIZE));
+    text.setAttribute("font-size", String(size));
     text.setAttribute("fill", INK);
     text.textContent = ch;
     svg.appendChild(text);
@@ -12705,6 +12747,7 @@
     const cards = bannerCards(phrase);
     const total = bannerFlagTotal(cards);
     const pages = bannerPages(cards);
+    const size = flagTextSize(cards);
     const root = document.createElement("div");
     root.className = "pt-banner-pages";
     pages.forEach((pageCards, pi) => {
@@ -12745,16 +12788,13 @@
         idx.className = "pt-banner-index";
         idx.textContent = card.index + " / " + total;
         cell.appendChild(idx);
-        cell.appendChild(flagSVG(card.ch));
+        cell.appendChild(flagSVG(card.ch, size));
         grid.appendChild(cell);
       });
       page.appendChild(grid);
 
-      const foot = document.createElement("p");
-      foot.className = "pt-banner-page-foot";
-      foot.textContent = siteCredit();
+      // No credit line of its own: attachCredit() adds the one with the QR.
       if (moreFooterOn("word", false)) page.appendChild(nameDateRow());
-      page.appendChild(foot);
 
       root.appendChild(page);
     });
@@ -12770,6 +12810,12 @@
     el.bannerPreview.innerHTML = "";
     el.bannerPreview.appendChild(bannerPagesNode(phrase));
     syncBannerMeta(total, pages.length);
+    // The letter size is measured, so measure again once the face has arrived.
+    const face = "800 " + FLAG_TEXT_SIZE + "px " + FONT;
+    const letters = cards.map((c) => c.ch || "").join("");
+    if (document.fonts && document.fonts.check && !document.fonts.check(face, letters)) {
+      document.fonts.load(face, letters).then((got) => { if (got.length) renderBannerPreview(); }).catch(() => {});
+    }
   }
   /* The line under the banner names the paper the PDF is written on. It
      printed T.usLetter, a constant, so after choosing A4 or landscape it still
@@ -12797,7 +12843,7 @@
   // Canvas equivalent of flagSVG, scaled from the same geometry constants —
   // used only for the PNG export (a single continuous strip; PNG has no
   // concept of pages, so it is not paginated the way print is).
-  function drawFlagCanvas(ctx, x, y, w, ch) {
+  function drawFlagCanvas(ctx, x, y, w, ch, size) {
     const s = w / FLAG_W;
     const leftX = x + FLAG_LEFT * s, rightX = x + FLAG_RIGHT * s, apexX = x + FLAG_APEX_X * s;
     const topY = y + FLAG_TOP * s, apexY = y + FLAG_APEX_Y * s;
@@ -12829,7 +12875,7 @@
     ctx.fillStyle = INK;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = "800 " + Math.round(FLAG_TEXT_SIZE * s) + "px " + FONT;
+    ctx.font = "800 " + Math.round(size * s) + "px " + FONT;
     ctx.fillText(ch, x + (FLAG_W / 2) * s, y + FLAG_TEXT_Y * s);
     ctx.restore();
   }
@@ -12842,19 +12888,24 @@
       const flagW = 260, gapW = 130, gap = 22, pad = 60;
       const flagH = Math.round(flagW * (FLAG_H / FLAG_W));
       const widths = cards.map((c) => (c.type === "flag" ? flagW : gapW));
-      const totalW = Math.round(pad * 2 + widths.reduce((a, b) => a + b, 0) + gap * (cards.length - 1));
-      const height = flagH + pad * 2;
+      const flagsW = Math.round(pad * 2 + widths.reduce((a, b) => a + b, 0) + gap * (cards.length - 1));
+      // A one-letter strip is narrower than the credit URL, which was cut off.
+      const totalW = Math.max(flagsW, PNG_CREDIT_MIN_W);
+      // The QR sits in the bottom-right corner, so it gets a band of its own
+      // under the flags instead of covering the last one.
+      const height = flagH + pad + PNG_CREDIT_BAND;
+      const size = flagTextSize(cards);
       const canvas = document.createElement("canvas");
       canvas.width = totalW; canvas.height = height;
       const ctx = canvas.getContext("2d");
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, totalW, height);
 
-      let x = pad;
+      let x = pad + (totalW - flagsW) / 2;
       cards.forEach((card, i) => {
         const w = widths[i];
         if (card.type === "flag") {
-          drawFlagCanvas(ctx, x, pad, flagW, card.ch);
+          drawFlagCanvas(ctx, x, pad, flagW, card.ch, size);
         } else {
           ctx.save();
           ctx.strokeStyle = "#c3c9d6";
