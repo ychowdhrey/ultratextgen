@@ -501,6 +501,9 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
   // phrase was live on the page named.
   [
     ["facebook/index.html", "rejection-safe"],
+    ["pt/fontes-para-facebook/index.html", "campo «Nome» › cole"],
+    ["id/font-facebook/index.html", "kolom »Nama« › tempel"],
+    ["youtube/name-generator/name-generator.js", "[A-Za-z0-9._-]+$"],
     ["updates/whatsapp-usernames-rollout/index.html", "lowercase letters and numbers only"],
     ["usecase/playstation-name-generator/index.html", "for 30 days after you move off it"]
   ].forEach(([file, phrase]) => {

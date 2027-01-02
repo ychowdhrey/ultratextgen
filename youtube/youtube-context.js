@@ -56,7 +56,7 @@
     handle: {
       limit: 30,
       status: "blocked",
-      guidance: "Handles allow letters and numbers plus . _ - (never at the start or end), 3–30 characters, no fancy fonts, no emoji, no spaces. Style your channel name instead.",
+      guidance: "Handles allow letters and numbers plus . _ - · (never at the start or end), usually 3–30 characters (fewer for some scripts), no fancy fonts, no emoji, no spaces. Style your channel name instead.",
       placeholder: "yourhandle",
       mode: "handle"
     }
@@ -156,7 +156,7 @@
         const wrap = document.createElement("div");
         wrap.className = "youtube-handle-explainer";
         const strong = document.createElement("strong");
-        strong.textContent = "YouTube handles only allow letters and numbers plus . _ - — fancy fonts won't save.";
+        strong.textContent = "YouTube handles only allow letters and numbers plus . _ - · — fancy fonts won't save.";
         wrap.appendChild(strong);
         wrap.appendChild(document.createTextNode(" Style your "));
         const channelStrong = document.createElement("strong");
@@ -215,7 +215,7 @@
 
     if (ctx.mode === "handle") {
       el.results.innerHTML =
-        '<div class="style-card"><div class="style-info"><p class="style-preview placeholder">YouTube handles only accept plain letters, numbers, and . _ - so styled results are disabled for @Handle. Use channel-name styles instead or try <a href="/youtube/name-generator/">YouTube Name Generator</a>.</p></div></div>';
+        '<div class="style-card"><div class="style-info"><p class="style-preview placeholder">YouTube handles only accept plain letters, numbers, and . _ - · so styled results are disabled for @Handle. Use channel-name styles instead or try <a href="/youtube/name-generator/">YouTube Name Generator</a>.</p></div></div>';
       return;
     }
 
