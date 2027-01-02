@@ -7768,6 +7768,23 @@ html[dir="rtl"] .symbol-cell {
   unicode-bidi: plaintext;
 }
 
+/* Copy tiles and decoration samples: without this a lone bracket, angle or
+   maths sign is drawn mirrored (the "<" tile showed ">" while copying "<"),
+   and a symbol row reads back to front. Each takes its direction from its own
+   first strong character, so Arabic values stay right-to-left. */
+html[dir="rtl"] .symbol-tile,
+html[dir="rtl"] .symbol-hero-tile,
+html[dir="rtl"] .flag-grid-display,
+html[dir="rtl"] .aesthetic-card-symbols,
+html[dir="rtl"] .lib-entry-preview,
+html[dir="rtl"] .format-preview,
+html[dir="rtl"] .glance-card-preview,
+html[dir="rtl"] .decoration-item,
+html[dir="rtl"] .tip-icon,
+html[dir="rtl"] .gr-char {
+  unicode-bidi: plaintext;
+}
+
 /* Keyboard hints and copy chips carry Latin glyphs / punctuation — keep LTR. */
 html[dir="rtl"] .copy-kbd { direction: ltr; }
 
