@@ -36,6 +36,39 @@
 
   const SHAPES = SHAPES_API.SHAPES;
 
+  /* Visible words. English is the default; a localised page sets
+     window.UTG_REPEAT_I18N before the deferred scripts run, and any key it
+     leaves out stays English. Shape ids, divider ids and the "Normal" style
+     id are never translated: links and analytics read them. */
+  const OWN = window.UTG_REPEAT_I18N || {};
+  const T = Object.assign({
+    output: "Output: {copies} copies · {chars} characters · {lines} lines",
+    steppedCap: "{shape} stops at {copies} copies, because each line indents further than the last. Block, Inline, the pyramids and Box Grid go to {max}.",
+    stylesSkipped: "Font styles are skipped for a block this large, so the page stays responsive. The plain block above is complete; a lower count or a shorter phrase brings the styled cards back.",
+    normal: "Normal",
+    chars: "{n} chars",
+    copy: "Copy",
+    dividerTitle: "Divider: {symbol}",
+    noDivider: "No divider",
+    samplePhrase: "hi",  // drawn in each shape's mini preview
+    defaultPhrase: (DATA.DEFAULTS && DATA.DEFAULTS.phrase) || "Sorry",
+    presets: DATA.PRESET_MESSAGES,
+    shapes: {},        // { shapeId: { label, description } }
+    dividerTabs: {},   // { tabKey: label }
+    dividerLabels: {}  // { dividerId: label }
+  }, OWN);
+
+  function fill(template, values) {
+    return template.replace(/\{(\w+)\}/g, function (m, key) {
+      return values[key] != null ? String(values[key]) : m;
+    });
+  }
+
+  function shapeText(shape, field) {
+    let own = T.shapes[shape.id];
+    return (own && own[field]) || shape[field];
+  }
+
   /* Cards rendered immediately; the rest render when scrolled near. A repeated
      block can be tall, so start with fewer and cap the total (mirrors the
      scrolling-text controller's exact constants). */
@@ -66,9 +99,6 @@
      similar apps strip empty lines and leading spaces on save; indentation and
      blank lines rebuilt from U+2800 survive (same trick as vertical text). */
   const BRAILLE_BLANK = "⠀";
-
-  /* Sample used to draw each shape's mini preview in the picker. */
-  const SAMPLE_PHRASE = "hi";
 
   /* ---- State ---- */
   let currentShapeId = (DATA.DEFAULTS && DATA.DEFAULTS.shape) || "block";
@@ -205,12 +235,12 @@
     let copies = shapeCount();
     let lines = rawText.split("\n").length;
     note.appendChild(el("span", "scroll-fit-count",
-      "Output: " + copies + " copies · " + charLen(rawText) + " characters · " + lines + " lines"));
+      fill(T.output, { copies: copies, chars: charLen(rawText), lines: lines })));
     /* Say it when the shape built fewer copies than were asked for, rather
        than letting the count read 1000 over a 200-line staircase. */
     if (copies < SHAPES_API.clampCount(repeatCount)) {
       note.appendChild(el("span", "scroll-fit-count",
-        shapeById(currentShapeId).label + " stops at " + copies + " copies, because each line indents further than the last. Block, Inline, the pyramids and Box Grid go to " + SHAPES_API.MAX_COUNT + "."));
+        fill(T.steppedCap, { shape: shapeText(shapeById(currentShapeId), "label"), copies: copies, max: SHAPES_API.MAX_COUNT })));
     }
   }
 
@@ -239,8 +269,11 @@
   function buildCard(name, text) {
     let card = el("div", "style-card scroll-style-card repeat-style-card");
     let info = el("div", "style-info");
-    info.appendChild(el("p", "style-name", name));
-    info.appendChild(el("p", "scroll-card-meta", charLen(text) + " chars"));
+    /* "Normal" is the plain card's id; only its visible label is translated.
+       Style names come from the registry and are the same on every page. */
+    let label = name === "Normal" ? T.normal : name;
+    info.appendChild(el("p", "style-name", label));
+    info.appendChild(el("p", "scroll-card-meta", fill(T.chars, { n: charLen(text) })));
 
     let preview = el("div", "style-preview repeat-preview");
     preview.textContent = text;
@@ -248,7 +281,7 @@
 
     let btn = el("button", "copy-btn");
     btn.type = "button";
-    btn.textContent = "Copy";
+    btn.textContent = T.copy;
     btn.dataset.text = text;
     btn.dataset.style = name;
     if (!text) btn.disabled = true;
@@ -266,7 +299,7 @@
     if (UTG && UTG.buildShareActions) {
       actions.appendChild(UTG.buildShareActions({
         styleId: shareId,
-        name: name,
+        name: label,
         input: (($("#repeatPhraseInput") || {}).value || ""),
         params: shareParams(),
         disabled: !text,
@@ -331,7 +364,7 @@
       let note = $("#repeatNote");
       if (note) {
         note.appendChild(el("span", "scroll-fit-count",
-          "Font styles are skipped for a block this large, so the page stays responsive. The plain block above is complete; a lower count or a shorter phrase brings the styled cards back."));
+          T.stylesSkipped));
       }
       if (UTG && UTG.revealSharedCard) UTG.revealSharedCard(grid);
       return;
@@ -399,7 +432,7 @@
   function buildPresets() {
     let host = $("#repeatPresets");
     if (!host) return;
-    DATA.PRESET_MESSAGES.forEach(function (phrase) {
+    T.presets.forEach(function (phrase) {
       let chip = el("button", "scroll-preset-chip", phrase);
       chip.type = "button";
       chip.addEventListener("click", function () {
@@ -434,8 +467,8 @@
      -------------------------------------------------------------------------- */
   function shapeMini(shape) {
     let count = shapeMiniCount(shape.id);
-    let out = shape.fn(SAMPLE_PHRASE, count, { divider: "", columns: 3 });
-    return out || SAMPLE_PHRASE;
+    let out = shape.fn(T.samplePhrase, count, { divider: "", columns: 3 });
+    return out || T.samplePhrase;
   }
 
   function shapeMiniCount(id) {
@@ -453,14 +486,14 @@
       let btn = el("button", "repeat-shape-option" + (active ? " active" : ""));
       btn.type = "button";
       btn.dataset.shape = shape.id;
-      btn.title = shape.description;
+      btn.title = shapeText(shape, "description");
       btn.setAttribute("aria-pressed", String(active));
 
       let mini = el("pre", "repeat-shape-mini");
       mini.setAttribute("aria-hidden", "true");
       mini.textContent = shapeMini(shape);
       btn.appendChild(mini);
-      btn.appendChild(el("span", "repeat-shape-name", shape.label));
+      btn.appendChild(el("span", "repeat-shape-name", shapeText(shape, "label")));
 
       btn.addEventListener("click", function () {
         selectShape(shape.id);
@@ -564,7 +597,7 @@
     if (!tabsHost || !gridHost) return;
 
     Object.keys(SCROLL_DATA.DIVIDERS).forEach(function (tabKey) {
-      let tab = el("button", "scroll-tab" + (tabKey === currentDividerTab ? " active" : ""), capitalize(tabKey));
+      let tab = el("button", "scroll-tab" + (tabKey === currentDividerTab ? " active" : ""), T.dividerTabs[tabKey] || capitalize(tabKey));
       tab.type = "button";
       tab.dataset.dividerTab = tabKey;
       tab.addEventListener("click", function () {
@@ -586,9 +619,9 @@
     let list = SCROLL_DATA.DIVIDERS[currentDividerTab] || [];
     list.forEach(function (item) {
       let active = currentDivider && currentDivider.id === item.id;
-      let chip = el("button", "vertical-chip" + (active ? " active" : ""), item.label);
+      let chip = el("button", "vertical-chip" + (active ? " active" : ""), T.dividerLabels[item.id] || item.label);
       chip.type = "button";
-      chip.title = item.symbol ? "Divider: " + item.symbol : "No divider";
+      chip.title = item.symbol ? fill(T.dividerTitle, { symbol: item.symbol }) : T.noDivider;
       chip.dataset.dividerId = item.id;
       chip.addEventListener("click", function () {
         selectDivider(item);
@@ -668,7 +701,7 @@
     readUrlState();
 
     let input = $("#repeatPhraseInput");
-    if (input && !input.value.trim()) input.value = (DATA.DEFAULTS && DATA.DEFAULTS.phrase) || "Sorry";
+    if (input && !input.value.trim()) input.value = T.defaultPhrase;
 
     buildPresets();
     buildShapePicker();
