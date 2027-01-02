@@ -59,7 +59,7 @@
       "paragraphs": [
         "Auf dem Mac mit deutscher Tastatur drückst du <code>Option + Umschalt + &lt;</code>. Ohne Umschalttaste entsteht mit derselben Taste ≤.",
         "Die deutsche Windows-Tastatur hat keine eigene Taste für ≥, am schnellsten kopierst du es hier. Den oft genannten Code <code>Alt+242</code> geben wir nicht als Weg an: Er liefert ≥ nur mit der alten Codepage 437. Mit der Codepage 850, die ein deutsches Windows verwendet, steht an Stelle 242 das Zeichen ‗.",
-        "In Word findest du ≥ unter Einfügen, Symbol, Weitere Symbole: Wähle als Codierung Unicode (hex) und gib <code>2265</code> ein. Im Formeleditor kannst du stattdessen <code>\\ge</code> tippen und die Leertaste drücken.",
+        "In Word findest du ≥ unter Einfügen, Symbol, Weitere Symbole: Stelle bei „von“ den Eintrag Unicode (hex) ein und gib als Zeichencode <code>2265</code> ein. Im Formeleditor kannst du stattdessen <code>\\ge</code> tippen und die Leertaste drücken.",
         "In LaTeX schreibst du im Mathemodus <code>\\geq</code> oder <code>\\ge</code>. Die schräge Form ⩾ heißt <code>\\geqslant</code> und braucht das Paket <code>amssymb</code>. In HTML steht <code>&amp;ge;</code> für ≥."
       ]
     },
@@ -75,7 +75,7 @@
   "faq": [
     {"q": "Was bedeutet ≥?", "a": "Der Wert links ist größer als der Wert rechts oder genau gleich groß. 5 ≥ 5 ist wahr, 5 > 5 ist falsch."},
     {"q": "Wie herum gehört das Größer-gleich-Zeichen?", "a": "Die offene Seite zeigt zum größeren Wert, die Spitze zum kleineren. Bei Summe ≥ 100 steht die Summe auf der großen Seite: Sie beträgt 100 oder mehr."},
-    {"q": "Warum erkennt Excel mein ≥ nicht?", "a": "Excel vergleicht mit den zwei Zeichen >=. Ein eingefügtes ≥ ist für die Formel nur Text und löst keinen Vergleich aus."},
+    {"q": "Warum erkennt Excel mein ≥ nicht?", "a": "Für „größer gleich“ versteht Excel nur die zwei Zeichen >=. Ein eingefügtes ≥ ist für Excel kein Operator und löst keinen Vergleich aus."},
     {"q": "Ist „mindestens“ dasselbe wie größer gleich?", "a": "Ja. „Mindestens 18“ schließt die 18 ein und entspricht ≥ 18. „Mehr als 18“ schließt sie aus und entspricht > 18."}
   ],
   "related": [
