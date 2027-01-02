@@ -3084,8 +3084,12 @@
       },
       "verdict": "gate-pass",
       "action": "mirror",
-      "reason": "Kazakh localisation under the owner's Kazakh policy of 2026-11-18: a core offering qualifies without a Kazakhstan volume gate. No Kazakh-language demand, volume or SERP was measured for this page, and no native speaker has reviewed the copy. The page copies the typed characters, so it works for Kazakh input; Unicode letter styles restyle Latin letters and digits only, and the page says so. Scope: kk/matin-qaitalau/.",
-      "recordedBy": "claude-session-011zoJG497FAtg7dRKV7dgF4"
+      "evidence": "No Kazakh-language demand, volume or SERP was measured for this page, and no native speaker has reviewed the copy. The page copies the typed characters, so it works for Kazakh input; Unicode letter styles restyle Latin letters and digits only, and the page says so. Scope: kk/matin-qaitalau/.",
+      "recordedBy": "claude-session-011zoJG497FAtg7dRKV7dgF4",
+      "ownerDecision": {
+        "date": "2026-11-18",
+        "summary": "Kazakh localisation policy: the established core product offerings qualify without a Kazakhstan search-volume gate."
+      }
     }
   ]
 }
