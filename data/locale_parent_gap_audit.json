@@ -3071,6 +3071,19 @@
       "recordedBy": "claude-session-2027-01-01-rule-b-pages",
       "experimentCohort": "EXP-20261126",
       "recheckDate": "2027-04-01"
+    },
+    {
+      "pattern": "category/underline-text/*",
+      "locale": "kk",
+      "checkedDate": "2027-01-02",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "mirror",
+      "evidence": "Owner ruling of 2026-11-18 on Kazakh localization: a canonical intent qualifies when it is an established core product offering (Rule A) or meets the five-language impression rule (Rule B); Kazakhstan keyword volume is not a gate. Underline text qualifies under Rule A only (core_parent_set core, script-independent). Measured 2027-01-02 on the site renderer: the underline, double underline and wavy underline styles mark every Kazakh letter, capitals and lowercase. Volume and competitor footprint were not measured (null). No native Kazakh reader reviewed the page. Scope: kk/asty-syzylgan-matin/. Read with the other Kazakh pages at the 2027-02-16 readout.",
+      "recordedBy": "claude-session-011zoJG497FAtg7dRKV7dgF4"
     }
   ]
 }
