@@ -2,7 +2,7 @@
 
 > Cerchi un simbolo specifico? Ogni pagina qui spiega un singolo simbolo Unicode: cosa significa, la sua storia, come si scrive e dove funziona.
 
-110 pages under https://ultratextgen.com/it/symbol/, in it. Site index: https://ultratextgen.com/llms.txt — it index: https://ultratextgen.com/it/llms.txt. Complete canonical URL list: https://ultratextgen.com/sitemap.xml
+111 pages under https://ultratextgen.com/it/symbol/, in it. Site index: https://ultratextgen.com/llms.txt — it index: https://ultratextgen.com/it/llms.txt. Complete canonical URL list: https://ultratextgen.com/sitemap.xml
 
 ## Individual symbols
 
@@ -68,6 +68,7 @@
 - [Simbolo khanda (🪯)](https://ultratextgen.com/it/symbol/simbolo-khanda/): Il khanda (☬ 🪯): l'emblema sikh della spada a doppio taglio, del chakkar e dei due kirpan incrociati, insieme a Ik Onkar, il simbolo…
 - [Simbolo Lambda](https://ultratextgen.com/it/symbol/simbolo-lambda/): La λ minuscola che il grafico Tom Doerr trasformò in un emblema della liberazione gay nel 1970, la stessa lettera dietro il lambda calcolo…
 - [Simbolo del Leone (♌)](https://ultratextgen.com/it/symbol/simbolo-leone/): Cosa significa ♌, il mito del Leone di Nemea che lo accompagna e come si scrive: il quinto segno dello zodiaco, governato dal Sole e di…
+- [Simbolo Maggiore o Uguale (≥)](https://ultratextgen.com/it/symbol/simbolo-maggiore-o-uguale/): Il segno ≥ per dire «almeno»: toccalo per copiarlo e incollalo in un documento, in una chat o in una presentazione.
 - [Simbolo di marchio (™)](https://ultratextgen.com/it/symbol/simbolo-marchio/): Cosa significa ™, in cosa differisce da ® e come si scrive: tocca per copiarlo.
 - [Simbolo micro (µ)](https://ultratextgen.com/it/symbol/simbolo-micro/): Il segno micro µ per micron, microgrammi e microsecondi, e perché è un carattere del tutto diverso dal mu greco, identico all'occhio.
 - [Simbolo Minore o Uguale (≤)](https://ultratextgen.com/it/symbol/simbolo-minore-o-uguale/): Il ≤ a cui ricorri quando un valore può essere più piccolo di un altro o esattamente uguale: Alt+243 su Windows, \leq in LaTeX e &le; in…
