@@ -333,6 +333,20 @@
 
     const urlQ = new URLSearchParams(window.location.search).get("q");
     if (urlQ) input.value = urlQ;
+    const linkedText = urlQ ? input.value : null;
+    let renderedValue = null;
+
+    /* A ?q= link opens filled. Once the box no longer holds the linked text,
+       the parameter leaves the address bar, so a reload does not overwrite the
+       visitor's own text with it (the same rule as script.js). */
+    function dropStaleQuery() {
+      try {
+        const url = new URL(window.location.href);
+        if (!["q"].some((k) => url.searchParams.has(k))) return;
+        ["q"].forEach((k) => url.searchParams.delete(k));
+        history.replaceState(history.state, "", url.toString());
+      } catch (e) { /* no history API: nothing to tidy */ }
+    }
 
     const stat = {
       chars: $("#statChars"),
@@ -371,6 +385,11 @@
     let checker = null;
     let undoValue = null;
     let fitGridExpanded = false;
+    /* A very long text takes a noticeable moment to recount, so typing in one
+       waits for a pause instead of recounting on every key. */
+    const LONG_TEXT = 10000;
+    const LONG_TEXT_PAUSE = 200;
+    let pendingRender = 0;
 
     function activeLimitId() {
       return checker ? checker.getLimitId() : (rules ? rules.LIMITS[0].id : null);
@@ -470,7 +489,9 @@
           ? s.segmentsBefore + " → " + s.segmentsAfter + " " + I18N.segShort
           : s.saved > 0 ? "−" + s.saved : (s.tag || "𝒜 → A");
         btn.appendChild(el("span", "cc-fix-btn-save", tag));
-        btn.addEventListener("click", () => applyValue(s.result, s.id));
+        // While a recount is waiting, this row describes older text: show the
+        // current one rather than overwrite what was typed since.
+        btn.addEventListener("click", () => (pendingRender ? renderAll() : applyValue(s.result, s.id)));
         actions.appendChild(btn);
       });
 
@@ -490,6 +511,7 @@
         undo.type = "button";
         undo.textContent = I18N.undo;
         undo.addEventListener("click", () => {
+          if (pendingRender) { renderAll(); return; }
           const prev = undoValue;
           undoValue = null;
           input.value = prev;
@@ -703,9 +725,13 @@
         toggle.textContent = collapsed
           ? fmt(I18N.showAllFits, { n: rows.length })
           : I18N.showFewerFits;
-        toggle.addEventListener("click", () => {
+        toggle.setAttribute("aria-expanded", String(fitGridExpanded));
+        toggle.addEventListener("click", (e) => {
           fitGridExpanded = !fitGridExpanded;
           renderFitGrid();
+          // The grid was rebuilt, toggle included. A pointer press does not scroll.
+          const next = fitGrid.querySelector(".cc-fit-toggle");
+          if (next) next.focus({ preventScroll: e.detail > 0 });
         });
         fitGrid.appendChild(toggle);
       }
@@ -771,6 +797,10 @@
     }
 
     function renderAll() {
+      clearTimeout(pendingRender);
+      pendingRender = 0;
+      renderedValue = input.value;
+      if (input.value !== linkedText) dropStaleQuery();
       renderStats();
       renderLive();
       renderInspect();
@@ -782,7 +812,13 @@
       observeFit();
     }
 
-    input.addEventListener("input", () => { undoValue = null; cause = "edit"; renderAll(); });
+    input.addEventListener("input", () => {
+      undoValue = null;
+      cause = "edit";
+      if (input.value.length <= LONG_TEXT) { renderAll(); return; }
+      clearTimeout(pendingRender);
+      pendingRender = setTimeout(renderAll, LONG_TEXT_PAUSE);
+    });
 
     if (clearBtn) {
       clearBtn.addEventListener("click", () => {
@@ -793,6 +829,8 @@
         renderAll();
       });
     }
+
+    const sidePaints = [];
 
     /* ---------- side fields: more than one field of one destination ----------
        A page can set further boxes beside the main one, each bound to one rule
@@ -813,6 +851,7 @@
           field.classList.toggle("is-over-limit", !report.fits && report.glyphs > 0);
         };
         field.addEventListener("input", paint);
+        sidePaints.push(paint);
         paint();
       });
     }
@@ -847,6 +886,7 @@
       checker = rules.initChecker({
         mount: "platformChecker",
         inputId: "counterInput",
+        renderOnInput: false, // renderAll() renders it, after the same pause
         selected: I18N.selected || undefined,
         text: {
           label: I18N.label,
@@ -879,6 +919,15 @@
     }
 
     renderAll();
+
+    /* Back without the back/forward cache: the browser restores the typed
+       text after the first render, and fires no input event for it. */
+    window.addEventListener("pageshow", () => setTimeout(() => {
+      sidePaints.forEach((paint) => paint());
+      if (input.value === renderedValue) return;
+      cause = "load";
+      renderAll();
+    }, 0));
   }
 
   if (document.readyState === "loading") {

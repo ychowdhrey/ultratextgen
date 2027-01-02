@@ -106,7 +106,9 @@ async function main() {
       ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
       : device === 'narrow'
         ? { viewport: { width: 390, height: 844 } }
-        : { viewport: { width: 1280, height: 900 } };
+        : device === 'small'
+          ? { viewport: { width: 320, height: 700 } }
+          : { viewport: { width: 1280, height: 900 } };
     const ctx = await browser.newContext({ ...opts, acceptDownloads: true });
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
@@ -1263,6 +1265,32 @@ async function main() {
     await ctx.close();
   }
 
+  // 12a. Nothing pushes a 320px page sideways either. One page per shared
+  // thing that did (2026-12-31): each names the element that was too wide, and
+  // that element has to be on screen, so a missing page or an empty render
+  // cannot pass as "fits".
+  console.log('\n320px layouts (overflow)');
+  for (const [url, part, typed] of [
+    ['/', '#resultsGrid .copy-btn', 'Luna'],
+    ['/pl/', '#accentNotice a', 'Jos\u00e9 M\u00fcller'],
+    ['/de/', '.footer-columns'],
+    ['/usecase/clan-tag-generator/', '.ts-game-select'],
+    ['/character-counter/characters-to-words/', '.ctw-picks button'],
+    ['/fi/goottilaiset-kirjaimet/', '.editorial-grid .style-card'],
+    ['/library/religious-symbols/', '.flag-rows .flag-emoji']
+  ]) {
+    const { ctx, page, errors } = await open(url, 'small');
+    if (typed) { await page.fill('#mainInput', typed); await page.waitForTimeout(500); }
+    const got = await page.evaluate((sel) => ({
+      part: [...document.querySelectorAll(sel)].some((el) => el.getClientRects().length),
+      width: document.documentElement.scrollWidth, window: window.innerWidth
+    }), part);
+    check(`${url} fits 320px${typed ? ' after typing' : ''}`, got.part && got.width <= got.window,
+      got.part ? `scrollWidth ${got.width} > ${got.window}` : `${part} is not rendered`);
+    check(`${url} no page errors at 320px`, !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+
   // 12b. The header lands without moving the page. header.js is deferred and
   // replaces #shared-header, whose min-height bands in style.css hold the
   // header's place until it arrives. The header's wrap points moved and the
@@ -2396,7 +2424,8 @@ async function main() {
       if (!localStorage.getItem('utg_saved_items')) {
         localStorage.setItem('utg_saved_items', JSON.stringify([
           { type: 'symbol', value: '★', label: '★', href: '', t: 2 },
-          { type: 'symbol', value: '♥', label: '♥', href: '', t: 1 }
+          { type: 'symbol', value: '♥', label: '♥', href: '', t: 1 },
+          { type: 'symbol', value: '©', label: '©', href: '', t: 0 }
         ]));
       }
     });
@@ -2410,7 +2439,10 @@ async function main() {
       await btn.click();
       await page.waitForTimeout(300);
       const copied = await clip(page);
-      check('strip Share with two saved items copies the items, not a URL', copied === '★ ♥', JSON.stringify(copied));
+      // Which selector the heart takes depends on the fonts of the machine, so
+      // the expectation is read from its own tile. © has no colour form.
+      check('strip Share with saved items copies the items, not a URL',
+        copied.replace(/[\uFE0E\uFE0F]/g, '') === '★ ♥ ©', JSON.stringify(copied));
       const label = (await btn.locator('.share-result-label').textContent()) || '';
       check('strip Share confirms in the page language', /[가-힣]/.test(label) && !/Link copied|Copied|Failed/.test(label), label);
       // Share rows are read by their share_method key: the event name is a
@@ -2419,6 +2451,11 @@ async function main() {
       check('the strip copy records one clipboard share row, format text',
         rows.length === 1 && rows[0].share_method === 'link_copy' && rows[0].share_destination === 'clipboard'
           && rows[0].share_surface === 'library_saved' && rows[0].share_format === 'text', JSON.stringify(rows));
+      await page.locator('.symbol-saved-strip .symbol-tile[data-symbol="♥"]').click();
+      await page.waitForTimeout(300);
+      const heart = await clip(page);
+      check('strip Share copies the heart as its tile does, and © as text',
+        copied === `★ ${heart} ©`, JSON.stringify({ copied, heart }));
     } catch (e) {
       check('saved strip Share: every step ran', false, e.message.split('\n')[0]);
     }
@@ -3748,17 +3785,50 @@ async function main() {
     const flags = () => [...document.querySelectorAll('.pt-banner-flag')].map((f) => f.getAttribute('aria-label').replace(/^\S+ /, ''));
     const pieces = () => [...document.querySelectorAll('.pt-puzzle-piece')].map((p) => p.textContent);
     const dots = () => document.querySelectorAll('svg circle').length;
-    const trace = () => [...document.querySelectorAll('.pt-trace-svg')].map((s) => s.innerHTML.normalize('NFC')).join('');
+    const trace = () => [...document.querySelectorAll('.pt-trace-svg')].map((s) => s.innerHTML).join('');
+    // Raw, not normalised: what <text> is handed is what the face has to shape.
+    const drawn = () => [...document.querySelectorAll('svg text')].map((t) => t.textContent).join('|');
     for (const [label, url, input, read] of [
       ['banner flags', '/printables/banner-maker/', '#pt-banner-input', flags],
       ['name puzzle pieces', '/printables/name-puzzle-maker/', '#pt-puzzle-input', pieces],
       ['dot-to-dot dots', '/printables/dot-to-dot-name/', '#pt-design-input', dots],
-      ['handwriting trace rows', '/printables/handwriting-worksheet-generator/', '#pt-gen-input', trace]
+      ['handwriting trace rows', '/printables/handwriting-worksheet-generator/', '#pt-gen-input', trace],
+      ['name tracing text', '/printables/name-tracing/', '#pt-name-input', drawn]
     ]) {
       const composed = JSON.stringify(await typed(url, input, NAME, read));
       const decomposed = JSON.stringify(await typed(url, input, NAME.normalize('NFD'), read));
       check(`${label}: decomposed input prints like composed`, composed === decomposed,
         `${composed.slice(0, 120)} vs ${decomposed.slice(0, 120)}`);
+    }
+    // Headings, lists and clues are drawn as typed too: each has to reach the
+    // sheet composed. Raw text and labels, never normalised.
+    const shown = () => [document.body.textContent,
+      ...[...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label'))].join('|');
+    const HEAD = 'Zo\u00eb \ubbfc\uc900';
+    const WORD = 'Jos\u00e9';
+    for (const [label, url, fields] of [
+      ['coloring page design and heading', '/printables/coloring-page-maker/', { '#pt-design-input': WORD, '#pt-design-heading': HEAD }],
+      ['dot-to-dot heading', '/printables/dot-to-dot-name/', { '#pt-design-heading': HEAD }],
+      ['word search heading and list', '/printables/word-search-maker/', { '#pt-search-input': `${WORD}\nmam\u00e1`, '#pt-search-heading': HEAD }],
+      ['crossword heading and clues', '/printables/crossword-maker/', { '#pt-cw-input': `mam\u00e1 = ${WORD}\nni\u00f1o = ${HEAD}`, '#pt-cw-heading': 'Pi\u00f1ata' }],
+      ['word scramble heading', '/printables/word-scramble-maker/', { '#pt-sc-input': `${WORD}\nmam\u00e1`, '#pt-sc-heading': HEAD }],
+      ['spelling heading and list', '/printables/spelling-worksheet-generator/', { '#pt-sp-input': `${WORD}\nmam\u00e1`, '#pt-sp-heading': HEAD }],
+      ['name puzzle heading', '/printables/name-puzzle-maker/', { '#pt-puzzle-heading': HEAD }],
+      ['name labels', '/printables/name-labels/', { '#lb-name': HEAD }]
+    ]) {
+      const { ctx, page, errors } = await open(url);
+      for (const [input, value] of Object.entries(fields)) {
+        await page.locator(input).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, value.normalize('NFD'));
+      }
+      await page.waitForTimeout(1500);
+      const got = await page.evaluate(shown);
+      // Each typed line, split at a clue's "=": the pieces a sheet prints.
+      const bits = Object.values(fields).flatMap((v) => v.split(/\n| = /));
+      const loose = bits.filter((b) => b !== b.normalize('NFD') && got.includes(b.normalize('NFD')));
+      const missing = Object.entries(fields).filter(([id]) => /-heading$|design-input|^#lb-/.test(id)).map(([, v]) => v).filter((v) => !got.includes(v));
+      check(`${label}: decomposed input prints composed`, !errors.length && !loose.length && !missing.length,
+        `decomposed: ${loose.join(', ')}; missing: ${missing.join(', ')}; ${errors.join(' | ')}`);
+      await ctx.close();
     }
     // One emoji is one piece: a family, a flag and a skin tone stay whole.
     const EMOJI = ['\u{1F468}\u200d\u{1F469}\u200d\u{1F467}', '\u{1F1F0}\u{1F1F7}', '\u{1F44D}\u{1F3FD}'];

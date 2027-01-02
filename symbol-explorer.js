@@ -1069,6 +1069,30 @@
     });
   }
 
+  /* A collection or saved item copies the look its own tile shows. It gains
+     the emoji selector only where that tile draws the emoji form in colour:
+     the emoji font also has a grey ©, ® and ™, which must paste as text.
+     With no tile for it, or for a multi-character item, the value is unchanged. */
+  function shownValue(tile, value) {
+    const look = tile ? twoLook(tile, value) : null;
+    if (!look) return value;
+    if (look.shown === "plain") return look.base + VS_TEXT;
+    lookSignature(look.base + VS_EMOJI, getComputedStyle(tile).fontFamily || "sans-serif");
+    const d = lookCanvas.getContext("2d").getImageData(0, 0, 40, 40).data;
+    for (let i = 0; i < d.length; i += 4) {
+      const spread = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]);
+      if (d[i + 3] > 128 && spread > 48) return look.base + VS_EMOJI;
+    }
+    return value;
+  }
+
+  function tileFor(value) {
+    const bare = function (s) { return (s || "").replace(/[\uFE0E\uFE0F]/g, ""); };
+    return Array.prototype.find.call(document.querySelectorAll(".symbol-tile"), function (tile) {
+      return bare(tile.getAttribute("data-symbol")) === bare(value);
+    });
+  }
+
   function copySymbol(tile) {
     var raw = tile.getAttribute("data-symbol");
     if (raw == null) return;
@@ -1346,7 +1370,9 @@
       var btn = e.target.closest(".copy-collection-btn");
       if (btn) {
         var gi2 = parseInt(btn.getAttribute("data-group"), 10);
-        var text = formatItems(groups[gi2].flags, activeFormats[gi2]);
+        var text = formatItems(groups[gi2].flags.map(function (f) {
+          return shownValue(tileFor(f), f);
+        }), activeFormats[gi2]);
         var group = groups[gi2];
 
         // Same contract as copyText(): the button, the toast and the
@@ -1677,7 +1703,6 @@
       return;
     }
 
-    const joined = items.map(function (r) { return r.value; }).join(" ");
     strip.hidden = false;
     strip.innerHTML = "";
 
@@ -1733,6 +1758,11 @@
     });
     strip.appendChild(grid);
 
+    // After the grid is in the page, so each look is measured in a tile's font.
+    const saved = items.map(function (r) { return r.value; }).join(" ");
+    const tiles = grid.querySelectorAll(".symbol-tile");
+    const joined = items.map(function (r, i) { return shownValue(tiles[i], r.value); }).join(" ");
+
     /* Copy / Share / Share-as-image for the saved set as a whole. The set is
        the shareable unit here: a shortlist someone assembled is worth more to
        a recipient than any one glyph out of it. */
@@ -1744,7 +1774,8 @@
     copyAll.className = "copy-collection-btn";
     copyAll.textContent = (STR.copyCollection || " Copy Collection").trim();
     copyAll.addEventListener("click", function () {
-      copyText(joined, copyAll, joined, "saved_collection");
+      // copy_item stays the bare characters, as for a single tile.
+      copyText(joined, copyAll, joined, "saved_collection", { item: saved });
     });
     actions.appendChild(copyAll);
 

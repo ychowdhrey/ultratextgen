@@ -77,8 +77,18 @@
     try { return R.renderAny(text, style); } catch (e) { return text; }
   }
 
+  // One user-perceived character per item, so a flag, a ZWJ family, a keycap or
+  // a skin-toned emoji is never taken apart. Code points where there is no
+  // Intl.Segmenter.
+  const SEGMENTER = typeof Intl !== "undefined" && typeof Intl.Segmenter === "function"
+    ? new Intl.Segmenter("en", { granularity: "grapheme" })
+    : null;
+  function graphemes(text) {
+    return SEGMENTER ? Array.from(SEGMENTER.segment(text), (x) => x.segment) : [...text];
+  }
+
   function applyCombining(text, mark) {
-    return [...text].map((c) => (c === " " || c === "\n") ? c : c + mark).join("");
+    return graphemes(text).map((c) => (c === " " || c === "\n") ? c : c + mark).join("");
   }
 
   function applyWrap(text, wrap) {
@@ -99,7 +109,7 @@
   }
 
   function initialsOf(text) {
-    return text.trim().split(/\s+/).map((w) => [...w][0] || "").join(" ").toUpperCase();
+    return text.trim().split(/\s+/).map((w) => graphemes(w)[0] || "").join(" ").toUpperCase();
   }
 
   function buildCard(name, text, opts) {
@@ -301,6 +311,20 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  // Shared sizing for the PNG and SVG signature exports: shrink the font to fit
+  // the 1600px canvas, and once it reaches the 60px floor widen the canvas
+  // instead, so neither end of a long or wide-script name is cut off.
+  function sigLayout(ctx, text) {
+    const pad = 120, room = 1600 - pad * 2;
+    let fontSize = 220;
+    ctx.font = "700 " + fontSize + "px " + GLYPH_FONT;
+    const measured = ctx.measureText(text).width;
+    if (measured > room) fontSize = Math.max(60, Math.floor(fontSize * room / measured));
+    ctx.font = "700 " + fontSize + "px " + GLYPH_FONT;
+    const width = Math.max(1600, Math.ceil(ctx.measureText(text).width) + pad * 2);
+    return { width: width, fontSize: fontSize };
+  }
+
   // Render any text (signature, word) onto a wide canvas, scaling the font
   // down so long names still fit, and download it as a PNG. Leaving the
   // canvas unpainted keeps the alpha channel intact, which is what makes a
@@ -309,23 +333,20 @@
   // could never be removed afterwards.
   function downloadTextPNG(text, label, opts) {
     const o = opts || {};
-    const width = 1600, height = 640, pad = 120;
+    const height = 640;
     const canvas = document.createElement("canvas");
-    canvas.width = width; canvas.height = height;
     const ctx = canvas.getContext("2d");
+    const size = sigLayout(ctx, text);
+    const width = size.width;
+    // Resizing a canvas resets its context state, so size it before drawing.
+    canvas.width = width; canvas.height = height;
     if (!o.transparent) {
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, width, height);
     }
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    let fontSize = 220;
-    ctx.font = "700 " + fontSize + "px " + GLYPH_FONT;
-    const measured = ctx.measureText(text).width;
-    if (measured > width - pad * 2) {
-      fontSize = Math.max(60, Math.floor(fontSize * (width - pad * 2) / measured));
-      ctx.font = "700 " + fontSize + "px " + GLYPH_FONT;
-    }
+    ctx.font = "700 " + size.fontSize + "px " + GLYPH_FONT;
     ctx.fillStyle = o.ink || "#1a1a2e";
     ctx.fillText(text, width / 2, height * 0.52);
     canvas.toBlob((blob) => {
@@ -341,15 +362,10 @@
   // scales a signature up for print or a logo.
   function downloadTextSVG(text, label, opts) {
     const o = opts || {};
-    const width = 1600, height = 640, pad = 120;
+    const height = 640;
     // Measure with a throwaway canvas so the viewBox fits the actual glyphs.
-    const probe = document.createElement("canvas").getContext("2d");
-    let fontSize = 220;
-    probe.font = "700 " + fontSize + "px " + GLYPH_FONT;
-    const measured = probe.measureText(text).width;
-    if (measured > width - pad * 2) {
-      fontSize = Math.max(60, Math.floor(fontSize * (width - pad * 2) / measured));
-    }
+    const size = sigLayout(document.createElement("canvas").getContext("2d"), text);
+    const width = size.width, fontSize = size.fontSize;
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     svg.setAttribute("viewBox", "0 0 " + width + " " + height);
@@ -452,6 +468,9 @@
       chip.addEventListener("click", () => {
         letterCase = c.id;
         selectLetter(ch, { silent: true });
+        // The panel was rebuilt, pressed chip included.
+        const next = el.letterPanel.querySelector(".cursive-case-row .active");
+        if (next) next.focus({ preventScroll: true });
       });
       caseRow.appendChild(chip);
     });

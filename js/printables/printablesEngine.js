@@ -1289,6 +1289,15 @@
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const SVGNS = "http://www.w3.org/2000/svg";
 
+  /* Typed text as it is drawn. A decomposed spelling handed to <text> or the
+     canvas is shaped piece by piece by a face that cannot compose it, so every
+     box whose text reaches a sheet is read through here. Compatibility
+     ideographs stay as typed: NFC would swap the glyph in a name. */
+  const COMPAT_IDEOGRAPH_RE = /([\uF900-\uFAFF\u{2F800}-\u{2FA1F}])/u;
+  function composed(s) {
+    return String(s).split(COMPAT_IDEOGRAPH_RE).map((run, i) => (i % 2 ? run : run.normalize("NFC"))).join("");
+  }
+
   /* The letters of typed text, one per piece, flag or trace cell, as a reader
      counts them. Text pasted from a macOS file name or a PDF can arrive
      decomposed, and splitting by code point cut "ë" into e and a loose umlaut,
@@ -1299,6 +1308,13 @@
     if (typeof Intl === "undefined" || typeof Intl.Segmenter !== "function") return Array.from(text);
     graphemeSegmenter = graphemeSegmenter || new Intl.Segmenter(undefined, { granularity: "grapheme" });
     return Array.from(graphemeSegmenter.segment(text), (x) => x.segment);
+  }
+
+  // Is the first letter Hebrew, Arabic, Syriac, Thaana or N'Ko? Such a name is
+  // read, and so assembled, from the right.
+  function readsRightToLeft(s) {
+    const first = String(s).match(/\p{L}/u);
+    return !!first && /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/.test(first[0]);
   }
 
   const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -2038,7 +2054,7 @@
          tile is no longer at `place` and falls back to the unfitted paths
          rather than to a fit of where the letter used to be. */
       const fitted = (!stencilled && place && place.ink)
-        ? fittedStrokesFor(ch, OUTLINE_SVG_FONT, 100 + place.dx, place.baselineY, "advance")
+        ? overlayStrokesFor(ch, OUTLINE_SVG_FONT, 100 + place.dx, place.baselineY)
         : null;
       addStrokeOverlay(svg, ch, fitted);
     }
@@ -2722,10 +2738,28 @@
     if (printPrefs.ink === "contrast") parts.push("High contrast");
     return parts.join(" · ");
   }
+  /* The name puzzle's preview head is authored in the page ("A4 · cut-ready"),
+     so it named a paper the PDF was not written on. Only a leading single paper
+     name is swapped for the live one; the rest of the line is the page's own,
+     and a line naming two papers ("A4 o carta") is left as written. */
+  function syncPuzzlePreviewMeta() {
+    if (!el.puzzlePreview || !PP || !PP.paperLabel) return;
+    const card = el.puzzlePreview.closest(".pt-studio-preview");
+    const meta = card && card.querySelector(".pt-preview-meta");
+    if (!meta) return;
+    // Read the authored line once: the names written back are localized
+    // ("Lettre US"), so the rewritten line cannot be matched again.
+    if (meta.dataset.paperRest === undefined) {
+      const m = meta.textContent.match(/^\s*(?:US Letter|A4|Legal)( ·[\s\S]*)$/);
+      meta.dataset.paperRest = m ? m[1].replace(/\s+$/, "") : "";
+    }
+    if (meta.dataset.paperRest) meta.textContent = PP.paperLabel() + meta.dataset.paperRest;
+  }
   function paintPaperPreview() {
     // The designer's own "paper" strip is repainted from here too, so one
     // panel change updates every surface that names the paper.
     if (typeof syncDesignPreviewMeta === "function") syncDesignPreviewMeta();
+    syncPuzzlePreviewMeta();
     // So is the letter-set block: its counts, heights and icons are the paper's.
     updateBatch();
     paintPreviewInk();
@@ -2856,6 +2890,20 @@
   function strokeDataFor(ch) {
     const table = window.UTG_STROKE_DIRECTION_DATA;
     return (table && table[ch]) ? table[ch] : null;
+  }
+
+  /* Whether the overlay can draw `ch`: it has its own route, or it is a
+     routed base letter under marks this engine can place (é, ñ, ü). */
+  function hasStrokes(ch) {
+    if (strokeDataFor(ch)) return true;
+    const parts = Array.from(ch.normalize("NFD"));
+    return parts.length > 1 && !!strokeDataFor(parts[0]) && canPlaceMarks(parts.slice(1));
+  }
+
+  // Fitted paths for the overlay: the letter's own route, or base plus marks.
+  function overlayStrokesFor(ch, fontPx, cx, baselineY) {
+    if (strokeDataFor(ch)) return fittedStrokesFor(ch, fontPx, cx, baselineY, "advance");
+    return hasStrokes(ch) ? decomposedStrokesFor(ch, fontPx, cx, baselineY) : null;
   }
 
   /* Where one character's INK sits, in whatever space the caller is drawing
@@ -3130,11 +3178,14 @@
   function addStrokeOverlay(parent, ch, fitted, opts) {
     const o = opts || {};
     const data = strokeDataFor(ch);
-    if (!data || !data.strokes || !data.strokes.length) return;
     /* Fitted paths when the caller could measure the glyph, the authored ones
        otherwise — a page serving a cached script, or a browser with no ink
-       metrics, keeps exactly the rendering it had. */
-    const paths = (fitted && fitted.length === data.strokes.length) ? fitted : data.strokes;
+       metrics, keeps exactly the rendering it had. An accented letter has no
+       authored route, so it is drawn only from a fit. */
+    const paths = data
+      ? ((fitted && fitted.length === data.strokes.length) ? fitted : data.strokes)
+      : fitted;
+    if (!paths || !paths.length) return;
     const g = svgMake("g", { class: "pt-stroke-overlay", "aria-hidden": "true" }, parent);
     const m = overlayMetrics();
     const GM = window.UltraTextGen && window.UltraTextGen.glyphMetrics;
@@ -3253,7 +3304,7 @@
   // dominant-baseline:central text) or "alphabetic" (the type baseline,
   // matching traceWordSVG's default alphabetic-baseline text).
   function letterOverlayCell(parent, ch, cx, anchorY, emPx, mode, opts) {
-    if (!strokeDataFor(ch)) return;
+    if (!hasStrokes(ch)) return;
     const scale = emPx / 210;
     const anchorUnitY = mode === "alphabetic" ? STROKE_BASELINE_UNIT_Y : 128;
     const tx = cx - 100 * scale;
@@ -3267,7 +3318,7 @@
       : centralBaselineY(anchorUnitY, OUTLINE_SVG_FONT);
     const fitted = unitBaseline == null
       ? null
-      : fittedStrokesFor(ch, OUTLINE_SVG_FONT, 100, unitBaseline, "advance");
+      : overlayStrokesFor(ch, OUTLINE_SVG_FONT, 100, unitBaseline);
     addStrokeOverlay(g, ch, fitted, opts);
   }
 
@@ -3292,9 +3343,8 @@
 
   function addWordStrokeOverlay(svg, word, fontPx, spacingPx, anchorY, mode, totalW, opts) {
     wordCellCentres(word, fontPx, spacingPx, totalW).forEach((c) => {
-      // Digits joined A-Z/a-z in strokeDirectionData.js on 2026-09-23. A
-      // character with no entry is still a no-op inside letterOverlayCell.
-      if (!/[A-Za-z0-9]/.test(c.ch)) return;
+      // A character with no route (and no base letter with one) is a no-op
+      // inside letterOverlayCell.
       letterOverlayCell(svg, c.ch, c.cx, anchorY, fontPx, mode, opts);
     });
   }
@@ -3303,8 +3353,10 @@
 
   function initStrokeToggle() {
     if (!el.strokeToggle) return;
+    /* A link that states it wins over this device's memory, without replacing it. */
+    const linked = presetGet("strokes");
     try {
-      if (localStorage.getItem(STROKE_TOGGLE_LS_KEY) === "1") el.strokeToggle.checked = true;
+      if (linked === "1" || (linked !== "0" && localStorage.getItem(STROKE_TOGGLE_LS_KEY) === "1")) el.strokeToggle.checked = true;
     } catch (e) { /* noop — storage unavailable, default unchecked */ }
     el.strokeToggle.addEventListener("change", () => {
       try { localStorage.setItem(STROKE_TOGGLE_LS_KEY, el.strokeToggle.checked ? "1" : "0"); } catch (e) { /* noop */ }
@@ -3902,6 +3954,22 @@
      recent strip and Share-as-image never carry it. Old links that do carry
      ?roster= still open the class as before. */
   let shareRosterOptIn = false;
+  /* The sheet options that are plain tick boxes. A link names one only when it
+     differs from the page's own default (recorded on load by
+     applyPresetState), so the recipient gets the sender's sheet. */
+  function presetToggles() {
+    return [
+      ["lefty", $("#pt-lefty")],
+      ["solid", el.nameSolid],
+      ["model", el.genModel],
+      ["dothint", el.designHint],
+      ["footer", moreRefs.word && moreRefs.word.check],
+      ["lfooter", moreRefs.letters && moreRefs.letters.check],
+      ["answer", firstEl([el.searchAnswer, el.cwAnswer, el.scAnswer, el.spAnswer])],
+      ["hint", el.scHint],
+      ["bank", el.spBank]
+    ].filter((t) => t[1]);
+  }
   function presetParams(opts) {
     const p = {};
     const input = primaryInput();
@@ -3965,6 +4033,12 @@
        shared link carried the sender's paper unconditionally. */
     p.paper = printPrefs.paper;
     if (printPrefs.orient !== "portrait") p.orient = printPrefs.orient;
+    presetToggles().forEach(([key, box]) => {
+      const value = box.checked ? "1" : "0";
+      if (box.dataset.ptDefault && !box.disabled && value !== box.dataset.ptDefault) p[key] = value;
+    });
+    /* Stroke numbers are remembered per device, so a link states both ways. */
+    if (el.strokeToggle && !el.strokeToggle.disabled) p.strokes = el.strokeToggle.checked ? "1" : "0";
     return p;
   }
   function presetUrl(opts) {
@@ -4077,6 +4151,15 @@
     }
     const ch = presetGet("ch");
     if (ch && el.strip && CHARS.indexOf(String(ch).toLocaleUpperCase(CASE_LOCALE)) !== -1) selectChar(String(ch).toLocaleUpperCase(CASE_LOCALE), { silent: true });
+    presetToggles().forEach(([key, box]) => {
+      box.dataset.ptDefault = box.checked ? "1" : "0";
+      const value = presetGet(key);
+      if ((value !== "1" && value !== "0") || value === box.dataset.ptDefault) return;
+      box.checked = value === "1";
+      // The box's own listeners carry the state into the preview.
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+      box.dispatchEvent(new Event("change", { bubbles: true }));
+    });
     [typeof renderNamePreview === "function" && el.nameInput ? renderNamePreview : null,
      typeof renderGenPreview === "function" && el.genInput ? renderGenPreview : null,
      typeof renderDesignPreview === "function" && el.designInput ? renderDesignPreview : null,
@@ -4302,6 +4385,7 @@
        without that the panel is a set of controls with no visible
        consequence, which is the report it was rebuilt for on 2026-09-13. */
     if (PP) wrap.appendChild(PP.buildPanel({ labels: PO, onChange: paintPaperPreview }));
+    syncPuzzlePreviewMeta();
 
     if (explicit) explicit.appendChild(wrap);
     else anchor.parentNode.insertBefore(wrap, anchor);
@@ -4632,10 +4716,11 @@
     ctx.lineJoin = "round";
     ctx.lineWidth = outlineLineWidth(fontSizePx, o.strokeWidth);
     ctx.strokeStyle = o.strokeColor || INK;
-    ctx.strokeText(text, x, y);
+    // maxWidth condenses a run that would leave the canvas; undefined is no limit.
+    ctx.strokeText(text, x, y, o.maxWidth);
     if (!o.hollow) {
       ctx.fillStyle = o.fill || "#ffffff";
-      ctx.fillText(text, x, y);
+      ctx.fillText(text, x, y, o.maxWidth);
     }
   }
 
@@ -4707,7 +4792,7 @@
          download carries it like the sheet does. The canvas drew this glyph on
          textBaseline "middle"; the overlay is placed on the alphabetic baseline
          that put it on, read back from the canvas itself. */
-      if (RENDER === "outline" && strokeOverlayOn() && strokeDataFor(ch)) {
+      if (RENDER === "outline" && strokeOverlayOn() && hasStrokes(ch)) {
         // H has a flat foot, so its ink descent below "middle" IS the distance to the baseline.
         const baseY = size * 0.5 + ctx.measureText("H").actualBoundingBoxDescent;
         if (isFinite(baseY)) {
@@ -7456,7 +7541,7 @@
     });
   }
   function nameValue() {
-    const raw = el.nameInput ? el.nameInput.value : "";
+    const raw = el.nameInput ? composed(el.nameInput.value) : "";
     return applyNameCase((raw && raw.trim()) ? raw.trim().slice(0, 40) : (nameForm || NAME_DEMO));
   }
 
@@ -8739,6 +8824,16 @@
   };
   const MARKS_BELOW = { "\u0327": 1, "\u0328": 1 };
 
+  /* The numbered overlay draws one mark above and one below at most: each side
+     has one measured box. Two marks on a side (ế, ấ, ǖ) would be drawn on top
+     of each other with wrong arrows and numbers, and how a face stacks them
+     (beside or above) is not something the two boxes can tell, so those letters
+     get no overlay. The dotted and dashed trace rows do not use this rule. */
+  function canPlaceMarks(marks) {
+    const below = marks.filter((m) => MARKS_BELOW[m]).length;
+    return marks.every((m) => MARK_STROKES[m]) && below <= 1 && marks.length - below <= 1;
+  }
+
   function decomposedStrokesFor(ch, fontPx, cx, baselineY) {
     const parts = Array.from(ch.normalize("NFD"));
     if (parts.length < 2) return null;
@@ -9222,7 +9317,7 @@
     return word;
   }
   function genValue() {
-    const raw = el.genInput ? el.genInput.value : "";
+    const raw = el.genInput ? composed(el.genInput.value) : "";
     /* An empty box with a list in use (a carried ?roster= list, a remembered
        word list, or a class) shows the list's first entry, not the demo: the
        preview is the first page of the file. It showed "The cat sat" above a
@@ -9254,6 +9349,9 @@
      numeral set. Nothing else is kept. */
   function lettersOnly(v) {
     let parts;
+    // NFC first: \p{L} skips combining marks, so a decomposed "Zoë" lost its
+    // diaeresis and a decomposed 민 split into three jamo.
+    v = String(v).normalize("NFC");
     try { parts = String(v).match(/\p{L}|[0-9]+/gu); } catch (err) { parts = String(v).match(/[A-Za-z]|[0-9]+/g); }
     if (!parts || !parts.length) return GEN_DEMO;
     // Stop at a whole item rather than cutting a number in half at the cap.
@@ -9402,7 +9500,7 @@
     // stay typed for next time, and nothing prints them until "Whole class".
     if (!mount || rosterIsOff(mount)) return [];
     const top = rungs || TRACE_LEVELS.length;
-    return mount.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).slice(0, ROSTER_CAP)
+    return composed(mount.value).split(/\r?\n/).map((s) => s.trim()).filter(Boolean).slice(0, ROSTER_CAP)
       .map((line) => {
         const m = line.match(/^(.*\S)\s+(\d{1,2})$/);
         if (m) {
@@ -9699,7 +9797,7 @@
 
   function moreTitle(scope) {
     const r = moreRefs[scope];
-    return r && r.title ? r.title.value.trim().slice(0, 60) : "";
+    return r && r.title ? composed(r.title.value).trim().slice(0, 60) : "";
   }
   // No section on the page means the sheet's own default, never "off".
   function moreFooterOn(scope, dflt) {
@@ -10577,10 +10675,10 @@
      compression. Audit 2026-09-17, R-003. */
   const DESIGN_HARD_MAX = DESIGN_MAX * 4;
   function designLines() {
-    const raw = el.designInput ? el.designInput.value : "";
+    const raw = el.designInput ? composed(el.designInput.value) : "";
     const parts = (el.designInput && el.designInput.tagName === "TEXTAREA")
       ? String(raw).split(/\r?\n/)
-      : [raw, el.designInput2 ? el.designInput2.value : ""];
+      : [raw, el.designInput2 ? composed(el.designInput2.value) : ""];
     return parts.map((x) => String(x || "").trim().slice(0, DESIGN_HARD_MAX)).filter(Boolean).slice(0, 2);
   }
   function designText() {
@@ -10594,7 +10692,7 @@
     return lines.length > 1 ? lines[1] : "";
   }
   function designHeadingText() {
-    return el.designHeading ? el.designHeading.value.trim().slice(0, DESIGN_HEADING_MAX) : "";
+    return el.designHeading ? composed(el.designHeading.value).trim().slice(0, DESIGN_HEADING_MAX) : "";
   }
   // The heading a given sheet carries. On a class set the heading is a
   // per-child string, not a constant: typing "Emma's Coloring Page" (which is
@@ -12251,6 +12349,7 @@
       const text = designText(), line2 = designLine2(), heading = headingForName(designHeadingText(), null);
       let lines = line2 ? [text, line2] : [text];
     let wrapped = false;
+      const fileStem = lines.join(" ");
       const borderSym = designBorderSym();
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
 
@@ -12289,6 +12388,8 @@
         }
       } else {
         const cy = G.inkCy(hasHeading);
+        // Break an over-long line exactly where the preview and PDF break it.
+        lines = autoWrapLines(text, lines, DESIGN_MAX + 1);
         /* The same measured fit the SVG sheet uses. This branch kept the
            character-count ladder R-013 replaced there — `(W-140)*1.3/maxLen`
            clamped into three steps — so the downloaded PNG and the preview
@@ -12304,7 +12405,7 @@
           Math.floor(Math.min.apply(null, lines.map(fitP))))));
         ctx.font = FONT_WEIGHT + " " + fs + "px " + FONT;
         ctx.lineJoin = "round";
-        const drawLine = (str, y) => paintOutlineText(ctx, str, W / 2, y, fs);
+        const drawLine = (str, y) => paintOutlineText(ctx, str, W / 2, y, fs, { maxWidth: availP });
         if (lines.length === 2) {
           drawLine(lines[0], cy - fs * 0.68);
           drawLine(lines[1], cy + fs * 0.68);
@@ -12328,7 +12429,7 @@
       }
 
       drawCredit(ctx, W, canvasH);
-      downloadCanvas(canvas, PNG_PREFIX + "-" + (slugify(lines.join(" ")) || "sheet") + ".png", "design");
+      downloadCanvas(canvas, PNG_PREFIX + "-" + (slugify(fileStem) || "sheet") + ".png", "design");
     });
   }
 
@@ -12515,7 +12616,7 @@
   const FLAG_TEXT_Y = 100, FLAG_TEXT_SIZE = 104;
 
   function bannerValue() {
-    const raw = el.bannerInput ? el.bannerInput.value : "";
+    const raw = el.bannerInput ? composed(el.bannerInput.value) : "";
     return (raw && raw.trim()) ? raw.trim().slice(0, 40) : BANNER_DEMO;
   }
 
@@ -12802,11 +12903,11 @@
   const puzzleState = { border: "none" };
 
   function puzzleValue() {
-    const raw = el.puzzleInput ? el.puzzleInput.value : "";
+    const raw = el.puzzleInput ? composed(el.puzzleInput.value) : "";
     return (raw && raw.trim()) ? raw.trim().slice(0, 20) : PUZZLE_DEMO;
   }
   function puzzleHeadingText() {
-    return el.puzzleHeading ? el.puzzleHeading.value.trim().slice(0, 48) : "";
+    return el.puzzleHeading ? composed(el.puzzleHeading.value).trim().slice(0, 48) : "";
   }
   function puzzleBorderKey() {
     return el.puzzleBorderGroup ? puzzleState.border : "none";
@@ -12855,6 +12956,8 @@
   function puzzleRowNode(word) {
     const row = document.createElement("div");
     row.className = "pt-puzzle-row";
+    // Set both ways: a Latin name on a right-to-left page still reads from the left.
+    row.dir = readsRightToLeft(word) ? "rtl" : "ltr";
     const cols = [];
     typedLetters(word).forEach((rawCh) => {
       if (rawCh === " ") {
@@ -12985,19 +13088,21 @@
       const availW = W - pad * 2;
       const weights = chars.map((c) => (c === " " ? 0.6 : 1));
       const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
-      let x = pad;
+      const rtl = readsRightToLeft(word);
+      let used = 0;
       const boundaries = [];
       chars.forEach((rawCh, i) => {
         const w = availW * (weights[i] / totalWeight);
+        const x = rtl ? W - pad - used - w : pad + used;
         if (rawCh !== " ") {
           const ch = pieceChar(rawCh);
           const cx = x + w / 2, cy = rowTop + rowH / 2;
           const fs = Math.min(rowH * 0.8, w * 0.85);
           ctx.font = FONT_WEIGHT + " " + Math.round(fs) + "px " + FONT;
           paintOutlineText(ctx, ch, cx, cy, fs);
-          if (x > pad) boundaries.push(x);
+          if (used > 0) boundaries.push(rtl ? x + w : x);
         }
-        x += w;
+        used += w;
       });
       ctx.setLineDash([12, 10]);
       ctx.strokeStyle = "#94a3b8";
@@ -13100,29 +13205,44 @@
      js/printables/wordList.js, which each builder calls at run time. It is
      inserted ahead of the builder with async off: dynamically inserted
      scripts with async = false run in insertion order, so the parser is
-     always there before the first build, without a second round trip. */
-  function loadWordListParser(onload) {
+     always there before the first build, without a second round trip.
+
+     A tag that failed is taken out of <head> again, so the next preview or
+     print asks for the file afresh; left in place it stopped every later
+     attempt until a reload. Waiting prints are dropped with it, so a retry
+     that succeeds does not open one dialog per earlier click. */
+  function dropFailedModule(sc, src) {
+    sc.remove();
+    spPuzzleWaiters.length = 0;
+    console.warn("[printables] " + src + " failed to load.");
+  }
+  function loadWordListParser() {
     if (window.UltraTextGen && window.UltraTextGen.wordList) return;
     if (document.querySelector("script[data-pt-wordlist]")) return;
     const sc = document.createElement("script");
     sc.src = "/js/printables/wordList.js";
     sc.async = false;
     sc.setAttribute("data-pt-wordlist", "");
-    if (onload) sc.onload = onload;
-    sc.onerror = () => console.warn("[printables] js/printables/wordList.js failed to load.");
+    sc.onload = () => {
+      const U = window.UltraTextGen || {};
+      if (U.wordSearch) renderSearchPreview();
+      if (U.crossword) { renderCwPreview(); renderScPreview(); }
+      renderSpPreview();
+    };
+    sc.onerror = () => dropFailedModule(sc, "js/printables/wordList.js");
     document.head.appendChild(sc);
   }
   function loadWordSearchModule() {
     if (!el.searchInput || !el.searchPreview) return;
+    loadWordListParser();
     if (window.UltraTextGen && window.UltraTextGen.wordSearch) return;
     if (document.querySelector("script[data-pt-wordsearch]")) return;
-    loadWordListParser();
     const sc = document.createElement("script");
     sc.src = "/js/printables/wordSearch.js";
     sc.async = false;
     sc.setAttribute("data-pt-wordsearch", "");
     sc.onload = () => { renderSearchPreview(); };
-    sc.onerror = () => console.warn("[printables] js/printables/wordSearch.js failed to load.");
+    sc.onerror = () => dropFailedModule(sc, "js/printables/wordSearch.js");
     document.head.appendChild(sc);
   }
 
@@ -13131,7 +13251,7 @@
     return (raw && raw.trim()) ? raw : SEARCH_DEMO;
   }
   function searchHeadingText() {
-    return el.searchHeading ? el.searchHeading.value.trim().slice(0, 48) : "";
+    return el.searchHeading ? composed(el.searchHeading.value).trim().slice(0, 48) : "";
   }
   function searchAnswerOn() {
     return !!(el.searchAnswer && el.searchAnswer.checked);
@@ -13296,6 +13416,7 @@
 
   function renderSearchPreview() {
     if (!el.searchPreview) return;
+    loadWordSearchModule();
     const built = searchBuild(null);
     el.searchPreview.innerHTML = "";
     if (searchHasPuzzle(built)) el.searchPreview.appendChild(searchSheetNode(null, false));
@@ -13306,7 +13427,7 @@
   function printSearch() {
     // pngMode is set by the PNG button just before this: clear it, or the next
     // print would be written as a PNG.
-    if (!searchHasPuzzle(searchBuild(null))) { pngMode = false; return; }
+    if (!searchHasPuzzle(searchBuild(null))) { pngMode = false; loadWordSearchModule(); return; }
     const holder = document.createElement("div");
     holder.className = "pt-search-print-holder";
     const answer = searchAnswerOn();
@@ -13361,7 +13482,7 @@
     if (answer) appendSheetPages(holder, PUZZLE_LEVELS, (key) => levelSheet(key, true));
   }
   function printSearchLadder() {
-    if (!searchHasPuzzle(searchBuild(null))) return;
+    if (!searchHasPuzzle(searchBuild(null))) { loadWordSearchModule(); return; }
     const holder = document.createElement("div");
     holder.className = "pt-search-print-holder pt-class-set";
     puzzleLadderPages(holder, el.searchLevelGroup, (key, ans) => searchSheetNode(null, ans, key), searchAnswerOn());
@@ -13476,20 +13597,20 @@
   }
   function loadWordPuzzlesModule() {
     if (!(el.cwInput && el.cwPreview) && !(el.scInput && el.scPreview)) return;
+    loadWordListParser();
     if (window.UltraTextGen && window.UltraTextGen.crossword) return;
     if (document.querySelector("script[data-pt-wordpuzzles]")) return;
-    loadWordListParser();
     const sc = document.createElement("script");
     sc.src = "/js/printables/wordPuzzles.js";
     sc.async = false;
     sc.setAttribute("data-pt-wordpuzzles", "");
     sc.onload = () => { renderCwPreview(); renderScPreview(); };
-    sc.onerror = () => console.warn("[printables] js/printables/wordPuzzles.js failed to load.");
+    sc.onerror = () => dropFailedModule(sc, "js/printables/wordPuzzles.js");
     document.head.appendChild(sc);
   }
 
   function headingOf(input, fallback) {
-    const typed = input ? input.value.trim().slice(0, 48) : "";
+    const typed = input ? composed(input.value).trim().slice(0, 48) : "";
     return typed || fallback;
   }
   function sheetTitle(text, seedName, forWhom, showAnswer, answerKey) {
@@ -13710,6 +13831,7 @@
 
   function renderCwPreview() {
     if (!el.cwPreview) return;
+    loadWordPuzzlesModule();
     const built = cwBuild(null);
     el.cwPreview.innerHTML = "";
     if (built && built.entries.length) el.cwPreview.appendChild(cwSheetNode(null, false));
@@ -13849,6 +13971,7 @@
 
   function renderScPreview() {
     if (!el.scPreview) return;
+    loadWordPuzzlesModule();
     const built = scBuild(null);
     el.scPreview.innerHTML = "";
     if (built && built.words.length) el.scPreview.appendChild(scSheetNode(null, false));
@@ -13857,6 +13980,7 @@
   }
 
   function printScramble() {
+    if (!scBuild(null)) { pngMode = false; renderScPreview(); return; }
     const holder = document.createElement("div");
     holder.className = "pt-search-print-holder";
     const answer = scAnswerOn();
@@ -13877,6 +14001,7 @@
   }
 
   function printScrambleLadder() {
+    if (!scBuild(null)) { renderScPreview(); return; }
     const holder = document.createElement("div");
     holder.className = "pt-search-print-holder pt-class-set";
     puzzleLadderPages(holder, el.scLevelGroup, (key, ans) => scSheetNode(null, ans, key), scAnswerOn());
@@ -14048,7 +14173,7 @@
 
   function spHead(sheet, key, seedName, note) {
     const L = T.spelling;
-    const typed = el.spHeading ? el.spHeading.value.trim().slice(0, 48) : "";
+    const typed = el.spHeading ? composed(el.spHeading.value).trim().slice(0, 48) : "";
     const title = key === "answers" ? L.answers.title : L[key].title;
     const h = document.createElement("h3");
     h.className = "pt-search-heading-text";
@@ -14429,7 +14554,8 @@
     el.spMeta.textContent = bits.join(" · ");
   }
   function renderSpPreview() {
-    if (!el.spPreview || !spListNs()) return;
+    if (!el.spPreview) return;
+    if (!spListNs()) { loadWordListParser(); return; }
     const parsed = spParse();
     const plan = parsed.words.length ? spPlan(parsed.words) : [];
     renderSpTabs(plan);
@@ -14441,6 +14567,7 @@
   }
 
   function printSpelling() {
+    if (!spListNs()) { loadWordListParser(); return; }
     const parsed = spParse();
     const plan = parsed.words.length ? spPlan(parsed.words) : [];
     if (!plan.length) return;
@@ -14468,7 +14595,7 @@
      async off so they run in insertion order. `then` runs once both are in. */
   const spPuzzleWaiters = [];
   function loadSpPuzzles(then) {
-    if (then) spPuzzleWaiters.push(then);
+    if (then && spPuzzleWaiters.indexOf(then) === -1) spPuzzleWaiters.push(then);
     const U = window.UltraTextGen || {};
     const done = () => {
       const V = window.UltraTextGen || {};
@@ -14486,7 +14613,8 @@
         sc.src = m[1];
         sc.async = false;
         sc.setAttribute(m[2], "");
-        sc.onerror = () => console.warn("[printables] " + m[1] + " failed to load.");
+        const tag = sc;
+        sc.onerror = () => dropFailedModule(tag, m[1].slice(1));
         document.head.appendChild(sc);
       }
       sc.addEventListener("load", done);
@@ -14648,7 +14776,7 @@
     loadQrModule();
     loadWordSearchModule();
     loadWordPuzzlesModule();
-    if (el.spInput && el.spPreview) loadWordListParser(() => renderSpPreview());
+    if (el.spInput && el.spPreview) loadWordListParser();
     /* OUT-06 -- publish the page's own face to the glyph surfaces.
 
        CFG.font reached the SVG paths and the canvas export, and NEVER reached

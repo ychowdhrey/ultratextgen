@@ -55,7 +55,10 @@
       .toLowerCase()
       // Letters NFD does not decompose, so "yapistir" finds "yapıştır" and
       // "weiss" finds "weiß". Applied to the index and the query alike.
-      .replace(/[łøđıæœß]/g, function (c) { return PLAIN_LETTERS[c]; });
+      .replace(/[łøđıæœß]/g, function (c) { return PLAIN_LETTERS[c]; })
+      // Katakana to hiragana, so はーと finds a page that writes ハート. After
+      // NFD a dakuten is a separate mark, so バ and ば fold together too.
+      .replace(/[\u30a1-\u30f6]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
   }
 
   // A combining mark is part of its word (Japanese dakuten, Devanagari and
@@ -67,11 +70,29 @@
 
   // A visitor's spelling of a word the index spells another way. "kamoji" is
   // the common spelling of kaomoji (the kaomoji hub says so in its own text),
-  // and the index has no page that contains it.
-  const QUERY_ALIASES = { kamoji: "kaomoji" };
+  // and the index has no page that contains it. 글꼴 is the standard Korean word
+  // for "font", which the ko index writes as 폰트. The Japanese entries are the
+  // kana readings of words the ja index writes in kanji. Both sides go through
+  // normalize(), as query tokens do: NFD splits Hangul and dakuten, so a
+  // literal key would never match.
+  const QUERY_ALIASES = Object.create(null);
+  [
+    ["kamoji", "kaomoji"],
+    ["글꼴", "폰트"],
+    ["ほし", "星"],
+    ["やじるし", "矢印"],
+    ["きごう", "記号"],
+    ["おんぷ", "音符"]
+  ].forEach(function (pair) { QUERY_ALIASES[normalize(pair[0])] = normalize(pair[1]); });
+
+  function unalias(token) {
+    return QUERY_ALIASES[token] || QUERY_ALIASES[token.replace(/s$/, "")] || token;
+  }
+
+  const LOCALE_PREFIX = /^\/[a-z]{2}(?:-[a-z]{2})?\//;
 
   function slugWords(path) {
-    return path.replace(/^\/[a-z]{2}(?:-[a-z]{2})?\//, "/").split(/[\/-]+/).filter(Boolean).join(" ");
+    return path.replace(LOCALE_PREFIX, "/").split(/[\/-]+/).filter(Boolean).join(" ");
   }
 
   // rows: [path, title, description, section]
@@ -84,7 +105,11 @@
         desc: r[2],
         section: r[3],
         extra: !!extra,
-        depth: r[0].split("/").filter(Boolean).length,
+        // Counted without the locale folder, so /ko/library/x/ ranks and is
+        // capped like /library/x/.
+        depth: r[0].replace(LOCALE_PREFIX, "/").split("/").filter(Boolean).length,
+        pathDepth: r[0].split("/").filter(Boolean).length,
+        localeHome: LOCALE_PREFIX.test(r[0]) && r[0].replace(LOCALE_PREFIX, "/") === "/",
         fields: [
           { text: title, words: tokenize(r[1]), weight: 3 },
           { text: normalize(slugWords(r[0])), words: tokenize(slugWords(r[0])), weight: 2 },
@@ -134,6 +159,13 @@
     return best;
   }
 
+  // Each folder below the first costs a page 0.4. A locale homepage keeps
+  // that step over its own top-level pages, which the depth above would tie
+  // with it.
+  function depthPenalty(entry) {
+    return entry.localeHome ? -0.4 : 0.4 * Math.max(0, entry.depth - 1);
+  }
+
   function scoreEntry(entry, tokens, phrase) {
     let score = 0;
     for (let t = 0; t < tokens.length; t++) {
@@ -150,17 +182,43 @@
     else if (tokens.length > 1 && entry.titleNorm.indexOf(phrase) !== -1) score += 2;
     // Prefer a hub over the 26 per-letter pages under it, and a short, exact
     // title over a long one that merely mentions the word.
-    score -= 0.4 * Math.max(0, entry.depth - 1);
+    score -= depthPenalty(entry);
     score -= entry.title.length / 120;
     if (entry.extra) score -= 2;
     return score;
   }
 
-  function search(entries, query, limit) {
-    const tokens = tokenize(query).map(function (t) {
-      return QUERY_ALIASES[t] || QUERY_ALIASES[t.replace(/s$/, "")] || t;
-    });
-    if (!tokens.length) return [];
+  // A pasted symbol or emoji (★, ©, ❤️) has no letter or digit, so tokenize()
+  // drops it. It is then looked up as a character in the title and description
+  // as written: normalize() would turn ≠ into =. Only the emoji variation
+  // selectors are ignored. Plain ASCII punctuation is not a symbol here.
+  const SYMBOL = /\p{S}|(?![\u0000-\u007f])\p{P}/u;
+
+  function withoutSelectors(s) {
+    return String(s || "").replace(/[\ufe0e\ufe0f]/g, "");
+  }
+
+  function symbolSearch(entries, query, limit) {
+    const symbol = withoutSelectors(query).trim();
+    if (!SYMBOL.test(symbol)) return [];
+    const hits = [];
+    for (let i = 0; i < entries.length; i++) {
+      const e = entries[i];
+      let score = withoutSelectors(e.title).indexOf(symbol) !== -1 ? 4.5
+        : (withoutSelectors(e.desc).indexOf(symbol) !== -1 ? 1.5 : 0);
+      if (!score) continue;
+      score -= depthPenalty(e);
+      score -= e.title.length / 120;
+      if (e.extra) score -= 2;
+      hits.push({ entry: e, score: score });
+    }
+    return capped(hits, limit);
+  }
+
+  // asTyped skips the aliases; only keepHome() asks for that.
+  function search(entries, query, limit, asTyped) {
+    const tokens = asTyped ? tokenize(query) : tokenize(query).map(unalias);
+    if (!tokens.length) return symbolSearch(entries, query, limit);
     const phrase = tokens.join(" ");
     const hits = [];
     for (let i = 0; i < entries.length; i++) {
@@ -174,14 +232,23 @@
     hits.sort(function (a, b) {
       return b.score - a.score || (a.entry.path < b.entry.path ? -1 : 1);
     });
+    const max = limit || MAX_RESULTS;
+    const out = thinned(hits, max, "depth");
+    // Showing every /xx/library/ page must not push the locale homepage down:
+    // it keeps the place it has when those pages are capped by their full path.
+    const before = thinned(hits, max, "pathDepth");
+    return placeHome(out, before, max);
+  }
+
+  function thinned(hits, max, depthKey) {
     // A family of per-item pages (Bubble Letter A…Z, Cursive A…Z) would
     // otherwise fill the whole list and push its own hub off it, so at most
     // two pages are shown from any one folder two or more levels down.
     const perParent = {};
     const out = [];
-    for (let i = 0; i < hits.length && out.length < (limit || MAX_RESULTS); i++) {
+    for (let i = 0; i < hits.length && out.length < max; i++) {
       const e = hits[i].entry;
-      if (e.depth >= 3) {
+      if (e[depthKey] >= 3) {
         const parent = e.path.replace(/[^\/]+\/$/, "");
         perParent[parent] = (perParent[parent] || 0) + 1;
         if (perParent[parent] > MAX_PER_FOLDER) continue;
@@ -189,6 +256,19 @@
       out.push(e);
     }
     return out;
+  }
+
+  // list, with the locale homepage no lower than it stands in `before`.
+  function placeHome(list, before, max) {
+    let at = -1;
+    for (let i = 0; i < before.length && at < 0; i++) if (before[i].localeHome) at = i;
+    if (at < 0) return list;
+    const home = before[at];
+    const now = list.indexOf(home);
+    if (now >= 0 && now <= at) return list;
+    const out = list.filter(function (e) { return e !== home; });
+    out.splice(at, 0, home);
+    return out.slice(0, max);
   }
 
   /* ── When no page holds every word ─────────────────────────────────────────
@@ -238,26 +318,25 @@
   // A spaceless run is segmented before it is normalized, so the segmenter
   // sees the word as written; every other word is the tokenize() word the
   // first pass uses, aliases included.
-  function relaxedTokens(query) {
+  function relaxedTokens(query, asTyped) {
+    const alias = asTyped ? function (t) { return t; } : unalias;
     const out = [];
     foldWidth(query).normalize("NFC").split(/[^\p{L}\p{N}\p{M}]+/u).forEach(function (chunk) {
       if (!chunk) return;
       if (SPACELESS.test(chunk)) {
         spacelessWords(chunk).forEach(function (w) {
-          const t = normalize(w);
+          const t = alias(normalize(w));
           if (tokenize(t).length) out.push(t);
         });
         return;
       }
-      tokenize(chunk).forEach(function (t) {
-        out.push(QUERY_ALIASES[t] || QUERY_ALIASES[t.replace(/s$/, "")] || t);
-      });
+      tokenize(chunk).forEach(function (t) { out.push(alias(t)); });
     });
     return out.filter(function (t, i) { return out.indexOf(t) === i; });
   }
 
-  function relaxedSearch(entries, query, limit) {
-    const tokens = relaxedTokens(query);
+  function relaxedSearch(entries, query, limit, asTyped) {
+    const tokens = relaxedTokens(query, asTyped);
     if (!tokens.length || !entries.length) return [];
     const n = entries.length;
     const df = tokens.map(function () { return 0; });
@@ -291,7 +370,7 @@
       const e = r.entry;
       let score = 0;
       for (let t = 0; t < tokens.length; t++) score += r.scores[t] * idf[t];
-      score -= 0.4 * Math.max(0, e.depth - 1);
+      score -= depthPenalty(e);
       score -= e.title.length / 120;
       if (e.extra) score -= 2;
       hits.push({ entry: e, score: score });
@@ -312,8 +391,18 @@
   function suggest(own, english, query, limit) {
     const max = limit || MAX_RESULTS;
     const strict = fill(search, own, english, query, max);
-    if (strict.length) return { results: strict, match: "all_words" };
+    if (strict.length) return { results: keepHome(own, english, query, strict, max), match: "all_words" };
     return { results: fill(relaxedSearch, own, english, query, max), match: "some_words" };
+  }
+
+  // An alias (글꼴 for 폰트) can fill the every-word pass for a query that has
+  // no full match as typed. The locale homepage such a query lists through the
+  // second pass stays listed.
+  function keepHome(own, english, query, list, max) {
+    const aliased = tokenize(query).some(function (t) { return unalias(t) !== t; });
+    if (!aliased || search(own || [], query, max, true).length
+      || search(english || [], query, max, true).length) return list;
+    return placeHome(list, relaxedSearch(own || [], query, max, true), max);
   }
 
   /* ── Zero-result reporting ─────────────────────────────────────────────────

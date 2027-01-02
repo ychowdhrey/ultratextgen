@@ -122,6 +122,8 @@ for (const s of thai) t('ordinary Thai survives the decoder: ' + s, E.decodeZalg
 t('a single Thai tone mark after a Latin letter also survives (not a run)', E.decodeZalgo('a' + MAI_THO + 'b'), 'a' + MAI_THO + 'b');
 t('two DIFFERENT tone marks in a row are not a generated run and survive', E.decodeZalgo('a่้'), 'a่้');
 t('Thai vowels above and below are not tone marks and survive', E.decodeZalgo('กิ กี กึ กื กุ กู กั ก็ ก์'), 'กิ กี กึ กื กุ กู กั ก็ ก์');
+t('keycap emoji survive the decoder', E.decodeZalgo('1\uFE0F\u20E3 #\u20E3'), '1\uFE0F\u20E3 #\u20E3');
+t('U+20E3 on anything else is still stripped', E.decodeZalgo('a\u20E3'), 'a');
 t('Lao tone marks are outside the decoder (not generated here)', E.decodeZalgo('a້້'), 'a້້');
 
 // --- Extreme: the classic engine with a larger budget (a mode, not a wider default) ---

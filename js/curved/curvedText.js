@@ -60,6 +60,64 @@
     return str.split("");
   }
 
+  /* Glyph-mode shapes place one unit at a time from left to right, which SVG's
+     own bidi cannot reorder. So a line with Hebrew or Arabic is cut into units
+     here and put in visual order. Arabic-family words stay whole, because
+     letters drawn one by one lose their joins. */
+  let RTL_RE = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
+  let JOINING_RE = /[\p{Script=Arabic}\p{Script=Syriac}\p{Script=Nko}]/u;
+  let LTR_RE = /(?![\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC])[\p{L}\p{Nd}]/u;
+
+  // Returns [{ ch, rtl }] in the order they are drawn, left to right.
+  function toVisualUnits(line) {
+    if (!RTL_RE.test(line)) return toGraphemes(line).map(function (ch) { return { ch: ch, rtl: false }; });
+    let units = [];
+    line.split(/(\s+)/).forEach(function (word) {
+      if (!word) return;
+      let rtl = RTL_RE.test(word);
+      if (rtl && JOINING_RE.test(word)) units.push({ ch: word, rtl: true });
+      else toGraphemes(word).forEach(function (ch) { units.push({ ch: ch, rtl: RTL_RE.test(ch) }); });
+    });
+    // Letters and digits have a side of their own; spaces and punctuation take the line's side
+    // unless left-to-right text surrounds them.
+    let first = line.match(/\p{L}/u);
+    let baseRtl = !!first && RTL_RE.test(first[0]);
+    // A bracket follows the line, so "(Bob)" in a Hebrew line stays a pair.
+    let dirs = units.map(function (u) {
+      if (/^[()\[\]{}<>]$/.test(u.ch)) { u.rtl = baseRtl; return baseRtl ? "rtl" : "ltr"; }
+      return u.rtl ? "rtl" : (LTR_RE.test(u.ch) ? "ltr" : "");
+    });
+    // A percent or currency sign stays on the same side of its number: 50%, $5.
+    let isDigit = function (i) { return !!units[i] && /^\p{Nd}/u.test(units[i].ch); };
+    units.forEach(function (u, i) {
+      if (!dirs[i] && /^[%‰$€£¥₪°#٪]$/.test(u.ch) && (isDigit(i - 1) || isDigit(i + 1))) { dirs[i] = "ltr"; u.rtl = false; }
+    });
+    for (let i = 0; i < dirs.length; i++) {
+      if (dirs[i]) continue;
+      let j = i;
+      while (j < dirs.length && !dirs[j]) j++;
+      let before = i > 0 ? dirs[i - 1] : "";
+      let after = j < dirs.length ? dirs[j] : "";
+      let side = before && before === after ? before : (baseRtl ? "rtl" : "ltr");
+      for (; i < j; i++) { dirs[i] = side; units[i].rtl = side === "rtl"; }
+      i--;
+    }
+    // Runs against the line's direction keep their own internal order.
+    let runs = [];
+    units.forEach(function (u, i) {
+      let last = runs[runs.length - 1];
+      if (last && last.dir === dirs[i]) last.units.push(u);
+      else runs.push({ dir: dirs[i], units: [u] });
+    });
+    if (baseRtl) runs.reverse();
+    let out = [];
+    runs.forEach(function (run) {
+      if (run.dir === "rtl") run.units.reverse();
+      out = out.concat(run.units);
+    });
+    return out;
+  }
+
   // East Asian wide and fullwidth characters (Hangul, kana, CJK ideographs,
   // fullwidth forms) and emoji advance about 1em, not the Latin 0.62em.
   let WIDE_RE = /[\u1100-\u115F\u2E80-\u303E\u3041-\u33FF\u3400-\u9FFF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]|\p{Extended_Pictographic}|[\u{20000}-\u{3FFFD}]/u;
@@ -111,14 +169,27 @@
   // Circular family — concentric stacking (same center, shrinking radius).
   // baseRadius formula preserves the original single-shape 40 (tight) .. 420
   // (flat) range so `intensity` is exactly the old 0-100 curve-amount slider
-  // fraction, unchanged.
+  // fraction, unchanged, except that the radius never drops below what the
+  // text needs: SVG silently drops whatever runs past the end of a textPath.
+  // `halfTurns` is the path length in units of PI*r (1 = arch, 2 = circle).
+  function circularRadius(params, halfTurns) {
+    let radius = 40 + (1 - params.intensity) * 380;
+    for (let i = 0; i < params.lines.length; i++) {
+      let line = params.lines[i];
+      let measured = measureWidth(line, params.font);
+      let span = measured
+        ? (measured + line.length * params.letterSpacing) * 1.03
+        : estimateLongestLineSpan([line], params.fontSize, params.letterSpacing);
+      radius = Math.max(radius, span / (halfTurns * Math.PI) + i * params.lineGap);
+    }
+    return radius;
+  }
 
   function layout_arch(params) {
     let fontSize = params.fontSize;
-    let intensity = params.intensity;
     let lineGap = params.lineGap;
     let lines = params.lines;
-    let baseRadius = 40 + (1 - intensity) * 380;
+    let baseRadius = circularRadius(params, 1);
     let pad = fontSize;
     let cx = pad + baseRadius;
     let cy = pad + fontSize + baseRadius;
@@ -134,10 +205,9 @@
 
   function layout_valley(params) {
     let fontSize = params.fontSize;
-    let intensity = params.intensity;
     let lineGap = params.lineGap;
     let lines = params.lines;
-    let baseRadius = 40 + (1 - intensity) * 380;
+    let baseRadius = circularRadius(params, 1);
     let pad = fontSize;
     let cx = pad + baseRadius;
     let cy = pad;
@@ -153,10 +223,9 @@
 
   function layout_circle(params) {
     let fontSize = params.fontSize;
-    let intensity = params.intensity;
     let lineGap = params.lineGap;
     let lines = params.lines;
-    let baseRadius = 40 + (1 - intensity) * 380;
+    let baseRadius = circularRadius(params, 2);
     let pad = fontSize;
     let cx = pad + fontSize + baseRadius;
     let cy = pad + fontSize + baseRadius;
@@ -179,10 +248,9 @@
   function layout_circleIn(params) {
     let lines = params.lines;
     let fontSize = params.fontSize;
-    let intensity = params.intensity;
     let lineGap = params.lineGap;
 
-    let baseRadius = 40 + (1 - intensity) * 380;
+    let baseRadius = circularRadius(params, 2);
 
     let pad = fontSize;
     let cx = pad + fontSize + baseRadius;
@@ -536,6 +604,23 @@
          width: number, height: number }
      ------------------------------------------------------------------------ */
 
+  // A whole word kept together is far wider than one letter, so a line holding
+  // one is spaced by measured width instead of one step per unit.
+  function isWordUnit(ch) { return toGraphemes(ch).length > 1; }
+  function unitWidth(ch, params) {
+    let w = measureWidth(ch, params.font);
+    if (isWordUnit(ch)) return w || toGraphemes(ch).length * params.fontSize * 0.62;
+    return Math.max(w, WIDE_RE.test(ch) ? params.fontSize : 0);
+  }
+  // Distance of each unit's centre from the first one's.
+  function unitOffsets(widths, advance, letterSpacing) {
+    let offsets = [0];
+    for (let i = 1; i < widths.length; i++) {
+      offsets.push(offsets[i - 1] + Math.max(advance, (widths[i - 1] + widths[i]) / 2 + letterSpacing));
+    }
+    return offsets;
+  }
+
   function layout_fan(params) {
     let graphemesPerLine = params.graphemesPerLine;
     let fontSize = params.fontSize;
@@ -548,6 +633,7 @@
 
     let rawLines = [];
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    let widest = 0;
 
     for (let li = 0; li < graphemesPerLine.length; li++) {
       let glyphsSrc = graphemesPerLine[li];
@@ -559,12 +645,23 @@
         let sweepDeg = Math.min(140, n * (4 + intensity * 10) + letterSpacing * 0.5);
         let angleStep = n > 1 ? sweepDeg / (n - 1) : 0;
         let startAngle = -sweepDeg / 2;
+        let thetas = glyphsSrc.map(function (ch, i) { return n > 1 ? startAngle + i * angleStep : 0; });
+        let r = radius;
+        if (glyphsSrc.some(isWordUnit)) {
+          let widths = glyphsSrc.map(function (ch) { return unitWidth(ch, params); });
+          let offsets = unitOffsets(widths, advance, letterSpacing);
+          let span = offsets[n - 1] + (widths[0] + widths[n - 1]) / 2;
+          r = Math.max(radius, span / ((140 * Math.PI) / 180));
+          thetas = offsets.map(function (o) { return ((o - offsets[n - 1] / 2) / r) * (180 / Math.PI); });
+          widest = Math.max.apply(null, widths.concat(widest));
+        }
 
         for (let i = 0; i < n; i++) {
-          let thetaDeg = n > 1 ? startAngle + i * angleStep : 0;
+          let thetaDeg = thetas[i];
           let thetaRad = (thetaDeg * Math.PI) / 180;
-          let x = radius * Math.sin(thetaRad);
-          let y = -radius * Math.cos(thetaRad) + lineOffsetY;
+          let x = r * Math.sin(thetaRad);
+          // Lines keep their apex spacing even when a wide one needs a larger arc.
+          let y = -r * Math.cos(thetaRad) + (r - radius) + lineOffsetY;
 
           rawGlyphs.push({ ch: glyphsSrc[i], x: x, y: y, rotation: thetaDeg });
 
@@ -580,7 +677,7 @@
 
     if (minX === Infinity) { minX = 0; maxX = 0; minY = 0; maxY = 0; }
 
-    let margin = Math.max(fontSize * 1.5, advance);
+    let margin = Math.max(fontSize * 1.5, advance, widest / 2 + fontSize / 2);
     let shiftX = margin - minX;
     let shiftY = margin - minY;
 
@@ -610,6 +707,7 @@
 
     let rawLines = [];
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    let widest = 0;
 
     for (let li = 0; li < graphemesPerLine.length; li++) {
       let glyphsSrc = graphemesPerLine[li];
@@ -620,20 +718,21 @@
       if (n > 0) {
         // Each step is at least the Latin advance, wider where the two glyphs
         // either side of it need the room (Hangul, CJK, fullwidth, "W").
-        let widths = glyphsSrc.map(function (ch) {
-          return Math.max(measureWidth(ch, params.font), WIDE_RE.test(ch) ? fontSize : 0);
-        });
-        let offsets = [0];
-        for (let i = 1; i < n; i++) {
-          offsets.push(offsets[i - 1] + Math.max(advance, (widths[i - 1] + widths[i]) / 2 + letterSpacing));
-        }
+        let widths = glyphsSrc.map(function (ch) { return unitWidth(ch, params); });
+        let offsets = unitOffsets(widths, advance, letterSpacing);
         let startX = -offsets[n - 1] / 2;
 
         for (let i = 0; i < n; i++) {
           let x = startX + offsets[i];
           let wobble = Math.sin(i * 1.3) * (2 + intensity * 6);
           let y = lineOffsetY + wobble;
-          let rotation = i % 2 === 0 ? angle : -angle;
+          let tilt = angle;
+          if (isWordUnit(glyphsSrc[i])) {
+            // Keep a long word's ends inside its own line.
+            tilt = Math.min(angle, (Math.asin(Math.min(1, (fontSize * 0.7) / widths[i])) * 180) / Math.PI);
+            widest = Math.max(widest, widths[i]);
+          }
+          let rotation = i % 2 === 0 ? tilt : -tilt;
 
           rawGlyphs.push({ ch: glyphsSrc[i], x: x, y: y, rotation: rotation });
 
@@ -649,7 +748,7 @@
 
     if (minX === Infinity) { minX = 0; maxX = 0; minY = 0; maxY = 0; }
 
-    let margin = Math.max(fontSize * 1.2, advance);
+    let margin = Math.max(fontSize * 1.2, advance, widest / 2 + fontSize / 2);
     let shiftX = margin - minX;
     let shiftY = margin - minY;
 
@@ -743,7 +842,8 @@
     let svgBody, width, height;
 
     if (shape.mode === "glyph") {
-      let graphemesPerLine = lines.map(toGraphemes);
+      let unitsPerLine = lines.map(toVisualUnits);
+      let graphemesPerLine = unitsPerLine.map(function (units) { return units.map(function (u) { return u.ch; }); });
       let glyphResult = shape.layout({
         font: font,
         graphemesPerLine: graphemesPerLine,
@@ -755,14 +855,16 @@
       width = glyphResult.width;
       height = glyphResult.height;
       let glyphMarkup = "";
-      glyphResult.lines.forEach(function (lineResult) {
-        lineResult.glyphs.forEach(function (g) {
+      glyphResult.lines.forEach(function (lineResult, li) {
+        lineResult.glyphs.forEach(function (g, gi) {
+          // Mirrors a lone bracket and orders punctuation inside an Arabic word.
+          let dirAttr = unitsPerLine[li][gi].rtl ? ' direction="rtl"' : "";
           let rot = g.rotation || 0;
           let transformAttr = rot ? ' transform="rotate(' + rot + " " + g.x + " " + g.y + ')"' : "";
           glyphMarkup +=
             '<text x="' + g.x + '" y="' + g.y + '" text-anchor="middle" dominant-baseline="middle" ' +
             'font-family="' + esc(fontFamily) + '" font-size="' + fs + '" font-weight="' + weight + '" ' +
-            'fill="' + esc(fill) + '"' + transformAttr + ">" + esc(g.ch) + "</text>";
+            'fill="' + esc(fill) + '"' + dirAttr + transformAttr + ">" + esc(g.ch) + "</text>";
         });
       });
       svgBody = glyphMarkup;

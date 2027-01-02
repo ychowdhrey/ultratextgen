@@ -1217,6 +1217,16 @@
       padding-bottom: 32px;
     }
 
+    /* The cards are rendered by script.js, so the grid is short at first paint
+       and the text under it would show where the results belong, then jump.
+       Hold a viewport of room until real cards are in (skeletons do not count:
+       eight of them can be shorter than the screen). */
+    @media (scripting: enabled) {
+      .results-grid--reserve:not(:has(.style-card)) {
+        min-height: 100vh;
+      }
+    }
+
     /* Skeleton loading shimmer */
     @keyframes shimmer {
       0%   { background-position: -600px 0; }
@@ -2443,12 +2453,17 @@
 }
 .glance-card-count {
   font-size: 12px;
-  color: #555;
+  color: var(--text-muted);
 }
 .glance-card-preview {
   font-size: 13px;
   font-family: 'Space Mono', monospace;
   margin-top: 8px;
+}
+/* The bio-font pages colour each preview inline; the Edgy / Dark near-black
+   (#4A4A4A) disappears on the dark page, and only !important beats it. */
+body.dark-mode .glance-card[data-glance-cat="edgy"] .glance-card-preview {
+  color: var(--text-secondary) !important;
 }
 
 /* -----------------------------------------------
@@ -3310,6 +3325,20 @@ button.cta-btn { border: 0; cursor: pointer; }
   color: var(--text-muted);
   line-height: 1.6;
 }
+/* Sites embed a widget at a fixed height that its results can outgrow, and
+   already-installed snippets never change: the backlink stays at the bottom of
+   the frame instead of below its fold. The scroll padding keeps a focused
+   control from hiding behind it. */
+.embed-widget-body .embed-attribution {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  padding-bottom: 0.5rem;
+  background: var(--bg-base);
+}
+html:has(> .embed-widget-body) {
+  scroll-padding-bottom: 4rem;
+}
 .embed-attribution a {
   color: var(--accent-purple);
   text-decoration: none;
@@ -3915,6 +3944,9 @@ h3 + .section-subline {
   background: var(--bg-white);
   border: 1px solid var(--border-light);
   border-radius: var(--radius);
+  /* A button does not inherit colour: without this, text symbols stay black on
+     the dark-mode tile. */
+  color: var(--text-primary);
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, transform 0.15s, box-shadow 0.15s;
   user-select: none;
@@ -5560,6 +5592,10 @@ button.clear-decoration {
   padding: 1.25rem;
   box-shadow: var(--shadow-soft);
 }
+/* The card stays white paper in dark mode, so text on it keeps the light-mode
+   colours (as .pt-paper-caption does). */
+body.dark-mode .bubble-outline-card > .cursive-letter-big { color: #1a1a2e; }
+body.dark-mode .bubble-outline-card > .bubble-az-intro { color: #64748b; }
 
 /* The preview as a sheet of paper (printablesEngine.js paperPreview).
    --pt-paper-aspect is the chosen paper's width/height, set per repaint, so
@@ -8764,6 +8800,10 @@ body.dark-mode .pt-design-preview { background: #1c2030; }
    the paper's width, which is what the row was always measured against. */
 .pt-paper .pt-gen-sheet { gap: 0.35rem; align-self: stretch; }
 .pt-paper .pt-gen-row .pt-trace-svg { max-height: 92px; }
+/* Same reason for the crossword: shrink-to-fit made it 440px inside a 310px
+   phone card, and a centred child overflows to the left, where no scroll
+   position can reach it. */
+.pt-paper .pt-cw-sheet { align-self: stretch; }
 .pt-preview-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.9rem; }
 .pt-preview-actions .bubble-btn { padding: 0.72rem 1rem; font-size: 0.95rem; }
 .pt-preview-note { margin: 0.6rem 0 0; font-size: 0.78rem; color: var(--text-muted); }
@@ -9035,6 +9075,9 @@ body.dark-mode .pt-banner-index { color: var(--text-secondary); }
   border-right: 3px dashed #94a3b8;
 }
 .pt-puzzle-piece:last-child { border-right: none; }
+/* A right-to-left name puts the cut line on the other edge. */
+.pt-puzzle-row[dir="rtl"] .pt-puzzle-piece { border-right: none; border-left: 3px dashed #94a3b8; }
+.pt-puzzle-row[dir="rtl"] .pt-puzzle-piece:last-child { border-left: none; }
 .pt-puzzle-piece .bubble-outline { width: 100%; height: auto; }
 .pt-puzzle-gap { min-width: 0.75rem; }
 
@@ -9191,12 +9234,16 @@ body.dark-mode .pt-banner-index { color: var(--text-secondary); }
   color: #1a1a2e;
   font-size: calc(17rem / var(--pt-cw-cols, 12));
 }
+/* The spelling answer key prints the same numbered lists. */
+.pt-sp-answer-cols { text-align: start; }
 .pt-cw-clue-cols {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
   gap: 1rem 1.5rem;
   width: 100%;
   max-width: 34rem;
+  /* The print holder centres its sheet; a clue stays beside its number. */
+  text-align: start;
 }
 .pt-cw-clues-title {
   margin: 0 0 0.35rem;

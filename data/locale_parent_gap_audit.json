@@ -2917,6 +2917,160 @@
       "recordedBy": "claude-session-2026-12-19-aesthetic-batch-owner-delegated",
       "experimentCohort": "EXP-20261126",
       "recheckDate": "2027-03-20"
+    },
+    {
+      "pattern": "category/cursive-fonts",
+      "scope": "page",
+      "locale": "tl",
+      "checkedDate": "2027-01-01",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 7,
+        "window": "2026-09-18..2026-12-16"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 7 languages at >= 100 Google impressions each, 2026-09-18..2026-12-16 (es 384, it 298, de 136, ja 116, tr 114, pt 109, id 104). Target-language evidence insufficient (no same-job target-language measurement). Experimental slot in EXP-20261126 (2027-01-01 batch), ranked #1. Built as /tl/cursive-fonts/.",
+      "recordedBy": "claude-session-2027-01-01-rule-b-pages",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-04-01"
+    },
+    {
+      "pattern": "library/emoji-combos",
+      "scope": "page",
+      "locale": "cs",
+      "checkedDate": "2027-01-01",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 5,
+        "window": "2026-09-18..2026-12-16"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 5 languages at >= 100 Google impressions each, 2026-09-18..2026-12-16 (en 2808, ja 850, es 319, id 138, pt 113). Target-language evidence insufficient (no same-job target-language measurement). Experimental slot in EXP-20261126 (2027-01-01 batch), ranked #3. Built as /cs/library/emoji-combos/. The owner lifted the 2026-09-20 library build freeze for these experimental translations on 2027-01-01.",
+      "recordedBy": "claude-session-2027-01-01-rule-b-pages",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-04-01"
+    },
+    {
+      "pattern": "library/emoji-combos",
+      "scope": "page",
+      "locale": "da",
+      "checkedDate": "2027-01-01",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 5,
+        "window": "2026-09-18..2026-12-16"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 5 languages at >= 100 Google impressions each, 2026-09-18..2026-12-16 (en 2808, ja 850, es 319, id 138, pt 113). Target-language evidence insufficient (no same-job target-language measurement). Experimental slot in EXP-20261126 (2027-01-01 batch), ranked #4. Built as /da/library/emoji-kombinationer/. The owner lifted the 2026-09-20 library build freeze for these experimental translations on 2027-01-01.",
+      "recordedBy": "claude-session-2027-01-01-rule-b-pages",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-04-01"
+    },
+    {
+      "pattern": "library/emoji-combos",
+      "scope": "page",
+      "locale": "fi",
+      "checkedDate": "2027-01-01",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 5,
+        "window": "2026-09-18..2026-12-16"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 5 languages at >= 100 Google impressions each, 2026-09-18..2026-12-16 (en 2808, ja 850, es 319, id 138, pt 113). Target-language evidence insufficient (no same-job target-language measurement). Experimental slot in EXP-20261126 (2027-01-01 batch), ranked #5. Built as /fi/library/emoji-yhdistelmat/. The owner lifted the 2026-09-20 library build freeze for these experimental translations on 2027-01-01.",
+      "recordedBy": "claude-session-2027-01-01-rule-b-pages",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-04-01"
+    },
+    {
+      "pattern": "library/emoji-combos",
+      "scope": "page",
+      "locale": "hi",
+      "checkedDate": "2027-01-01",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 5,
+        "window": "2026-09-18..2026-12-16"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 5 languages at >= 100 Google impressions each, 2026-09-18..2026-12-16 (en 2808, ja 850, es 319, id 138, pt 113). Target-language evidence insufficient (no same-job target-language measurement). Experimental slot in EXP-20261126 (2027-01-01 batch), ranked #6. Built as /hi/library/emoji-combos/.",
+      "recordedBy": "claude-session-2027-01-01-rule-b-pages",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-04-01"
+    },
+    {
+      "pattern": "library/emoji-combos",
+      "scope": "page",
+      "locale": "hr",
+      "checkedDate": "2027-01-01",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 5,
+        "window": "2026-09-18..2026-12-16"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 5 languages at >= 100 Google impressions each, 2026-09-18..2026-12-16 (en 2808, ja 850, es 319, id 138, pt 113). Target-language evidence insufficient (no same-job target-language measurement). Experimental slot in EXP-20261126 (2027-01-01 batch), ranked #7. Built as /hr/library/emoji-kombinacije/.",
+      "recordedBy": "claude-session-2027-01-01-rule-b-pages",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-04-01"
+    },
+    {
+      "pattern": "library/emoji-combos",
+      "scope": "page",
+      "locale": "sk",
+      "checkedDate": "2027-01-01",
+      "instruments": {
+        "competitorFootprintInLocale": null,
+        "keywordVolumeInLocaleMonthly": null,
+        "enGscImpressionsFromLocale": null
+      },
+      "verdict": "rule-b-experiment",
+      "targetEvidence": "insufficient",
+      "ruleB": {
+        "languages": 5,
+        "window": "2026-09-18..2026-12-16"
+      },
+      "scriptReadiness": "ready",
+      "evidence": "Rule B: 5 languages at >= 100 Google impressions each, 2026-09-18..2026-12-16 (en 2808, ja 850, es 319, id 138, pt 113). Target-language evidence insufficient (no same-job target-language measurement). Experimental slot in EXP-20261126 (2027-01-01 batch), ranked #12. Built as /sk/library/emoji-kombinacie/.",
+      "recordedBy": "claude-session-2027-01-01-rule-b-pages",
+      "experimentCohort": "EXP-20261126",
+      "recheckDate": "2027-04-01"
     }
   ]
 }

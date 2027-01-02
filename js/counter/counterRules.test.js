@@ -201,10 +201,19 @@ const oneWord = "a".repeat(60);
 t("trim cuts inside a single overlong word", D.trimToFit(oneWord, "x-name", {}).length <= 50, true);
 
 // --- inspect ---
-const ins = D.inspect("𝗔𝗕 ​ ń");
+const ins = D.inspect("𝗔𝗕 ​ n\u0310\u0350");
 t("inspect finds styled", ins.styled, 2);
 t("inspect finds invisible", ins.invisible, 1);
-t("inspect finds combining", ins.combining, 1);
+t("inspect finds combining", ins.combining, 2);
+const strip = D.TRANSFORMS.find((x) => x.id === "combining").fn;
+const accents = "Ti\u1EBFng Vi\u1EC7t, caf\u00E9, \u0439".normalize("NFD");
+t("decomposed accents are not stacked marks", [D.inspect(accents).combining, strip(accents)], [0, accents]);
+const keycaps = "1\u20E3 2\uFE0F\u20E3 #\uFE0F\u20E3";
+t("keycap emoji are not stacked marks", [D.inspect(keycaps).combining, strip(keycaps)], [0, keycaps]);
+t("stacked marks go, the keycap stays", strip("z\u0310\u0350\u0357 1\uFE0F\u0310\u0350\u20E3"), "z 1\uFE0F\u20E3");
+t("single struck, underlined and slashed letters are still cleaned",
+  ["h\u0336i\u0336", "h\u0332i\u0332", "h\u0338i\u0338", "cafe\u0301\u0336"].map(strip),
+  ["hi", "hi", "hi", "cafe\u0301"]);
 
 // --- the fold (the second budget) ---
 const f1 = R.foldInfo("a".repeat(200), "li-post");

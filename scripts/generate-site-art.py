@@ -4848,7 +4848,7 @@ LOCALE_MOTIFS.update(_typo_set("category-strikethrough-text", {
     "kk-syzylgan-matin": "сызылған"}))
 LOCALE_MOTIFS.update(_typo_set("category-cursive-fonts", {
     "id-tulisan-sambung": "Sambung", "de-schreibschrift": "Schreibschrift", "it-lettere-in-corsivo": "Corsivo",
-    "es-letra-cursiva": "Cursiva", "ko-pilgichae-byeonhwan": "필기체", "ja-hikkitai": "筆記体",
+    "es-letra-cursiva": "Cursiva", "tl-cursive-fonts": "Cursive", "ko-pilgichae-byeonhwan": "필기체", "ja-hikkitai": "筆記体",
     "no-kursiv-tekst": "Skriveskrift"}))
 LOCALE_MOTIFS.update(_typo_set("category-cute-fonts", {
     "id-font-lucu": "Lucu", "it-scritte-belle": "Belle", "ko-yeppeun-geulssi": "예쁜",
