@@ -5094,7 +5094,7 @@
         // and never repeats the slug ("word-search-word-search.png").
         const filename = BATCH_FROZEN
           ? PNG_PREFIX + "-" + sheet.replace(/_/g, "-") + ".png"
-          : pdfFilename(sheet).replace(/\.pdf$/, ".png");
+          : sheetPdfName(sheet).replace(/\.pdf$/, ".png");
         // share-core records the share, so no download row here.
         if (share) { shareBlob(blob, filename, sheet); resolve(); return; }
         const url = URL.createObjectURL(blob);
