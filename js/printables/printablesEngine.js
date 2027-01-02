@@ -5090,7 +5090,11 @@
     await new Promise((resolve) => {
       canvas.toBlob((blob) => {
         if (!blob) { resolve(); return; }
-        const filename = PNG_PREFIX + "-" + sheet.replace(/_/g, "-") + ".png";
+        // Same name as the PDF of this sheet, which already says what it holds
+        // and never repeats the slug ("word-search-word-search.png").
+        const filename = BATCH_FROZEN
+          ? PNG_PREFIX + "-" + sheet.replace(/_/g, "-") + ".png"
+          : pdfFilename(sheet).replace(/\.pdf$/, ".png");
         // share-core records the share, so no download row here.
         if (share) { shareBlob(blob, filename, sheet); resolve(); return; }
         const url = URL.createObjectURL(blob);
@@ -12870,7 +12874,7 @@
         x += w + gap;
       });
       drawCredit(ctx, totalW, height);
-      downloadCanvas(canvas, PNG_PREFIX + "-" + (slugify(phrase) || "banner") + ".png", "banner");
+      downloadCanvas(canvas, [PNG_PREFIX, slugify(phrase)].filter(Boolean).join("-") + ".png", "banner");
     });
   }
 
@@ -13130,7 +13134,7 @@
 
       drawCredit(ctx, W, canvasH);
 
-      downloadCanvas(canvas, PNG_PREFIX + "-" + (slugify(word) || "puzzle") + ".png", "puzzle");
+      downloadCanvas(canvas, [PNG_PREFIX, slugify(word)].filter(Boolean).join("-") + ".png", "puzzle");
     });
   }
 
