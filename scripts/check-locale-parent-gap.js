@@ -43,6 +43,7 @@ const { fetchBase } = require('./lib/fetch-base');
 const { discoverClusters } = require('./lib/translation-clusters');
 const { decide, LOCALES, validateRuleBEntries } = require('./lib/locale-parent-registry');
 const { buildIntentModel, evaluateNewLocalePage } = require('./lib/intent-clusters');
+const { newPagePaths } = require('./lib/added-pages');
 
 const ROOT = path.resolve(__dirname, '..');
 const GAP_LEDGER_PATH = path.join(ROOT, 'data', 'locale_parent_gap_audit.json');
@@ -85,13 +86,16 @@ try {
   process.exit(2);
 }
 
-// Only newly-ADDED files — this gate is specifically about a brand-new
-// locale page shipping without its required pre-build check, not about
-// edits to an already-shipped one (that's check-translation-parity.js's job).
-const addedFiles = git(['diff', '--name-only', '--diff-filter=A', mergeBase, 'HEAD', '--', '*.html'])
-  .split('\n')
-  .map((l) => l.trim())
-  .filter(Boolean);
+// Only NEW pages — this gate is specifically about a brand-new locale page
+// shipping without its required pre-build check, not about edits to an
+// already-shipped one (that's check-translation-parity.js's job). A page that
+// arrives by rename counts too; see scripts/lib/added-pages.js.
+const redirectsPath = path.join(ROOT, '_redirects');
+const addedFiles = newPagePaths(
+  git(['diff', '--name-status', '-z', '-M', '--diff-filter=AR', mergeBase, 'HEAD', '--', '*.html']),
+  LOCALES,
+  fs.existsSync(redirectsPath) ? fs.readFileSync(redirectsPath, 'utf8') : ''
+);
 
 if (addedFiles.length === 0) {
   console.log('Locale Parent Gap Check: no newly-added HTML files — nothing to check.');

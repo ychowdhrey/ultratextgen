@@ -210,6 +210,8 @@
     "test:content-significance": "node scripts/lib/content-significance.test.js && node scripts/update-sitemap.lastmod.test.js",
     "rebaseline:sitemap-cache": "node scripts/rebaseline-sitemap-lastmod-cache.js",
     "test:page-infra-targets": "node scripts/lib/page-infra-targets.test.js",
+    "test:width-converter": "node js/width/widthConverter.test.js",
+    "test:og-preview": "node scripts/og-preview.test.mjs",
     "plan:library-locale": "python3 scripts/plan-library-locale-batch.py",
     "check:tile-codepoints": "python3 scripts/check-tile-codepoints.py",
     "check:document-head": "python3 scripts/check-document-head.py",

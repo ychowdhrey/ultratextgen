@@ -19,6 +19,8 @@ const {
   shouldSkipPath,
   isVerificationStub,
   isAdFreePage,
+  hasGtmLoader,
+  hasScriptSrc,
   SKIP_SEGMENTS,
   SKIP_DIRS
 } = require('./page-infra-targets');
@@ -142,6 +144,20 @@ check('hex token plus markup is not a stub',
   // is added it should land here too — that is the point of the rule.
   check('every root-level verification stub is exempted', stubs.length >= 1, true);
 }
+
+/* ---- a tag counts only when a browser would run it ------------------------ */
+const GTM = "<script>(function(w,d,s,l,i){w[l].push({'gtm.start':1});j.src='https://www.googletagmanager.com/gtm.js?id='+i;})(window,document,'script','dataLayer','GTM-X');</script>";
+const NOSCRIPT = '<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-X"></iframe></noscript>';
+const AD = 'https://example.test/ads.js?client=ca-pub-1';
+check('GTM snippet counts', hasGtmLoader(GTM + NOSCRIPT, 'GTM-X'), true);
+check('GTM noscript alone does not', hasGtmLoader(NOSCRIPT, 'GTM-X'), false);
+check('commented-out GTM does not', hasGtmLoader(`<!-- ${GTM} -->`, 'GTM-X'), false);
+check('another container does not', hasGtmLoader(GTM, 'GTM-Y'), false);
+check('loader src counts', hasScriptSrc(`<script async src="${AD}"></script>`, AD), true);
+check('URL in a comment does not', hasScriptSrc(`<!-- <script src="${AD}"></script> -->`, AD), false);
+check('URL in text does not', hasScriptSrc(`<p>${AD}</p>`, AD), false);
+check('data-src does not', hasScriptSrc(`<script data-src="${AD}"></script>`, AD), false);
+check('type="text/plain" does not', hasScriptSrc(`<script type="text/plain" src="${AD}"></script>`, AD), false);
 
 /* ---- the constants are still the ones the checks were written against ----- */
 check('SKIP_SEGMENTS unchanged',

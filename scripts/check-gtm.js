@@ -11,7 +11,7 @@ const ROOT = path.resolve(__dirname, '..');
 // Which files count as pages the site-wide infra tags must appear on — shared
 // with check-gtm.js / check-ads.js / check-funding-choices.js so the three can
 // never disagree about what a page is. See scripts/lib/page-infra-targets.js.
-const { shouldSkipPath, isVerificationStub } = require('./lib/page-infra-targets');
+const { shouldSkipPath, isVerificationStub, hasGtmLoader } = require('./lib/page-infra-targets');
 
 const files = globSync('**/*.html', { cwd: ROOT, absolute: true });
 
@@ -34,7 +34,6 @@ for (const file of files) {
     continue;
   }
 
-  const scriptMatches = (content.match(new RegExp(GTM_ID, 'g')) || []);
   // noscript occurrences
   // Match noscript block containing an iframe pointing to GTM ns.html with the correct id param
   const noscriptMatches = (content.match(new RegExp(
@@ -42,7 +41,7 @@ for (const file of files) {
     'g'
   )) || []);
 
-  const hasScript = scriptMatches.length > 0;
+  const hasScript = hasGtmLoader(content, GTM_ID);
   const hasNoscript = noscriptMatches.length > 0;
   // Duplicate detection: count occurrences of the GTM ID in any quote style
   const scriptTagCount = (content.match(new RegExp('[\'"`]' + GTM_ID + '[\'"`]', 'g')) || []).length;
@@ -60,6 +59,11 @@ for (const file of files) {
   } else {
     passed++;
   }
+}
+
+if (passed + failed === 0) {
+  console.error('UNKNOWN: no page was checked; this is not a pass');
+  process.exit(2);
 }
 
 console.log(`GTM Check (${GTM_ID})`);

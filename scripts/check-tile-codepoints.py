@@ -87,6 +87,9 @@ def main():
         glob.glob('library/*/index.html') + glob.glob('*/library/*/index.html') +
         glob.glob('symbol/*/index.html') + glob.glob('*/symbol/*/index.html') +
         glob.glob('*/index.html')))
+    if not paths:
+        print('UNKNOWN: no page found, so nothing was checked; this is not a pass')
+        return 2
     bad = scan(paths)
 
     print(f'Scanned {len(paths)} page(s).')
