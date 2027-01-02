@@ -1601,13 +1601,23 @@
      --------------------------------------------------------------- */
 
   function charLabel(ch) { return /[0-9]/.test(ch) ? (T.numberWord + " " + ch) : (T.letterWord + " " + ch); }
-  /* The noun and the character together: "Bubble letter letter A". On a page
-     whose noun is the word "letter" itself, charLabel() already says it, and
-     joining the two printed "Letter letter A" (Lettre lettre, Letra letra). */
+  /* The noun and the character together: "Bubble letter A". A noun that is,
+     or ends in, the word "letter" already says what charLabel() would repeat,
+     and joining the two printed "Letter letter A" (Lettre lettre, Letra letra,
+     "Mewarnai huruf huruf A"). */
+  function isLetterWord(word) {
+    return String(word).toLocaleLowerCase(CASE_LOCALE) === String(T.letterWord).toLocaleLowerCase(CASE_LOCALE);
+  }
   function nounCharLabel(noun, ch) {
     const label = charLabel(ch);
-    if (noun.toLocaleLowerCase(CASE_LOCALE) !== String(T.letterWord).toLocaleLowerCase(CASE_LOCALE)) return noun + " " + label;
-    return label.charAt(0).toLocaleUpperCase(CASE_LOCALE) + label.slice(1);
+    if (isLetterWord(noun)) return label.charAt(0).toLocaleUpperCase(CASE_LOCALE) + label.slice(1);
+    if (!/[0-9]/.test(ch) && isLetterWord(noun.split(" ").pop())) return noun + " " + ch;
+    return noun + " " + label;
+  }
+  // The same rule for a page's own wording: "Memakai huruf {ch}".
+  function fillChar(text, ch) {
+    const before = text.split("{ch}")[0].trim().split(" ").pop();
+    return text.replace("{ch}", !/[0-9]/.test(ch) && isLetterWord(before) ? ch : charLabel(ch));
   }
   // ASCII-safe slug for the Latin letters in CFG.chars sets with no plain a-z
   // form (Ñ from the Spanish alphabet; Ç Ğ İ Ö Ş Ü from the Turkish one; Ä ß
@@ -4633,6 +4643,7 @@
      than inside it. 170 clears the 162 units drawCredit reserves (a 120 QR
      plus its 42 pad) with a little air above. */
   const PNG_CREDIT_BAND = 170;
+  const PNG_CREDIT_MIN_W = 660; // fits a banner page URL in 22px
 
   const CREDIT_FONT = "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif";
   function drawCredit(ctx, w, h, light) {
@@ -5537,13 +5548,13 @@
       how.className = "bubble-howto";
       const ht = document.createElement("h3");
       ht.className = "bubble-detail-title";
-      ht.textContent = (CFG.howto.title || T.howToDraw).replace("{ch}", charLabel(ch));
+      ht.textContent = fillChar(CFG.howto.title || T.howToDraw, ch);
       how.appendChild(ht);
       const ol = document.createElement("ol");
       ol.className = "bubble-howto-steps";
       CFG.howto.steps.forEach((s) => {
         const li = document.createElement("li");
-        li.textContent = s.replace("{ch}", charLabel(ch));
+        li.textContent = fillChar(s, ch);
         ol.appendChild(li);
       });
       how.appendChild(ol);
@@ -12873,7 +12884,9 @@
       const flagW = 260, gapW = 130, gap = 22, pad = 60;
       const flagH = Math.round(flagW * (FLAG_H / FLAG_W));
       const widths = cards.map((c) => (c.type === "flag" ? flagW : gapW));
-      const totalW = Math.round(pad * 2 + widths.reduce((a, b) => a + b, 0) + gap * (cards.length - 1));
+      const flagsW = Math.round(pad * 2 + widths.reduce((a, b) => a + b, 0) + gap * (cards.length - 1));
+      // A one-letter strip is narrower than the credit URL, which was cut off.
+      const totalW = Math.max(flagsW, PNG_CREDIT_MIN_W);
       // The QR sits in the bottom-right corner, so it gets a band of its own
       // under the flags instead of covering the last one.
       const height = flagH + pad + PNG_CREDIT_BAND;
@@ -12884,7 +12897,7 @@
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, totalW, height);
 
-      let x = pad;
+      let x = pad + (totalW - flagsW) / 2;
       cards.forEach((card, i) => {
         const w = widths[i];
         if (card.type === "flag") {
