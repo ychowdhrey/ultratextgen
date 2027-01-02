@@ -832,20 +832,49 @@
     }
 
     // ── Word lookup with plural/tense fallback ──────────────────────────────────
+    // Own keys only: "constructor" is a property of every object, not a word.
+    function lexiconEntry(key) {
+      return Object.prototype.hasOwnProperty.call(EMOJI_LEXICON, key) ? EMOJI_LEXICON[key] : null;
+    }
+
+    // One vowel then one consonant ("car", "hat", "rat"): English doubles that
+    // consonant before -ing and -ed, so "caring" comes from "care", not "car".
+    const DOUBLES_RE = /^[^aeiou]*[aeiou][^aeiouwxy]$/;
+    const SHORT_PLURALS = new Set(['tv', 'dj', 'ok', 'up']);
+
+    // The words an English plural or verb form can come from, likeliest first.
+    // A stem under three letters is not tried ("his" is not "hi" + s), apart
+    // from the short words people do pluralise.
+    function englishStems(w) {
+      const stems = [];
+      const add = (s) => { if (s.length > 2) stems.push(s); };
+      if (w.endsWith('ies') && w.length > 4) add(w.slice(0, -3) + 'y');
+      if (w.endsWith('s')) {
+        const stem = w.slice(0, -1);                              // "wines" → "wine"
+        if (SHORT_PLURALS.has(stem)) stems.push(stem); else add(stem);
+        if (/(?:s|x|z|ch|sh|o)es$/.test(w)) add(w.slice(0, -2));  // "boxes" → "box"
+      }
+      const verb = w.match(/^(.+?)(?:ing|ed)$/);
+      if (verb) {
+        if (!DOUBLES_RE.test(verb[1])) add(verb[1]);              // "walked" → "walk"
+        add(verb[1] + 'e');                                       // "staring" → "stare"
+        if (verb[1] === 'dj') stems.push('dj');                   // "djing", "djed"
+      }
+      return stems;
+    }
+
     function lookupWord(raw) {
       const w = raw.toLowerCase();
-      if (EMOJI_LEXICON[w]) return EMOJI_LEXICON[w];
+      const exact = lexiconEntry(w);
+      if (exact) return exact;
       // Plural/tense fallback is English-specific. Localized lexicons carry their
       // own inflections, so we skip suffix-stripping for non-English pages to
       // avoid producing wrong matches.
       if (LANG !== 'en') return null;
-      const tries = [];
-      if (w.endsWith('ies') && w.length > 4) tries.push(w.slice(0, -3) + 'y');
-      if (w.endsWith('es') && w.length > 3) tries.push(w.slice(0, -2));
-      if (w.endsWith('s') && w.length > 2) tries.push(w.slice(0, -1));
-      if (w.endsWith('ing') && w.length > 4) { tries.push(w.slice(0, -3)); tries.push(w.slice(0, -3) + 'e'); }
-      if (w.endsWith('ed') && w.length > 3) { tries.push(w.slice(0, -2)); tries.push(w.slice(0, -1)); tries.push(w.slice(0, -2) + 'e'); }
-      for (const t of tries) if (EMOJI_LEXICON[t]) return EMOJI_LEXICON[t];
+      for (const stem of englishStems(w)) {
+        const emoji = lexiconEntry(stem);
+        if (emoji) return emoji;
+      }
       return null;
     }
 
