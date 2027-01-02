@@ -710,6 +710,18 @@ console.log('L. Rule B exception: one page in an existing Tier-3 locale (owner d
   cleanup(root);
 }
 
+test('a renamed page counts as new unless it is a same-locale retirement with a redirect', () => {
+  const { newPagePaths } = require('./added-pages');
+  const z = (...p) => `${p.join('\0')}\0`;
+  const diff = z('A', 'es/a/index.html', 'R096', 'es/symbol/old/index.html', 'es/symbol/new/index.html', 'R090', 'es/b/index.html', 'kk/b/index.html');
+  const locales = ['es', 'kk'];
+  assert.deepStrictEqual(newPagePaths(diff, locales, ''), ['es/a/index.html', 'es/symbol/new/index.html', 'kk/b/index.html']);
+  assert.deepStrictEqual(
+    newPagePaths(diff, locales, '/es/symbol/old/ /es/symbol/new/ 301\n/es/b/ /kk/b/ 301\n'),
+    ['es/a/index.html', 'kk/b/index.html']
+  );
+});
+
 console.log('');
 console.log(`${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

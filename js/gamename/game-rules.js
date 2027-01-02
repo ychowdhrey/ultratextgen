@@ -886,6 +886,10 @@
     const games = (cfg.games || ["ff"]).filter(function (g) { return RULES[g]; });
     if (!games.length) return;
 
+    // A rule's label can carry an English word ("Roblox (username)"); a page in
+    // another language overrides it with text.gameLabels.<gameId>.
+    const gameLabel = function (g) { return (text.gameLabels || {})[g] || RULES[g].label; };
+
     const state = { game: games[0], dirty: false, lastLevel: null, typed: false, touched: false };
 
     mount.innerHTML = "";
@@ -896,7 +900,7 @@
     if (games.length > 1) {
       tabsWrap = el("div", "gr-tabs");
       games.forEach(function (g) {
-        const tab = el("button", "gr-tab", RULES[g].label);
+        const tab = el("button", "gr-tab", gameLabel(g));
         tab.type = "button";
         tab.setAttribute("data-game", g);
         tabsWrap.appendChild(tab);
@@ -1080,7 +1084,7 @@
         }
         return;
       }
-      const game = report.rule.label;
+      const game = gameLabel(state.game);
       const fill = function (s) { return String(s || "").replace("{game}", game); };
 
       if (outcomeState.step === "done") {

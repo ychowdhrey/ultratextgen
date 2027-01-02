@@ -28,6 +28,10 @@ const T = require("./lib/glyph-metrics-tag");
   console.log("glyphMetrics tag check");
   console.log("  pages loading printablesEngine.js: " + relevant);
   console.log("  correctly tagged:                  " + (relevant - bad.length));
+  if (!relevant) {
+    console.error("\nUNKNOWN: no page loads printablesEngine.js, so nothing was checked; this is not a pass");
+    process.exit(2);
+  }
   if (bad.length) {
     console.log("\n  " + bad.length + " page(s) wrong:");
     bad.slice(0, 20).forEach((x) => console.log("    " + x));

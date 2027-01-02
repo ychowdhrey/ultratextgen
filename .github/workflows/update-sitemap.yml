@@ -103,7 +103,7 @@ jobs:
           # snapshot instead of the previous run's state.
           git add sitemap.xml data/sitemap-lastmod-cache.json data/indexnow-pending.json
           git diff --cached --quiet || git commit -m "chore: regenerate sitemap.xml [skip ci]"
-          git push
+          bash scripts/ci-push.sh
 
       # The header search box's index (js/search/index/<locale>.json) is read
       # off the same pages as llms.txt, so a page added since the last run is
@@ -120,7 +120,7 @@ jobs:
         run: |
           git add js/search/index
           git diff --cached --quiet || git commit -m "chore: regenerate search index [skip ci]"
-          git push
+          bash scripts/ci-push.sh
 
       # The Korean RSS feed (Naver Search Advisor collects from one) is read off
       # the lastmod cache committed above and each page's own title and meta
@@ -134,7 +134,7 @@ jobs:
         run: |
           git add ko/rss.xml
           git diff --cached --quiet || git commit -m "chore: regenerate RSS feed [skip ci]"
-          git push
+          bash scripts/ci-push.sh
 
       # Last on purpose. IndexNow can never fail the generator step, because the
       # sitemap and cache must commit whatever an engine says. But a run that

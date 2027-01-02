@@ -258,7 +258,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <p>This is the one true data-loss case. It happens when text is forced through a narrower character set than the one it was written in: for example, converting rich Unicode text down to plain ASCII (128 characters) or Windows-1252 (256 characters) for an old database column, a legacy export format, or a strict form field.</p>
       <p>Every character that doesn't exist in the narrower set has nothing to be mapped to, so the converter substitutes a stand-in: a literal <code>?</code>, or the official Unicode <strong>replacement character</strong>, U+FFFD (�). Either way, the original code point, the character's actual identity, is discarded in that step. There is no byte sequence left to re-decode, because the character was never stored; it was replaced.</p>
       <div class="mood-explainer">
-        <div class="mood-example"><strong>𝗛𝗲𝗹𝗹𝗼</strong> saved to an ASCII-only field → <strong>?ello</strong>: the styled H is gone for good, not hiding in another encoding.</div>
+        <div class="mood-example"><strong>𝗛ello</strong> saved to an ASCII-only field → <strong>?ello</strong>: the styled H is gone for good, not hiding in another encoding.</div>
       </div>
       <p>This is why "is there a way to undo this" is the wrong question once you're looking at a question mark. The honest answer is: only if you still have the original source (the message you sent, the file you uploaded) somewhere the lossy conversion hasn't touched yet.</p>
     </div>

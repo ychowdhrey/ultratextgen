@@ -65,7 +65,7 @@
       "intro": "Comillas tipográficas, rayas y marcas de tipografía para una web bien escrita.",
       "symbols": [
         {
-          "char": " ",
+          "char": "\u00a0",
           "label": "&nbsp; — Espacio de no separación (se ve en blanco)"
         },
         {

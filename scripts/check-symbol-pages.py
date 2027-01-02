@@ -30,7 +30,7 @@ def changed(base):
     until 2026-12-08."""
     try:
         subprocess.run(["git", "rev-parse", "--verify", base], cwd=ROOT, capture_output=True, check=True)
-        out = subprocess.run(["git", "diff", "--name-only", "--diff-filter=AM", base + "...HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+        out = subprocess.run(["git", "diff", "--name-only", "--no-renames", "--diff-filter=AM", base + "...HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
     except subprocess.CalledProcessError:
         return None
     return [p for p in out if p.endswith("index.html") and sp.is_symbol_page(p)]

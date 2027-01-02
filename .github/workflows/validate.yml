@@ -179,6 +179,29 @@ jobs:
         continue-on-error: true
         run: npm run test:page-infra-targets | tee page-infra-targets-tests.log
 
+      # Gating, no backlog. Two test files no workflow ran: neither had an npm
+      # alias, so a sweep of `test:` scripts could not see them. The first
+      # covers the full/half-width converter, the second the share previews
+      # functions/_middleware.js writes.
+      - name: Run width converter tests
+        id: width_converter_tests
+        continue-on-error: true
+        run: npm run test:width-converter | tee width-converter-tests.log
+
+      - name: Run share preview tests
+        id: og_preview_tests
+        continue-on-error: true
+        run: npm run test:og-preview | tee og-preview-tests.log
+
+      # Their summary lines live here, beside the steps they report.
+      - name: Summarise width converter and share preview tests
+        if: always()
+        run: |
+          {
+            echo "- Width converter tests: \`${{ steps.width_converter_tests.outcome }}\`"
+            echo "- Share preview tests: \`${{ steps.og_preview_tests.outcome }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       # Gating. Structural validators cannot see a number written in prose or
       # in a <meta>, which is how "LinkedIn cuts at 210" survived the rule
       # changing and how "27 platform limits" stayed in the snippet text long
@@ -1683,6 +1706,12 @@ jobs:
         continue-on-error: true
         run: npm run test:cta-routing | tee cta-routing-tests.log
 
+      # Gating, zero backlog: the summary stays under GitHub's 1024k limit and names every failed gate.
+      - name: Run step summary tests
+        id: step_summary_tests
+        continue-on-error: true
+        run: npm run test:step-summary | tee step-summary-tests.log
+
       # Gating: every gating step that takes a base answers an unreadable one
       # (a missing ref, or one with no merge base, which is what a shallow clone
       # past the graft looks like) with UNKNOWN, exit 2. On 2026-12-08 five of
@@ -1696,560 +1725,160 @@ jobs:
         continue-on-error: true
         run: pip install pyyaml >/dev/null && npm run test:gate-base-unknown | tee gate-base-unknown-tests.log
 
+      # Output only where someone has to read it. GitHub drops the whole summary past 1024k, which is what
+      # happened while this step `cat` every log. scripts/build-step-summary.py finds each step's log from its
+      # `| tee`, prints the failed ones (capped) first; the list below keeps every outcome on one line.
       - name: Build step summary
         if: always()
+        env:
+          STEPS_JSON: ${{ toJSON(steps) }}
         run: |
           {
             echo "## Site Validation"
             echo ""
-            echo "### hreflang reciprocity audit — \`${{ steps.hreflang.outcome }}\`"
-            echo '```'
-            cat hreflang-audit.log
-            echo '```'
-            echo ""
-            echo "### hreflang cluster completeness audit — \`${{ steps.hreflang_completeness.outcome }}\`"
-            echo '```'
-            cat hreflang-completeness.log
-            echo '```'
-            echo ""
-            echo "### Library/symbol page validator — \`${{ steps.library.outcome }}\`"
-            echo '```'
-            cat library-validate.log
-            echo '```'
-            echo ""
-            echo "### Funding Choices tag check — \`${{ steps.funding_choices.outcome }}\`"
-            echo "### Printables surface wiring check — \`${{ steps.printables_surface_wiring.outcome }}\`"
-            echo "### Printables translation key parity check — \`${{ steps.printables_i18n_parity.outcome }}\` (tests: \`${{ steps.printables_i18n_parity_tests.outcome }}\`)"
-            echo "### Print export property check — \`${{ steps.print_export_properties.outcome }}\`"
-            echo "### Share/Save module tag check — \`${{ steps.share_save_tags.outcome }}\`"
-            echo "### Runtime smoke check (real browser) — \`${{ steps.runtime_smoke.outcome }}\` (Chromium install: \`${{ steps.playwright_install.outcome }}\`)"
-            echo "### Copy fallback check — \`${{ steps.copy_fallback.outcome }}\` (tests: \`${{ steps.copy_fallback_tests.outcome }}\`)"
-            echo "### glyphMetrics tag check — \`${{ steps.glyph_metrics_tag.outcome }}\`"
-            echo "### symbol-explorer string sync check — \`${{ steps.explorer_strings.outcome }}\`"
-            echo "### Saved-items store tests — \`${{ steps.saved_items_tests.outcome }}\`"
-            echo "### share-core analytics tests — \`${{ steps.share_core_tests.outcome }}\`"
-            echo "### Return module tests: \`${{ steps.return_tests.outcome }}\` (UI strings: \`${{ steps.return_strings_tests.outcome }}\`, browser: \`${{ steps.return_browser.outcome }}\`)"
-            echo "### Service worker tests: \`${{ steps.sw_tests.outcome }}\`"
-            echo "### Web app manifest check: \`${{ steps.pwa_manifests.outcome }}\` (icons: \`${{ steps.pwa_icons.outcome }}\`)"
-            echo "### Web push tests: \`${{ steps.push_tests.outcome }}\`"
-            echo "### image-selection tests — \`${{ steps.image_selection_tests.outcome }}\`"
-            echo "### site search tests — \`${{ steps.site_search_tests.outcome }}\`"
-            echo "### Event capability check — \`${{ steps.event_capabilities.outcome }}\`"
-            echo "### Spaced-style native-run tests — \`${{ steps.spaced_native_runs.outcome }}\`"
-            echo "### Spaced-style native-punctuation tests — \`${{ steps.spaced_native_punctuation.outcome }}\`"
-            echo "### game-rules outcome reporter tests — \`${{ steps.game_rules_tests.outcome }}\`"
-            echo "### name-report board tests — \`${{ steps.name_reports_tests.outcome }}\`"
-            echo "### IndexNow submission-policy tests — \`${{ steps.indexnow_tests.outcome }}\`"
-            echo '```'
-            cat printables-surface-wiring.log printables-i18n-parity.log printables-i18n-parity-tests.log print-export-properties.log fitted-page-fit.log render-invariants-tests.log practice-row-tests.log share-save-tags.log runtime-smoke.log explorer-strings.log saved-items-tests.log indexnow-tests.log share-core-tests.log image-selection-tests.log event-capabilities.log spaced-native-runs.log game-rules-tests.log name-reports-tests.log copy-fallback.log copy-fallback-tests.log
-            # Only the end of each of these: the whole summary may not pass 1024k, and the step logs hold the rest.
-            tail -n 10 return-tests.log return-strings-tests.log return-browser.log sw-tests.log pwa-manifests.log pwa-icons.log push-tests.log
-            echo '```'
-            echo ""
-            echo "### Funding Choices tag check — \`${{ steps.funding_choices.outcome }}\`"
-            echo '```'
-            cat funding-choices.log
-            echo '```'
-            echo ""
-            echo "### page-infra target tests — \`${{ steps.page_infra_targets_tests.outcome }}\`"
-            echo '```'
-            cat page-infra-targets-tests.log
-            echo '```'
-            echo ""
-            echo "### Counter claim-consistency check — \`${{ steps.counter_claims.outcome }}\`"
-            echo '```'
-            cat counter-claims.log
-            echo '```'
-            echo ""
-            echo "### Image asset check (whole-site audit, informational) — \`${{ steps.images.outcome }}\`"
-            echo '```'
-            cat image-assets.log
-            echo '```'
-            echo ""
-            echo "### PR file-overlap check (informational) — \`${{ steps.pr_overlap.outcome }}\`"
-            echo '```'
-            cat pr-overlap.log
-            echo '```'
-            echo ""
-            echo "### New-page image asset check — \`${{ steps.new_images.outcome }}\`"
-            echo '```'
-            cat new-page-images.log
-            echo '```'
-            echo ""
-            echo "### Symbol peer-link check (whole-site, informational) — \`${{ steps.symbol_peer_links_audit.outcome }}\`"
-            echo '```'
-            cat symbol-peer-links-audit.log
-            echo '```'
-            echo ""
-            echo "### New-page symbol peer-link check — \`${{ steps.new_symbol_peer_links.outcome }}\`"
-            echo '```'
-            cat new-symbol-peer-links.log
-            echo '```'
-            echo ""
-            echo "### Translation parity check — \`${{ steps.parity.outcome }}\`"
-            echo '```'
-            cat translation-parity.log
-            echo '```'
-            echo ""
-            echo "### Functional parity check — \`${{ steps.functional_parity.outcome }}\`"
-            echo '```'
-            cat functional-parity.log
-            echo '```'
-            echo ""
-            echo "### Functional parity tests — \`${{ steps.functional_parity_tests.outcome }}\`"
-            echo '```'
-            cat functional-parity-tests.log
-            echo '```'
-            echo ""
-            echo "### Parity exception policy check — \`${{ steps.parity_exception_policy.outcome }}\`"
-            echo '```'
-            cat parity-exception-policy.log
-            echo '```'
-            echo ""
-            echo "### Parity exception policy tests — \`${{ steps.parity_exception_policy_tests.outcome }}\`"
-            echo '```'
-            cat parity-exception-policy-tests.log
-            echo '```'
-            echo ""
-            echo "### Locale mesh check — \`${{ steps.locale_mesh.outcome }}\`"
-            echo '```'
-            cat locale-mesh.log
-            echo '```'
-            echo ""
-            echo "### Document head structure check — \`${{ steps.document_head.outcome }}\`"
-            echo '```'
-            cat document-head.log
-            echo '```'
-            echo ""
-            echo "### Static footer check — \`${{ steps.static_footer.outcome }}\`"
-            echo '```'
-            cat static-footer.log
-            echo '```'
-            echo ""
-            echo "### Symbol collection link check — \`${{ steps.symbol_collection_link.outcome }}\`"
-            echo '```'
-            cat symbol-collection-link.log
-            echo '```'
-            echo ""
-            echo "### Gate inventory check — \`${{ steps.gate_inventory.outcome }}\`"
-            echo '```'
-            cat gate-inventory.log
-            echo '```'
-            echo ""
-            echo "### Gate runner tests — \`${{ steps.run_ci_gates_tests.outcome }}\`"
-            echo '```'
-            cat ci-gates-tests.log
-            echo '```'
-            echo ""
-            echo "### Accent notice check — \`${{ steps.accent_notice.outcome }}\`"
-            echo '```'
-            cat accent-notice.log
-            echo '```'
-            echo ""
-            echo "### Tile codepoint check — \`${{ steps.tile_codepoints.outcome }}\`"
-            echo '```'
-            cat tile-codepoints.log
-            echo '```'
-            echo ""
-            echo "### FAQ schema visibility check — \`${{ steps.faq_schema.outcome }}\`"
-            echo '```'
-            cat faq-schema.log
-            echo '```'
-            echo ""
-            echo "### JSON-LD parse check — \`${{ steps.jsonld_parse.outcome }}\`"
-            echo '```'
-            cat jsonld-parse.log
-            echo '```'
-            echo ""
-            echo "### Research dataset check — \`${{ steps.research_datasets.outcome }}\`"
-            echo '```'
-            cat research-datasets.log
-            echo '```'
-            echo ""
-            echo "### Research dataset check tests — \`${{ steps.research_datasets_tests.outcome }}\`"
-            echo '```'
-            cat research-datasets-tests.log
-            echo '```'
-            echo ""
-            echo "### Sitemap image tests — \`${{ steps.sitemap_images_tests.outcome }}\`"
-            echo '```'
-            cat sitemap-images-tests.log
-            echo '```'
-            echo ""
-            echo "### Printables sheet preview check — \`${{ steps.printables_previews.outcome }}\`"
-            echo '```'
-            cat printables-previews.log
-            echo '```'
-            echo ""
-            echo "### Symbol page state check — \`${{ steps.symbol_pages.outcome }}\`"
-            echo '```'
-            cat symbol-pages.log
-            echo '```'
-            echo ""
-            echo "### Symbol page gate tests — \`${{ steps.symbol_pages_tests.outcome }}\`"
-            echo '```'
-            cat symbol-pages-tests.log
-            echo '```'
-            echo ""
-            echo "### Double-escape delta check: \`${{ steps.double_escape.outcome }}\`"
-            echo '```'
-            cat double-escape.log
-            echo '```'
-            echo ""
-            echo "### Double-escape gate tests: \`${{ steps.double_escape_tests.outcome }}\`"
-            echo '```'
-            cat double-escape-tests.log
-            echo '```'
-            echo ""
-            echo "### Tile Unicode delta check — \`${{ steps.tile_unicode.outcome }}\`"
-            echo '```'
-            cat tile-unicode.log
-            echo '```'
-            echo ""
-            echo "### Tile Unicode gate tests — \`${{ steps.tile_unicode_tests.outcome }}\`"
-            echo '```'
-            cat tile-unicode-tests.log
-            echo '```'
-            echo ""
-            echo "### Stranded-work tests and ledger — \`${{ steps.stranded_work_tests.outcome }}\`"
-            echo '```'
-            cat stranded-work-tests.log
-            echo '```'
-            echo ""
-            echo "### Weekly PR digest classifier tests — \`${{ steps.weekly_pr_digest_tests.outcome }}\`"
-            echo '```'
-            cat weekly-pr-digest-tests.log
-            echo '```'
-            echo ""
-            echo "### Zalgo example decode check — \`${{ steps.zalgo_decodes.outcome }}\`"
-            echo '```'
-            cat zalgo-decodes.log
-            echo '```'
-            echo ""
-            echo "### llms.txt index check — \`${{ steps.llms_index.outcome }}\`"
-            echo '```'
-            cat llms-index.log
-            echo '```'
-            echo ""
-            echo "### llms.txt index tests — \`${{ steps.llms_index_tests.outcome }}\`"
-            echo '```'
-            cat llms-index-tests.log
-            echo '```'
-            echo ""
-            echo "### _redirects rule check — \`${{ steps.redirects.outcome }}\`"
-            echo '```'
-            cat redirects.log
-            echo '```'
-            echo ""
-            echo "### Zalgo engine tests — \`${{ steps.zalgo_engine_tests.outcome }}\`"
-            echo '```'
-            cat zalgo-engine-tests.log
-            echo '```'
-            echo ""
-            echo "### Korean romanizer tests — \`${{ steps.romanize_tests.outcome }}\`"
-            echo '```'
-            cat romanize-tests.log
-            echo '```'
-            echo ""
-            echo "### Old Roblox font builder tests — \`${{ steps.old_roblox_tests.outcome }}\`"
-            echo '```'
-            cat old-roblox-tests.log
-            echo '```'
-            echo ""
-            echo "### QR encoder tests — \`${{ steps.qr_tests.outcome }}\`"
-            echo "### Japanese worksheet engine tests — \`${{ steps.ja_sheets_tests.outcome }}\`"
-            echo "### Japanese printables render check — \`${{ steps.ja_printables.outcome }}\`"
-            echo "### Label sheet geometry tests — \`${{ steps.label_geometry_tests.outcome }}\`"
-            echo "### Korean kana reading tests — \`${{ steps.kana_readings_tests.outcome }}\`"
-            echo "### Stencil bridge tests — \`${{ steps.stencil_tests.outcome }}\`"
-            echo "### Calibration bar geometry tests — \`${{ steps.calibration_bar_tests.outcome }}\`"
-            echo "### Bulletin board letter limit tests — \`${{ steps.poster_tiles_tests.outcome }}\`"
-            echo "### Glyph centreline tests — \`${{ steps.centreline_tests.outcome }}\`"
-            echo "### Word search grid tests — \`${{ steps.word_search_tests.outcome }}\`"
-            echo "### Crossword + word scramble tests — \`${{ steps.word_puzzles_tests.outcome }}\`"
-            echo "### Spelling word-list tests — \`${{ steps.spelling_tests.outcome }}\`"
-            echo "### Print paper default tests — \`${{ steps.print_paper_tests.outcome }}\`"
-            echo "### Printable render invariant tests — \`${{ steps.render_invariants_tests.outcome }}\`"
-            echo "### Practice-style row composer tests — \`${{ steps.practice_row_tests.outcome }}\`"
-            echo "### Fitted page fit — \`${{ steps.fitted_page_fit.outcome }}\`"
-            echo '```'
-            cat qr-tests.log
-            echo '```'
-            echo ""
-            echo "### Moon phase tests — \`${{ steps.moon_phase_tests.outcome }}\`"
-            echo '```'
-            cat moon-phase-tests.log
-            echo '```'
-            echo ""
-            echo "### Unicode reference set tests — \`${{ steps.unicode_reference_sets.outcome }}\`"
-            echo '```'
-            cat unicode-reference-sets.log
-            echo '```'
-            echo ""
-            echo "### Skin tone tests — \`${{ steps.skin_tone_tests.outcome }}\`"
-            echo '```'
-            cat skin-tone-tests.log
-            echo '```'
-            echo ""
-            echo "### Case policy tests — \`${{ steps.case_policy_tests.outcome }}\` · gate — \`${{ steps.case_policy.outcome }}\` · browser — \`${{ steps.case_policy_browser.outcome }}\`"
-            echo '```'
-            cat case-policy-tests.log case-policy.log case-policy-browser.log
-            echo '```'
-            echo ""
-            echo "### Numeric parity check — \`${{ steps.numeric_parity.outcome }}\`"
-            echo '```'
-            cat numeric-parity.log
-            echo '```'
-            echo ""
-            echo "### Updates verification-date check — \`${{ steps.updates_verification.outcome }}\`"
-            echo '```'
-            cat updates-verification.log
-            echo '```'
-            echo ""
-            echo "### Link-health tests — \`${{ steps.link_health_tests.outcome }}\`"
-            echo '```'
-            cat link-health-tests.log
-            echo '```'
-            echo ""
-            echo "### Source attribution check — \`${{ steps.source_attribution.outcome }}\`"
-            echo '```'
-            cat source-attribution.log
-            echo '```'
-            echo ""
-            echo "### Source attribution citation tests — \`${{ steps.source_attribution_tests.outcome }}\`"
-            echo '```'
-            cat source-attribution-tests.log
-            echo '```'
-            echo ""
-            echo "### Locale translation completeness check — \`${{ steps.locale_translation.outcome }}\`"
-            echo '```'
-            cat locale-translation.log
-            echo '```'
-            echo ""
-            echo "### Locale parent gap check — \`${{ steps.locale_parent_gap.outcome }}\`"
-            echo '```'
-            cat locale-parent-gap.log
-            echo '```'
-            echo ""
-            echo "### Canonical intent registry check — \`${{ steps.canonical_intents.outcome }}\`"
-            echo '```'
-            cat canonical-intents.log
-            echo '```'
-            echo ""
-            echo "### Intent cluster model tests — \`${{ steps.intent_clusters_tests.outcome }}\`"
-            echo '```'
-            cat intent-clusters-tests.log
-            echo '```'
-            echo ""
-            echo "### Locale spec check — \`${{ steps.locale_spec.outcome }}\`"
-            echo '```'
-            grep -v '^  known  ' locale-spec.log
-            echo '```'
-            echo ""
-            echo "### Spec drift check — \`${{ steps.spec_drift.outcome }}\`"
-            echo '```'
-            cat spec-drift.log
-            echo '```'
-            echo ""
-            echo "### Locale combo-set parity — \`${{ steps.locale_collection_parity.outcome }}\`"
-            echo '```'
-            cat locale-collection-parity.log
-            echo '```'
-            echo ""
-            echo "### External-reference check — \`${{ steps.external_refs.outcome }}\`"
-            echo '```'
-            cat external-refs.log
-            echo '```'
-            echo ""
-            echo "### Library directory freshness check — \`${{ steps.library_directory.outcome }}\`"
-            echo '```'
-            cat library-directory.log
-            echo '```'
-            echo ""
-            echo "### Kaomoji generator static markup check — \`${{ steps.kaomoji_generator_static.outcome }}\`"
-            echo '```'
-            cat kaomoji-generator-static.log
-            echo '```'
-            echo ""
-            echo "### Style coverage table check — \`${{ steps.style_coverage.outcome }}\`"
-            echo '```'
-            cat style-coverage.log
-            echo '```'
-            echo ""
-            echo "### Locale library directory freshness check — \`${{ steps.locale_library_directory.outcome }}\`"
-            echo '```'
-            cat locale-library-directory.log
-            echo '```'
-            echo ""
-            echo "### Library hub parity check — \`${{ steps.library_hub_parity.outcome }}\`"
-            echo '```'
-            cat library-hub-parity.log
-            echo '```'
-            echo ""
-            echo "### Library hub coverage check — \`${{ steps.library_hub_coverage.outcome }}\`"
-            echo '```'
-            cat library-hub-coverage.log
-            echo '```'
-            echo ""
-            echo "### Library hub coverage audit (informational) — \`${{ steps.library_hub_coverage_audit.outcome }}\`"
-            echo '```'
-            cat library-hub-coverage-audit.log
-            echo '```'
-            echo ""
-            echo "### Library link mirror check — \`${{ steps.library_link_mirror.outcome }}\`"
-            echo '```'
-            cat library-link-mirror.log
-            echo '```'
-            echo ""
-            echo "### Library link mirror audit (informational) — \`${{ steps.library_link_mirror_audit.outcome }}\`"
-            echo '```'
-            cat library-link-mirror-audit.log
-            echo '```'
-            echo ""
-            echo "### Link reachability check — \`${{ steps.link_reachability.outcome }}\`"
-            echo '```'
-            cat link-reachability.log
-            echo '```'
-            echo ""
-            echo "### _redirects parser tests — \`${{ steps.redirects_parse_tests.outcome }}\`"
-            echo '```'
-            cat redirects-parse-tests.log
-            echo '```'
-            echo ""
-            echo "### Link-graph tests — \`${{ steps.link_graph_tests.outcome }}\`"
-            echo '```'
-            cat link-graph-tests.log
-            echo '```'
-            echo ""
-            echo "### Editorial footprint check (shadow mode; em dash policy enforced per locale) — \`${{ steps.editorial_footprint.outcome }}\`"
-            echo '```'
-            cat editorial-footprint.log
-            echo '```'
-            echo ""
-            echo "### Editorial footprint tests — \`${{ steps.editorial_footprint_tests.outcome }}\`"
-            echo '```'
-            cat editorial-footprint-tests.log
-            echo '```'
-            echo ""
-            echo "### EFR quality gate (updates/guide, ratcheted) — \`${{ steps.efr_gate.outcome }}\`"
-            echo '```'
-            cat efr-gate.log
-            echo '```'
-            echo ""
-            echo "### EFR quality gate tests — \`${{ steps.efr_tests.outcome }}\`"
-            echo '```'
-            cat efr-tests.log
-            echo "### Content-significance tests — \`${{ steps.content_significance_tests.outcome }}\`"
-            echo '```'
-            cat content-significance-tests.log
-            echo '```'
-            echo ""
-            echo "### Generator parity tests — \`${{ steps.generator_parity_tests.outcome }}\`"
-
-            echo "### Spec combos tests — \`${{ steps.spec_combos_tests.outcome }}\`"
-            echo '```'
-            cat generator-parity-tests.log
-            echo '```'
-            echo ""
-            echo "### Spec sentence-reuse check — \`${{ steps.spec_sentence_reuse.outcome }}\`"
-            echo '```'
-            cat spec-sentence-reuse.log
-            echo '```'
-            echo ""
-            echo "### Spec sentence-reuse tests — \`${{ steps.spec_sentence_reuse_tests.outcome }}\`"
-            echo '```'
-            cat spec-sentence-reuse-tests.log
-            echo '```'
-            echo ""
-            echo "### header.js analytics tests — \`${{ steps.header_analytics_tests.outcome }}\`"
-            echo '```'
-            cat header-analytics-tests.log
-            echo '```'
-            echo ""
-            echo "### Format marks tests: \`${{ steps.format_marks_tests.outcome }}\`"
-            echo '```'
-            cat format-marks-tests.log
-            echo '```'
-            echo ""
-            echo "### Coverage line tests: \`${{ steps.coverage_line_tests.outcome }}\`"
-            echo '```'
-            cat coverage-line-tests.log
-            echo '```'
-            echo ""
-            echo "### Case converter tests — \`${{ steps.case_converter_tests.outcome }}\`"
-            echo '```'
-            cat case-converter-tests.log
-            echo '```'
-            echo ""
-            echo "### Character counter tests: \`${{ steps.counter_tests.outcome }}\`"
-            echo '```'
-            cat counter-tests.log
-            echo '```'
-            echo ""
-            echo "### Renderer Unicode tests: \`${{ steps.renderer_unicode_tests.outcome }}\`"
-            echo '```'
-            cat renderer-unicode-tests.log
-            echo '```'
-            echo ""
-            echo "### Letters-to-numbers tests: \`${{ steps.letters_to_numbers_tests.outcome }}\`"
-            echo '```'
-            cat letters-to-numbers-tests.log
-            echo '```'
-            echo ""
-            echo "### Writing footprint tests: \`${{ steps.writing_footprint_tests.outcome }}\`"
-            echo '```'
-            cat writing-footprint-tests.log
-            echo '```'
-            echo ""
-            echo "### i18n FAQ-schema guard tests — \`${{ steps.i18n_faq_schema_tests.outcome }}\`"
-            echo '```'
-            cat i18n-faq-schema-tests.log
-            echo '```'
-            echo ""
-            echo "### Accessibility — \`${{ steps.accessibility.outcome }}\`"
-            echo '```'
-            cat accessibility.log
-            echo '```'
-            echo ""
-            echo "### Collection-grid pre-render — \`${{ steps.collection_grids.outcome }}\`"
-            echo '```'
-            cat collection-grids.log
-            echo '```'
-            echo ""
-            echo "### Country-flag pre-render — \`${{ steps.country_flags.outcome }}\`"
-            echo '```'
-            cat country-flags.log
-            echo '```'
-            echo ""
-            echo "### Text-object grids — \`${{ steps.text_object_grids.outcome }}\`"
-            echo '```'
-            cat text-object-grids.log
-            echo '```'
-            echo ""
-            echo "### Text-object classifier tests — \`${{ steps.text_object_grid_tests.outcome }}\`"
-            echo '```'
-            cat text-object-grid-tests.log
-            echo '```'
-            echo ""
-            echo "### Printable tool duplication — \`${{ steps.tool_duplication.outcome }}\`"
-            echo '```'
-            cat tool-duplication.log
-            echo '```'
-            echo ""
-            echo "### CTA routing tests — \`${{ steps.cta_routing_tests.outcome }}\`"
-            echo '```'
-            cat cta-routing-tests.log
-            echo '```'
-            echo ""
-            echo "### Gate base-unknown tests — \`${{ steps.gate_base_unknown_tests.outcome }}\`"
-            echo '```'
-            cat gate-base-unknown-tests.log
-            echo '```'
-            echo ""
-            echo "### Locale parent gap audit (whole-site, informational) — \`${{ steps.locale_parent_gap_audit.outcome }}\`"
-            echo '```'
-            cat locale-parent-gap-audit.log
-            echo '```'
+            python3 scripts/build-step-summary.py
+            echo "### Every step"
+            echo ""
+            echo "- hreflang reciprocity audit — \`${{ steps.hreflang.outcome }}\`"
+            echo "- hreflang cluster completeness audit — \`${{ steps.hreflang_completeness.outcome }}\`"
+            echo "- Library/symbol page validator — \`${{ steps.library.outcome }}\`"
+            echo "- Funding Choices tag check — \`${{ steps.funding_choices.outcome }}\`"
+            echo "- Printables surface wiring check — \`${{ steps.printables_surface_wiring.outcome }}\`"
+            echo "- Printables translation key parity check — \`${{ steps.printables_i18n_parity.outcome }}\` (tests: \`${{ steps.printables_i18n_parity_tests.outcome }}\`)"
+            echo "- Print export property check — \`${{ steps.print_export_properties.outcome }}\`"
+            echo "- Share/Save module tag check — \`${{ steps.share_save_tags.outcome }}\`"
+            echo "- Runtime smoke check (real browser) — \`${{ steps.runtime_smoke.outcome }}\` (Chromium install: \`${{ steps.playwright_install.outcome }}\`)"
+            echo "- Copy fallback check — \`${{ steps.copy_fallback.outcome }}\` (tests: \`${{ steps.copy_fallback_tests.outcome }}\`)"
+            echo "- glyphMetrics tag check — \`${{ steps.glyph_metrics_tag.outcome }}\`"
+            echo "- symbol-explorer string sync check — \`${{ steps.explorer_strings.outcome }}\`"
+            echo "- Saved-items store tests — \`${{ steps.saved_items_tests.outcome }}\`"
+            echo "- share-core analytics tests — \`${{ steps.share_core_tests.outcome }}\`"
+            echo "- Return module tests: \`${{ steps.return_tests.outcome }}\` (UI strings: \`${{ steps.return_strings_tests.outcome }}\`, browser: \`${{ steps.return_browser.outcome }}\`)"
+            echo "- Service worker tests: \`${{ steps.sw_tests.outcome }}\`"
+            echo "- Web app manifest check: \`${{ steps.pwa_manifests.outcome }}\` (icons: \`${{ steps.pwa_icons.outcome }}\`)"
+            echo "- Web push tests: \`${{ steps.push_tests.outcome }}\`"
+            echo "- image-selection tests — \`${{ steps.image_selection_tests.outcome }}\`"
+            echo "- site search tests — \`${{ steps.site_search_tests.outcome }}\`"
+            echo "- Event capability check — \`${{ steps.event_capabilities.outcome }}\`"
+            echo "- Spaced-style native-run tests — \`${{ steps.spaced_native_runs.outcome }}\`"
+            echo "- Spaced-style native-punctuation tests — \`${{ steps.spaced_native_punctuation.outcome }}\`"
+            echo "- game-rules outcome reporter tests — \`${{ steps.game_rules_tests.outcome }}\`"
+            echo "- name-report board tests — \`${{ steps.name_reports_tests.outcome }}\`"
+            echo "- IndexNow submission-policy tests — \`${{ steps.indexnow_tests.outcome }}\`"
+            echo "- page-infra target tests — \`${{ steps.page_infra_targets_tests.outcome }}\`"
+            echo "- Counter claim-consistency check — \`${{ steps.counter_claims.outcome }}\`"
+            echo "- Image asset check (whole-site audit, informational) — \`${{ steps.images.outcome }}\`"
+            echo "- PR file-overlap check (informational) — \`${{ steps.pr_overlap.outcome }}\`"
+            echo "- New-page image asset check — \`${{ steps.new_images.outcome }}\`"
+            echo "- Symbol peer-link check (whole-site, informational) — \`${{ steps.symbol_peer_links_audit.outcome }}\`"
+            echo "- New-page symbol peer-link check — \`${{ steps.new_symbol_peer_links.outcome }}\`"
+            echo "- Translation parity check — \`${{ steps.parity.outcome }}\`"
+            echo "- Functional parity check — \`${{ steps.functional_parity.outcome }}\`"
+            echo "- Functional parity tests — \`${{ steps.functional_parity_tests.outcome }}\`"
+            echo "- Parity exception policy check — \`${{ steps.parity_exception_policy.outcome }}\`"
+            echo "- Parity exception policy tests — \`${{ steps.parity_exception_policy_tests.outcome }}\`"
+            echo "- Locale mesh check — \`${{ steps.locale_mesh.outcome }}\`"
+            echo "- Document head structure check — \`${{ steps.document_head.outcome }}\`"
+            echo "- Static footer check — \`${{ steps.static_footer.outcome }}\`"
+            echo "- Symbol collection link check — \`${{ steps.symbol_collection_link.outcome }}\`"
+            echo "- Gate inventory check — \`${{ steps.gate_inventory.outcome }}\`"
+            echo "- Gate runner tests — \`${{ steps.run_ci_gates_tests.outcome }}\`"
+            echo "- Accent notice check — \`${{ steps.accent_notice.outcome }}\`"
+            echo "- Tile codepoint check — \`${{ steps.tile_codepoints.outcome }}\`"
+            echo "- FAQ schema visibility check — \`${{ steps.faq_schema.outcome }}\`"
+            echo "- JSON-LD parse check — \`${{ steps.jsonld_parse.outcome }}\`"
+            echo "- Research dataset check — \`${{ steps.research_datasets.outcome }}\`"
+            echo "- Research dataset check tests — \`${{ steps.research_datasets_tests.outcome }}\`"
+            echo "- Sitemap image tests — \`${{ steps.sitemap_images_tests.outcome }}\`"
+            echo "- Printables sheet preview check — \`${{ steps.printables_previews.outcome }}\`"
+            echo "- Symbol page state check — \`${{ steps.symbol_pages.outcome }}\`"
+            echo "- Symbol page gate tests — \`${{ steps.symbol_pages_tests.outcome }}\`"
+            echo "- Double-escape delta check: \`${{ steps.double_escape.outcome }}\`"
+            echo "- Double-escape gate tests: \`${{ steps.double_escape_tests.outcome }}\`"
+            echo "- Tile Unicode delta check — \`${{ steps.tile_unicode.outcome }}\`"
+            echo "- Tile Unicode gate tests — \`${{ steps.tile_unicode_tests.outcome }}\`"
+            echo "- Stranded-work tests and ledger — \`${{ steps.stranded_work_tests.outcome }}\`"
+            echo "- Weekly PR digest classifier tests — \`${{ steps.weekly_pr_digest_tests.outcome }}\`"
+            echo "- Zalgo example decode check — \`${{ steps.zalgo_decodes.outcome }}\`"
+            echo "- llms.txt index check — \`${{ steps.llms_index.outcome }}\`"
+            echo "- llms.txt index tests — \`${{ steps.llms_index_tests.outcome }}\`"
+            echo "- _redirects rule check — \`${{ steps.redirects.outcome }}\`"
+            echo "- Zalgo engine tests — \`${{ steps.zalgo_engine_tests.outcome }}\`"
+            echo "- Korean romanizer tests — \`${{ steps.romanize_tests.outcome }}\`"
+            echo "- Old Roblox font builder tests — \`${{ steps.old_roblox_tests.outcome }}\`"
+            echo "- QR encoder tests — \`${{ steps.qr_tests.outcome }}\`"
+            echo "- Japanese worksheet engine tests — \`${{ steps.ja_sheets_tests.outcome }}\`"
+            echo "- Japanese printables render check — \`${{ steps.ja_printables.outcome }}\`"
+            echo "- Label sheet geometry tests — \`${{ steps.label_geometry_tests.outcome }}\`"
+            echo "- Korean kana reading tests — \`${{ steps.kana_readings_tests.outcome }}\`"
+            echo "- Stencil bridge tests — \`${{ steps.stencil_tests.outcome }}\`"
+            echo "- Calibration bar geometry tests — \`${{ steps.calibration_bar_tests.outcome }}\`"
+            echo "- Bulletin board letter limit tests — \`${{ steps.poster_tiles_tests.outcome }}\`"
+            echo "- Glyph centreline tests — \`${{ steps.centreline_tests.outcome }}\`"
+            echo "- Word search grid tests — \`${{ steps.word_search_tests.outcome }}\`"
+            echo "- Crossword + word scramble tests — \`${{ steps.word_puzzles_tests.outcome }}\`"
+            echo "- Spelling word-list tests — \`${{ steps.spelling_tests.outcome }}\`"
+            echo "- Print paper default tests — \`${{ steps.print_paper_tests.outcome }}\`"
+            echo "- Printable render invariant tests — \`${{ steps.render_invariants_tests.outcome }}\`"
+            echo "- Practice-style row composer tests — \`${{ steps.practice_row_tests.outcome }}\`"
+            echo "- Fitted page fit — \`${{ steps.fitted_page_fit.outcome }}\`"
+            echo "- Moon phase tests — \`${{ steps.moon_phase_tests.outcome }}\`"
+            echo "- Unicode reference set tests — \`${{ steps.unicode_reference_sets.outcome }}\`"
+            echo "- Skin tone tests — \`${{ steps.skin_tone_tests.outcome }}\`"
+            echo "- Case policy tests — \`${{ steps.case_policy_tests.outcome }}\` · gate — \`${{ steps.case_policy.outcome }}\` · browser — \`${{ steps.case_policy_browser.outcome }}\`"
+            echo "- Numeric parity check — \`${{ steps.numeric_parity.outcome }}\`"
+            echo "- Updates verification-date check — \`${{ steps.updates_verification.outcome }}\`"
+            echo "- Link-health tests — \`${{ steps.link_health_tests.outcome }}\`"
+            echo "- Source attribution check — \`${{ steps.source_attribution.outcome }}\`"
+            echo "- Source attribution citation tests — \`${{ steps.source_attribution_tests.outcome }}\`"
+            echo "- Locale translation completeness check — \`${{ steps.locale_translation.outcome }}\`"
+            echo "- Locale parent gap check — \`${{ steps.locale_parent_gap.outcome }}\`"
+            echo "- Canonical intent registry check — \`${{ steps.canonical_intents.outcome }}\`"
+            echo "- Intent cluster model tests — \`${{ steps.intent_clusters_tests.outcome }}\`"
+            echo "- Locale spec check — \`${{ steps.locale_spec.outcome }}\`"
+            echo "- Spec drift check — \`${{ steps.spec_drift.outcome }}\`"
+            echo "- Locale combo-set parity — \`${{ steps.locale_collection_parity.outcome }}\`"
+            echo "- External-reference check — \`${{ steps.external_refs.outcome }}\`"
+            echo "- Library directory freshness check — \`${{ steps.library_directory.outcome }}\`"
+            echo "- Kaomoji generator static markup check — \`${{ steps.kaomoji_generator_static.outcome }}\`"
+            echo "- Style coverage table check — \`${{ steps.style_coverage.outcome }}\`"
+            echo "- Locale library directory freshness check — \`${{ steps.locale_library_directory.outcome }}\`"
+            echo "- Library hub parity check — \`${{ steps.library_hub_parity.outcome }}\`"
+            echo "- Library hub coverage check — \`${{ steps.library_hub_coverage.outcome }}\`"
+            echo "- Library hub coverage audit (informational) — \`${{ steps.library_hub_coverage_audit.outcome }}\`"
+            echo "- Library link mirror check — \`${{ steps.library_link_mirror.outcome }}\`"
+            echo "- Library link mirror audit (informational) — \`${{ steps.library_link_mirror_audit.outcome }}\`"
+            echo "- Link reachability check — \`${{ steps.link_reachability.outcome }}\`"
+            echo "- _redirects parser tests — \`${{ steps.redirects_parse_tests.outcome }}\`"
+            echo "- Link-graph tests — \`${{ steps.link_graph_tests.outcome }}\`"
+            echo "- Editorial footprint check (shadow mode; em dash policy enforced per locale) — \`${{ steps.editorial_footprint.outcome }}\`"
+            echo "- Editorial footprint tests — \`${{ steps.editorial_footprint_tests.outcome }}\`"
+            echo "- EFR quality gate (updates/guide, ratcheted) — \`${{ steps.efr_gate.outcome }}\`"
+            echo "- EFR quality gate tests — \`${{ steps.efr_tests.outcome }}\`"
+            echo "- Content-significance tests — \`${{ steps.content_significance_tests.outcome }}\`"
+            echo "- Generator parity tests — \`${{ steps.generator_parity_tests.outcome }}\`"
+            echo "- Spec combos tests — \`${{ steps.spec_combos_tests.outcome }}\`"
+            echo "- Spec sentence-reuse check — \`${{ steps.spec_sentence_reuse.outcome }}\`"
+            echo "- Spec sentence-reuse tests — \`${{ steps.spec_sentence_reuse_tests.outcome }}\`"
+            echo "- header.js analytics tests — \`${{ steps.header_analytics_tests.outcome }}\`"
+            echo "- Format marks tests: \`${{ steps.format_marks_tests.outcome }}\`"
+            echo "- Coverage line tests: \`${{ steps.coverage_line_tests.outcome }}\`"
+            echo "- Case converter tests — \`${{ steps.case_converter_tests.outcome }}\`"
+            echo "- Character counter tests: \`${{ steps.counter_tests.outcome }}\`"
+            echo "- Renderer Unicode tests: \`${{ steps.renderer_unicode_tests.outcome }}\`"
+            echo "- Letters-to-numbers tests: \`${{ steps.letters_to_numbers_tests.outcome }}\`"
+            echo "- Writing footprint tests: \`${{ steps.writing_footprint_tests.outcome }}\`"
+            echo "- i18n FAQ-schema guard tests — \`${{ steps.i18n_faq_schema_tests.outcome }}\`"
+            echo "- Accessibility — \`${{ steps.accessibility.outcome }}\`"
+            echo "- Collection-grid pre-render — \`${{ steps.collection_grids.outcome }}\`"
+            echo "- Country-flag pre-render — \`${{ steps.country_flags.outcome }}\`"
+            echo "- Text-object grids — \`${{ steps.text_object_grids.outcome }}\`"
+            echo "- Text-object classifier tests — \`${{ steps.text_object_grid_tests.outcome }}\`"
+            echo "- Printable tool duplication — \`${{ steps.tool_duplication.outcome }}\`"
+            echo "- CTA routing tests — \`${{ steps.cta_routing_tests.outcome }}\`"
+            echo "- Step summary tests — \`${{ steps.step_summary_tests.outcome }}\`"
+            echo "- Gate base-unknown tests — \`${{ steps.gate_base_unknown_tests.outcome }}\`"
+            echo "- Locale parent gap audit (whole-site, informational) — \`${{ steps.locale_parent_gap_audit.outcome }}\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Fail the job if any gating validator reported problems
@@ -2281,6 +1910,8 @@ jobs:
           steps.library.outcome == 'failure' ||
           steps.funding_choices.outcome == 'failure' ||
           steps.page_infra_targets_tests.outcome == 'failure' ||
+          steps.width_converter_tests.outcome == 'failure' ||
+          steps.og_preview_tests.outcome == 'failure' ||
           steps.printables_surface_wiring.outcome == 'failure' ||
           steps.printables_i18n_parity.outcome == 'failure' ||
           steps.printables_i18n_parity_tests.outcome == 'failure' ||
@@ -2411,8 +2042,13 @@ jobs:
           steps.text_object_grid_tests.outcome == 'failure' ||
           steps.tool_duplication.outcome == 'failure' ||
           steps.cta_routing_tests.outcome == 'failure' ||
+          steps.step_summary_tests.outcome == 'failure' ||
           steps.gate_base_unknown_tests.outcome == 'failure' ||
           steps.library_hub_parity.outcome == 'failure'
+        env:
+          STEPS_JSON: ${{ toJSON(steps) }}
         run: |
-          echo "One or more gating validators failed — see the Summary tab above for details."
+          failed="$(python3 scripts/build-step-summary.py --failed)" || failed="(could not be listed)"
+          echo "::error::Gating validators failed: $failed"
+          echo "Their output is at the top of the run's Summary, and in full in each step's log."
           exit 1

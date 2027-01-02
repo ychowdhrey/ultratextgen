@@ -1845,6 +1845,19 @@
       ],
       "kicker": "SYM",
       "added": "2027-01-01"
+    },
+    "it-symbol-simbolo-maggiore-o-uguale": {
+      "title": "Simbolo Maggiore o Uguale (≥)",
+      "sub": "Il segno ≥ per dire «almeno»",
+      "glyphs": [
+        "≥",
+        "≥",
+        ">",
+        ">=",
+        "≧"
+      ],
+      "kicker": "SYM",
+      "added": "2027-01-02"
     }
   }
 }

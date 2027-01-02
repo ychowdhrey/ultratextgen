@@ -569,8 +569,19 @@
   // whose combining marks are exactly what those pipelines strip.
   UTG.renderCreationImage = function (creation) {
     const c = creation || {};
-    const text = String(c.output || "").trim();
+    // Blank leading lines and trailing space go; leading indentation stays.
+    const text = String(c.output || "").replace(/^(?:[ \t]*\r?\n)+|\s+$/g, "");
     if (!text) return null;
+    // Any indented line (spaces or the Braille blank) makes the layout a shape:
+    // it is drawn as one block, not centred line by line.
+    const shaped = /(^|\n)[ \t\u2800]/.test(text);
+    // The first letter sets the direction. Marks and ornaments in the RTL
+    // blocks do not, and neither do the Hebrew look-alikes (U+05DF, U+05E4)
+    // the upside-down styles put among letters of other scripts.
+    const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
+    const letters = text.match(/\p{L}/gu) || [];
+    const mixed = letters.some((l) => !RTL.test(l));
+    const rtl = RTL.test(letters.find((l) => !(mixed && /[\u05DF\u05E4]/.test(l))) || "");
 
     const SIZE = 1080;
     const PAD = 120;
@@ -609,8 +620,9 @@
       const out = [];
       for (const para of text.split("\n")) {
         let line = "";
-        for (const word of para.split(" ")) {
-          const probe = line ? line + " " + word : word;
+        const indent = para.match(/^ */)[0];
+        for (const word of para.slice(indent.length).split(" ")) {
+          const probe = line ? line + " " + word : indent + word;
           if (ctx.measureText(probe).width <= maxW) {
             line = probe;
           } else {
@@ -643,10 +655,15 @@
     const MIN_FONT = 20;
     let fontSize = 120;
     let lines = [];
+    // A shape also shrinks until no line wraps, as long as that stays readable.
+    const fitsWidth = () => text.split("\n").every((p) => ctx.measureText(p).width <= maxW);
+    ctx.font = "28px " + family;
+    const keepLines = shaped && fitsWidth();
     for (;;) {
       ctx.font = fontSize + "px " + family;
       lines = wrap();
-      if (lines.length * fontSize * lineFactor <= maxH || fontSize === MIN_FONT) break;
+      if ((lines.length * fontSize * lineFactor <= maxH && (!keepLines || fitsWidth())) ||
+          fontSize === MIN_FONT) break;
       fontSize = Math.max(MIN_FONT, fontSize - 6);
     }
 
@@ -676,14 +693,24 @@
 
     ctx.font = fontSize + "px " + family;
     ctx.fillStyle = "#1a1d27";
+    ctx.direction = rtl ? "rtl" : "ltr";
+    let lineX = SIZE / 2;
     ctx.textAlign = "center";
+    if (shaped) {
+      // Align on the side the indentation starts from, and centre the block.
+      const blockW = Math.max(...lines.map((l) => ctx.measureText(l).width));
+      lineX = rtl ? (SIZE + blockW) / 2 : (SIZE - blockW) / 2;
+      ctx.textAlign = rtl ? "right" : "left";
+    }
     ctx.textBaseline = "middle";
     let y = Math.max(PAD, (H - BAND) / 2 - blockH / 2) + lineH / 2;
     for (const line of lines) {
-      ctx.fillText(line, SIZE / 2, y);
+      ctx.fillText(line, lineX, y);
       y += lineH;
     }
 
+    ctx.direction = "ltr";
+    ctx.textAlign = "center";
     // Style caption + cred line. The cred sits on the card, never in the
     // copied Unicode — the no-watermark promise governs copied text only.
     if (c.name) {
