@@ -1,0 +1,131 @@
+{
+  "slug": "simbolo-de-maior-ou-igual",
+  "lang": "pt",
+  "page_type": "symbol",
+  "title": "Símbolo de Maior ou Igual: Copiar e Colar ≥",
+  "meta_description": "Copie o sinal de maior ou igual ≥ (U+2265) com um clique. Veja o que significa, como difere de > e >=, e como inserir no Word, Mac, HTML e LaTeX.",
+  "canonical": "https://ultratextgen.com/pt/symbol/simbolo-de-maior-ou-igual/",
+  "breadcrumb": "Símbolo de Maior ou Igual",
+  "hero_h1": "Símbolo de Maior ou Igual (≥)",
+  "hero_tagline": "Copie o ≥ com um clique. Ele quer dizer “maior ou igual a”, ou seja, “pelo menos”.",
+  "hero_symbol": {
+    "char": "≥",
+    "label": "Copiar o símbolo de maior ou igual",
+    "caption": "Clique para copiar · U+2265"
+  },
+  "intro": "O símbolo de maior ou igual (≥, U+2265) é o sinal de maior-que com um traço embaixo. Em x ≥ 10, o x pode valer 10 ou qualquer número acima disso: 10 serve, 11 serve, 9 não. É a forma de escrever um mínimo, como a idade exigida, a nota para passar ou o começo de uma faixa de valores.",
+  "date_published": "2027-01-02",
+  "date_modified": "2027-01-02",
+  "copy_pattern": "single",
+  "home_url": "https://ultratextgen.com/pt/",
+  "crumb_home": "Início",
+  "crumb_library": "Símbolos",
+  "library_url": "https://ultratextgen.com/pt/symbol/",
+  "hreflang": [
+    {
+      "lang": "en",
+      "href": "https://ultratextgen.com/symbol/greater-than-or-equal-to-symbol/"
+    },
+    {
+      "lang": "pt",
+      "href": "https://ultratextgen.com/pt/symbol/simbolo-de-maior-ou-igual/"
+    },
+    {
+      "lang": "it",
+      "href": "https://ultratextgen.com/it/symbol/simbolo-maggiore-o-uguale/"
+    },
+    {
+      "lang": "x-default",
+      "href": "https://ultratextgen.com/symbol/greater-than-or-equal-to-symbol/"
+    }
+  ],
+  "sections": [
+    {
+      "id": "compare",
+      "label": "Qual usar",
+      "h2": "≥, > e >=: qual é a diferença",
+      "intro": "Os três se parecem, mas não fazem a mesma coisa.",
+      "symbols": [
+        {
+          "char": "≥",
+          "label": "Maior ou igual (U+2265): o valor do limite conta"
+        },
+        {
+          "char": ">",
+          "label": "Maior que (U+003E): o valor do limite fica de fora"
+        },
+        {
+          "char": ">=",
+          "label": "Dois caracteres, a forma que fórmulas de planilha e linguagens de programação leem"
+        }
+      ]
+    },
+    {
+      "id": "variants",
+      "label": "Parecidos",
+      "h2": "Outras formas de maior-que",
+      "intro": "São caracteres Unicode próprios. Use quando o livro ou o manual de estilo pedir esse desenho.",
+      "symbols": [
+        {
+          "char": "≧",
+          "label": "Maior-que sobre igual (U+2267): dois traços embaixo"
+        },
+        {
+          "char": "⩾",
+          "label": "Maior ou igual inclinado (U+2A7E): traço paralelo à ponta"
+        },
+        {
+          "char": "≳",
+          "label": "Maior ou equivalente (U+2273)"
+        },
+        {
+          "char": "≫",
+          "label": "Muito maior que (U+226B): outra relação"
+        }
+      ]
+    }
+  ],
+  "editorial_sections": [
+    {
+      "id": "keyboard",
+      "label": "Teclado",
+      "h2": "Como fazer o ≥ no Mac, no Word e no LaTeX",
+      "paragraphs": [
+        "No Mac com o teclado americano (U.S.), pressione <code>Option + .</code> (a tecla do ponto).",
+        "No Windows, o caminho mais curto é copiar desta página. No Microsoft Word, também dá para digitar <code>2265</code> e pressionar <code>Alt+X</code>. Não indicamos código Alt numérico: o Alt+242, muito citado, gera o ≥ na página de código 437 e outro caractere na 850.",
+        "No modo matemático do LaTeX, o comando é <code>\\geq</code> ou <code>\\ge</code>. A forma inclinada ⩾ é <code>\\geqslant</code>, do pacote <code>amssymb</code>."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "O que significa o sinal ≥?",
+      "a": "Que o valor da esquerda é maior que o da direita ou exatamente igual a ele. Por isso 5 ≥ 5 é verdadeiro, mas 5 > 5 é falso."
+    },
+    {
+      "q": "Para que lado fica o sinal de maior ou igual?",
+      "a": "A abertura fica virada para o valor maior e a ponta para o menor. Em total ≥ 100, o total está do lado maior: vale 100 ou mais."
+    },
+    {
+      "q": "Posso usar ≥ em uma fórmula do Excel?",
+      "a": "Nas fórmulas, escreva os dois caracteres >= (sem espaço). O ≥ colado serve para texto, títulos e rótulos, mas não funciona como operador."
+    }
+  ],
+  "related": [
+    {
+      "href": "/pt/library/simbolos-matematicos/",
+      "title": "Símbolos Matemáticos",
+      "desc": "Operadores, comparações e outros caracteres de matemática para copiar."
+    },
+    {
+      "href": "/pt/symbol/simbolo-de-menor-ou-igual/",
+      "title": "Menor ou Igual (≤)",
+      "desc": "A relação espelhada, para um máximo em vez de um mínimo."
+    },
+    {
+      "href": "/pt/symbol/sinais-de-menor-e-maior/",
+      "title": "Sinais de Menor e Maior",
+      "desc": "Os sinais estritos, que deixam o valor do limite de fora."
+    }
+  ]
+}
