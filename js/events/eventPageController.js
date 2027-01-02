@@ -28,8 +28,10 @@
      handoffs?: [{ id, target, title, desc, text, params, ..., targetDef }],
      ui: { copyButton, copyAriaPrefix, shareLabel, linkCopied, styleWords, ... }
 
-   Privacy: the visitor's text and the second name never enter analytics.
-   Composition copies send copy_method "event_composition" with
+   Privacy: neither the visitor's text nor the second name is put in an event
+   parameter. A link shared on purpose does carry both (?q=, ?partner=), so a
+   recipient's page address, which analytics can read, holds them until that
+   box is edited. Composition copies send copy_method "event_composition" with
    copy_item_group "<occasion>:<recipe>:<intensity>" (header.js trackCopy
    drops copy_item for every non-catalogue method); hand-off clicks send the
    destination PATH only (header.js, data-cta-path-only).
