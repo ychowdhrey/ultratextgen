@@ -88,6 +88,11 @@ function extractLinks(html) {
 
 const files = globSync('**/*.html', { cwd: ROOT, absolute: true }).filter((f) => !shouldSkip(f));
 
+if (!files.length) {
+  console.error('UNKNOWN: no .html page found, so nothing was checked; this is not a pass');
+  process.exit(2);
+}
+
 const pages = []; // pages that declare at least one alternate (the "cluster" pages)
 const byUrl = new Map(); // normalized canonical url -> page-like record (cluster page OR headless page)
 

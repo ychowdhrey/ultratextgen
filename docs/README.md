@@ -131,7 +131,6 @@ These run across page types rather than producing a type.
 | `tweet-queue.yml` | manual only (`workflow_dispatch`); daily schedule paused 2026-10-09 by user direction | post qualifying commits (`tweet_queue.py`) |
 | `css-audit.yml` | on `pull_request` | `audit-css.js` |
 | `gtm-check.yml` | on `pull_request` | `check-gtm.js` (GTM snippet present) |
-| `schedule-cache-removal.yml` | annual (Apr 10) + manual | cache maintenance |
 | `pinterest-publish-test.yml` | manual (`workflow_dispatch`) | `scripts/publish-pinterest-pin.py` — single-pin Pinterest API v5 publish, deliberately a phase-3 proof of concept (no `schedule:` trigger, no looping over rows yet) |
 | `pinterest-insights.yml` | manual (`workflow_dispatch`) | `scripts/pinterest-insights.py` — read-only account/per-pin analytics from the real Pinterest account; never writes |
 | `link-rot.yml` | manual (`workflow_dispatch`) | `audit-link-rot.js` — checks whether a cited external source still loads; deliberately never scheduled or gating, because it depends on the public internet and hosts that rate-limit (new this week, PR #869) |
@@ -252,6 +251,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:llms`
 - `test:moon-phase`
 - `test:name-reports`
+- `test:og-preview`
 - `test:old-roblox`
 - `test:page-infra-targets`
 - `test:parity-exception-policy`
@@ -281,6 +281,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:spec-sentence-reuse`
 - `test:spelling`
 - `test:stencil`
+- `test:step-summary`
 - `test:stranded-work`
 - `test:sw`
 - `test:symbol-pages`
@@ -288,6 +289,7 @@ Gating unit-test steps (no backlog to be red against):
 - `test:tile-unicode`
 - `test:unicode-reference-sets`
 - `test:weekly-pr-digest`
+- `test:width-converter`
 - `test:word-puzzles`
 - `test:word-search`
 - `test:writing-footprint`

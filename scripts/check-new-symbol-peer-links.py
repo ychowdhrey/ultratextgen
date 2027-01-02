@@ -113,7 +113,7 @@ def locale_hub_failures(merge_base):
     added = [
         l.strip()
         for l in git(
-            ["diff", "--name-only", "--diff-filter=A", merge_base, "HEAD",
+            ["diff", "--name-only", "--no-renames", "--diff-filter=A", merge_base, "HEAD",
              "--", "*/symbol/*/index.html"]
         ).splitlines()
         if l.strip()
