@@ -124,7 +124,7 @@ These run across page types rather than producing a type.
 
 | Workflow | Trigger | Action |
 |---|---|---|
-| `update-sitemap.yml` | daily 00:00 UTC | regenerate `sitemap.xml` (`[skip ci]`), then announce the changed URLs to IndexNow (`--submit-indexnow`, opt-in flag — see the IndexNow submission row above; a local `npm run prebuild` never announces) |
+| `update-sitemap.yml` | daily 00:00 UTC | regenerate `sitemap.xml` (`[skip ci]`), then announce the changed URLs to IndexNow (`--submit-indexnow`, opt-in flag — see the IndexNow submission row above; a local `npm run prebuild` never announces); then rebuild `ko/rss.xml` (`build-rss-feed.js`) |
 | `update_readme.yml` | weekly (Mon 03:00 UTC) | sync README from sitemap (`sync-readme.js`) |
 | `weekly-pr-digest.yml` | weekly (Mon 06:00 UTC) | classify merged PRs by lane → `docs/infra-review/<date>.md` + `latest.md` |
 | `ga4-weekly-snapshot.yml` | weekly (Mon 07:00 UTC) + manual | pull the last complete Mon–Sun week from GA4 → `data/ga4/` (`[skip ci]`). Read-only (`runReport` only). **Fails loudly if `GA4_SERVICE_ACCOUNT_JSON` / `GA4_PROPERTY_ID` are unset** rather than skipping, so an unconfigured ingestion cannot masquerade as a working one. |
@@ -1478,6 +1478,31 @@ here so they aren't lost. Update as they're closed or new ones appear.
     Input note: PR set from the GitHub search API (16 merged since
     2026-12-12), per-PR files from `pulls/<n>/files`, fed to
     `weekly_pr_digest.py` on stdin.
+
+38. **Review of 2027-01-02 (PRs #1342-#1416, 67 merged since 12-26): no new
+    lane.** The digest, regenerated from the API, had 0 Unclassified paths.
+    Numbers 36 and 37 belong to the 2026-12-05 and 2026-12-19 reviews, in
+    #1289 and #1313, both still open. No review PR covers the 29 PRs merged
+    2026-12-20 to 12-25.
+    - **New generated file:** `ko/rss.xml` (#1354), rebuilt by
+      `update-sitemap.yml`. Its test runs only in that workflow, not as a PR
+      gate.
+    - **Hand sweeps that gained a check:** cut-off meta tags
+      (`check:document-head`) and repeated hreflang entries
+      (`check:hreflang`) in #1349; sideways scroll at 320px on seven sample
+      pages (#1379, `check:runtime-smoke`).
+    - **Recurring manual step, a candidate to systematize:** browser gates
+      that cannot start inside a local `check:ci-gates` run, then get rerun
+      by hand against an installed Chromium. A text match over this week's
+      PR bodies finds it in about 27 of 67. `scripts/smoke-runtime.js` calls
+      `chromium.launch()` with no executable path, and CI pins Playwright
+      1.56.1. A documented override, or a runner that finds the installed
+      browser, would remove the step.
+    - **`check:pr-overlap` returned UNKNOWN (API 401)** in #1373, #1384,
+      #1388, #1408 and #1410, so overlap was compared by hand or not at all.
+    - **Left open by their PRs:** the English and Korean pages for ≈ and ∫
+      are not hreflang-paired (#1416); spiral, heart, star and other curved
+      shapes can still drop characters on long input (#1373).
 
 ---
 
