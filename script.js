@@ -115,6 +115,12 @@
   };
   const PAGE_LANG = (document.documentElement.lang || "en").slice(0, 2).toLowerCase();
 
+  // The sample word inside the decoration chips ("★ text ★"), by page language.
+  // Preview only: what is applied to the visitor's text is prefix + suffix.
+  const PREVIEW_WORDS = { es: "texto", pt: "texto", fr: "texte", de: "Text", it: "testo", nl: "tekst", pl: "tekst", da: "tekst", sv: "text", no: "tekst", bs: "tekst", hr: "tekst", sr: "tekst", cs: "text", sk: "text", ro: "text", hu: "szöveg", fi: "teksti", id: "teks", ms: "teks", tr: "metin", tl: "teksto", vi: "chữ", ru: "текст", uk: "текст", kk: "мәтін", ar: "نص", hi: "टेक्स्ट", ja: "テキスト", ko: "텍스트", th: "ข้อความ", zh: "文字" };
+  // Pages still ship aria-label="Clear input" in their markup.
+  const CLEAR_INPUT_LABELS = { ar: "مسح النص", de: "Eingabe löschen", hr: "Obriši unos", id: "Hapus teks", it: "Cancella testo", ja: "入力をクリア", ko: "입력 지우기", nl: "Invoer wissen", no: "Tøm feltet", pl: "Wyczyść pole", sr: "Obriši unos", sv: "Rensa fältet", th: "ล้างข้อความ", tr: "Metni temizle", vi: "Xóa nội dung" };
+
   // Read a nested window.UTG_I18N.ui.<dot.path> value, falling back to the
   // given English default when the locale fetch hasn't resolved yet (or
   // doesn't cover this key). Same shape as i18n.js's own nested-value lookup
@@ -342,6 +348,13 @@ const DEFAULT_DECORATIONS = {
 // up 1:1 with their own buttons, so the added default keys are simply
 // unreachable, and any key they redefine (frames, dividers, minimal…) still
 // wins because it is applied last.
+if (PREVIEW_WORDS[PAGE_LANG]) {
+  Object.keys(DEFAULT_DECORATIONS).forEach((tab) => {
+    DEFAULT_DECORATIONS[tab].forEach((d) => {
+      if (d.text === d.prefix + "text" + d.suffix) d.text = d.prefix + PREVIEW_WORDS[PAGE_LANG] + d.suffix;
+    });
+  });
+}
 const decorations = window.UTG_DECORATIONS
   ? Object.assign({}, DEFAULT_DECORATIONS, window.UTG_DECORATIONS)
   : DEFAULT_DECORATIONS;
@@ -493,7 +506,8 @@ const decorations = window.UTG_DECORATIONS
     const buttons = $$(".decoration-tab");
     const tabs = [currentDecoTab].concat(buttons.map((b) => b.dataset.decoTab), Object.keys(decorations));
     for (const tab of tabs) {
-      const match = (decorations[tab] || []).find((d) => d.text === frame);
+      // Links shared before the preview word was localized carry "text".
+      const match = (decorations[tab] || []).find((d) => d.text === frame || d.prefix + "text" + d.suffix === frame);
       if (!match) continue;
       selectedDecoration = match;
       currentDecoTab = tab;
@@ -2647,6 +2661,11 @@ const decorations = window.UTG_DECORATIONS
         e.preventDefault();
         topBtn.click();
       });
+    }
+
+    if (el.inputClearBtn && CLEAR_INPUT_LABELS[PAGE_LANG] &&
+        el.inputClearBtn.getAttribute("aria-label") === "Clear input") {
+      el.inputClearBtn.setAttribute("aria-label", CLEAR_INPUT_LABELS[PAGE_LANG]);
     }
 
     if (el.inputClearBtn && el.mainInput) {

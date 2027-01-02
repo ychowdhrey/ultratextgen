@@ -163,6 +163,24 @@
       "plain": "Kopiraj običnu verziju",
       "emoji": "Kopiraj emoji verziju",
       "note": "Neke aplikacije ipak prikazuju simbol u boji."
+    },
+    "styleNotes": {
+      "ultra-bold-italic": "Moderno · bez serifa",
+      "ultra-bold-italic-serif": "Klasično · sa serifima",
+      "ultra-fullwidth": "Vaporwave · široki stil",
+      "ultra-small-caps": "Mala velika slova · Q i X zadržavaju uobičajen oblik (Unicode nema malu veliku verziju ni za jedno)",
+      "ultra-double-strike": "Kopirajte i zalijepite za provjeru",
+      "ultra-heavy-strike": "Kopirajte i zalijepite za provjeru",
+      "ultra-wavy-strike": "Kopirajte i zalijepite za provjeru",
+      "ultra-wavy-underline": "Kopirajte i zalijepite za provjeru",
+      "ultra-double-overline": "Kopirajte i zalijepite za provjeru",
+      "case-upper": "Pretvara tekst u velika slova",
+      "case-lower": "Pretvara tekst u mala slova",
+      "case-capitalized": "Veliko početno slovo svake riječi",
+      "case-title": "Velika slova za glavne riječi, kratki engleski članovi, veznici i prijedlozi ostaju mali, skraćenice se čuvaju",
+      "case-sentence": "Veliko slovo na prvoj riječi svake rečenice, ostalo malim slovima",
+      "case-alternating": "Naizmjenično velika i mala slova, kao u SpongeBob memu",
+      "case-toggle": "Obrće veličinu svakog slova"
     }
   },
   "useCases": {

@@ -247,7 +247,17 @@
       "case-capitalized": "Schreibt den ersten Buchstaben jedes Wortes groß, auch bei „und“ oder „der“.",
       "case-sentence": "Schreibt nur den Satzanfang groß und alles andere klein, auch Nomen.",
       "case-alternating": "Wechselt Groß- und Kleinbuchstaben ab, der Spott-Stil aus dem SpongeBob-Meme.",
-      "case-toggle": "Kehrt die Schreibung jedes Buchstabens um: groß wird klein, klein wird groß."
+      "case-toggle": "Kehrt die Schreibung jedes Buchstabens um: groß wird klein, klein wird groß.",
+      "ultra-bold-italic": "Modern · serifenlos",
+      "ultra-bold-italic-serif": "Klassisch · mit Serifen",
+      "ultra-fullwidth": "Vaporwave · breite Ästhetik",
+      "ultra-small-caps": "Kapitälchen · Q und X behalten ihre normale Form (Unicode hat dafür kein Kapitälchen-Zeichen)",
+      "ultra-double-strike": "Zum Prüfen kopieren und einfügen",
+      "ultra-heavy-strike": "Zum Prüfen kopieren und einfügen",
+      "ultra-wavy-strike": "Zum Prüfen kopieren und einfügen",
+      "ultra-wavy-underline": "Zum Prüfen kopieren und einfügen",
+      "ultra-double-overline": "Zum Prüfen kopieren und einfügen",
+      "case-title": "Schreibt Hauptwörter groß, lässt kurze englische Artikel, Konjunktionen und Präpositionen klein und behält Akronyme bei"
     },
     "skinTone": {
       "label": "Hautfarbe",

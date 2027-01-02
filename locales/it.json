@@ -240,6 +240,24 @@
       "plain": "Copia la versione semplice",
       "emoji": "Copia la versione emoji",
       "note": "Alcune app lo mostrano comunque a colori."
+    },
+    "styleNotes": {
+      "ultra-bold-italic": "Moderno · senza grazie",
+      "ultra-bold-italic-serif": "Classico · con grazie",
+      "ultra-fullwidth": "Vaporwave · stile largo",
+      "ultra-small-caps": "Maiuscoletto · Q e X mantengono la forma normale (Unicode non ha il maiuscoletto per nessuna delle due)",
+      "ultra-double-strike": "Copia e incolla per controllare",
+      "ultra-heavy-strike": "Copia e incolla per controllare",
+      "ultra-wavy-strike": "Copia e incolla per controllare",
+      "ultra-wavy-underline": "Copia e incolla per controllare",
+      "ultra-double-overline": "Copia e incolla per controllare",
+      "case-upper": "Converte il testo in maiuscolo",
+      "case-lower": "Converte il testo in minuscolo",
+      "case-capitalized": "Mette in maiuscolo l’iniziale di ogni parola",
+      "case-title": "Mette in maiuscolo le parole principali, lascia in minuscolo articoli, congiunzioni e preposizioni brevi inglesi e conserva gli acronimi",
+      "case-sentence": "Mette in maiuscolo la prima parola di ogni frase e il resto in minuscolo",
+      "case-alternating": "Alterna maiuscole e minuscole, come il meme di SpongeBob che prende in giro",
+      "case-toggle": "Inverte maiuscole e minuscole di ogni carattere"
     }
   },
   "useCases": {

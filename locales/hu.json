@@ -139,6 +139,24 @@
       "plain": "Egyszerű változat másolása",
       "emoji": "Emoji változat másolása",
       "note": "Egyes alkalmazások így is színesen jelenítik meg."
+    },
+    "styleNotes": {
+      "ultra-bold-italic": "Modern · talpatlan",
+      "ultra-bold-italic-serif": "Klasszikus · talpas",
+      "ultra-fullwidth": "Vaporwave · széles stílus",
+      "ultra-small-caps": "Kiskapitális · a Q és az X megtartja a megszokott alakját (a Unicode egyikhez sem tartalmaz kiskapitális jelet)",
+      "ultra-double-strike": "Másold be, és ellenőrizd",
+      "ultra-heavy-strike": "Másold be, és ellenőrizd",
+      "ultra-wavy-strike": "Másold be, és ellenőrizd",
+      "ultra-wavy-underline": "Másold be, és ellenőrizd",
+      "ultra-double-overline": "Másold be, és ellenőrizd",
+      "case-upper": "Nagybetűssé alakítja a szöveget",
+      "case-lower": "Kisbetűssé alakítja a szöveget",
+      "case-capitalized": "Minden szó első betűjét nagybetűsíti",
+      "case-title": "A fő szavakat nagy kezdőbetűvel írja, a rövid angol névelőket, kötőszókat és elöljárókat kisbetűvel hagyja, a rövidítéseket megőrzi",
+      "case-sentence": "Minden mondat első szavát nagy kezdőbetűvel írja, a többit kisbetűvel",
+      "case-alternating": "Váltakozó kis- és nagybetűk, mint a gúnyolódó SpongyaBob-mémben",
+      "case-toggle": "Minden betűnél felcseréli a kis- és nagybetűt"
     }
   },
   "notFound": {

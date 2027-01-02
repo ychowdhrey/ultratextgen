@@ -139,6 +139,36 @@
       "plain": "Kopioi tavallinen versio",
       "emoji": "Kopioi emojiversio",
       "note": "Jotkin sovellukset näyttävät symbolin silti värillisenä."
+    },
+    "styleNotes": {
+      "ultra-bold-italic": "Moderni · päätteetön",
+      "ultra-bold-italic-serif": "Klassinen · päätteellinen",
+      "ultra-fullwidth": "Vaporwave · leveä tyyli",
+      "ultra-small-caps": "Kapiteelit · Q ja X säilyttävät tavallisen muotonsa (Unicodessa ei ole niille kapiteelimerkkiä)",
+      "ultra-double-strike": "Tarkista kopioimalla ja liittämällä",
+      "ultra-heavy-strike": "Tarkista kopioimalla ja liittämällä",
+      "ultra-wavy-strike": "Tarkista kopioimalla ja liittämällä",
+      "ultra-wavy-underline": "Tarkista kopioimalla ja liittämällä",
+      "ultra-double-overline": "Tarkista kopioimalla ja liittämällä",
+      "case-upper": "Muuttaa tekstin isoiksi kirjaimiksi",
+      "case-lower": "Muuttaa tekstin pieniksi kirjaimiksi",
+      "case-capitalized": "Jokaisen sanan ensimmäinen kirjain isolla",
+      "case-title": "Pääsanat isolla alkukirjaimella, lyhyet englannin artikkelit, konjunktiot ja prepositiot pienellä, lyhenteet säilyvät",
+      "case-sentence": "Jokaisen lauseen ensimmäinen kirjain isolla, muut pienellä",
+      "case-alternating": "Vuorottelevat isot ja pienet kirjaimet, kuin Paavo Pesusieni -meemissä",
+      "case-toggle": "Vaihtaa jokaisen kirjaimen koon päinvastaiseksi"
+    },
+    "decoratorProfiles": {
+      "gothic": {
+        "word": "teksti",
+        "tabs": {
+          "occult": "Okkultinen",
+          "cross": "Ristit",
+          "medieval": "Keskiaikainen",
+          "ornate": "Koristeellinen",
+          "dark": "Synkkä"
+        }
+      }
     }
   },
   "notFound": {

@@ -249,6 +249,24 @@
       "medium": "Intermédiaire",
       "mediumDark": "Moyennement foncée",
       "dark": "Foncée"
+    },
+    "styleNotes": {
+      "ultra-bold-italic": "Moderne · sans empattement",
+      "ultra-bold-italic-serif": "Classique · avec empattement",
+      "ultra-fullwidth": "Vaporwave · style élargi",
+      "ultra-small-caps": "Petites capitales · le Q et le X gardent leur forme normale (Unicode n’a de petite capitale pour aucun des deux)",
+      "ultra-double-strike": "Copiez-collez pour vérifier",
+      "ultra-heavy-strike": "Copiez-collez pour vérifier",
+      "ultra-wavy-strike": "Copiez-collez pour vérifier",
+      "ultra-wavy-underline": "Copiez-collez pour vérifier",
+      "ultra-double-overline": "Copiez-collez pour vérifier",
+      "case-upper": "Met le texte en majuscules",
+      "case-lower": "Met le texte en minuscules",
+      "case-capitalized": "Met une majuscule à la première lettre de chaque mot",
+      "case-title": "Met une majuscule aux mots principaux, laisse en minuscules les articles, conjonctions et prépositions courts de l’anglais et conserve les sigles",
+      "case-sentence": "Met une majuscule au premier mot de chaque phrase et le reste en minuscules",
+      "case-alternating": "Alterne majuscules et minuscules, comme le mème moqueur de Bob l’éponge",
+      "case-toggle": "Inverse la casse de chaque caractère"
     }
   },
   "useCases": {

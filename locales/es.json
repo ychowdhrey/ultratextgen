@@ -289,6 +289,24 @@
       "notNow": "Ahora no",
       "close": "Cerrar",
       "appDescription": "Letras bonitas, símbolos y estilos de texto para copiar y pegar."
+    },
+    "styleNotes": {
+      "ultra-bold-italic": "Moderna · sin serifa",
+      "ultra-bold-italic-serif": "Clásica · con serifa",
+      "ultra-fullwidth": "Vaporwave · estética ancha",
+      "ultra-small-caps": "Versalitas · la Q y la X conservan su forma normal (Unicode no tiene versalita para ninguna)",
+      "ultra-double-strike": "Copia y pega para comprobar",
+      "ultra-heavy-strike": "Copia y pega para comprobar",
+      "ultra-wavy-strike": "Copia y pega para comprobar",
+      "ultra-wavy-underline": "Copia y pega para comprobar",
+      "ultra-double-overline": "Copia y pega para comprobar",
+      "case-upper": "Convierte el texto a mayúsculas",
+      "case-lower": "Convierte el texto a minúsculas",
+      "case-capitalized": "Pone en mayúscula la primera letra de cada palabra",
+      "case-title": "Pone en mayúscula las palabras principales, deja en minúscula los artículos, conjunciones y preposiciones cortos del inglés y respeta las siglas",
+      "case-sentence": "Pone en mayúscula la primera palabra de cada frase y el resto en minúscula",
+      "case-alternating": "Alterna mayúsculas y minúsculas, como el meme burlón de Bob Esponja",
+      "case-toggle": "Invierte mayúsculas y minúsculas en cada letra"
     }
   },
   "useCases": {

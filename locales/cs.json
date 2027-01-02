@@ -239,6 +239,24 @@
       "plain": "Kopírovat jednoduchou verzi",
       "emoji": "Kopírovat verzi emoji",
       "note": "Některé aplikace symbol přesto zobrazí barevně."
+    },
+    "styleNotes": {
+      "ultra-bold-italic": "Moderní · bezpatkové",
+      "ultra-bold-italic-serif": "Klasické · patkové",
+      "ultra-fullwidth": "Vaporwave · široký styl",
+      "ultra-small-caps": "Kapitálky · Q a X zůstávají v běžném tvaru (Unicode pro ně nemá kapitálkový znak)",
+      "ultra-double-strike": "Zkopírujte, vložte a zkontrolujte",
+      "ultra-heavy-strike": "Zkopírujte, vložte a zkontrolujte",
+      "ultra-wavy-strike": "Zkopírujte, vložte a zkontrolujte",
+      "ultra-wavy-underline": "Zkopírujte, vložte a zkontrolujte",
+      "ultra-double-overline": "Zkopírujte, vložte a zkontrolujte",
+      "case-upper": "Převede text na velká písmena",
+      "case-lower": "Převede text na malá písmena",
+      "case-capitalized": "Velké první písmeno každého slova",
+      "case-title": "Velká písmena u hlavních slov, krátké anglické členy, spojky a předložky zůstávají malé, zkratky se zachovají",
+      "case-sentence": "Velké písmeno na začátku každé věty, zbytek malými",
+      "case-alternating": "Střídání velkých a malých písmen jako v meme se SpongeBobem",
+      "case-toggle": "Obrátí velikost každého písmene"
     }
   },
   "useCases": {
