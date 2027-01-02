@@ -10,7 +10,7 @@
 
 ## Section indexes
 
-- [Symbol & emoji library](https://ultratextgen.com/ja/library/llms.txt): コピペで使える記号をまとめた特殊文字ライブラリ。ハート ♡・星 ★・矢印 →・キラキラ ✨・ギリシャ文字・顔文字・絵文字コンボまで、記号をクリックするだけでコピーできて、インスタのプロフィールや名前、Discord、ゲームIDにそのまま貼れます。 69 pages.
+- [Symbol & emoji library (ライブラリ)](https://ultratextgen.com/ja/library/llms.txt): コピペで使える記号をまとめた特殊文字ライブラリ。ハート ♡・星 ★・矢印 →・キラキラ ✨・ギリシャ文字・顔文字・絵文字コンボまで、記号をクリックするだけでコピーできて、インスタのプロフィールや名前、Discord、ゲームIDにそのまま貼れます。 69 pages.
 - [Individual symbols (記号)](https://ultratextgen.com/ja/symbol/llms.txt): 特定の記号を1つだけ調べたいときに。このページの各リンク先では、Unicode記号を1つずつ取り上げて意味・由来・入力方法・使える場所を解説しています。カテゴリーごとに探したいときは記号ライブラリへ。 107 pages.
 - [Language-specific pages (学習プリント)](https://ultratextgen.com/ja/purinto/llms.txt): ひらがな、カタカナ、漢字、名前のなぞり書き、アルファベット、英語4線、ローマ字、運筆、ひらがなぬりえの学習プリントを無料で作成。字や形を選ぶだけで、A4のプリントをPDFで印刷できます。登録はいりません。 10 pages.
 
@@ -37,7 +37,7 @@
 - [インスタ フォント: プロフ・名前に使えるおしゃれ文字](https://ultratextgen.com/ja/insta-font/): テキストを入力すると、数十種類のインスタ フォントがその場で表示されます — 太字・斜体・筆記体・ゴシック・aesthetic・スモールキャップス。コピーして、プロフィール・名前・キャプション・コメント・ストーリーに貼り付けるだけ。すべて無料、アプリ不要です。
 - [TikTok フォント: プロフと名前に使えるおしゃれ文字](https://ultratextgen.com/ja/tiktok-font/): 文字を入力すると、太字・斜体・筆記体・ゴシック・かわいい・スモールキャップスなど、たくさんの TikTok 用フォントがすぐに表示されます。コピーして、プロフィール・名前・キャプション・コメント・動画テキストに貼り付けるだけ。すべて無料で、アプリ不要です。
 
-## Symbol & emoji library
+## Symbol & emoji library (ライブラリ)
 
 - [空白コピペ：空白文字 & 見えない文字](https://ultratextgen.com/ja/kuuhaku-moji/): Unicodeが用意するすべての空白・見えない文字：ゼロ幅スペース、フィラー、点字の空白まで。文字をクリックすればそのままコピペできます。
 

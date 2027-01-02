@@ -64,4 +64,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/source_link_health.json
           git diff --cached --quiet || git commit -m "chore: update link-health ledger [skip ci]"
-          git push
+          bash scripts/ci-push.sh

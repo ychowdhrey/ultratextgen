@@ -63,6 +63,10 @@ const section = '<section class="editorial-section"><span class="article-section
 eq('one citation per URL, named by its first anchor, decoded once', L.citationsFromSection(section),
   [{ '@type': 'WebPage', name: '“All That’s Gold”', url: 'https://www.unicode.org/a' }]);
 
+const amp = '<a href="https://example.invalid/p?a=1&amp;b=2">One</a><a href="https://example.invalid/p?a=1&b=2">Two</a>';
+eq('an href is decoded, so both spellings are one URL', L.citationsFromSection(amp),
+  [{ '@type': 'WebPage', name: 'One', url: 'https://example.invalid/p?a=1&b=2' }]);
+
 // ── the serialiser ─────────────────────────────────────────────────────────
 const tagged = [{ '@type': 'WebPage', name: 'Why </script> and <b> matter', url: 'https://example.invalid/' }];
 const rendered = L.renderCitationJson(tagged);

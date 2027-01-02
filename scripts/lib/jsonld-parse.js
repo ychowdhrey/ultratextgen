@@ -30,6 +30,9 @@
  *     This is a shape test, not the schema.org vocabulary: a misspelt but
  *     well-formed name (`FAQpage`) still passes.
  *
+ * So is a block that parses but loses text, because one object declares a key
+ * twice.
+ *
  * The text is taken exactly as an HTML parser would hand it over: a script
  * element's content runs to the first `</script`, entities are not decoded,
  * and a block inside an HTML comment is not a block at all.
@@ -100,6 +103,33 @@ function typeDefect(node) {
   return null;
 }
 
+/**
+ * The first key that one object in a (valid) JSON text declares twice, or null.
+ * JSON.parse keeps the last value and drops the others without a word, which is
+ * how a research page lost its `isBasedOn` link to the primary study.
+ */
+function duplicateKey(raw) {
+  const token = /"(?:\\.|[^"\\])*"|[{}\[\]]/g;
+  const colon = /\s*:/y;
+  const stack = [];
+  let m;
+  while ((m = token.exec(raw))) {
+    const t = m[0];
+    if (t === '{') stack.push(new Set());
+    else if (t === '[') stack.push(null);
+    else if (t === '}' || t === ']') stack.pop();
+    else {
+      colon.lastIndex = token.lastIndex;
+      if (!colon.test(raw)) continue; // a value, not a key
+      const key = JSON.parse(t);
+      const keys = stack[stack.length - 1];
+      if (keys.has(key)) return key;
+      keys.add(key);
+    }
+  }
+  return null;
+}
+
 /** Why a block's text is unreadable as JSON-LD, or null when it is fine. */
 function blockDefect(raw) {
   if (!raw.trim()) return 'empty block';
@@ -111,6 +141,10 @@ function blockDefect(raw) {
   }
   if (data === null || typeof data !== 'object') {
     return `parses to a ${data === null ? 'null' : typeof data}, not an object or array`;
+  }
+  const dup = duplicateKey(raw);
+  if (dup !== null) {
+    return `declares the key ${JSON.stringify(dup)} twice in one object, so all but the last value is lost`;
   }
   return typeDefect(data);
 }

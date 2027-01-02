@@ -212,11 +212,11 @@
         "items": [
           {
             "question": "Hvad er en tekstgenerator til seje skrifttyper?",
-            "answer": "En tekstgenerator udskifter de bogstaver, du skriver, med andre Unicode-tegn, der allerede ser fede, kursiverede, håndskrevne, gotiske, boblede eller dekorative ud. Skriv <code>hej</code>, og få for eksempel fed skrift, kursiv skrift, håndskrift, gotisk skrift eller bobletekst.<br><br>Fordi resultatet er ægte Unicode — ikke et billede og ikke en installeret skrifttype — kan du kopiere og indsætte det i Instagram-bioer, TikTok-billedtekster, Discord-navne, LinkedIn-overskrifter, WhatsApp-statusser og næsten alle felter, der accepterer almindelig tekst."
+            "answer": "En tekstgenerator udskifter de bogstaver, du skriver, med andre Unicode-tegn, der allerede ser fede, kursiverede, håndskrevne, gotiske, boblede eller dekorative ud. Skriv <code>hej</code>, og få for eksempel fed skrift, kursiv skrift, håndskrift, gotisk skrift eller bobletekst.<br><br>Fordi resultatet er ægte Unicode, ikke et billede og ikke en installeret skrifttype, kan du kopiere og indsætte det i Instagram-bioer, TikTok-billedtekster, Discord-navne, LinkedIn-overskrifter, WhatsApp-statusser og næsten alle felter, der accepterer almindelig tekst."
           },
           {
             "question": "Hvordan adskiller Unicode-skrifttyper sig fra almindelige skrifttyper som Arial?",
-            "answer": "En almindelig skrifttype er en fil på din enhed, der fortæller, hvordan bogstavet A skal tegnes. Hvis skrifttypen mangler, vises det samme A bare med et andet udseende.<br><br>Unicode-skrifttyper fungerer anderledes. De er selvstændige tegn med egne kodepunkter: A, matematisk fed A, kursiv A, script-A, gotisk A og et indrammet A er forskellige tegn. Derfor overlever de copy-paste. Du indsætter ikke formatering — du indsætter et andet bogstav, der allerede ser stylet ud.<br><br>Ulempen er tilgængelighed: skærmlæsere kan læse tegnet op bogstaveligt, for eksempel \"mathematical bold capital A\". Brug derfor sej tekst til korte accenter, ikke hele afsnit."
+            "answer": "En almindelig skrifttype er en fil på din enhed, der fortæller, hvordan bogstavet A skal tegnes. Hvis skrifttypen mangler, vises det samme A bare med et andet udseende.<br><br>Unicode-skrifttyper fungerer anderledes. De er selvstændige tegn med egne kodepunkter: A, matematisk fed A, kursiv A, script-A, gotisk A og et indrammet A er forskellige tegn. Derfor overlever de copy-paste. Du indsætter ikke formatering: du indsætter et andet bogstav, der allerede ser stylet ud.<br><br>Ulempen er tilgængelighed: skærmlæsere kan læse tegnet op bogstaveligt, for eksempel \"mathematical bold capital A\". Brug derfor sej tekst til korte accenter, ikke hele afsnit."
           },
           {
             "question": "Er UltraTextGen gratis, og hvad er hagen?",
@@ -233,11 +233,11 @@
           },
           {
             "question": "Kan jeg lave fed tekst på Discord uden Nitro?",
-            "answer": "Ja. I Discord-beskeder kan du bruge Markdown, for eksempel <code>**tekst**</code> for fed skrift. Men Markdown virker ikke i visningsnavne, servernavne (kaldenavne), status eller About me.<br><br>Unicode-fed skrift fungerer i disse felter uden Nitro, fordi selve tegnene er fede. Indsæt en fed version af dit navn, og det vises som fed tekst på servere, hvor Discord accepterer tegnene."
+            "answer": "Ja. I Discord-beskeder kan du bruge Markdown, for eksempel <code>**tekst**</code> for fed skrift. Men Markdown virker ikke i visningsnavne, servernavne (kaldenavne), status eller About me.<br><br>Unicode-fed skrift fungerer i disse felter uden Nitro, fordi selve tegnene er fede. Indsæt en fed version af dit navn, og det vises som fed tekst på servere, hvor Discord accepterer tegnene. Hele forskellen på Markdown, Unicode og Nitro er forklaret i <a href=\"/da/guide/discord-tekstformatering-forklaret/\">Discord-tekstformatering, afkodet</a>."
           },
           {
             "question": "Hvilken skrifttype bruger LinkedIn, og hvorfor virker Unicode-fed skrift der?",
-            "answer": "LinkedIn bruger sin egen typografi, ofte kaldet LinkedIn Sans, til store dele af teksten på platformen. Men LinkedIn giver dig ingen fed-knap i overskrift, Om-sektionen eller opslag.<br><br>Unicode-fed skrift virker, fordi tegnene er selvstændige Unicode-tegn. LinkedIn behøver ikke fortolke formatering — det viser bare tegnene. Brug enkel fed skrift til overskrifter og korte fremhævninger. Undgå Zalgo, fullwidth og tung dekoration i professionelle profiler, da det kan forstyrre søgning og skærmlæsere."
+            "answer": "LinkedIn bruger sin egen typografi, ofte kaldet LinkedIn Sans, til store dele af teksten på platformen. Men LinkedIn giver dig ingen fed-knap i overskrift, Om-sektionen eller opslag.<br><br>Unicode-fed skrift virker, fordi tegnene er selvstændige Unicode-tegn. LinkedIn behøver ikke fortolke formatering, det viser bare tegnene. Brug enkel fed skrift til overskrifter og korte fremhævninger. Undgå Zalgo, fullwidth og tung dekoration i professionelle profiler, da det kan forstyrre søgning og skærmlæsere."
           },
           {
             "question": "Hvordan laver jeg lodret eller stablet tekst?",
@@ -267,7 +267,7 @@
         "items": [
           {
             "question": "Hvorfor vises nogle bogstaver som firkanter eller spørgsmålstegn?",
-            "answer": "Firkanter, tomme blokke eller spørgsmålstegn betyder som regel, at den enhed, der viser teksten, mangler en skrifttype, der kan tegne netop det Unicode-tegn. Det er et visningsproblem hos modtageren — ikke at den kopierede tekst er ødelagt.<br><br>For bredest støtte, vælg fed skrift, kursiv, small caps, fullwidth eller indrammede bogstaver. Gotiske og meget dekorative stilarter kan nogle gange mangle på ældre telefoner."
+            "answer": "Firkanter, tomme blokke eller spørgsmålstegn betyder som regel, at den enhed, der viser teksten, mangler en skrifttype, der kan tegne netop det Unicode-tegn. Det er et visningsproblem hos modtageren: ikke at den kopierede tekst er ødelagt.<br><br>For bredest støtte, vælg fed skrift, kursiv, small caps, fullwidth eller indrammede bogstaver. Gotiske og meget dekorative stilarter kan nogle gange mangle på ældre telefoner."
           },
           {
             "question": "Kan jeg bruge seje skrifttyper i brugernavn og visningsnavn?",
@@ -288,11 +288,11 @@
         "items": [
           {
             "question": "Hvilke sprog og alfabeter virker?",
-            "answer": "Unicode-stylede varianter findes hovedsageligt for latinske bogstaver (A-Z, a-z) og arabertal (0-9). Det betyder, at dansk, engelsk, norsk, svensk, spansk, fransk, tysk, hollandsk, polsk, tyrkisk, vietnamesisk og mange andre sprog med latinsk alfabet virker.<br><br>Danske bogstaver som æ, ø og å har ikke altid deres egne stylede Unicode-varianter. I mange stilarter forbliver de uændrede eller bevarer deres form. Prøv en anden stil, hvis netop disse bogstaver skal se perfekte ud."
+            "answer": "Unicode-stylede varianter findes hovedsageligt for latinske bogstaver (A-Z, a-z) og arabertal (0-9). Det betyder, at dansk, engelsk, norsk, svensk, spansk, fransk, tysk, hollandsk, polsk, tyrkisk, vietnamesisk og mange andre sprog med latinsk alfabet virker.<br><br>Å beholder sin ring: generatoren stilerer grundbogstavet og sætter ringen på igen. Æ og ø har ingen egne stylede Unicode-varianter, så de fleste stilarter skriver dem som «ae» og «o», og «søde» bliver til «sode». Gennemstreget og understreget tekst lader æ og ø stå uændrede. Tjek resultatet, før du indsætter et navn, der skal staves rigtigt."
           },
           {
             "question": "Hvorfor ændres arabiske, kyrilliske, hindi, kinesiske eller japanske tegn ikke?",
-            "answer": "Unicode definerer ikke det samme sæt af dekorative, fede og kursiverede varianter for alle skriftsystemer. Derfor findes der ingen direkte erstatning for arabiske, hebraiske, devanagari-, kinesiske, japanske, koreanske, kyrilliske eller græske tegn.<br><br>Latinske ord midt i en anden tekst — for eksempel mærkenavne, hashtags eller engelske udtryk — kan stadig styles. Resten af teksten forbliver, som den er."
+            "answer": "Unicode definerer ikke det samme sæt af dekorative, fede og kursiverede varianter for alle skriftsystemer. Derfor findes der ingen direkte erstatning for arabiske, hebraiske, devanagari-, kinesiske, japanske, koreanske, kyrilliske eller græske tegn.<br><br>Latinske ord midt i en anden tekst, for eksempel mærkenavne, hashtags eller engelske udtryk, kan stadig styles. Resten af teksten forbliver, som den er."
           }
         ]
       },

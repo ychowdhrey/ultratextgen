@@ -5,7 +5,7 @@
 The clean page is built first and asserted clean, then each test breaks exactly ONE thing (a real pair, so the
 defect cannot survive for the wrong reason).
 """
-import os, sys, unittest
+import glob, html, importlib.util, os, re, sys, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "lib"))
 import symbol_pages as sp
 
@@ -78,6 +78,36 @@ class T(unittest.TestCase):
     def test_not_a_symbol_page_is_not_judged_for_the_table(self):
         self.assertFalse(sp.is_symbol_page("library/foo/index.html"))
         self.assertTrue(sp.is_symbol_page("ko/symbol/foo/index.html"))
+
+    def test_alt_code_follows_the_page_language_code_page(self):
+        gen = load_codes_generator()
+        self.assertEqual(gen.alt_code("\u00a3", "de"), "Alt+0163")
+        self.assertIsNone(gen.alt_code("\u00a3", "pl"))          # cp1250 0xA3 is L-stroke
+        self.assertEqual(gen.alt_code("\u00b0", "pl"), "Alt+0176")
+
+    def test_locale_codes_tables_type_what_they_claim(self):
+        gen = load_codes_generator()
+        checked, bad = 0, []
+        for loc in gen.LOCALE_CODE_PAGES:
+            for path in glob.glob(os.path.join(sp.ROOT, loc, "symbol", "*", "index.html")):
+                src = open(path, encoding="utf-8").read()
+                copied = {html.unescape(v) for v in re.findall(r'data-symbol="([^"]*)"', src)}
+                for code in re.findall(r"<td><code>Alt\+(\d+)</code>", src):
+                    if not 32 <= int(code) <= 255:
+                        continue   # DOS control-range glyphs and Word decimal codes do not depend on the code page
+                    checked += 1
+                    if not any(gen.types_in_locale(code, ch, loc) for ch in copied):
+                        bad.append("%s: Alt+%s" % (os.path.relpath(path, sp.ROOT), code))
+        self.assertGreater(checked, 0)
+        self.assertEqual(bad, [])
+        self.assertFalse(gen.types_in_locale("0163", "\u00a3", "ru"))  # the sweep's predicate can fail
+
+
+def load_codes_generator():
+    spec = importlib.util.spec_from_file_location("codes_gen", os.path.join(os.path.dirname(__file__), "fix-symbol-codes-table.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 if __name__ == "__main__":
